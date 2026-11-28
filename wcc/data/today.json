@@ -1,34 +1,43 @@
 {
-  "boardDate": "2026-11-27",
-  "generatedAt": "2026-11-27T20:11:21.774Z",
+  "boardDate": "2026-11-28",
+  "generatedAt": "2026-11-28T19:04:15.348Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 3,
-      "maxC": 4,
-      "minC": 0,
-      "summary": "Drizzle"
+      "temperatureC": 4,
+      "maxC": 5,
+      "minC": 2,
+      "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
     {
-      "title": "Major Thanksgiving storm brings flooding, flight delays across US",
-      "whatHappened": "Almost one million customers in the US had no power on Thursday evening as storms descended on both US coasts, bringing wind gusts, heavy rain and...",
+      "title": "Trump crackdown shatters US hopes for Guatemalans displaced by climate crisis",
+      "whatHappened": "As drought worsens, more climate migrants are trekking north – but as US deportations ramp up, rural Guatemalans are running out of options The small plots...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/ckm2mz3prq77o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T05:15:26.000Z"
+      "keyWord": "drought: a long time with very little rain",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/world/2026/nov/28/guatemala-climate-crisis-trump-deportation-crackdown",
+      "publishedAt": "2026-11-28T16:00:44.000Z"
     },
     {
-      "title": "Hundreds of thousands still without power after storms hit US on Thanksgiving",
-      "whatHappened": "Pennsylvania and neighbouring states remain badly affected on Friday after both coasts were lashed with wind and rain.",
+      "title": "The picture-perfect California beach where visitors keep dying",
+      "whatHappened": "The deaths of four people and the disappearance of another in six months have raised questions about Panther beach and what can be done to keep...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/nov/28/california-panther-beach-danger",
+      "publishedAt": "2026-11-28T12:00:40.000Z"
+    },
+    {
+      "title": "Hundreds of thousands still without power a day after US slammed with Thanksgiving storms",
+      "whatHappened": "Pennsylvania and neighbouring states remained badly affected on Friday after both coasts were lashed with wind and rain.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cre3dj5n7dpwo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T18:45:05.000Z"
+      "publishedAt": "2026-11-28T01:55:33.000Z"
     },
     {
       "title": "Severe Thanksgiving storms leave roads flooded and trees fallen",
@@ -60,13 +69,22 @@
       "publishedAt": "2026-11-17T12:00:00.000Z"
     },
     {
-      "title": "Hundreds of thousands still without power after storms hit US on Thanksgiving",
-      "whatHappened": "Pennsylvania and neighbouring states remain badly affected on Friday after both coasts were lashed with wind and rain.",
+      "title": "Trump crackdown shatters US hopes for Guatemalans displaced by climate crisis",
+      "whatHappened": "As drought worsens, more climate migrants are trekking north – but as US deportations ramp up, rural Guatemalans are running out of options The small plots...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/world/2026/nov/28/guatemala-climate-crisis-trump-deportation-crackdown",
+      "publishedAt": "2026-11-28T16:00:44.000Z"
+    },
+    {
+      "title": "Hundreds of thousands still without power a day after US slammed with Thanksgiving storms",
+      "whatHappened": "Pennsylvania and neighbouring states remained badly affected on Friday after both coasts were lashed with wind and rain.",
       "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cre3dj5n7dpwo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T18:45:05.000Z"
+      "publishedAt": "2026-11-28T01:55:33.000Z"
     },
     {
       "title": "Floating nature islands installed in parks as Glasgow Games legacy",
@@ -76,15 +94,6 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cwe9kxdm1k4lo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-11-27T06:19:13.000Z"
-    },
-    {
-      "title": "Major Thanksgiving storm brings flooding, flight delays across US",
-      "whatHappened": "Almost one million customers in the US had no power on Thursday evening as storms descended on both US coasts, bringing wind gusts, heavy rain and...",
-      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/ckm2mz3prq77o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T05:15:26.000Z"
     },
     {
       "title": "Guterres laments COP31 outcome, urges climate justice from Barbados",
@@ -107,6 +116,15 @@
   ],
   "weatherTech": [
     {
+      "title": "Hundreds of thousands still without power a day after US slammed with Thanksgiving storms",
+      "whatHappened": "Pennsylvania and neighbouring states remained badly affected on Friday after both coasts were lashed with wind and rain.",
+      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
+      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cre3dj5n7dpwo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28T01:55:33.000Z"
+    },
+    {
       "title": "New satellite data shows how fast some African cities are sinking",
       "whatHappened": "Cities including Lagos and Alexandria are sinking faster than previously thought, a new study shows.",
       "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
@@ -114,24 +132,6 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cq074p95z4llo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-11-27T19:03:18.000Z"
-    },
-    {
-      "title": "Hundreds of thousands still without power after storms hit US on Thanksgiving",
-      "whatHappened": "Pennsylvania and neighbouring states remain badly affected on Friday after both coasts were lashed with wind and rain.",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cre3dj5n7dpwo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T18:45:05.000Z"
-    },
-    {
-      "title": "Major Thanksgiving storm brings flooding, flight delays across US",
-      "whatHappened": "Almost one million customers in the US had no power on Thursday evening as storms descended on both US coasts, bringing wind gusts, heavy rain and...",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/ckm2mz3prq77o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T05:15:26.000Z"
     }
   ],
   "universityNews": [
