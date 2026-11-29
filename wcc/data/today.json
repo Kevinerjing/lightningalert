@@ -1,17 +1,26 @@
 {
-  "boardDate": "2026-11-28",
-  "generatedAt": "2026-11-28T19:04:15.348Z",
+  "boardDate": "2026-11-29",
+  "generatedAt": "2026-11-29T19:30:02.680Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 4,
-      "maxC": 5,
+      "temperatureC": 8,
+      "maxC": 8,
       "minC": 2,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
+    {
+      "title": "Flood risk and travel warning as heavy rain to hit Scotland",
+      "whatHappened": "The Met Office has issued a warning stretching from the southern coast to the Highlands which comes into force overnight.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cmgreqerdz75o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-29T15:53:06.000Z"
+    },
     {
       "title": "Trump crackdown shatters US hopes for Guatemalans displaced by climate crisis",
       "whatHappened": "As drought worsens, more climate migrants are trekking north – but as US deportations ramp up, rural Guatemalans are running out of options The small plots...",
@@ -60,15 +69,6 @@
   ],
   "climate": [
     {
-      "title": "COP31: The push to protect warming oceans reaches the negotiating table",
-      "whatHappened": "From identifying marine life with a cup of seawater to drawing on Indigenous knowledge to prevent wildfires, scientists and communities showcased both cutting-edge and time-tested ways...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "UN Climate",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168824",
-      "publishedAt": "2026-11-17T12:00:00.000Z"
-    },
-    {
       "title": "Trump crackdown shatters US hopes for Guatemalans displaced by climate crisis",
       "whatHappened": "As drought worsens, more climate migrants are trekking north – but as US deportations ramp up, rural Guatemalans are running out of options The small plots...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -87,15 +87,6 @@
       "publishedAt": "2026-11-28T01:55:33.000Z"
     },
     {
-      "title": "Floating nature islands installed in parks as Glasgow Games legacy",
-      "whatHappened": "The islands, being planted in five Glasgow parks, are designed to encourage wildlife and help clean the water.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cwe9kxdm1k4lo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27T06:19:13.000Z"
-    },
-    {
       "title": "Guterres laments COP31 outcome, urges climate justice from Barbados",
       "whatHappened": "Secretary-General António Guterres on Sunday expressed deep disappointment over the collapse of COP31 climate negotiations, using a visit to Barbados to call for stronger action on...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -112,9 +103,36 @@
       "source": "UN Climate",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168855",
       "publishedAt": "2026-11-22T12:00:00.000Z"
+    },
+    {
+      "title": "Homes abandoned, harvests failing: Haiti’s farmers rebuild amid violence, hunger and El Niño",
+      "whatHappened": "Years of insecurity, violence perpetrated by murderous armed gangs and economic instability, combined with displacement, poor agricultural performance and climate shocks, have left millions of Haitians...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168834",
+      "publishedAt": "2026-11-21T12:00:00.000Z"
+    },
+    {
+      "title": "COP31: Countries demand stronger climate deal amid deadlock in Antalya",
+      "whatHappened": "A group of countries from Europe, Africa, Latin America and the Pacific has challenged the proposed COP31 agreement, demanding explicit action on fossil fuels and stronger...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168845",
+      "publishedAt": "2026-11-20T12:00:00.000Z"
     }
   ],
   "weatherTech": [
+    {
+      "title": "The best Cyber Monday deals you can already shop",
+      "whatHappened": "Cyber Monday is just around the corner, giving you one last chance to save big on our favorite goods and gear before the holidays.",
+      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
+      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
+      "source": "The Verge",
+      "url": "https://www.theverge.com/gadgets/1045423/best-early-cyber-monday-2026-deals-tech-gadgets-gift-ideas",
+      "publishedAt": "2026-11-29T15:14:28.000Z"
+    },
     {
       "title": "Hundreds of thousands still without power a day after US slammed with Thanksgiving storms",
       "whatHappened": "Pennsylvania and neighbouring states remained badly affected on Friday after both coasts were lashed with wind and rain.",
