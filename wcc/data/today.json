@@ -1,140 +1,122 @@
 {
-  "boardDate": "2026-12-01",
-  "generatedAt": "2026-12-01T00:16:43.788Z",
+  "boardDate": "2026-12-03",
+  "generatedAt": "2026-12-03T13:43:23.864Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
       "temperatureC": 0,
-      "maxC": 7,
-      "minC": 0,
-      "summary": "Clear skies"
+      "maxC": 10,
+      "minC": -2,
+      "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
     {
-      "title": "Los Angeles braces for 'life-threatening' storms and flash floods",
-      "whatHappened": "Los Angeles is bracing for a powerful winter storm just days after California was rocked by a powerful earthquake and record-high tidal waves.",
+      "title": "Surfers, sinkholes and rescue missions - California battered by storms",
+      "whatHappened": "A slow-moving winter storm brought life-threatening flash flooding to parts of southern California.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "flood: water covering land that is usually dry",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cvze760e47ddo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30T22:57:15.000Z"
+      "url": "https://www.bbc.co.uk/news/videos/c61wr92rdpnjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-02T16:27:36.000Z"
     },
     {
-      "title": "Los Angeles residents urged to work from home amid ‘life-threatening’ storm",
-      "whatHappened": "Storm, supercharged by El Niño, expected to bring heavy rain and winds in second cyclone on west coast this week The mayor of Los Angeles ,...",
+      "title": "Monster storm leaves Los Angeles and Ventura assessing damage after flooding",
+      "whatHappened": "Officials say body of unidentified man found in car submerged in floodwaters as more than 10in of rain reported in some areas The Los Angeles region...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "flood: water covering land that is usually dry",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/nov/30/los-angeles-california-storm-remote-work",
-      "publishedAt": "2026-11-30T20:44:12.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/02/los-angeles-storm-flooding-damage",
+      "publishedAt": "2026-12-02T13:50:34.000Z"
     },
     {
-      "title": "New California commissioner has bold plan for state-run wildfire insurance",
-      "whatHappened": "Jane Kim’s election could transform how California insures homes against increasingly devastating wildfires The ascension of progressive Jane Kim into one of California’s most powerful yet...",
+      "title": "What video is real and what's fake from California storm?",
+      "whatHappened": "As footage of the flooding in southern California spread online, misleading videos have also been shared.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/nov/30/california-insurance-commissioner-wildfire-insurance",
-      "publishedAt": "2026-11-30T15:00:56.000Z"
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/videos/cr20v89ey01lo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-02T23:24:12.000Z"
     },
     {
-      "title": "Trump crackdown shatters US hopes for Guatemalans displaced by climate crisis",
-      "whatHappened": "As drought worsens, more climate migrants are trekking north – but as US deportations ramp up, rural Guatemalans are running out of options The small plots...",
+      "title": "What footage is real and what's fake from the California floods?",
+      "whatHappened": "AI-generated footage has been circulating online as parts of California experience heavy rain and flooding.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "drought: a long time with very little rain",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/nov/28/guatemala-climate-crisis-trump-deportation-crackdown",
-      "publishedAt": "2026-11-28T16:00:44.000Z"
-    },
-    {
-      "title": "The picture-perfect California beach where visitors keep dying",
-      "whatHappened": "The deaths of four people and the disappearance of another in six months have raised questions about Panther beach and what can be done to keep...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/nov/28/california-panther-beach-danger",
-      "publishedAt": "2026-11-28T12:00:40.000Z"
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/videos/c63rg757lgpxo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-02T23:02:26.000Z"
     }
   ],
   "climate": [
     {
-      "title": "US energy projects are getting dirtier as House considers fast-track approvals",
-      "whatHappened": "Bulk of projects awaiting grid connection are battery and solar – but planet-heating gas shows biggest recent growth The largest rollback of US environmental laws in...",
-      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/nov/30/affordable-energy-projects-environment-gas-datacenters",
-      "publishedAt": "2026-11-30T17:00:01.000Z"
-    },
-    {
-      "title": "A simple way Democrats can ease energy prices – and fight the climate crisis | Aaron Regunberg",
-      "whatHappened": "An excess profit tax on fossil fuels would ease pain at the pump and limit rank profiteering as oil companies rake in cash There’s no single...",
+      "title": "The big Baaja permit reform is coming, speeding up all sorts of projects – for climate good or ill",
+      "whatHappened": "The new bill could turbocharge the response to the climate crisis, or usher in fossil fuels, datacenters and other polluting projects The sweeping permitting bill passed...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/commentisfree/2026/nov/30/democrats-energy-prices-climate-crisis",
-      "publishedAt": "2026-11-30T11:00:59.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/03/baaja-environment-permitting-bill-congress",
+      "publishedAt": "2026-12-03T12:30:50.000Z"
     },
     {
-      "title": "Gas giant releases millions of kilograms of carcinogenic air pollutant into atmosphere near Darwin",
-      "whatHappened": "Equipment designed to stop benzene from being released from Inpex liquefied natural gas plant was switched off, analysis finds Get our breaking news email , free...",
+      "title": "Farmers could be 'legally exposed' unless water pollution rules approved",
+      "whatHappened": "Andrew Muir has called on the first and deputy first ministers to urgently approve regulations aimed at reducing water pollution from farming.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cqm2jvm4dg0mo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-03T11:53:08.000Z"
+    },
+    {
+      "title": "Meet the people working to save NI's coastline from climate change",
+      "whatHappened": "The €9.6m CMAP project aims to protect Northern Ireland's coasts as sea levels rise due to climate change.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cjg462661wxgo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-03T11:26:27.000Z"
+    },
+    {
+      "title": "Record-breaking El Niño pushes global temperatures to new heights",
+      "whatHappened": "This year's El Niño is the strongest since records began in 1950, the UN's weather and climate agency says.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cklyexwdev96o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-03T09:49:12.000Z"
+    },
+    {
+      "title": "LA 2028 Olympic organizers face blowback over fossil-fuel sponsorship",
+      "whatHappened": "Association with oil company Phillips 66 prompts county sustainability officer to quit advisory group The Los Angeles Olympic organizing committee’s decision to welcome a fossil-fuel company...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/01/gas-giant-releases-millions-of-kilograms-of-carcinogenic-air-pollutant-into-atmosphere-near-darwin",
-      "publishedAt": "2026-11-30T22:00:05.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/02/la28-olympics-fossil-fuel-sponsorship",
+      "publishedAt": "2026-12-02T14:00:33.000Z"
     },
     {
-      "title": "Trump crackdown shatters US hopes for Guatemalans displaced by climate crisis",
-      "whatHappened": "As drought worsens, more climate migrants are trekking north – but as US deportations ramp up, rural Guatemalans are running out of options The small plots...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/nov/28/guatemala-climate-crisis-trump-deportation-crackdown",
-      "publishedAt": "2026-11-28T16:00:44.000Z"
-    },
-    {
-      "title": "Guterres laments COP31 outcome, urges climate justice from Barbados",
-      "whatHappened": "Secretary-General António Guterres on Sunday expressed deep disappointment over the collapse of COP31 climate negotiations, using a visit to Barbados to call for stronger action on...",
+      "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
+      "whatHappened": "In Tabasco, Mexico, local communities are restoring coastal ecosystems to strengthen resilience and reduce the risk of disasters.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "UN Climate",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168856",
-      "publishedAt": "2026-11-22T12:00:00.000Z"
-    },
-    {
-      "title": "COP31 ends without climate pact as UN chief warns there is ‘no ambiguity in the science’",
-      "whatHappened": "COP31 ended on Sunday without a climate pact after negotiators failed to overcome divisions over fossil fuels, bringing two weeks of talks and two days of...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "UN Climate",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168855",
-      "publishedAt": "2026-11-22T12:00:00.000Z"
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168912",
+      "publishedAt": "2026-12-02T12:00:00.000Z"
     }
   ],
   "weatherTech": [
     {
-      "title": "US energy projects are getting dirtier as House considers fast-track approvals",
-      "whatHappened": "Bulk of projects awaiting grid connection are battery and solar – but planet-heating gas shows biggest recent growth The largest rollback of US environmental laws in...",
+      "title": "The big Baaja permit reform is coming, speeding up all sorts of projects – for climate good or ill",
+      "whatHappened": "The new bill could turbocharge the response to the climate crisis, or usher in fossil fuels, datacenters and other polluting projects The sweeping permitting bill passed...",
       "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "battery: a device that stores energy for later use",
+      "keyWord": "solar: related to energy from sunlight",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/nov/30/affordable-energy-projects-environment-gas-datacenters",
-      "publishedAt": "2026-11-30T17:00:01.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/03/baaja-environment-permitting-bill-congress",
+      "publishedAt": "2026-12-03T12:30:50.000Z"
     }
   ],
   "universityNews": [
-    {
-      "title": "Watch: Sea level rise isn’t just waves — how groundwater threatens coastal cities from below",
-      "whatHappened": "Storm footage has conditioned us to look toward the ocean, but Kristina Hill, a UC Berkeley professor and environmental planner, explains why the hidden danger comes...",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "Berkeley News",
-      "url": "https://news.berkeley.edu/2026/11/18/watch-sea-level-rise-isnt-just-waves-how-groundwater-threatens-coastal-cities-from-below/",
-      "publishedAt": "2026-11-18T17:45:19.000Z"
-    },
     {
       "title": "Carleton Recognised as Only University in Canada to Achieve Bronze Tier in Net-Zero Challenge",
       "whatHappened": "Carleton University has been recognised as the only university in Canada to achieve the Bronze Tier in the Government of Canada’ Net-Zero Challenge, a significant milestone...",
@@ -149,7 +131,7 @@
       "whatHappened": "By separating the effects of cold seawater, Antarctic sea ice, and changing ocean circulation on deep-ocean carbon storage, new research sheds light on how these interactions...",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
       "keyWord": "research: careful study used to discover new knowledge",
-      "source": "MIT Climate & Sustainability",
+      "source": "MIT Earth & Atmospheric Sciences",
       "url": "https://news.mit.edu/2026/qa-how-ocean-carbon-sequestration-changes-under-different-glacial-conditions-1116",
       "publishedAt": "2026-11-16T19:00:00.000Z"
     },
@@ -170,6 +152,15 @@
       "source": "Carleton Sustainability",
       "url": "https://carleton.ca/sustainability/2026/carleton-advances-to-silver-tier-in-canadas-net-zero-challenge/",
       "publishedAt": "2026-09-04T14:35:10.000Z"
+    },
+    {
+      "title": "Beyond COP31: How Universities Can Help Turn Climate Commitments Into Action",
+      "whatHappened": "As COP31 wrapped up, Columbia affiliates gathered on campus to discuss how global commitments on energy, finance and resilience can translate into investments, policies and projects...",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "Columbia Climate School",
+      "url": "https://news.climate.columbia.edu/2026/12/01/beyond-cop31-how-universities-can-help-turn-climate-commitments-into-action/",
+      "publishedAt": "2026-12-01T18:15:40.000Z"
     },
     {
       "title": "Why the Fossil-Fuel Endgame Doesn’t Require a COP Consensus",
@@ -199,24 +190,6 @@
       "publishedAt": "2026-11-20T20:00:00.000Z"
     },
     {
-      "title": "How the Energy Crises of the 1970s Shaped Today’s Climate Politics",
-      "whatHappened": "Science historian and Climate School professor Leah Aronowsky discusses her ongoing book project sparked by the 1970s energy crisis.",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "Columbia Climate School",
-      "url": "https://news.climate.columbia.edu/2026/11/13/how-the-energy-crises-of-the-1970s-shaped-todays-climate-politics/",
-      "publishedAt": "2026-11-13T15:39:09.000Z"
-    },
-    {
-      "title": "Energy, prosperity, emissions, and innovation: A decarbonization progress report",
-      "whatHappened": "Eric Toone, CTO of Breakthrough Energy, assessed global decarbonization, and the opportunities and challenges that remain, at MITEI’s annual research conference.",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "research: careful study used to discover new knowledge",
-      "source": "MIT Earth & Atmospheric Sciences",
-      "url": "https://news.mit.edu/2026/energy-prosperity-emissions-innovation-decarbonization-progress-report-1112",
-      "publishedAt": "2026-11-12T21:30:00.000Z"
-    },
-    {
       "title": "Comparing spatial interpolation approaches for mapping peatlands",
       "whatHappened": "Fri, 30 Oct 2026 12:00:00 +0000 Victoria Steblaj, a graduate student in the Department of Geography and Environmental Management, has always been interested in wetlands and...",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
@@ -226,13 +199,31 @@
       "publishedAt": "2026-10-30T12:00:00.000Z"
     },
     {
-      "title": "Seasonal temperature changes bring adjustments to campus heating",
-      "whatHappened": "As colder weather settles in, Facilities & Operations teams are adjusting building systems across campus to meet seasonal heating needs and keep spaces comfortable for students,...",
+      "title": "UC Berkeley celebrates release of new Campus Sustainability Plan",
+      "whatHappened": "The plan builds on Berkeley's deeply established leadership in sustainability across operations, buildings, research, and academic and co-curricular programming.",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "sustainability: using resources in a way that can last over time",
+      "source": "Berkeley News",
+      "url": "https://sustainability.berkeley.edu/news/uc-berkeley-celebrates-release-new-campus-sustainability-plan",
+      "publishedAt": "2026-12-02T18:18:32.000Z"
+    },
+    {
+      "title": "Balancing performance while transforming as an integrated power business",
+      "whatHappened": "At MIT, Equinor U.S.",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "MIT Climate & Sustainability",
+      "url": "https://news.mit.edu/2026/balancing-performance-while-transforming-integrated-power-business-1201",
+      "publishedAt": "2026-12-01T21:10:00.000Z"
+    },
+    {
+      "title": "Five recommended for Winter Commencement honorary degrees",
+      "whatHappened": "Honorary degree nominees for the University of Michigan's 2026 Winter Commencement represent achievements in a broad range of fields, including entertainment, sustainable energy, endocrinology, sports management...",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
       "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
       "source": "University of Michigan Record",
-      "url": "https://record.umich.edu/articles/seasonal-temperature-changes-bring-adjustments-to-campus-heating/",
-      "publishedAt": "2026-11-17T15:48:27.000Z"
+      "url": "https://record.umich.edu/articles/five-recommended-for-winter-commencement-honorary-degrees-2/",
+      "publishedAt": "2026-11-16T07:00:00.000Z"
     }
   ]
 }
