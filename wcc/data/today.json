@@ -1,13 +1,13 @@
 {
-  "boardDate": "2026-12-04",
-  "generatedAt": "2026-12-04T19:51:12.033Z",
+  "boardDate": "2026-12-05",
+  "generatedAt": "2026-12-05T19:27:40.903Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 4,
-      "maxC": 6,
-      "minC": -1,
+      "temperatureC": 5,
+      "maxC": 5,
+      "minC": 0,
       "summary": "Cloudy"
     }
   ],
@@ -42,6 +42,15 @@
   ],
   "climate": [
     {
+      "title": "Fears of rural revolt as farmers paid to protect nature in England could see funding cut",
+      "whatHappened": "Exclusive: Under proposed changes to SFI initiative, only farmers with ‘ambitious, joined-up plans’ would get payments Payments to farmers in England for restoring nature could be...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/05/farmers-england-nature-environment-conservation-funding",
+      "publishedAt": "2026-12-05T17:00:31.000Z"
+    },
+    {
       "title": "The Baaja permit reform: a win for Trump – and a desperate gamble for some climate Democrats",
       "whatHappened": "The new bill could turbocharge the response to the climate crisis, or usher in fossil fuels, datacenters and other polluting projects The sweeping permitting bill passed...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -49,15 +58,6 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/environment/2026/dec/03/baaja-environment-permitting-bill-congress",
       "publishedAt": "2026-12-03T12:30:50.000Z"
-    },
-    {
-      "title": "Swedish climate academic Andreas Malm expelled from France after arrest",
-      "whatHappened": "Pro-Palestine activist and award-winning author was recently barred from entering the UK Andreas Malm, the Swedish climate academic and pro-Palestine activist who was recently barred from...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/dec/04/french-police-arrest-climate-academic-andreas-malm",
-      "publishedAt": "2026-12-04T17:33:32.000Z"
     },
     {
       "title": "Republicans attack climate program teaching judges about ties to fossil fuels",
@@ -205,7 +205,7 @@
       "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
       "source": "uOttawa News",
       "url": "https://www.uottawa.ca/en/news-all/uottawa-expertise-canadas-new-climate-plan-bill-39",
-      "publishedAt": "2026-12-04T19:51:10.388Z"
+      "publishedAt": "2026-12-05T19:27:38.304Z"
     },
     {
       "title": "This AI system could speed up medicine, energy and security research",
