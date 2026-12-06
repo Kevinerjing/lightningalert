@@ -1,25 +1,34 @@
 {
-  "boardDate": "2026-12-05",
-  "generatedAt": "2026-12-05T19:27:40.903Z",
+  "boardDate": "2026-12-06",
+  "generatedAt": "2026-12-06T19:28:08.498Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 5,
-      "maxC": 5,
-      "minC": 0,
+      "temperatureC": 2,
+      "maxC": 4,
+      "minC": -3,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
     {
-      "title": "How 2026 became one of the most extraordinary weather years on record",
-      "whatHappened": "From severe storms, drought, wildfires and extreme summer heatwaves, 2026 has seen some remarkable weather conditions, as Simon King explains",
+      "title": "Nearly 5 million under tornado watch in US amid severe weather in south",
+      "whatHappened": "Large tornado devastated Siloam Springs, Arkansas, as storms, power outages and strong winds hit southern US Nearly 5 million people are under a tornado watch on...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "heat wave: a long period of unusually hot weather",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/weather/articles/ck4gn6504462o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04T00:56:00.000Z"
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/06/tornado-arkansas-storms-south",
+      "publishedAt": "2026-12-06T16:42:22.000Z"
+    },
+    {
+      "title": "The picturesque California city under siege from the sea: ‘We’re constantly worried’",
+      "whatHappened": "Amid a historic El Niño year coupled with king tides, Pacifica races to recover before the next climate-driven storm On an otherwise postcard-perfect December morning in...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/06/california-el-nino-storms-pacifica",
+      "publishedAt": "2026-12-06T16:00:01.000Z"
     },
     {
       "title": "'I can't go home', Nepal flood survivor recalls",
@@ -29,35 +38,26 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/videos/cj5y15zz9kp2o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-04T11:37:49.000Z"
-    },
-    {
-      "title": "The survivor who still can't go home 100 days after Nepal flood",
-      "whatHappened": "Laxmi Pandey and her family were filmed huddled on their balcony during the flood that swept through the Nepal-Tibet border in August.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/videos/cm2d975e95wgo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04T06:01:06.000Z"
     }
   ],
   "climate": [
     {
-      "title": "Fears of rural revolt as farmers paid to protect nature in England could see funding cut",
-      "whatHappened": "Exclusive: Under proposed changes to SFI initiative, only farmers with ‘ambitious, joined-up plans’ would get payments Payments to farmers in England for restoring nature could be...",
+      "title": "Australia lags behind Asian trading partners in electrification, report finds",
+      "whatHappened": "WWF-Australia says structural shift across Asia towards electricity and domestic sources of energy leaves Australian economy exposed Sign up for climate and environment editor Adam Morton’s...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/05/farmers-england-nature-environment-conservation-funding",
-      "publishedAt": "2026-12-05T17:00:31.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/07/australia-lags-behind-asian-trading-partners-electrification",
+      "publishedAt": "2026-12-06T14:01:00.000Z"
     },
     {
-      "title": "The Baaja permit reform: a win for Trump – and a desperate gamble for some climate Democrats",
-      "whatHappened": "The new bill could turbocharge the response to the climate crisis, or usher in fossil fuels, datacenters and other polluting projects The sweeping permitting bill passed...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "title": "The picturesque California city under siege from the sea: ‘We’re constantly worried’",
+      "whatHappened": "Amid a historic El Niño year coupled with king tides, Pacifica races to recover before the next climate-driven storm On an otherwise postcard-perfect December morning in...",
+      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/03/baaja-environment-permitting-bill-congress",
-      "publishedAt": "2026-12-03T12:30:50.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/06/california-el-nino-storms-pacifica",
+      "publishedAt": "2026-12-06T16:00:01.000Z"
     },
     {
       "title": "Republicans attack climate program teaching judges about ties to fossil fuels",
@@ -78,15 +78,6 @@
       "publishedAt": "2026-12-04T06:28:28.000Z"
     },
     {
-      "title": "Carney abandons 2030 climate target as his major projects bill advances",
-      "whatHappened": "Carney says previous climate goals don't meet current challenges facing Canada, while Bill C-39, which speeds major projects approvals, clears a key House of Commons vote.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cmdx1jkl51wlo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04T01:41:18.000Z"
-    },
-    {
       "title": "Trump signs Baaja energy permitting bill into law despite environmental concerns",
       "whatHappened": "The law will fast-track US datacenter and fracking projects, undermining tribal sovereignty, critics say Donald Trump has signed into law a sweeping bill that rewrites federal...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -94,19 +85,18 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/us-news/2026/dec/03/trump-signs-baaja-law",
       "publishedAt": "2026-12-03T20:33:32.000Z"
-    }
-  ],
-  "weatherTech": [
+    },
     {
-      "title": "The Baaja permit reform: a win for Trump – and a desperate gamble for some climate Democrats",
-      "whatHappened": "The new bill could turbocharge the response to the climate crisis, or usher in fossil fuels, datacenters and other polluting projects The sweeping permitting bill passed...",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "solar: related to energy from sunlight",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/03/baaja-environment-permitting-bill-congress",
-      "publishedAt": "2026-12-03T12:30:50.000Z"
+      "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
+      "whatHappened": "In Tabasco, Mexico, local communities are restoring coastal ecosystems to strengthen resilience and reduce the risk of disasters.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168912",
+      "publishedAt": "2026-12-02T12:00:00.000Z"
     }
   ],
+  "weatherTech": [],
   "universityNews": [
     {
       "title": "How working toward climate goals might affect housing affordability",
@@ -205,7 +195,7 @@
       "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
       "source": "uOttawa News",
       "url": "https://www.uottawa.ca/en/news-all/uottawa-expertise-canadas-new-climate-plan-bill-39",
-      "publishedAt": "2026-12-05T19:27:38.304Z"
+      "publishedAt": "2026-12-06T19:28:06.429Z"
     },
     {
       "title": "This AI system could speed up medicine, energy and security research",
