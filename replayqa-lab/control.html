@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controls | Recorder QA Lab</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/control.js" defer></script>
+</head>
+<body>
+<header><div class="shell brand"><span class="mark" aria-hidden="true">▤</span> Recorder QA Lab</div></header>
+<main class="shell">
+  <div class="heading"><div><h1>Control panel</h1><p class="sub">Change playback conditions and inspect what the server stored.</p></div><a class="button" href="/" target="_blank" rel="noopener">Open recording page ↗</a></div>
+  <p id="control-status" role="status"></p>
+  <div id="controls" hidden>
+    <div class="grid">
+      <section class="card pad">
+        <h2>Playback conditions</h2>
+        <label class="setting"><input type="checkbox" id="reordered"><span><strong>Move Recorder-03 to the first row</strong><small>Default order puts Recorder-03 third.</small></span></label>
+        <label class="setting"><input type="checkbox" id="fakeSave"><span><strong>Simulate a successful save</strong><small>Show “Saved” and leave the stored value unchanged.</small></span></label>
+        <button id="reset" type="button">Reset devices and conditions</button>
+      </section>
+      <section class="card pad">
+        <h2>Stored thresholds</h2>
+        <table aria-label="Stored thresholds"><thead><tr><th>Row</th><th>Device</th><th>Stored</th></tr></thead><tbody id="stored"></tbody></table>
+      </section>
+    </div>
+    <section class="card pad logs">
+      <div class="heading"><h2>Event log</h2><button id="clear" type="button">Clear log</button></div>
+      <div class="scroll"><table aria-label="Event log"><thead><tr><th>#</th><th>Time (UTC)</th><th>Event</th><th>Device / setting</th><th>Before</th><th>Requested</th><th>Stored</th></tr></thead><tbody id="events"></tbody></table></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

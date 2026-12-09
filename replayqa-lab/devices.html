@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recorders | Device Console</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/devices.js" defer></script>
+</head>
+<body>
+<header><div class="shell brand"><span class="mark" aria-hidden="true">▤</span> Device Console</div></header>
+<main class="shell">
+  <h1>Recorders</h1>
+  <p class="sub">Manage alert thresholds for your recording devices.</p>
+  <p id="notice" role="status" hidden></p>
+  <div class="card scroll">
+    <table aria-label="Recorders">
+      <thead><tr><th>Device</th><th>Status</th><th>Alert threshold</th><th>Actions</th></tr></thead>
+      <tbody id="devices"></tbody>
+    </table>
+  </div>
+  <p id="load-error" role="alert" hidden></p>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <form id="edit-form">
+      <h2 id="edit-title"></h2>
+      <p class="sub">Set the threshold that triggers an alert.</p>
+      <label for="threshold">Alert threshold (%)</label>
+      <input id="threshold" name="threshold" type="number" min="0" max="100" step="1" required>
+      <p id="save-error" role="alert" hidden></p>
+      <div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit" id="save">Save</button></div>
+    </form>
+  </dialog>
+</main>
+</body>
+</html>
