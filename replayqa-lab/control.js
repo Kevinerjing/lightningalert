@@ -1,13 +1,11 @@
-const token = location.hash.slice(1) || sessionStorage.getItem('recorder-control-key');
-if (location.hash && token) {
-  sessionStorage.setItem('recorder-control-key', token);
-  history.replaceState(null, '', location.pathname);
-}
+import {initialState, loadState, orderedDevices, record, runContext, writeState} from './state.js';
+
+const {key, mode} = runContext(new URL(location.href));
 const status = document.querySelector('#control-status');
 const controls = document.querySelector('#controls');
 const switches = Object.fromEntries(['reordered', 'fakeSave'].map(id => [id, document.getElementById(id)]));
-let pending = Promise.resolve();
-let waiting = 0;
+const openRecording = document.querySelector('a[href="/replayqa-lab/"]');
+openRecording.href = '/replayqa-lab/' + location.search;
 
 function renderRows(selector, records) {
   const body = document.querySelector(selector);
@@ -19,8 +17,8 @@ function renderRows(selector, records) {
 }
 
 function render(state) {
-  for (const [key, input] of Object.entries(switches)) input.checked = state[key];
-  renderRows('#stored', state.devices.map((item, index) => [index + 1, item.device, item.threshold + '%']));
+  for (const [name, input] of Object.entries(switches)) input.checked = state[name];
+  renderRows('#stored', orderedDevices(state).map((device, index) => [index + 1, device, state.devices[device] + '%']));
   renderRows('#events', state.events.length ? [...state.events].reverse().map(item => [
     item.id, item.time.slice(11, 23), item.event, item.device ?? item.setting,
     item.before, item.requested ?? item.enabled?.toString(), item.stored
@@ -28,37 +26,45 @@ function render(state) {
   controls.hidden = false;
 }
 
-async function sync(action, value) {
-  const headers = {Authorization: 'Bearer ' + token};
-  const options = {headers};
-  if (action) {
-    headers['Content-Type'] = 'application/json';
-    options.method = 'POST';
-    options.body = JSON.stringify({action, value});
-  }
+function update(change) {
   try {
-    const response = await fetch('/api/control', options);
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error + ' Open the control link printed by the server.');
-    render(result);
+    const state = loadState(key, mode);
+    if (change) writeState(key, change(state));
+    render(change ? loadState(key, mode) : state);
     status.textContent = '';
   } catch (error) {
     status.textContent = error.message;
   }
 }
 
-function queue(action, value) {
-  if (!action && waiting) return;
-  waiting += 1;
-  pending = pending.then(() => sync(action, value)).finally(() => {
-    waiting -= 1;
-  });
+for (const [name, input] of Object.entries(switches)) {
+  input.addEventListener('change', () => update(state => {
+    state[name] = input.checked;
+    record(state, 'control.changed', {setting: name, enabled: input.checked});
+    return state;
+  }));
 }
+document.querySelector('#reset').addEventListener('click', () => update(state => {
+  const reset = {...state, ...initialState(mode), sequence: state.sequence, events: state.events};
+  record(reset, 'lab.reset', {stored: 30});
+  return reset;
+}));
+document.querySelector('#clear').addEventListener('click', () => update(state => {
+  state.events = [];
+  return state;
+}));
 
-for (const [key, input] of Object.entries(switches)) {
-  input.addEventListener('change', () => queue(key, input.checked));
+for (const [id, scenario] of Object.entries({'baseline-link': 'normal', 'reorder-link': 'reordered', 'fake-link': 'fake-save'})) {
+  const link = document.getElementById(id);
+  const buildUrl = () => {
+    const url = new URL('/replayqa-lab/', location.origin);
+    const run = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    url.search = new URLSearchParams({scenario, run});
+    link.href = url.href;
+  };
+  buildUrl();
 }
-document.querySelector('#reset').addEventListener('click', () => queue('reset'));
-document.querySelector('#clear').addEventListener('click', () => queue('clear'));
-queue();
-setInterval(queue, 1600);
+window.addEventListener('storage', event => {
+  if (event.key === key) update();
+});
+update();

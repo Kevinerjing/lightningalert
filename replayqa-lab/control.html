@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Controls | Recorder QA Lab</title>
-<link rel="stylesheet" href="/style.css">
-<script src="/control.js" defer></script>
+<link rel="stylesheet" href="/replayqa-lab/style.css">
+<script type="module" src="/replayqa-lab/control.js"></script>
 </head>
 <body>
 <header><div class="shell brand"><span class="mark" aria-hidden="true">▤</span> Recorder QA Lab</div></header>
 <main class="shell">
-  <div class="heading"><div><h1>Control panel</h1><p class="sub">Change playback conditions and inspect what the server stored.</p></div><a class="button" href="/" target="_blank" rel="noopener">Open recording page ↗</a></div>
+  <div class="heading"><div><h1>Control panel</h1><p class="sub">Change playback conditions and inspect saved values and browser events.</p></div><a class="button" href="/replayqa-lab/" target="_blank" rel="noopener">Open recording page ↗</a></div>
   <p id="control-status" role="status"></p>
   <div id="controls" hidden>
     <div class="grid">
@@ -25,6 +25,15 @@
         <table aria-label="Stored thresholds"><thead><tr><th>Row</th><th>Device</th><th>Stored</th></tr></thead><tbody id="stored"></tbody></table>
       </section>
     </div>
+    <section class="card pad logs">
+      <h2>Cloud replay links</h2>
+      <p class="sub">Each link opens a new run with fresh values and the chosen condition. Use it as the replay start URL.</p>
+      <div class="heading">
+        <a class="button" id="baseline-link" target="_blank" rel="noopener">Normal run ↗</a>
+        <a class="button" id="reorder-link" target="_blank" rel="noopener">Reordered run ↗</a>
+        <a class="button" id="fake-link" target="_blank" rel="noopener">Fake-save run ↗</a>
+      </div>
+    </section>
     <section class="card pad logs">
       <div class="heading"><h2>Event log</h2><button id="clear" type="button">Clear log</button></div>
       <div class="scroll"><table aria-label="Event log"><thead><tr><th>#</th><th>Time (UTC)</th><th>Event</th><th>Device / setting</th><th>Before</th><th>Requested</th><th>Stored</th></tr></thead><tbody id="events"></tbody></table></div>
