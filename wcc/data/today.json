@@ -1,12 +1,12 @@
 {
-  "boardDate": "2026-12-08",
-  "generatedAt": "2026-12-08T22:34:50.955Z",
+  "boardDate": "2026-12-10",
+  "generatedAt": "2026-12-10T01:40:31.814Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 0,
-      "maxC": 2,
+      "temperatureC": -1,
+      "maxC": 3,
       "minC": -2,
       "summary": "Clear skies"
     }
@@ -31,42 +31,51 @@
       "publishedAt": "2026-12-06T19:50:59.000Z"
     },
     {
-      "title": "The picturesque California city under siege from the sea: ‘We’re constantly worried’",
-      "whatHappened": "Amid a historic El Niño year coupled with king tides, Pacifica races to recover before the next climate-driven storm On an otherwise postcard-perfect December morning in...",
+      "title": "Fiji and Papua New Guinea droughts caused by El Niño, say scientists",
+      "whatHappened": "Rainfall has fallen by more than a quarter leaving about 2 million people in need of humanitarian assistance The devastating droughts afflicting Fiji and Papua New...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "keyWord": "drought: a long time with very little rain",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/06/california-el-nino-storms-pacifica",
-      "publishedAt": "2026-12-06T16:00:01.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/10/fiji-papua-new-guinea-droughts-el-nino-climate-change",
+      "publishedAt": "2026-12-10T00:01:12.000Z"
     }
   ],
   "climate": [
     {
-      "title": "Herd of bison freed from swampy prison after heroic rescue mission in Poland",
-      "whatHappened": "Rescuers pull nine European bison, continent’s heaviest land animal, from bog that had snared them A white-haired conservationist wearing delicate glasses reaches toward a massive European...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/dec/08/herd-nine-european-bison-freed-swamp-rescue-mission-poland",
-      "publishedAt": "2026-12-08T14:43:44.000Z"
-    },
-    {
-      "title": "Otters returning to Welsh rivers after 50 years",
-      "whatHappened": "Recovery is driven by legal protections, reduced pollution and wider conservation, an environmental body says.",
+      "title": "2027 'virtually certain' to be world's hottest on record, says Met Office",
+      "whatHappened": "The warming effect of El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to unprecedented levels in 2027.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/videos/cwx2e37m525lo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-07T10:51:08.000Z"
+      "url": "https://www.bbc.co.uk/weather/articles/c95y1ez21rmjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-10T00:31:09.000Z"
     },
     {
-      "title": "Otters make 'remarkable' return to rivers after 50 years",
-      "whatHappened": "Recovery is driven by legal protections, reduced pollution and wider conservation, an environmental body says.",
+      "title": "Why this super El Niño is raising new questions about our changing climate",
+      "whatHappened": "A whopper, a monster, and on steroids.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cm5y1vzgd3gdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-07T06:30:24.000Z"
+      "url": "https://www.bbc.co.uk/news/articles/cv36g2y2pl0po?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-10T00:27:23.000Z"
+    },
+    {
+      "title": "Scotland's climate risk outpacing preparedness, advisors warn",
+      "whatHappened": "The Climate Change Committee says progress is being made but not quickly enough to meet the growing threat.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/c3n0lw95w1z4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09T06:04:41.000Z"
+    },
+    {
+      "title": "E.coli levels cast doubt on River Thames super sewer's clean-up claims",
+      "whatHappened": "Water pollution tests carried out along the Thames show E.coli spikes over the last year.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/c6rmgpn9yyzjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09T01:21:51.000Z"
     },
     {
       "title": "Baby, it’s warm outside: El Niño brings weird weather to the US east coast",
@@ -85,26 +94,17 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/commentisfree/2026/dec/08/baaja-permitting-bill-democrats-betrayal",
       "publishedAt": "2026-12-08T11:00:45.000Z"
-    },
-    {
-      "title": "The picturesque California city under siege from the sea: ‘We’re constantly worried’",
-      "whatHappened": "Amid a historic El Niño year coupled with king tides, Pacifica races to recover before the next climate-driven storm On an otherwise postcard-perfect December morning in...",
-      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/06/california-el-nino-storms-pacifica",
-      "publishedAt": "2026-12-06T16:00:01.000Z"
     }
   ],
   "weatherTech": [
     {
-      "title": "With battery, MagSafe and kickstand, Mophie’s Juice Pack Extreme is the do-it-all iPhone case",
-      "whatHappened": "When Mophie's famous Juice Pack returned in 2024, it had barely changed - still a boring black bumper with a big battery bump to extend your...",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "battery: a device that stores energy for later use",
-      "source": "The Verge",
-      "url": "https://www.theverge.com/gadgets/1052267/with-battery-magsafe-and-kickstand-mophies-juice-pack-extreme-is-the-do-it-all-iphone-case",
-      "publishedAt": "2026-12-08T20:31:25.000Z"
+      "title": "2027 'virtually certain' to be world's hottest on record, says Met Office",
+      "whatHappened": "The warming effect of El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to unprecedented levels in 2027.",
+      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
+      "keyWord": "forecast: a prediction about future weather conditions",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/weather/articles/c95y1ez21rmjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-10T00:31:09.000Z"
     }
   ],
   "universityNews": [
