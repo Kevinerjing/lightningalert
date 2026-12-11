@@ -1,45 +1,17 @@
 {
-  "boardDate": "2026-12-10",
-  "generatedAt": "2026-12-10T01:40:31.814Z",
+  "boardDate": "2026-12-11",
+  "generatedAt": "2026-12-11T04:37:54.245Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
       "temperatureC": -1,
-      "maxC": 3,
-      "minC": -2,
-      "summary": "Clear skies"
+      "maxC": 4,
+      "minC": -4,
+      "summary": "Cloudy"
     }
   ],
-  "extremeWeather": [
-    {
-      "title": "Nearly 5 million under tornado watch in US amid severe weather in south",
-      "whatHappened": "Large tornado devastated Siloam Springs, Arkansas, as storms, power outages and strong winds hit southern US Nearly 5 million people are under a tornado watch on...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/06/tornado-arkansas-storms-south",
-      "publishedAt": "2026-12-06T21:51:43.000Z"
-    },
-    {
-      "title": "Aerial footage shows tornado destruction in Arkansas as severe weather hits southern US – video",
-      "whatHappened": "Aerial footage shows the destruction wreaked upon the small city of Siloam Springs in Arkansas after a tornado ripped through it, devastating much of the town...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/video/2026/dec/06/aerial-footage-arkansas-tornado-storms-south",
-      "publishedAt": "2026-12-06T19:50:59.000Z"
-    },
-    {
-      "title": "Fiji and Papua New Guinea droughts caused by El Niño, say scientists",
-      "whatHappened": "Rainfall has fallen by more than a quarter leaving about 2 million people in need of humanitarian assistance The devastating droughts afflicting Fiji and Papua New...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "drought: a long time with very little rain",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/10/fiji-papua-new-guinea-droughts-el-nino-climate-change",
-      "publishedAt": "2026-12-10T00:01:12.000Z"
-    }
-  ],
+  "extremeWeather": [],
   "climate": [
     {
       "title": "2027 'virtually certain' to be world's hottest on record, says Met Office",
@@ -51,6 +23,15 @@
       "publishedAt": "2026-12-10T00:31:09.000Z"
     },
     {
+      "title": "Why Met office scientists 'truly shocked' by record 2027 heat forecast",
+      "whatHappened": "El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to new levels.",
+      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cmp3v6yr055no?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-10T11:22:42.000Z"
+    },
+    {
       "title": "Why this super El Niño is raising new questions about our changing climate",
       "whatHappened": "A whopper, a monster, and on steroids.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -58,24 +39,6 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cv36g2y2pl0po?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-10T00:27:23.000Z"
-    },
-    {
-      "title": "Scotland's climate risk outpacing preparedness, advisors warn",
-      "whatHappened": "The Climate Change Committee says progress is being made but not quickly enough to meet the growing threat.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c3n0lw95w1z4o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-09T06:04:41.000Z"
-    },
-    {
-      "title": "E.coli levels cast doubt on River Thames super sewer's clean-up claims",
-      "whatHappened": "Water pollution tests carried out along the Thames show E.coli spikes over the last year.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c6rmgpn9yyzjo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-09T01:21:51.000Z"
     },
     {
       "title": "Baby, it’s warm outside: El Niño brings weird weather to the US east coast",
@@ -94,9 +57,27 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/commentisfree/2026/dec/08/baaja-permitting-bill-democrats-betrayal",
       "publishedAt": "2026-12-08T11:00:45.000Z"
+    },
+    {
+      "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
+      "whatHappened": "In Tabasco, Mexico, local communities are restoring coastal ecosystems to strengthen resilience and reduce the risk of disasters.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168912",
+      "publishedAt": "2026-12-02T12:00:00.000Z"
     }
   ],
   "weatherTech": [
+    {
+      "title": "Why Met office scientists 'truly shocked' by record 2027 heat forecast",
+      "whatHappened": "El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to new levels.",
+      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
+      "keyWord": "forecast: a prediction about future weather conditions",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cmp3v6yr055no?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-10T11:22:42.000Z"
+    },
     {
       "title": "2027 'virtually certain' to be world's hottest on record, says Met Office",
       "whatHappened": "The warming effect of El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to unprecedented levels in 2027.",
@@ -108,6 +89,15 @@
     }
   ],
   "universityNews": [
+    {
+      "title": "November Research Roundup: Select Papers",
+      "whatHappened": "In this month’s roundup, we share research on how the ocean responds to reductions in atmospheric carbon dioxide, and a new tool for better understanding the...",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "atmospheric: related to the air and layers around Earth",
+      "source": "Columbia Climate School",
+      "url": "https://news.climate.columbia.edu/2026/12/10/november-research-roundup-select-papers/",
+      "publishedAt": "2026-12-10T20:17:20.000Z"
+    },
     {
       "title": "How working toward climate goals might affect housing affordability",
       "whatHappened": "A new study suggests that while building energy codes help reduce carbon emissions, the financial burden falls disproportionately on low-income communities.",
@@ -125,15 +115,6 @@
       "source": "Carleton Sustainability",
       "url": "https://carleton.ca/sustainability/2025/carleton-recognised-as-only-university-in-canada-to-achieve-bronze-tier-in-net-zero-challenge/",
       "publishedAt": "2025-07-29T18:25:35.000Z"
-    },
-    {
-      "title": "Q&A: How ocean carbon sequestration changes under different glacial conditions",
-      "whatHappened": "By separating the effects of cold seawater, Antarctic sea ice, and changing ocean circulation on deep-ocean carbon storage, new research sheds light on how these interactions...",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "research: careful study used to discover new knowledge",
-      "source": "MIT Earth & Atmospheric Sciences",
-      "url": "https://news.mit.edu/2026/qa-how-ocean-carbon-sequestration-changes-under-different-glacial-conditions-1116",
-      "publishedAt": "2026-11-16T19:00:00.000Z"
     },
     {
       "title": "Indonesian delegation visits Waterloo to strengthen climate finance and energy transition partnership",
@@ -181,20 +162,11 @@
       "publishedAt": "2026-12-01T18:15:40.000Z"
     },
     {
-      "title": "Why the Fossil-Fuel Endgame Doesn’t Require a COP Consensus",
-      "whatHappened": "Despite the failure of this year's United Nations climate talks, the energy transition is moving faster than ever, writes climate economist Gernot Wagner.",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "Columbia Climate School",
-      "url": "https://news.climate.columbia.edu/2026/11/30/why-the-fossil-fuel-endgame-doesnt-require-a-cop-consensus/",
-      "publishedAt": "2026-11-30T18:31:36.000Z"
-    },
-    {
       "title": "What if excess renewable energy could power new industrial processes?",
       "whatHappened": "Excess electricity from solar and wind generation could become widely available across the U.S.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
       "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "MIT Climate & Sustainability",
+      "source": "MIT Earth & Atmospheric Sciences",
       "url": "https://news.mit.edu/2026/excess-renewable-energy-could-power-new-industrial-processes-1124",
       "publishedAt": "2026-11-24T16:30:00.000Z"
     },
@@ -215,6 +187,15 @@
       "source": "Waterloo Environment",
       "url": "https://uwaterloo.ca/environment/news/comparing-spatial-interpolation-approaches-mapping-peatlands",
       "publishedAt": "2026-10-30T12:00:00.000Z"
+    },
+    {
+      "title": "New Positive Energy Study Explores Why Electricity and Natural Gas Sectors Need to Plan Together",
+      "whatHappened": "New Positive Energy Study Explores Why Electricity and Natural Gas Sectors Need to Plan Together",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "uOttawa News",
+      "url": "https://www.uottawa.ca/en/news-all/new-positive-energy-study-explores-why-electricity-natural-gas-sectors-need-plan-together",
+      "publishedAt": "2026-12-11T04:37:50.926Z"
     }
   ]
 }
