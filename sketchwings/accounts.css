@@ -17,3 +17,9 @@
 #hangar:not(.designing){grid-template-rows:auto auto minmax(0,1fr) auto}
 #hangar.designing #accountToolbar{display:none}
 #accountToolbar{margin-top:-6px;padding-block:0}
+
+#boardTable .pilotTitle{display:block;color:#f9d779;font-size:.8em;line-height:1.15}
+#boardTable .pilotLine>span:first-child{min-width:0;overflow-wrap:anywhere;text-align:left}
+#boardTable .pilotLine>span:last-child{white-space:nowrap}
+#pilotRanking td:nth-child(2),#pilotRanking td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+#pilotRanking td:nth-child(3){color:#f9d779}

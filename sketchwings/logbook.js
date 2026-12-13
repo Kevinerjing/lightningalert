@@ -139,6 +139,7 @@
     const awards=locked.filter(earned);
     if(!log.patch&&awards.length)log.patch=awards[0][0];
     saveLog();refresh();
+    if(rank()>oldRank)globalThis.PilotAccount?.syncTitle?.();
     const [ ,title]=ranks[rank()];
     const reward=awards.length ? 'New '+(awards.length>1?'badges':'badge')+' · '+awards.map(a=>a[1]).join(', ') :
       (ranks[rank()+1]?num(ranks[rank()+1][0]-log.xp)+' XP to '+ranks[rank()+1][1]:'Top rank reached');
@@ -229,6 +230,8 @@
     return item?'<span role="img" aria-label="'+item[1]+'" title="'+item[1]+'" style="display:inline-flex;width:20px;height:20px;vertical-align:middle;margin-right:4px">'+badge(item)+'</span>':'';
   }
   window.PilotLog={open,finish,refresh,badgeImage,badgeLabel,
+    get level(){return rank()},
+    rankName:level=>Number.isInteger(level)?ranks[level]?.[1]||'':'',
     get equipped(){return log.patch},
     badgeCode:code=>catalog.has(code)?code:''
   };

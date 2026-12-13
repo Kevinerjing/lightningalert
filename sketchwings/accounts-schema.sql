@@ -20,3 +20,9 @@ CREATE VIEW IF NOT EXISTS standings AS
  COALESCE(SUM(CASE WHEN m.outcome=1 THEN 1 ELSE 0 END),0) AS wins,
  COALESCE(SUM(m.points),0) AS points
  FROM pilots p LEFT JOIN matches m ON m.pilot=p.id AND m.finished IS NOT NULL GROUP BY p.id,p.name;
+
+-- Cosmetic Pilot Log titles, also created on first sync for existing deployments.
+CREATE TABLE IF NOT EXISTS pilot_titles (
+ pilot TEXT PRIMARY KEY REFERENCES pilots(id) ON DELETE CASCADE,
+ level INTEGER NOT NULL CHECK(level BETWEEN 0 AND 15)
+);

@@ -46,7 +46,12 @@ export async function onRequest({request,env}){
    try{body=JSON.parse(new TextDecoder().decode(buffer));if(!body||typeof body!=='object'||Array.isArray(body))throw Error()}catch{return fail('Invalid request.')}
   }
   if(method==='GET'&&route==='leaderboard'){
-   const {results}=await q('SELECT name,points,RANK() OVER (ORDER BY points DESC) AS rank FROM standings WHERE matches>0 ORDER BY points DESC,name COLLATE NOCASE LIMIT 100').all();
+   // Older databases have no titles until the first signed-in pilot syncs.
+   const titles=await q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pilot_titles'").first();
+   const {results}=await q(`SELECT s.name,s.points,RANK() OVER (ORDER BY s.points DESC) AS rank,
+     ${titles?'t.level':'NULL'} AS pilotRank FROM standings s
+     ${titles?'LEFT JOIN pilot_titles t ON t.pilot=s.id':''}
+     WHERE s.matches>0 ORDER BY s.points DESC,s.name COLLATE NOCASE LIMIT 100`).all();
    return json({players:results,verified:false});
   }
   const raw=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Secure-sw_session=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -89,6 +94,16 @@ export async function onRequest({request,env}){
    return json({ok:true},200,cookie('',0));
   }
   if(!pilot)return fail('Please log in.',401);
+  if(method==='POST'&&route==='title'){
+   // Cosmetic, client-reported Pilot Log level. Never affects standings.
+   const level=body.level;
+   if(body.name!==pilot.name||!Number.isInteger(level)||level<0||level>15)return fail('Invalid pilot rank.');
+   if(!await limit(db,'title:'+pilot.id,40,600000,now))return fail('Try again later.',429);
+   await db.prepare('CREATE TABLE IF NOT EXISTS pilot_titles (pilot TEXT PRIMARY KEY REFERENCES pilots(id) ON DELETE CASCADE, level INTEGER NOT NULL CHECK(level BETWEEN 0 AND 15))').run();
+   await q('INSERT INTO pilot_titles(pilot,level) VALUES(?,?) ON CONFLICT(pilot) DO UPDATE SET level=excluded.level WHERE excluded.level>pilot_titles.level',pilot.id,level).run();
+   const row=await q('SELECT level FROM pilot_titles WHERE pilot=?',pilot.id).first();
+   return json({pilotRank:row.level});
+  }
   if(method==='POST'&&(route==='password'||route==='delete')){
    if(!await limit(db,'manage:'+pilot.id,6,600000,now))return fail('Too many attempts. Try again later.',429);
    if(!validPass(body.pass)||!same(await password(body.pass,pilot.salt,pepper),pilot.digest))return fail('Incorrect password.',401);

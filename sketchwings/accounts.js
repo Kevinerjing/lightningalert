@@ -21,12 +21,24 @@ globalThis.PilotAccount=(()=>{
    by('pilotAccount').hidden=!profile;
    by('pilotIdentity').textContent=profile?'Signed in: '+profile.name:'Guest play available';
  }
+ let syncing=Promise.resolve();
+ function syncTitle(){
+   const current=profile;
+   if(!current||current.pilotRank>=PilotLog.level)return syncing;
+   const level=PilotLog.level;
+   syncing=api('title',{name:current.name,level}).then(d=>{
+     if(current===profile&&PilotLog.rankName(d.pilotRank))current.pilotRank=Math.max(current.pilotRank??0,d.pilotRank);
+   }).catch(()=>{ /* Retry on the next profile refresh without blocking play. */ });
+   return syncing;
+ }
+ function publicLevel(){return Math.max(PilotLog.level,profile?.pilotRank??0)}
  async function refresh(){
    if(portable)return;
    const generation=++revision;
    try{
      const d=await api('me');if(generation!==revision)return;
-     profile=d.pilot;history=d.history||[];available=true;
+     if(d.pilot&&d.pilot.name===profile?.name)d.pilot.pilotRank=profile.pilotRank;
+     profile=d.pilot;history=d.history||[];available=true;syncTitle();
    }catch{if(generation!==revision)return;available=false;profile=null;history=[]}
    toolbarState();
  }
@@ -68,12 +80,12 @@ globalThis.PilotAccount=(()=>{
    target.replaceChildren(t);
  }
  async function leaderboard(){
-   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 50 per assist + 250 per win. Tied pilots share a rank.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
+   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 50 per assist + 250 per win. Ties share a place. Pilot rank shows the highest synced Pilot Log title.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
    const target=by('pilotRanking');by('leaderClose').onclick=close;
    try{
-     await saving;const d=await api('leaderboard');if(!target.isConnected)return;
+     await saving;await ready;await syncing;const d=await api('leaderboard');if(!target.isConnected)return;
      if(!d.players.length){target.textContent='No completed matches yet. Be the first pilot!';return}
-     table(target,['Rank','Pilot','Points'],d.players.map(p=>[p.rank,p.name,p.points]));
+     table(target,['Place','Pilot','Pilot rank','Points'],d.players.map(p=>[p.rank,p.name,PilotLog.rankName(p.pilotRank)||'—',p.points]));
    }catch(e){if(target.isConnected)target.textContent=e.message}
  }
  function account(){
@@ -81,7 +93,7 @@ globalThis.PilotAccount=(()=>{
    if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
    const render=()=>{
      if(!profile||!by('accountStats'))return;
-     by('accountName').textContent=profile.name;
+     by('accountName').textContent=profile.name+' · '+PilotLog.rankName(publicLevel());
      const values=[['Global rank',profile.rank?'#'+profile.rank:'Unranked'],['Wins',profile.wins],['Points',profile.points],['Kills',profile.kills],['Matches',profile.matches],['Win rate',profile.matches?Math.round(profile.wins/profile.matches*100)+'%':'—']];
      by('accountStats').replaceChildren(...values.map(([label,value])=>{const el=document.createElement('div'),b=document.createElement('b');b.textContent=value;el.append(b,document.createTextNode(label));return el}));
      const target=by('accountHistory');
@@ -135,5 +147,5 @@ globalThis.PilotAccount=(()=>{
  by('pilotLogin').onclick=()=>auth(false);by('pilotSignup').onclick=()=>auth(true);
  by('pilotAccount').onclick=account;by('pilotLeaderboard').onclick=leaderboard;
  toolbarState();
- return {get name(){return profile?.name||''},begin,cancel,finish,refresh};
+ return {syncTitle,get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
 })();

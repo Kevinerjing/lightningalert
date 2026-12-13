@@ -669,7 +669,7 @@ function burst(){
 // Reserve space for the chosen pilot before adding secondary name tags.
 const nameAreas=[];
 function nameTag(p,q,y,r,hot){
- const text=p.name+(online()?(p.human?' · Pilot':' · AI'):(hot&&p.design&&W>625&&H>610?' · '+p.design.style:''))+
+ const text=p.name+(online()?(p.human?' · '+(PilotLog.rankName(p.pilotRank)||'Pilot'):' · AI'):(hot&&p.design&&W>625&&H>610?' · '+p.design.style:''))+
    (hot?'  '+Math.round(vec(sim.player,p).distance)+' m':'');
  const size=hot?14:13;
  g.font=size+'px round,sans-serif';
@@ -885,7 +885,7 @@ function resume(){
  modal.close();state='fly';SFX.play('tap');last=performance.now();frame=requestAnimationFrame(loop)
 }
 function standings(shared=online()){
- const label=p=>(shared&&p.human?PilotLog.badgeLabel(p.badgeCode):'')+String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?' · Pilot':' · AI'):'');
+ const label=p=>(shared&&p.human?PilotLog.badgeLabel(p.badgeCode):'')+String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?'<small class="pilotTitle">'+(PilotLog.rankName(p.pilotRank)||'Pilot')+'</small>':' · AI'):'');
  return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
 }
 function beginDraft(){
