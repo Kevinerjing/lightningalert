@@ -1,0 +1,106 @@
+// One JS context per browser, one virtual clock. No network or real timers.
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {EventEmitter}=require('node:events');
+require('../dogfight.js');
+require('../chalkpilots.js');
+require('../online-state.js');
+const source=new vm.Script(fs.readFileSync(require.resolve('../online.js'),'utf8'),{filename:'online.js'});
+let time=0,seed=0;
+const peers=new Map(),jobs=new Set();
+function schedule(run,delay=0,repeat=0){
+  const job={run,at:time+delay,repeat};jobs.add(job);return job
+}
+function advance(ms=0){
+  const end=time+ms;
+  for(;;){
+    const next=[...jobs].sort((a,b)=>a.at-b.at)[0];
+    if(!next||next.at>end)break;
+    time=next.at;
+    if(next.repeat)next.at+=next.repeat;else jobs.delete(next);
+    next.run()
+  }
+  time=end
+}
+class Peer extends EventEmitter {
+  constructor(id){
+    super();this.id=id;this.links=[];
+    schedule(()=>{
+      if(this.destroyed)return;
+      if(peers.has(id))return this.emit('error',{type:'unavailable-id'});
+      peers.set(id,this);this.emit('open',id)
+    })
+  }
+  connect(id,opts){
+    const host=peers.get(id);assert(host&&opts.reliable);
+    const pair=[this,host].map(p=>{
+      const link=Object.assign(new EventEmitter(),opts,{open:true});
+      p.links.push(link);return link
+    });
+    for(const [i,c] of pair.entries()){
+      c.send=data=>schedule(()=>{if(c.open)pair[1-i].emit('data',data)});
+      c.close=()=>{
+        if(!c.open)return;
+        for(const end of pair){end.open=false;schedule(()=>end.emit('close'))}
+      }
+    }
+    schedule(()=>{host.emit('connection',pair[1]);pair[0].emit('open')});
+    return pair[0]
+  }
+  destroy(){
+    this.destroyed=true;
+    if(peers.get(this.id)===this)peers.delete(this.id);
+    for(const link of this.links)link.close()
+  }
+}
+const noop=()=>{},clear=job=>jobs.delete(job);
+async function pilot(name,room){
+  const tab=vm.createContext({
+    Peer,Dogfight,OnlineState,ChalkPilots,window:{addEventListener:noop},
+    crypto:{getRandomValues:a=>a.fill(++seed)},performance:{now:()=>time},
+    setTimeout:schedule,setInterval:(run,ms)=>schedule(run,ms,ms),clearTimeout:clear,clearInterval:clear,
+    OnlineUI:{status:noop,playing:noop,hide:noop,count:noop,error:assert.fail},
+    OnlinePlanes:{pack:()=>({lines:[],col:1,engines:[]}),decode:(skin,id)=>({id})},
+    blueprint:{hp:95,speed:65,rate:4.5}
+  });
+  source.runInContext(tab);
+  const game=tab.Online;
+  game.setup({prepare:()=>({ports:[[0,8]]}),note:noop,start:noop});
+  await game.join(name,room);advance();
+  assert(game.active);return game
+}
+const humans=game=>game.world.planes.filter(p=>p.human).length;
+(async()=>{
+  // Two anonymous quick matches share one arena. Private codes stay separate.
+  const host=await pilot('Lark'),guest=await pilot('Piper');
+  assert(host.hosting&&!guest.hosting);
+  assert.equal(humans(host),2);assert.equal(humans(guest),2);
+  assert.equal(guest.world.player.name,'Piper');
+  const seat=host.world.planes.find(p=>p.name==='Piper');
+  assert.equal(seat.team,1);
+  const blue=await pilot('Lark','ABC'),red=await pilot('Lark','ABC'),other=await pilot('Sky','XYZ');
+  assert(blue.hosting&&!red.hosting&&other.hosting);
+  assert.equal(red.world.player.name,'Lark 2');
+  assert.equal(humans(blue),2);assert.equal(humans(other),1);
+  assert.equal(humans(host),2);
+  // A guest command must reach the host and return in an authoritative frame.
+  guest.update({turn:1,boost:true},.016);advance(160);
+  assert(seat.roll>0&&seat.boosting&&guest.world.player.boosting);
+  assert(guest.world.time>0&&guest.world.time<=host.world.time);
+  guest.stop();advance(100);
+  assert.equal(humans(host),1);assert(!seat.human&&seat.design);
+  const replacement=await pilot('Robin');
+  assert(!replacement.hosting&&seat.human&&seat.name==='Robin');
+  // A full public room starts the next quick match without disturbing this one.
+  const extra=[];
+  for(let i=0;i<8;i++)extra.push(await pilot('Pilot '+i));
+  assert.equal(humans(host),10);
+  const overflow=await pilot('Next');
+  assert(overflow.hosting&&humans(overflow)===1);
+  blue.stop();advance(1600);
+  assert(red.hosting&&humans(red)===1&&red.world.player.name==='Lark 2');
+  for(const game of [...extra,replacement,host,other,red,overflow])game.stop();
+  advance(1000);
+  assert.equal(peers.size,0);assert.equal(jobs.size,0);
+  console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow and host recovery.')
+})().catch(err=>{console.error(err);process.exitCode=1});

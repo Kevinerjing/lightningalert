@@ -8,6 +8,12 @@
   const approach = (a, b, t) => a + t * (b - a);
   const names = ['You', 'Comet', 'Skipper', 'Echo', 'Bolt', 'Ember', 'Zip', 'Pepper', 'Sparrow', 'Flare'];
   const botPorts = [[-3.6, 3.5], [3.6, 3.5]];
+  const idle = {};
+
+  function pilotName(name,id) {
+    const safe = typeof name==='string' ? name.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,' ').trim() : '';
+    return Array.from(safe).slice(0,16).join('').trim() || 'Pilot '+(id+1);
+  }
 
   // Difficulty only changes rival decisions. Drawn aircraft keep their stats.
   // Teammates always use the middle profile.
@@ -43,14 +49,20 @@
       this.events = [];
       this.bullets = [];
       this.winner = null;
+      // Keep the original AI build for each seat. Slot zero can also be
+      // handed to a bot, without consuming extra randomness in solo play.
+      this.bots = [];
       this.planes = (this.training ? names.slice(0,1) : names).map((name, id) => {
-        const design = id ? pilots?.[id] : null;
-        const build = id ? stats(id,design?.hp ?? [102,95,110,101,105][id%5],
-          design?.speed ?? random(102,125),design?.agility ?? random(1.25,1.60),
-          design?.rate ?? random(4.5,5.8),design?.ports?.length ? design.ports : botPorts)
-          : playerStats({hp,speed,rate,ports,agility});
+        const design = pilots?.[id];
+        this.bots[id] = {
+          design, name:design?.name||(id ? name : 'Kite'),
+          ...stats(id,design?.hp ?? [102,95,110,101,105][id%5],
+            design?.speed ?? (id ? random(102,125) : 112),design?.agility ?? (id ? random(1.25,1.60) : 1.45),
+            design?.rate ?? (id ? random(4.5,5.8) : 5.1),design?.ports?.length ? design.ports : botPorts)
+        };
+        const build = id ? this.bots[id] : {name,design:null,...playerStats({hp,speed,rate,ports,agility})};
         return {
-          name:design?.name||name, design, id, team:Math.floor(id/5), kills:0, deaths:0, life:0,
+          id, team:Math.floor(id/5), human:id===0, kills:0, deaths:0, life:0,
           ...build, skill:id>=5 ? skill[this.difficulty] : skill.normal
         };
       });
@@ -58,8 +70,28 @@
       for (const p of this.planes) this.place(p, true);
     }
 
+    setHuman(id,name,drawing={}) {
+      return this.replacePilot(id,true,{name:pilotName(name,id),design:null,...playerStats(drawing)});
+    }
+
+    setBot(id) {
+      return this.replacePilot(id,false,this.bots[id]);
+    }
+
+    replacePilot(id,human,build) {
+      const p=this.planes[id];
+      if (!Number.isInteger(id)||!p||this.training||this.winner!==null) return false;
+      if (!human&&!p.human) return true;
+      // Do not award the new occupant hits or kills from a previous flight.
+      // Reuse the plane object so references held by the camera stay valid.
+      this.bullets=this.bullets.filter(b=>b.owner!==id);
+      Object.assign(p,build,{human,kills:0,deaths:0});
+      this.place(p,false);
+      return true;
+    }
+
     refit(drawing) {
-      if (this.training || this.winner!==null) return false;
+      if (this.training || this.winner!==null || !this.player.human) return false;
       const p=this.player, build=playerStats(drawing);
       const scale=build.cruise/p.cruise;
       // The HUD and damage system use whole points. Carry the fraction hidden
@@ -130,7 +162,7 @@
           if (t !== p && t.team === p.team && !t.dead && t.target === q.id) company++;
         }
         // Vary opponents, keep a good chase going, and give the player some breathing room.
-        const cost = distance + bearing*(p.tendency===0 ? 142 : 188) + company*136 + (q.id===0?p.skill.playerBias:0)
+        const cost = distance + bearing*(p.tendency===0 ? 142 : 188) + company*136 + (q.human?p.skill.playerBias:0)
           - (q.id===p.target?125:0) + (q.shield>0?235:0) + random(-36,36)
           + (p.avoidFor>0&&p.avoid===q.id ? 525 : 0);
         if (cost<best) { best=cost; id=q.id; }
@@ -232,21 +264,21 @@
     }
 
     volley(p,q) {
-      const human = p.id===0;
+      const human = p.human;
       const speed=human?780:610;
       const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),sp=Math.sin(p.pitch),cp=Math.cos(p.pitch);
       const sr=Math.sin(p.roll),cr=Math.cos(p.roll);
       const fx=sy*cp, fy=sp, fz=cy*cp;
       const rx=cy*cr+sy*sp*sr, ry=-cp*sr, rz=-sy*cr+cy*sp*sr;
       let assist=false, dx=fx*1000, dy=fy*1000, dz=fz*1000;
-      if (q && !q.dead && q.team!==p.team) {
+      if (q && this.planes[q.id]===q && !q.dead && q.team!==p.team) {
         const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,d=Math.hypot(x,y,z);
         assist = (fx*x+fy*y+fz*z)>Math.cos(human?.24:.37)*d;
         if (assist) {
           let t=d/speed;
           if (human) t=Math.hypot(x+q.vx*t,y+q.vy*t,z+q.vz*t)/speed;
           else t*=random(.75,1.05);
-          const scatter=human?.002:(q.id===0?.045:.030)*p.skill.scatter;
+          const scatter=human?.002:(q.human?.045:.030)*p.skill.scatter;
           dx=x+q.vx*t+random(-scatter,scatter)*d;
           dy=y+q.vy*t+random(-scatter,scatter)*d;
           dz=z+q.vz*t+random(-scatter,scatter)*d;
@@ -265,7 +297,7 @@
         });
       }
       p.cooldown=1/p.rate;
-      if (human) this.emit('shot',0,assist?q.id:-1,p);
+      if (human) this.emit('shot',p.id,assist?q.id:-1,p);
       else {
         if (p.burst<=0) p.burst=Math.floor(random(3,7));
         if (--p.burst===0) p.cooldown=random(.79,1.45)*p.skill.rest;
@@ -294,7 +326,7 @@
         const x=q.x-b.x,y=q.y-b.y,z=q.z-b.z;
         if (Math.abs(x)>32 || Math.abs(y)>32 || Math.abs(z)>32) continue;
         const k=clamp((x*dx+y*dy+z*dz)/length2,0,1);
-        if ((x-dx*k)**2+(y-dy*k)**2+(z-dz*k)**2 > (q.id===0?10:12)**2) continue;
+        if ((x-dx*k)**2+(y-dy*k)**2+(z-dz*k)**2 > (q.human?10:12)**2) continue;
         const p=this.planes[b.owner];
         q.hp=Math.max(0,q.hp-b.damage);
         q.hurt=1; q.lastHit=this.time;
@@ -304,7 +336,7 @@
           p.kills++;this.score[p.team]++;
           this.emit('kill',p.id,q.id,q);
           if (this.score[p.team]>=this.goal) this.winner=p.team;
-        } else if (q.id && q.dodge<=0 && Math.random()<q.skill.dodge) {
+        } else if (!q.human && q.dodge<=0 && Math.random()<q.skill.dodge) {
           q.side*=-1;
           q.breakPitch=clamp((236-q.y)/200+random(-.61,.61));
           q.escape=random(.43,.94);q.dodge=random(2.7,4);
@@ -327,8 +359,9 @@
       dt=Math.min(dt,this.duration-this.time);
       this.time+=dt;
       if (this.duration-this.time<1e-8) this.time=this.duration;
+      const commands=Array.isArray(input)?input:[input];
       if (this.training) {
-        this.fly(this.player,dt,input);
+        this.fly(this.player,dt,commands[0]??idle);
         return;
       }
       for (const p of this.planes) {
@@ -339,7 +372,7 @@
           continue;
         }
         p.shield=Math.max(0,p.shield-dt);
-        this.fly(p,dt,p.id?this.pilot(p,dt):input);
+        this.fly(p,dt,p.human?(commands[p.id]??idle):this.pilot(p,dt));
       }
       let count=0;
       for (const b of this.bullets) {

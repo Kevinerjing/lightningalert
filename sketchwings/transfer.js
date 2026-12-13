@@ -3,7 +3,7 @@
 globalThis.PlaneFile=(()=>{
  'use strict';
  const type='sketch-wings-plane',maxBytes=1024*1024;
- const strokeTypes=new Set(['body','engine','gun','armor','rapid','erase','nose']);
+ const strokeTypes=new Set(['body','wing','tail','paint','engine','gun','armor','rapid','erase','nose']);
  const notice=message=>globalThis.Computer.notice(message);
  const integer=(v,limit)=>Number.isInteger(v)&&v>=0&&v<limit;
  const shape=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k));
@@ -16,7 +16,7 @@ globalThis.PlaneFile=(()=>{
  function checkHull(a){
    const {cx,top,bottom,col,twins}=a;
    const inRange=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max&&Number.isInteger(n*4);
-   verify(shape(a,['t','cx','top','bottom','col','twins','left','right','up','down','glass','fin']));
+   verify(shape(a,['t','cx','top','bottom','col','twins','left','right','up','down','glass','fin','section']));
    verify(integer(col,6)&&typeof twins==='boolean');
    verify(inRange(cx,4,715)&&inRange(top,0,484)&&inRange(bottom,top+15,499));
    const radius=Math.min(245,cx,720-cx);
@@ -26,6 +26,17 @@ globalThis.PlaneFile=(()=>{
      verify(Array.isArray(row)&&row.length===101);
      for(const n of row)verify(inRange(n,0,max));
      hull[key]=row.slice()
+   }
+   // Older planes use the rounded default and carry no front-view data.
+   if(Object.hasOwn(a,'section')){
+     verify(shape(a.section,['upper','lower']));
+     hull.section={};
+     for(const key of ['upper','lower']){
+       const row=a.section[key];
+       verify(Array.isArray(row)&&row.length===101);
+       for(const n of row)verify(Number.isFinite(n)&&n>=0&&n<=1&&Math.round(n*1000)/1000===n);
+       hull.section[key]=row.slice()
+     }
    }
    return hull
  }

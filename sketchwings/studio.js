@@ -4,8 +4,31 @@ globalThis.Studio=(()=>{
  'use strict';
  const room=$('#hangar'),pad=$('.pad'),guide=$('#noseGuides'),noseButton=$('#editNose');
  pad.append(guide);
- let active=false,scale=1,mx=360,my=250,ratio=1,nose=null;
+ let part="auto",active=false,scale=1,mx=360,my=250,ratio=1,nose=null;
  const touches=new Map();
+ const hints={
+   auto:'Draw anywhere. Short strokes are recognized as parts.',
+   wing:'Draw a wing from the body out to the tip and back.',
+   tail:'Outline the tail from the body and back. Use Body for the upright fin.',
+   engine:'Draw each engine where you want it. The exhaust sits at the back.',
+   paint:'Pick a chalk color. Draw stripes or close a loop to fill it.',
+   gun:'Draw an extra gun on the plane.',
+   armor:'Draw the shape of an armor plate.',
+   rapid:'Draw a rapid fire upgrade on your plane.'
+ };
+ const extras=$('#extraParts select');
+ function selectPart(key,announce=true){
+   if(cur||nose)return;
+   part=key||'auto';erase=false;reflect();
+   $$('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
+   extras.value=['armor','rapid','gun'].includes(part)?part:'';
+   extras.classList.toggle('selected',!!extras.value);
+   if(announce)tip(hints[part])
+ }
+ $$('[data-part]').forEach(b=>b.onclick=()=>selectPart(b.dataset.part));
+ extras.onchange=()=>selectPart(extras.value);
+ $('#startBody').onpointerdown=e=>e.stopPropagation();
+ $('#startBody').onclick=()=>editProfile(true);
  // Draw the close-up at screen resolution, independent of the stored canvas.
  const inset=document.createElement('canvas'),layer=inset.getContext('2d'),under=document.createElement('canvas');
  inset.id='noseCanvas';inset.setAttribute('aria-hidden','true');pad.insertBefore(inset,guide);
@@ -60,7 +83,8 @@ globalThis.Studio=(()=>{
    if(nose||cur)return;
    const w=pad.clientWidth,h=pad.clientHeight;
    if(!w||!h)return;
-   const span=blueprint?Math.max(390,blueprint.x1-blueprint.x0+38):410;
+   // Leave space for both wingtips on narrow screens after drawing a body.
+   const span=blueprint?Math.max(part==='wing'?590:390,blueprint.x1-blueprint.x0+38):540;
    scale=Math.max(1,Math.min(720/span,h*1.44/w));
    mx=blueprint?(blueprint.x0+blueprint.x1)*.5:360;my=250;layout()
  }
@@ -71,9 +95,9 @@ globalThis.Studio=(()=>{
  }
  function close(){
    if(cur||nose||!active)return;
-   active=false;room.classList.remove('designing','panMode');area.removeAttribute('style');
+   selectPart('auto',false);active=false;room.classList.remove('designing','panMode');area.removeAttribute('style');
    space=false;hand=gesture=null;touches.clear();$('#cursor').hidden=true;
-   if(['#draw','#body'].includes(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+   if(['#draw','#body','#build'].includes(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  }
  function refresh(){
    noseButton.disabled=!blueprint||openHull.has(blueprint)||blueprint.y1-blueprint.y0<38||blueprint.x1-blueprint.x0<18;
@@ -125,6 +149,7 @@ globalThis.Studio=(()=>{
  },true);
  pad.addEventListener('pointermove',e=>{
    if(!inside())return;
+   if(e.target===extras){e.stopImmediatePropagation();return}
    if(nose){intercept(e);moveCap(e);return}
    if(e.pointerId===hand?.id){
      intercept(e);mx=hand.mx-(e.clientX-hand.x)/ratio;my=hand.my-(e.clientY-hand.y)/ratio;layout();return
@@ -268,18 +293,26 @@ globalThis.Studio=(()=>{
    fit();SFX.play(keep?'draw':'tap')
  }
  noseButton.onclick=beginNose;
- $('#openBody').onclick=()=>{open();if(inside())$('#editBody').click()};
- $('#editBody').onclick=()=>{
+ function editProfile(blank=false){
+   if(!active)open();
    if(cur||nose||!inside())return;
-   const p=Hull.edit(visibleActions(),color);
+   const p=blank||!blueprint?null:Hull.edit(visibleActions(),color);
    $('#cursor').hidden=true;resetPan();
-   BodyEditor.open(p,shape=>{
-     if(!actions.length)actions.push({t:'clear'});
-     erase=false;commit(shape);reflect();fit();
-     tip('<b>Body applied.</b> Draw wings here or check the Side view in 3D Preview.');
-     SFX.play('draw')
-   },()=>SFX.play('tap'))
- };
+   BodyEditor.open(p,(shape,fresh)=>{
+     erase=false;
+     // Applying a new airframe is one history entry, even when starting
+     // over from a saved or starter plane. Cancel leaves that plane intact.
+     if(fresh){
+       commit({t:'old',saved:[{t:'clear'},shape]});
+       selectPart('wing')
+     }else{
+       commit(shape);reflect();
+       tip('Body applied. Choose <b>Wings</b>, <b>Tail</b> or <b>Engine</b> to draw more.')
+     }
+     fit();SFX.play('draw')
+   },()=>SFX.play('tap'),color)
+ }
+ $('#openBody').onclick=$('#editBody').onclick=()=>editProfile();
  $$('#profiles button').forEach(b=>b.onclick=()=>preset(b.dataset.cap));
  $('#applyNose').onclick=()=>finishNose(true);$('#cancelNose').onclick=()=>finishNose(false);
  const resetPan=()=>{
@@ -288,6 +321,7 @@ globalThis.Studio=(()=>{
  };
  document.addEventListener('keydown',e=>{
    if(!inside())return;
+   if(e.target===extras){e.stopImmediatePropagation();return}
    if(nose){
      if(e.code==='Escape')finishNose(false);
      if(e.code==='Enter'&&!e.repeat&&!e.target.closest('button'))finishNose(true);
@@ -306,9 +340,10 @@ globalThis.Studio=(()=>{
  new ResizeObserver(()=>{if(active)layout()}).observe(pad);
  const linked=()=>{
    if(location.hash==='#draw')open();
+   if(location.hash==='#build'&&!BodyEditor.active)editProfile(true);
    if(location.hash==='#body'&&!globalThis.BodyEditor?.active)$('#openBody').click()
  };
  window.addEventListener('hashchange',linked);
  linked();
- return {get active(){return active},get shaping(){return !!nose||!!globalThis.BodyEditor?.active},refresh,open,close,fit}
+ return {get part(){return active?part:'auto'},selectPart,get active(){return active},get shaping(){return !!nose||!!globalThis.BodyEditor?.active},refresh,open,close,fit}
 })();

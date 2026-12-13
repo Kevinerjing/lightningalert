@@ -101,3 +101,69 @@
  #bodyEditor .beTop button{padding-inline:3px}
  #bodyEditor .beTop{gap:2px;padding-inline:3px}
 }
+
+/* Keep the rotating preview beside the drawing area. It never covers a stroke. */
+#bodyEditor .beWorkspace{
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(224px,24vw,385px);
+ min-height:0;min-width:0;gap:var(--body-margin);padding-right:var(--body-margin)
+}
+#bodyEditor .beBoard{border-right:1px solid var(--faint);border-radius:0 12px 12px 0}
+#bodyEditor .bePanel{align-self:center;text-align:center;color:#d2e6e5}
+#bodyEditor .bePanel h3{margin:0;font:clamp(1.55rem,2.25vw,2rem)/1.1 marker;color:var(--chalk)}
+#bodyEditor .bePanel span{font-size:.97rem;line-height:1.35;display:block;text-wrap:balance}
+#bodyEditor #beModel{
+ width:100%;height:clamp(145px,min(39vh,21vw),345px);display:block;margin:12px auto;
+ border:1px solid #d0efff85;border-radius:12px;touch-action:none;cursor:grab;
+ background:radial-gradient(ellipse at 57% 42%,#d9e9de,#85a7ae 80%,#6d9096)
+}
+#bodyEditor #beModel:active{cursor:grabbing}
+#bodyEditor #beGuide svg{width:124px;height:134px;margin:0 auto 13px}
+#bodyEditor #beGuideText{max-width:260px;margin:10px auto 0}
+#bodyEditor .beTop .beViews button{min-width:auto}
+#bodyEditor #beNew{color:#ffdd87;border-color:#f5d67c90}
+#bodyEditor .beViews button:disabled{opacity:.54}
+@media(max-width:1100px){#bodyEditor .beTop h2{display:none}}
+@media(max-width:870px){
+ #bodyEditor .beViews svg{display:none}
+ #bodyEditor .beWorkspace{grid-template-columns:minmax(0,1fr) 180px}
+ #bodyEditor .bePanel span{font-size:.87rem}
+}
+@media(max-width:740px) and (min-height:531px){
+ #bodyEditor .beTop h2{display:block}
+ #bodyEditor .beWorkspace{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;padding:0;gap:8px}
+ #bodyEditor .beBoard{border-radius:0}
+ #bodyEditor #beLive,#bodyEditor #beGuide{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:4px 14px}
+ #bodyEditor #beModel,#bodyEditor #beGuide svg{grid-row:1 / 3;grid-column:1;margin:0}
+ #bodyEditor #beModel{height:clamp(87px,16dvh,150px);width:min(50vw,240px)}
+ #bodyEditor #beLive h3{align-self:end}
+ #bodyEditor #beLive span{align-self:start}
+ #bodyEditor #beGuide svg{height:clamp(60px,11dvh,98px);width:70px}
+ #bodyEditor #beGuideText{margin-top:3px;max-width:min(61vw,295px)}
+ #bodyEditor .beViews svg{display:block}
+}
+@media(max-width:500px){
+ #bodyEditor .beViews svg{display:none}
+ #bodyEditor .bePanel h3{font-size:1.37rem}
+ #bodyEditor .beTools{padding-inline:7px}
+ #bodyEditor .beViews button{font-size:.86rem;min-width:0}
+ #bodyEditor .beTools button{font-size:.86rem;padding-inline:7px}
+ #bodyEditor #beMirror svg{display:none}
+}
+@media(max-height:530px){
+ #bodyEditor .beWorkspace{grid-template-columns:minmax(0,1fr) min(23vw,220px);gap:9px;padding-right:9px}
+ #bodyEditor #beModel{height:min(32dvh,16vw);margin-block:5px}
+ #bodyEditor .bePanel h3{font-size:1.35rem}
+ #bodyEditor .bePanel span{font-size:.8rem}
+ #bodyEditor #beGuide svg{width:65px;height:75px;margin-bottom:4px}
+ #bodyEditor .beTools{padding-inline:6px}
+ #bodyEditor .beTop{padding-inline:5px}
+ #bodyEditor .beViews button{padding-inline:6px}
+}
+@media(max-height:530px) and (max-width:560px){
+ #bodyEditor .beTop{grid-template-columns:auto 1fr auto}
+ #bodyEditor .beViews{grid-column:1/-1;grid-row:2}
+ #bodyEditor .beViewRow{display:contents}
+ #bodyEditor #beApply{grid-column:3;grid-row:1}
+ #bodyEditor .beWorkspace{grid-template-columns:minmax(0,1fr) 26vw}
+ #bodyEditor .bePanel h3,#bodyEditor #beGuide svg{display:none}
+}

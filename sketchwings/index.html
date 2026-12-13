@@ -17,8 +17,9 @@
 <link rel="stylesheet" href="logbook.css?v=4ca92da582">
 <link rel="stylesheet" href="flight.css?v=a4a09ec5be">
 <link rel="stylesheet" href="desktop.css?v=da7b2dc462">
-<link rel="stylesheet" href="studio.css?v=7a04101a74">
-<link rel="stylesheet" href="body-editor.css?v=82ccc99c72">
+<link rel="stylesheet" href="studio.css?v=37f4d707ed">
+<link rel="stylesheet" href="body-editor.css?v=c67a108863">
+<link rel="stylesheet" href="online.css?v=2a23928dd6">
 </head>
 <body>
 <main id="hangar">
@@ -52,8 +53,18 @@
     <button id="clear" title="Start with a blank board" aria-label="New plane"><i data-icon="new"></i><span>New<em class="onlyStudio"> plane</em></span></button>
    </div>
   </div>
+  <div id="partTools" class="onlyStudio" role="group" aria-label="Drawing tools">
+   <button data-part="auto" aria-pressed="true" title="Recognize parts automatically"><svg viewBox="0 0 24 24"><path d="m3 21 13-13-3-3L1 18ZM18 1v5m-2-2h5m-2 9v6m-3-3h6M6 2v5M4 4h4"/></svg>Auto</button>
+   <button id="editBody" title="Draw the body, cockpit and fins" aria-label="Body"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2Q5 6 8.5 21L12 20.2L15.5 21Q19 6 12 2Z"/><path d="M11 8Q12 6 13 8L13.5 12H10.5Z M5 11l-3 4v2l3-1m14-5 3 4v2l-3-1"/></svg><span>Body</span></button>
+   <button id="editNose" aria-label="Reshape nose" title="Draw or reshape the nose"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21 7 13 12 2 17 13 19 21M6 18Q12 15 18 18"/><path d="M12 2v20" stroke-dasharray="2 3"/></svg><span>Nose</span></button>
+   <button data-part="wing" title="Draw the wings"><svg viewBox="0 0 24 24"><path d="M13 3 3 16v3l10-4 8 4v-3L13 3Zm0 0v18"/></svg>Wings</button>
+   <button data-part="tail" title="Draw the horizontal tail"><svg viewBox="0 0 24 24"><path d="M10 4v7l-8 6v2l10-2 10 2v-2l-8-6V4m-2 7v10"/></svg>Tail</button>
+   <button data-part="engine" title="Draw engines"><svg viewBox="0 0 24 24"><path d="M6 16V8a6 6 0 0 1 12 0v8ZM6 11h12M9 19v1m3-1v3m3-3v1"/></svg>Engine</button>
+   <button data-part="paint" title="Paint decals and patterns on the aircraft"><svg viewBox="0 0 24 24"><path d="M8 14 18 3q3-2 3 1l-8 13M8 14q-3 1-3 4l-3 3q9 1 11-4Z"/></svg>Paint</button>
+   <label id="extraParts"><select aria-label="More parts"><option value="">More</option><option value="armor">Armor</option><option value="gun">Gun</option><option value="rapid">Rapid fire</option></select></label>
+  </div>
   <div class="pad">
-   <button id="openBody" title="Draw the body, cockpit and fins" aria-label="Body"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2Q5 6 8.5 21L12 20.2L15.5 21Q19 6 12 2Z"/><path d="M11 8Q12 6 13 8L13.5 12H10.5Z M5 11l-3 4v2l3-1m14-5 3 4v2l-3-1"/></svg><span>Body</span></button>
+   <button id="openBody" title="Draw the body, cockpit and fins" aria-label="Body"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2Q5 6 8.5 21L12 20.2L15.5 21Q19 6 12 2Z"/><path d="M11 8Q12 6 13 8L13.5 12H10.5Z M5 11l-3 4v2l3-1m14-5 3 4v2l-3-1"/></svg><span>Draw body</span></button>
    <button id="openBoard" aria-label="Draw full screen" title="Open full-screen drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M8 16l1-4 6-6 3 3-6 6Z"/></svg><span>Draw full screen</span></button>
    <div id="drawing">
     <div id="axis"></div>
@@ -67,20 +78,19 @@
       <path d="M147 334L122 343 M141 316L109 315 M149 299L131 288 M570 285l14-18 M579 296l21-10 M589 307l18-1" opacity=".5"/>
      </svg>
     </div>
-    <div id="blank" hidden><strong>Draw your whole plane</strong><span>Point the nose up. I’ll mirror your strokes.</span></div>
+    <div id="blank" hidden><strong>Draw your whole plane</strong><span>Point the nose up. I’ll mirror your strokes.</span><button id="startBody">Draw body first</button></div>
     <div id="noseGuides" hidden aria-hidden="true"><b></b><b></b><span></span></div>
     <div id="cursor" hidden></div>
    </div>
    <div id="nameTag">Green Comet</div>
+
+  </div>
+  <div class="onlyStudio" id="studioLeft">
    <div id="magnify" class="onlyStudio">
     <button id="zoomLess" aria-label="Zoom out" title="Zoom out">−</button>
     <button id="zoomFit" aria-label="Fit plane on screen" title="Fit plane on screen">100%</button>
     <button id="zoomMore" aria-label="Zoom in" title="Zoom in">+</button>
    </div>
-  </div>
-  <div class="onlyStudio" id="studioLeft">
-   <button id="editBody" title="Draw the body, cockpit and fins" aria-label="Body"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2Q5 6 8.5 21L12 20.2L15.5 21Q19 6 12 2Z"/><path d="M11 8Q12 6 13 8L13.5 12H10.5Z M5 11l-3 4v2l3-1m14-5 3 4v2l-3-1"/></svg><span>Body</span></button>
-   <button id="editNose" aria-label="Reshape nose" title="Draw or reshape the nose"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21 7 13 12 2 17 13 19 21M6 18Q12 15 18 18"/><path d="M12 2v20" stroke-dasharray="2 3"/></svg><span>Nose</span></button>
    <button id="myPlanes" aria-label="My planes" title="Save or load a plane"><i data-icon="folder"></i><span>Planes</span></button>
   </div>
   <div id="noseTop" class="onlyNose"><button id="cancelNose">Cancel</button><h2>Reshape nose</h2><button id="applyNose" disabled><i data-icon="check"></i>Apply</button></div>
@@ -162,18 +172,18 @@
 <script src="sound.js?v=3d91346dd5"></script>
 <script src="greenjet.js?v=13908a55df"></script>
 <script src="plane.js?v=c87a513c71"></script>
-<script src="chalkpilots.js?v=3740551d26"></script>
+<script src="chalkpilots.js?v=b96d522479"></script>
 <script src="chalk.js?v=046f87bc5b"></script>
-<script src="hull.js?v=d07656faf5"></script>
+<script src="hull.js?v=139dd4e9d3"></script>
 <script src="hull-detail.js?v=a7c2cffaa3"></script>
-<script src="builder.js?v=9baf0cc5cc"></script>
-<script src="transfer.js?v=7e82f014cb"></script>
-<script src="desktop.js?v=c1eed1a9ee"></script>
+<script src="builder.js?v=606576b4db"></script>
+<script src="transfer.js?v=5253041d15"></script>
+<script src="desktop.js?v=17977fe559"></script>
 <script src="finish.js?v=1d3b447a7f"></script>
 <script src="alloy.js?v=89e9eca23c"></script>
-<script src="aircraft.js?v=f05973a012"></script>
+<script src="aircraft.js?v=b6b5691ac0"></script>
 <script src="terrain.js?v=e1c04f9484"></script>
-<script src="dogfight.js?v=efe8b1b895"></script>
+<script src="dogfight.js?v=2dc0a74487"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=9a8b7ad174"></script>
 <script src="coast.js?v=6187a70807"></script>
@@ -183,7 +193,13 @@
 <script src="chalkfx.js?v=702733c020"></script>
 <script src="courses.js?v=fbabb9ee5e"></script>
 <script src="wake.js?v=558a722756"></script>
-<script src="body-editor.js?v=e055735ae9"></script>
-<script src="studio.js?v=287c4c5f09"></script>
-<script src="combat.js?v=8040f00a56"></script>
+<script src="freehand.js?v=e909b80e00"></script>
+<script src="body-preview.js?v=429afdefdf"></script>
+<script src="body-editor.js?v=76fa6a236b"></script>
+<script src="studio.js?v=d79aa46b53"></script>
+<script src="online-state.js?v=1f9dcf8060"></script>
+<script src="online-planes.js?v=5449318fef"></script>
+<script src="online.js?v=f3165d34b1"></script>
+<script src="online-ui.js?v=2da29388eb"></script>
+<script src="combat.js?v=35d58ba5f9"></script>
 </body></html>

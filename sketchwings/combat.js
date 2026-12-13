@@ -277,17 +277,27 @@ function flightSchool(){
  $$('.course').forEach(b=>b.onclick=()=>start(+b.dataset.route))
 }
 window.startTraining=flightSchool;$('#training').onclick=flightSchool;
-function start(which=-1){
- if(!createModel())return;
+const online=()=>!!globalThis.Online?.active;
+globalThis.Online?.setup({
+ prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
+ start(world,map,recover){
+   if(!recover){start(-1,world,map);return}
+   sim=world;flyMap=map;trail=sim.planes.map(()=>[]);focus=null;tracking=false;
+   clearAim();setChase(false);updateHud();message('Match reconnected',1.5)
+ },
+ note:message
+});
+function start(which=-1,world=null,map=0){
+ if(!world&&!createModel())return;
  if(state==='end'&&which<0)reroll();
  late=0;assists=0;chaseRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
- sim=new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
+ sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
  course=sim.training?new Course(which,sim.player):null;
- flyMap=course?course.route.sky:place;
+ flyMap=world?map:course?course.route.sky:place;
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
- $('.scoreGoal').textContent='First to '+goal;
+ $('.scoreGoal').textContent='First to '+sim.goal;
  trackBtn.firstElementChild.innerHTML=icon(course?'rings':'aim');
  battle.setAttribute('aria-label',pc?.enabled?'Steer with WASD or the arrow keys. Press K for controls.':course?'Fly through each ring. Drag to steer or use the arrow keys.':'Drag or use WASD to steer. Press T or tap a red plane to chase it, or mark it with Auto fire on.');
  power.value='100';setCamera(false);
@@ -297,7 +307,7 @@ function start(which=-1){
  SFX.engine(.38);SFX.play('launch');updateHud();
  const steer=pc?.enabled?(pc.mouse?'Mouse or WASD':'WASD or arrows'):'Drag to steer';
  const fire=auto?'Auto fire when centered':pc?.enabled?'Click or Space to fire':'Hold Fire to shoot';
- message(course?course.route.hint:steer+'   ·   '+fire,course?2.4:pc?.enabled?2.7:1.7);
+ message(world?world.player.name+' · Your team is blue':course?course.route.hint:steer+'   ·   '+fire,course?2.4:pc?.enabled?2.7:1.7);
 }
 $('#fly').onclick=()=>start();$('#fightNow').onclick=()=>start();
 function message(str,duration=2){
@@ -574,7 +584,7 @@ function aircraft(p,q,span){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){g.save();g.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
  if(p.id===0)renderer.render(g,model,q.x,q.y,span,m,sim.time,p.boosting,false,{view,map:flyMap,damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
- else ChalkPilots.fly(g,p.design,q.x,q.y,span,m,sim.time,p.boosting,{map:flyMap,view});
+ else ChalkPilots.fly(g,online()?Online.aircraft(p):p.design,q.x,q.y,span,m,sim.time,p.boosting,{map:flyMap,view});
  if(p.id>0)g.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
@@ -608,7 +618,7 @@ function processEvents(dt){
  }
  for(const a of sim.events){
   if(a.type==='spawn'){arrivals[a.actor]=sim.time;trail[a.actor]=[];if(!a.actor){focus=null;message('Back in the air',1.15);SFX.play('wave')}}
-  if(a.type==='shot')SFX.play('shoot');
+  if(a.type==='shot'&&!a.actor)SFX.play('shoot');
   if(a.type==='hit'){
     if(!a.target){SFX.play('hurt');flash=.23}
     if(!a.actor){SFX.play('hit');fading=.17;lastTag[a.target]=sim.time}
@@ -658,7 +668,7 @@ function burst(){
 // Reserve space for the chosen pilot before adding secondary name tags.
 const nameAreas=[];
 function nameTag(p,q,y,r,hot){
- const text=p.name+(hot&&p.design&&W>625&&H>610?' · '+p.design.style:'')+
+ const text=p.name+(online()?(p.human?' · Pilot':' · AI'):(hot&&p.design&&W>625&&H>610?' · '+p.design.style:''))+
    (hot?'  '+Math.round(vec(sim.player,p).distance)+' m':'');
  const size=hot?14:13;
  g.font=size+'px round,sans-serif';
@@ -839,8 +849,10 @@ function loop(now){
  if(state==='view'){if(!modal.open)display(Math.min(.18,Math.max(0,span)))}
  else if(state==='fly'){
   // One clock for both teams and their effects. Input still runs every frame.
-  const elapsed=dt*pace/100;
-  sim.step(elapsed,input());processEvents(elapsed);
+  const elapsed=online()?dt:dt*pace/100;
+  if(online())Online.update(input(),elapsed);
+  else sim.step(elapsed,input());
+  processEvents(elapsed);
   if(course&&course.tick(sim.player,sim.time)){
     const split=course.best?.split[course.count-1],delta=course.last-split;
     SFX.play('ring');
@@ -855,6 +867,7 @@ function loop(now){
  frame=requestAnimationFrame(loop);
 }
 function back(){
+ if(online())Online.stop();
  const flight=state==='end'||state==='pause';
  manualDown=false;change('edit');
  if(flight){globalThis.Studio?.close();if(!course)reroll()}
@@ -866,11 +879,12 @@ function resume(){
  if(state!=='pause')return;
  modal.close();state='fly';SFX.play('tap');last=performance.now();frame=requestAnimationFrame(loop)
 }
-function standings(){
- return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+p.name+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
+function standings(shared=online()){
+ const label=p=>String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?' · Pilot':' · AI'):'');
+ return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
 }
 function beginDraft(){
- if(state!=='pause'||course||cur)return;
+ if(state!=='pause'||course||cur||online())return;
  // Keep an undoable draft separate from the live aircraft until relaunch.
  draft={actions:structuredClone(actions),future:structuredClone(future),mirror,color,erase};
  change('edit');hangar.classList.add('refitting');globalThis.Studio?.open();
@@ -901,9 +915,10 @@ function pause(){
  const tally=course?'<div class="miniStats">'+course.route.name+' · '+course.count+' / '+course.rings.length+'</div>':standings();
  const tips=(course?'Choose Guide or press T to follow the gold rings. Steer to take over.':assistTip(auto))+(pc?.enabled?' Press N for the full map.':' Tap the map to expand it.');
  const options=toggle('ambient','Sound',sound)+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+(course?toggle('ghost','Race my best',ghostOn):toggle('assist','Auto fire',auto));
- const alternate=course?'<button class="secondary retry">Restart</button>':'<button class="secondary refit"><i>'+icon('edit')+'</i>Redraw</button>';
- showModal('<h2><span>Paused</span></h2>'+tally+pacePicker()+'<p class="shorthelp">'+tips+'</p><div class="switches">'+options+'</div><button class="action resume">Resume</button><div class="pairBtn">'+alternate+'<button class="secondary quit">Quit flight</button></div>',resume);
- $('.pace').onchange=e=>{
+ const alternate=online()?'':course?'<button class="secondary retry">Restart</button>':'<button class="secondary refit"><i>'+icon('edit')+'</i>Redraw</button>';
+ const head=online()?'<h2><span>Multiplayer</span></h2><p>The match continues while this menu is open.</p>':'<h2><span>Paused</span></h2>';
+ showModal(head+tally+(online()?'':pacePicker())+'<p class="shorthelp">'+tips+'</p><div class="switches">'+options+'</div><button class="action resume">Resume</button><div class="pairBtn">'+alternate+'<button class="secondary quit">Quit flight</button></div>',resume);
+ if(!online())$('.pace').onchange=e=>{
    const selected=Number(e.target.value);
    if(paceOptions.includes(selected)){
      pace=selected;save('battlePace',pace);SFX.play('tap');
@@ -921,12 +936,12 @@ function pause(){
       setAuto(e.target.checked);save('autoMode',auto);$('.shorthelp').textContent=assistTip(auto);
       message(auto?(tracking?'Marked '+focus.name+' · Steer to aim':'Auto fire · Steer to aim'):'Manual fire · Chase available',1.5)
     };
-    $('.refit').onclick=beginDraft;
+    if(!online())$('.refit').onclick=beginDraft;
  }
  $('.resume').onclick=resume;
  $('.quit').onclick=()=>{
    const cancel=()=>{state='fly';pause()};
-   showModal('<h2><span>End this flight?</span></h2><p>You’ll keep your plane. This flight won’t count toward your pilot log.</p><button class="action stay">Keep flying</button><button class="secondary leave">Quit to hangar</button>',cancel);
+   showModal('<h2><span>End this flight?</span></h2><p>'+(online()?'AI will fill your spot. Your drawing stays in the hangar.':'You’ll keep your plane. This flight won’t count toward your pilot log.')+'</p><button class="action stay">Keep flying</button><button class="secondary leave">Quit to hangar</button>',cancel);
    $('.leave').onclick=back;$('.stay').onclick=resume
  }
 }
@@ -943,13 +958,15 @@ function finishTraining(){
  $('.advance').onclick=()=>{if(more)start(trainingId+1);else{back();flightSchool()}}
 }
 function finish(){
+ const shared=online();
+ if(shared)Online.stop(true);
  state='end';suspend();let won=sim.winner===0,tie=sim.winner===2,score=sim.player.kills*100+assists*50+(won?250:0);
  const record=score>best;
  updateBest(score);SFX.play(won?'win':tie?'wave':'lose');
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
- '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div>'+reward+standings()+'<button class="action again">Fly again</button><button class="secondary edit">Hangar</button>',back);
- $('.again').onclick=()=>start();$('.edit').onclick=back
+ '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ $('.again').onclick=()=>{if(shared){back();OnlineUI.open()}else start()};$('.edit').onclick=back
 }
 $('#pause').onclick=pause;
 function openControls(){
@@ -1011,5 +1028,9 @@ document.addEventListener('keyup',e=>{
  if(e.code==='Space'&&!mouseFire&&!manualDown)fireBtn.classList.remove('active')
 });
 window.addEventListener('resize',()=>{if(state!=='edit'){resize();if(state==='view')display(0);else draw()}});
-window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function lostFocus(){
+ if(online()){clearControls();manualDown=false;Online.update({},0)}
+ else pause()
+}
+window.addEventListener('blur',lostFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus()});
 })();

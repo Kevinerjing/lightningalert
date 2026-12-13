@@ -1,0 +1,310 @@
+// The first browser in a room runs the match. Guests send only their controls.
+// One physics clock owns AI, hits, respawns, team scores and the end of a round.
+globalThis.Online=(()=>{
+ 'use strict';
+ const protocol='sketchwings-v1',now=()=>performance.now();
+ const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
+ const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
+ const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;
+ const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+ let hooks,session,loading;
+ function library(){
+   if(globalThis.Peer)return Promise.resolve();
+   if(!loading)loading=new Promise((resolve,reject)=>{
+     const tag=document.createElement('script');
+     tag.src='vendor/peerjs-1.5.5.min.js';
+     tag.onload=()=>globalThis.Peer?resolve():reject(Error('Unavailable'));
+     tag.onerror=()=>{loading=null;tag.remove();reject(Error('Unavailable'))};
+     document.head.append(tag)
+   });
+   return loading
+ }
+ function send(c,msg,transient=false){
+   if(!c?.open||transient&&c.dataChannel?.bufferedAmount>64000)return;
+   try{c.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{c.close()}
+ }
+ function readMessage(data){
+   if(typeof data!=='string'||data.length>48000)return;
+   try{const m=JSON.parse(data);if(m&&typeof m.type==='string')return m}catch{}
+ }
+ function build(data){
+   if(!data||!Array.isArray(data.ports)||!data.ports.length||data.ports.length>7||
+     !data.ports.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return;
+   const ports=data.ports.map(p=>p.map(x=>number(x,-13,13)));
+   const hp=Math.round(number(data.hp,26,200,95));
+   const speed=number(data.speed,23,110,65);
+   const rate=number(data.rate,.5,10.2-.45*(ports.length-1),4.5);
+   return {hp,speed,rate,ports}
+ }
+ function teardown(s,delay=0){
+   if(!s)return;
+   clearTimeout(s.timeout);clearInterval(s.clock);clearTimeout(s.retry);clearTimeout(s.probe);
+   const peer=s.peer;s.peer=null;
+   if(delay)setTimeout(()=>peer?.destroy(),delay);else peer?.destroy()
+ }
+ function stop(finished=false){
+   const s=session;if(!s)return;
+   session=null;OnlineUI.hide();
+   if(s.self>0)send(s.link,{type:'leave'});
+   if(s.self===0&&!finished)for(const conn of s.links.values())send(conn,{type:'retire'});
+   teardown(s,finished?500:80)
+ }
+ function fail(s,msg){
+   if(session!==s)return;
+   if(s.world){
+     // If the host vanishes, the surviving pilot can always finish the round.
+     // Keep score and health, replace departed humans, and label the fallback.
+     teardown(s);s.self=0;s.links.clear();s.link=null;s.recover=false;
+     s.offline=true;becomeHost(s);
+     hooks.note('Connection lost. Continuing with AI.',5);return
+   }
+   stop();OnlineUI.error(msg||'Can’t reach the match. Check your connection and try again.')
+ }
+ function badge(s){
+   const count=s.world.planes.filter(p=>p.human).length;
+   OnlineUI.count(count,s.offline)
+ }
+ function launch(s,world){
+   const resuming=!!s.world;
+   clearTimeout(s.timeout);clearTimeout(s.retry);clearTimeout(s.probe);
+   s.world=world;s.recover=false;s.last=now();s.sent=0;s.cmd={};s.lastCmd=0;
+   if(!resuming)OnlineUI.playing(s.name,s.room);
+   hooks.start(world,s.map,resuming);
+   badge(s);
+   clearInterval(s.clock);
+   s.clock=setInterval(()=>tick(s),1000/60)
+ }
+ function chooseSlot(sim){
+   const n=[0,0];
+   for(const p of sim.planes)if(p.human)n[p.team]++;
+   const team=n[0]<=n[1]?0:1;
+   return sim.planes.find(p=>!p.human&&p.team===team)?.id
+ }
+ function beginWorld(s){
+   const pilots=ChalkPilots.squad(s.seed);
+   const world=new Dogfight({...s.build,pilots,goal:12,duration:180,difficulty:'normal'});
+   return world
+ }
+ function skin(s,id,shape){
+   const model=OnlinePlanes.decode(shape,id);
+   if(!model)return false;
+   s.models[id]=model;
+   s.shapes[id]={lines:shape.lines,col:shape.col,engines:shape.engines};
+   return true
+ }
+ function enter(s,c,msg){
+   const sim=s.world,id=chooseSlot(sim);
+   if(!seat(id)||sim.winner!==null||sim.time>sim.duration-4){
+     send(c,{type:'full'});setTimeout(()=>c.close(),250);return
+   }
+   const stats=build(msg.build);
+   if(!safeName(msg.name)||!stats||!skin(s,id,msg.skin)){c.close();return}
+   // Keep names distinct even when two friends pick the same nickname.
+   let name=msg.name,i=2;
+   while(sim.planes.some(p=>p.human&&p.id!==id&&p.name.toLowerCase()===name.toLowerCase())){
+     name=Array.from(msg.name).slice(0,13).join('')+' '+i++
+   }
+   sim.setHuman(id,name,stats);s.inputs[id]={};s.heard[id]=now();
+   c.slot=id;s.links.set(id,c);
+   send(c,{type:'welcome',id,seed:s.seed,map:s.map,state:OnlineState.pack(sim)});
+   for(const [idx,conn] of s.links){
+     if(idx!==id)send(conn,{type:'skin',id,skin:s.shapes[id]});
+     else for(let k=0;k<10;k++)if(k!==id&&s.shapes[k])send(c,{type:'skin',id:k,skin:s.shapes[k]})
+   }
+   badge(s);hooks.note(name+' joined',1.6)
+ }
+ function attachGuest(s,c){
+   if(session!==s||s.self!==0||c.label!==protocol||c.serialization!=='raw'||s.pending>=12){c.close();return}
+   s.pending++;
+   let ended=false,windowStart=now(),count=0;
+   const timer=setTimeout(()=>{if(!seat(c.slot))drop()},10000);
+   const valid=()=>session===s&&!ended&&s.self===0;
+   function drop(){
+     if(ended)return;
+     ended=true;clearTimeout(timer);s.pending--;
+     const id=c.slot;
+     if(session===s&&seat(id)&&s.links.get(id)===c){
+       s.links.delete(id);delete s.shapes[id];delete s.models[id];delete s.inputs[id];
+       const name=s.world.planes[id].name;
+       if(s.world.setBot(id)){badge(s);hooks.note(name+' left · AI took over',2)}
+     }
+     c.close()
+   }
+   c.on('close',drop);c.on('error',drop);
+   c.on('data',data=>{
+     if(!valid())return;
+     const time=now();if(time-windowStart>=1000){count=0;windowStart=time}
+     if(++count>110||typeof data!=='string'||data.length>(seat(c.slot)?512:6200)){drop();return}
+     const msg=readMessage(data);
+     if(!msg||msg.type==='leave'){drop();return}
+     if(!seat(c.slot)){
+       if(msg.type==='join')enter(s,c,msg);else drop();
+       return
+     }
+     if(msg.type!=='input')return;
+     const id=c.slot,q=seat(msg.lock)?s.world.planes[msg.lock]:null;
+     s.heard[id]=time;
+     s.inputs[id]={turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
+       throttle:number(msg.throttle,.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
+       fire:msg.fire===true||s.inputs[id]?.fire===true,lock:q&&q.team!==s.world.planes[id].team?q:null}
+   })
+ }
+ function becomeHost(s){
+   s.self=0;s.inputs=[];s.heard=[];s.events=[];s.shapes=[s.skin];s.models=[];s.ai=null;
+   const sim=s.world||beginWorld(s);
+   if(s.world){
+     for(let i=1;i<10;i++)if(sim.planes[i].human)sim.setBot(i);
+     sim.bullets=[];sim.events=[];
+     // Restore local control attributes after interpolating a guest view.
+     const hp=sim.player.hp,dead=sim.player.dead;
+     sim.refit(s.build);sim.player.hp=Math.min(hp,sim.player.maxHp);sim.player.dead=dead
+   }else sim.player.name=s.name;
+   launch(s,sim)
+ }
+ function recover(s){
+   if(session!==s||s.recover||!s.world||s.world.winner!==null)return;
+   s.recover=true;
+   const prior=s.self;
+   teardown(s);s.link=null;s.models=[];s.shapes=[];
+   hooks.note('Host left. Reconnecting…',3);
+   s.retry=setTimeout(()=>{if(session===s)find(s)},420+prior*90);
+   s.timeout=setTimeout(()=>fail(s),12000)
+ }
+ function connect(s,peer,roomId){
+   OnlineUI.status('Joining the match…');
+   const c=peer.connect(roomId,{label:protocol,serialization:'raw',reliable:true});
+   s.link=c;
+   const valid=()=>session===s&&s.peer===peer&&s.link===c;
+   // A host can be registered and still unreachable from this network.
+   // Try a different public match. Never silently split a friends' room.
+   function nextMatch(){
+     if(s.room||s.index>=8||s.world)return false;
+     s.index++;s.link=null;OnlineUI.status('Looking for another open match…');find(s);return true
+   }
+   const lost=()=>{
+     if(!valid())return;
+     if(!s.world){if(!nextMatch())fail(s,'That match closed. Try joining again.');return}
+     if(s.recover)fail(s);else recover(s)
+   };
+   if(!s.world&&!s.room)s.probe=setTimeout(()=>{if(valid()&&!c.admitted)nextMatch()},6500);
+   c.on('open',()=>{if(valid())send(c,{type:'join',name:s.name,build:s.build,skin:s.skin})});
+   c.on('close',lost);c.on('error',lost);
+   c.on('data',data=>{
+     if(!valid())return;
+     const msg=readMessage(data);if(!msg)return;
+     if(!c.admitted){
+       if(msg.type==='full'){
+         if(nextMatch())return;
+         fail(s,'That room is full or finishing. Try another room.');return
+       }
+       if(msg.type!=='welcome'||!seat(msg.id)||!msg.id||!Number.isInteger(msg.seed)||![0,1].includes(msg.map))return;
+       s.self=msg.id;s.seed=msg.seed;s.map=msg.map;
+       const world=beginWorld(s);
+       s.ai=world.planes.map(p=>p.design);
+       if(!OnlineState.receive(world,msg.state,s.self)||!world.player.human){
+         fail(s,'Incompatible match. Refresh and try again.');return
+       }
+       c.admitted=true;s.received=now();s.name=world.player.name;
+       launch(s,world);return
+     }
+     if(msg.type==='retire'){recover(s);return}
+     if(msg.type==='skin'&&seat(msg.id)&&msg.id!==s.self){skin(s,msg.id,msg.skin);return}
+     if(msg.type==='world'&&OnlineState.receive(s.world,msg.state,s.self)){
+       s.received=now();badge(s)
+     }
+   })
+ }
+ function find(s,guest=false){
+   if(session!==s)return;
+   clearTimeout(s.probe);
+   const roomId=protocol+(s.room?'-room-'+s.room:'-quick-'+s.index);
+   const old=s.peer;s.peer=null;old?.destroy();
+   const id=guest?protocol+'-pilot-'+seed().toString(36)+'-'+seed().toString(36):roomId;
+   const peer=s.peer=new Peer(id,globalThis.SWPeerOptions||{secure:true});
+   const live=()=>session===s&&s.peer===peer;
+   peer.on('open',()=>{
+     if(!live())return;
+     if(s.world&&!s.recover)return;
+     if(guest)connect(s,peer,roomId);else becomeHost(s)
+   });
+   peer.on('connection',c=>{if(live()&&!guest&&s.world)attachGuest(s,c);else c.close()});
+   peer.on('call',c=>c.close());
+   peer.on('error',err=>{
+     if(!live())return;
+     if(s.world&&!s.recover){
+       if(!guest&&err.type==='unavailable-id')hooks.note('Match active. New joins unavailable.',3);
+       return
+     }
+     if(!guest&&err.type==='unavailable-id'){find(s,true);return}
+     if(guest&&err.type==='peer-unavailable'&&s.retries++<2){
+       s.retry=setTimeout(()=>{if(live())find(s)},500);return
+     }
+     fail(s,'Couldn’t connect to multiplayer. Check your network or try again.')
+   });
+   peer.on('disconnected',()=>{
+     if(!live()||!s.world||s.recover||guest)return;
+     s.retry=setTimeout(()=>{if(live()&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}},1600)
+   })
+ }
+ function tick(s){
+   if(session!==s||s.recover||s.world.winner!==null)return;
+   const t=now(),dt=Math.min(.25,(t-s.last)/1000),w=s.world;
+   s.last=t;
+   const cmd=t-s.lastCmd<380?s.cmd:{};
+   if(s.self===0){
+     s.inputs[0]=cmd;
+     for(const [id,c] of s.links){
+       const gap=t-s.heard[id];
+       if(gap>9500)c.close();
+       else if(gap>480)s.inputs[id]={}
+     }
+     const start=w.events.length;
+     w.step(dt,s.inputs);
+     if(s.links.size)s.events.push(...w.events.slice(start));
+     if(w.events.length>128)w.events.splice(0,w.events.length-128);
+     if(t-s.sent>60||w.winner!==null){
+       if(s.links.size){
+         const state=OnlineState.pack({...w,events:s.events});
+         const data=JSON.stringify({type:'world',state});
+         for(const c of s.links.values())send(c,data,w.winner===null)
+       }
+       s.events=[];s.sent=t
+     }
+     for(const input of s.inputs)if(input)input.fire=false
+   }else{
+     if(t-s.received>8200){recover(s);return}
+     if(t-s.sent<30)return;
+     send(s.link,{type:'input',turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
+       boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,lock:OnlineState.remote(cmd.lock?.id,s.self)},true);
+     s.sent=t;s.cmd.fire=false
+   }
+ }
+ async function join(name,room=''){
+   if(session||!safeName(name)||room&&!/^[A-Z0-9]{3,12}$/.test(room))return OnlineUI.error('Check the pilot name and room code.');
+   const s=session={name,room,links:new Map(),pending:0,index:1,self:-1,seed:seed(),map:0,retries:0,models:[],shapes:[]};
+   s.timeout=setTimeout(()=>fail(s,'The match didn’t respond. Try again or choose a different room.'),16000);
+   try{
+     await library();if(session!==s)return;
+     const model=hooks.prepare();
+     if(!model){fail(s,'Draw or choose a plane first.');return}
+     s.build=build({...blueprint,ports:model.ports});
+     s.skin=OnlinePlanes.pack(model);
+     if(!s.build||!OnlinePlanes.decode(s.skin,0)){fail(s,'Check your plane before joining.');return}
+     OnlineUI.status(room?'Joining room '+room+'…':'Finding an open 5 v 5 match…');find(s)
+   }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}
+ }
+ function update(cmd,dt){
+   const s=session;if(!s?.world||s.recover)return;
+   s.cmd={...cmd,fire:!!(cmd.fire||s.cmd.fire)};s.lastCmd=now();
+   if(s.self>0)OnlineState.smooth(s.world,dt)
+ }
+ function aircraft(p){
+   const s=session;if(!s)return p.design;
+   const id=OnlineState.remote(p.id,s.self);
+   if(p.human&&s.models[id])return s.models[id];
+   return s.ai?.[id]||p.design||s.world.bots[p.id].design
+ }
+ window.addEventListener('pagehide',()=>stop());
+ return {setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
+   get room(){return session?.room||''},get world(){return session?.world},join,update,aircraft,stop,cancel:()=>stop()}
+})();

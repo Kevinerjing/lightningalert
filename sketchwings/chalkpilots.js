@@ -2,8 +2,9 @@
 // same points for the chalkboard, close-up model and distant flight mesh.
 globalThis.ChalkPilots=(()=>{
 'use strict';
-const TAU=Math.PI*2, R=(a,b)=>a+(b-a)*Math.random(), choose=a=>a[Math.floor(Math.random()*a.length)];
-const limit=(x,a,b)=>Math.max(a,Math.min(b,x)), chance=p=>Math.random()<p;
+let random=()=>Math.random();
+const TAU=Math.PI*2, R=(a,b)=>a+(b-a)*random(), choose=a=>a[Math.floor(random()*a.length)];
+const limit=(x,a,b)=>Math.max(a,Math.min(b,x)), chance=p=>random()<p;
 const names=['You','Comet','Skipper','Echo','Bolt','Ember','Zip','Pepper','Sparrow','Flare'];
 const gray='#798e9f', light='#ccd9de', dark='#293748', contrast='#0e1e31', side='#526779';
 const mix=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
@@ -702,5 +703,11 @@ function fly(g,b,X,Y,span,m,time=0,boosting=false,env){
  }
  g.restore()
 }
-return {roll,fresh,draw,fly};
+// Everyone sees the same AI silhouettes without sending the detailed meshes.
+function squad(seed){
+ const prior=random;
+ random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ try{return roll()}finally{random=prior}
+}
+return {roll,fresh,draw,fly,squad};
 })();

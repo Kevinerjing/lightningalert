@@ -9,8 +9,8 @@ function viewMatrix(view,obj){
  for(let i=0;i<9;i+=3)for(let j=0;j<9;j+=3)m.push(view[i]*obj[j]+view[i+1]*obj[j+1]+view[i+2]*obj[j+2]);
  return m
 }
-function makePlane(detail=128,polished=false){
- const bp=blueprint,list=visibleActions(),col=starterColor();
+function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint){
+ const col=starterColor(list);
  const shaped=list.some(a=>a.t==='hull');
  const jet=!shaped&&list[0]?.jet===true,classic=!shaped&&!jet&&list[0]?.t==='starter';
  const profile=shaped?Hull.last(list):!jet&&!classic&&globalThis.Hull&&
@@ -129,10 +129,14 @@ function makePlane(detail=128,polished=false){
    const handled=custom?paintFairings(t,finish,list):new Set();
    // Keep hand-drawn details and added colors above the cosmetic paint.
    t.save();t.globalCompositeOperation='source-atop';
-   for(const a of list)if(a.pts&&!handled.has(a)&&a.t!=='erase'&&a.t!=='nose'&&(!custom||a.t!=='body'||a.col!==bodyColor)){
+   for(const a of list)if(a.pts&&!handled.has(a)&&a.t!=='erase'&&a.t!=='nose'&&(!custom||!['body','wing','tail'].includes(a.t)||a.col!==bodyColor)){
      for(const pts of parts(a))trace(t,pts,a,false,true)
    }
    t.restore();
+   model.pixels=t.getImageData(0,0,1440,1000).data
+ }
+ if(!finish&&list.some(a=>a.t==='paint')){
+   for(const a of list)if(a.t==='paint')for(const pts of parts(a))trace(t,pts,a,false,true);
    model.pixels=t.getImageData(0,0,1440,1000).data
  }
  if(profile){

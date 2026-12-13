@@ -204,3 +204,67 @@
  #openBody{left:6px;top:6px;font-size:.9rem;padding:6px 8px}
  #openBody svg{width:17px;height:18px}
 }
+
+/* The complete set of sketch tools stays in reach without covering the canvas. */
+#hangar.designing:not(.nosing) .workbench{
+ grid-template-rows:auto auto minmax(0,1fr) auto;
+ grid-template-areas:'pencils pencils pencils' 'parts parts parts' 'pad pad pad' 'tools info launch'
+}
+#hangar.designing:not(.nosing) #partTools{
+ grid-area:parts;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,18px);
+ padding:5px 8px 7px;border-top:1px solid var(--faint);background:#0a20264f
+}
+#partTools button,#partTools select{
+ cursor:pointer;font:1rem round,sans-serif;min-width:0;white-space:nowrap;height:38px;
+ color:#d8ecec;gap:7px;padding-inline:12px;border:1px solid transparent;background:transparent;border-radius:8px
+}
+#partTools select{max-width:110px;padding-inline:7px;outline-offset:1px}
+#partTools option{color:#f2f9fa;background:#19333a}
+#partTools svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#partTools button[aria-pressed=true],#partTools select.selected{
+ color:#ffdf7b;border-color:#ffda6ba8;background:#ffe47519
+}
+#hangar.designing #partTools button:enabled:hover,#partTools select:hover{background-color:#396167}
+#hangar.designing #studioLeft #magnify{position:static;border:1px solid #bfe0de68}
+#hangar.designing #studioLeft #magnify button{border:none;border-radius:0;padding:0;min-width:0;height:42px}
+#hangar.designing #studioLeft #magnify button:hover{background:#315158}
+#hangar.designing #studioLeft #magnify #zoomFit{border-inline:1px solid #bfe0de37}
+#startBody{pointer-events:auto;cursor:pointer;margin-top:12px;padding:10px 19px;background:#ffda6b;color:#122d31;border-radius:9px;font:1rem round,sans-serif;box-shadow:0 3px #ad8033}
+#startBody:hover{background:#ffeb98}
+#hangar.designing #tip{font-size:clamp(1rem,1.7vw,1.36rem)}
+@media(max-width:990px){
+ #hangar.designing #partTools button,#partTools select{padding-inline:8px;gap:4px;font-size:.93rem}
+ #hangar.designing:not(.nosing) #partTools{gap:4px}
+ #hangar.designing #partTools svg{width:18px;height:18px}
+}
+@media(max-width:820px) and (min-height:540px){
+ #hangar.designing:not(.nosing) .workbench{
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:'pencils pencils pencils' 'parts parts parts' 'pad pad pad' 'info info info' 'tools launch launch'
+ }
+}
+@media(max-width:765px),(max-height:520px){
+ #hangar.designing #partTools button,#partTools select{height:33px;font-size:.9rem;padding-inline:6px}
+ #hangar.designing:not(.nosing) #partTools{padding:4px 3px 5px;gap:3px}
+ #hangar.designing #partTools svg{display:none}
+ #hangar.designing #studioLeft #magnify button{height:36px}
+}
+@media(max-width:580px){
+ #hangar.designing:not(.nosing) #partTools{display:grid;grid-template-columns:repeat(4,1fr);gap:1px 4px;padding-inline:6px}
+ #hangar.designing #partTools button,#partTools select{height:32px;width:100%;padding:0 2px;font-size:.88rem}
+ #partTools select{text-align:center;max-width:100%}
+ #hangar.designing #studioLeft #magnify button{width:28px}
+ #hangar.designing #studioLeft #magnify #zoomFit{width:43px}
+ #hangar.designing #myPlanes span{display:none}
+ #hangar.designing #studioLeft #myPlanes{padding-inline:4px}
+ #hangar.designing #tip{font-size:1.04rem}
+}
+@media(max-width:370px){
+ #hangar.designing #studioLeft #magnify button{width:24px}
+ #hangar.designing #studioLeft #magnify #zoomFit{width:37px;font-size:.8rem}
+ #hangar.designing #studioLeft #myPlanes{min-width:26px}
+}
+@media(max-height:539px) and (max-width:730px){
+ #hangar.designing .readout{display:none}
+ #hangar.designing .launch{justify-self:end}
+}

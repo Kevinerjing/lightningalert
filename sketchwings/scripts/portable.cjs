@@ -50,6 +50,9 @@ function style(file) {
 // URL fingerprints apply only to hosted files.
 let html = read('index.html').replace(/\?v=[a-f0-9]{10}(?=")/g,'')
   .replace('<html lang="en">', '<html lang="en" data-portable>')
+  // Keep the lobby button, which opens the hosted game. Offline play has
+  // no matchmaking client, network loader, or external script dependencies.
+  .replace(/<script src="online(?:-state|-planes)?\.js"><\/script>\s*/g, '')
   .replace(/<link\s+rel="preload"[^>]*>\s*/g, '')
   .replace(/<link\s+rel="stylesheet"\s+href="(?:\.\/)?([\w.-]+\.css)"\s*\/?>/g, (_,f) => style(f))
   .replace(/<link\s+rel="icon"\s+href="(?:\.\/)?([\w.-]+\.svg)"[^>]*>/g,
@@ -69,16 +72,23 @@ html = html.replace('</head>', () => '<script>\n' + loader + '\n</script>\n</hea
 const intro = `SKETCH WINGS   /   Desktop edition
 
 Extract the ZIP first. Open Sketch Wings.html in a recent browser such
-as Chrome, Edge, Firefox or Safari. The game works without the internet.
+as Chrome, Edge, Firefox or Safari. Training and Battle work offline.
+
+Multiplayer opens the online game in a new tab. Enter a nickname and
+choose Join match for 5 v 5. AI fills empty places. To play together,
+choose With friends and share a room code or invite link. Everyone
+should press Join room. Keep the game open during play. The pause
+menu shows scores while the match continues.
 
 Choose Draw full screen, then New plane for a blank slate.
 Draw one side from nose to tail with Mirror on, or turn it off and
 close the outline yourself. Use Nose to draw a new front or try a
 sharp, round or flat shape. Apply it, or cancel to keep the old one.
-Choose Body for a closer look. In Top, draw the width from nose to tail.
-In Side, trace the roof or belly from left to right. You can sketch the
-cockpit and tail fin, remove them or add twin fins. Use Apply to keep
-the changes, then switch to Side in 3D Preview to inspect your design.
+Choose Body to reshape the fuselage or Start blank to draw a new one.
+Trace the width in Top, the roof and belly in Side and the cross section
+in Front. Add a cockpit or fins, then rotate the preview to check the
+shape. Choose Apply. Pick Wings, Tail, Engine or Paint for your next
+stroke, or choose Auto for automatic recognition.
 Use the wheel to zoom on the board. Hold Space and drag to pan.
 Press V for a 3D preview. Drag to rotate the plane and scroll to zoom.
 In the editor, press L to train or Enter to join a team battle.

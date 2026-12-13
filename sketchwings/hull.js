@@ -11,7 +11,12 @@ globalThis.Hull=(()=>{
    const j=Math.floor(i);return a[j]+(a[Math.min(j+1,100)]-a[j])*(i-j)
  };
  const Y=(p,i)=>p.top+(p.bottom-p.top)*i/100;
- const copy=p=>({...p,...Object.fromEntries(['left','right','up','down','glass','fin'].map(k=>[k,p[k].slice()]))});
+ function copy(p){
+   const out={...p};
+   for(const key of ['left','right','up','down','glass','fin'])out[key]=p[key].slice();
+   if(p.section)out.section={upper:p.section.upper.slice(),lower:p.section.lower.slice()};
+   return out
+ }
  function profile(cx,top,bottom,col,left,right,twins=false){
    const len=bottom-top,half=i=>(left[i]+right[i])/2;
    // Derive cross-section depth from the drawing itself. No fixed width
@@ -200,8 +205,12 @@ globalThis.Hull=(()=>{
  // outboard layer, so a wide body can be narrowed again without losing wings.
  const layers=new WeakMap();
  function wingLayer(list,key,paint){
+   // A fresh body has no underlying wing paint. A live preview can reuse
+   // this same profile while switching between a starter and a blank board.
+   if(!list.length||list.length===1&&list[0].t==='clear')return {empty:true};
    const cached=layers.get(key);
-   if(cached&&cached.paint===paint)return cached;
+   if(cached&&cached.paint===paint&&cached.prefix.length===list.length&&
+     list.every((a,i)=>a===cached.prefix[i]))return cached;
    const drawing=measure(list);
    const {p,c,mask}=drawing;
    if(!p)return {c,empty:true};
@@ -247,9 +256,9 @@ globalThis.Hull=(()=>{
    }
    mc.putImageData(sheet,0,0);
    g.putImageData(img,0,0);
-   const layer={c,paint,steel};
+   const layer={c,paint,steel,prefix:list};
    // A weak cache of only the active drawing, not one bitmap per undo.
-   if(list.length)layers.set(key,layer);
+   layers.set(key,layer);
    return layer
  }
  function contour(p){
@@ -342,10 +351,34 @@ globalThis.Hull=(()=>{
      if(a.t==='hull'){original=a;continue}
      if(!a.pts||a.t==='nose'&&i<lastIndex)continue;
      for(const pts of parts(a)){
-       const line=a.t==='body'?anchor(pts,original,p,a.w):pts;
+       const line=['body','wing','tail'].includes(a.t)?anchor(pts,original,p,a.w):pts;
+       // Join the two roots through the spine before painting. The filled
+       // surface accepts paint anywhere between the leading and trailing edges.
+       if((a.t==='wing'||a.t==='tail')&&line.length>2){
+         const joins=([x,y])=>{
+           const j=pos(p,y);
+           return j>=0&&j<=100&&Math.abs(x-p.cx)<=at(x<p.cx?p.left:p.right,j)+a.w
+         };
+         if(joins(line[0])&&joins(line.at(-1))){
+           c.save();c.globalCompositeOperation='destination-over';
+           c.beginPath();for(const xy of line)c.lineTo(...xy);
+           c.lineTo(p.cx,line.at(-1)[1]);c.lineTo(p.cx,line[0][1]);c.closePath();
+           c.fillStyle=metal?metalPalette[a.col]:'#1b3739';c.fill();
+           if(!metal){
+             c.globalCompositeOperation='source-atop';c.fillStyle=chalkColors[a.col]+'4d';c.fill()
+           }
+           c.restore()
+         }
+       }
        trace(c,line,a.t==='nose'?{...a,col}:a,false,metal)
      }
    }
+ }
+ // A front view spans the two shoulders from left to right. Sample each
+ // half in its own width so moving one shoulder keeps the spine at 50.
+ function section(p,key,index){
+   if(index<0||index>100)return 0;
+   return p.section?at(p.section[key],index):Math.max(0,1-((index-50)/50)**2)**.61
  }
  // Sample in board space, even when the preview and flight meshes have
  // different resolutions. The rim rounds over without forcing a pointed end.
@@ -353,15 +386,15 @@ globalThis.Hull=(()=>{
    const i=pos(p,y);
    if(i<0||i>100)return null;
    const gr=HullDetail.glassRadius(p,Math.floor(i)),gr2=HullDetail.glassRadius(p,Math.min(100,Math.floor(i)+1));
-   return {l:at(p.left,i),r:at(p.right,i),u:at(p.up,i),d:at(p.down,i),glass:at(p.glass,i),gr:gr+(gr2-gr)*(i%1)}
+   return {l:at(p.left,i),r:at(p.right,i),u:at(p.up,i),d:at(p.down,i),glass:at(p.glass,i),gr:gr+(gr2-gr)*(i%1),section:p.section}
  }
  function loft(row,x,cx,k,airfoil,extra=0){
    if(!row)return [airfoil+extra,-airfoil*.82-extra*.75];
-   const dx=x-cx,r=Math.max(1,dx<0?row.l:row.r),f=Math.abs(dx)/r;
-   const arc=Math.max(0,1-f*f)**.61;
+   const dx=x-cx,r=Math.max(1,dx<0?row.l:row.r),index=50+50*dx/r;
+   const upper=section(row,'upper',index),lower=row.section?section(row,'lower',index):upper;
    const canopy=row.gr>0?Math.sqrt(Math.max(0,1-(dx/row.gr)**2))*row.glass*k:0;
-   const root=arc*arc,blend=airfoil*(1-root);
-   return [blend+row.u*k*arc+canopy+extra,-blend*.82-row.d*k*arc-extra*.75]
+   return [airfoil*(1-upper*upper)+row.u*k*upper+canopy+extra,
+           -airfoil*(1-lower*lower)*.82-row.d*k*lower-extra*.75]
  }
  function style(s,p){
    if(!s)return;
@@ -373,5 +406,5 @@ globalThis.Hull=(()=>{
    };
    s.badges=s.badges.filter(a=>Math.abs(a.x-p.cx)>s.radius(a.y,a.sign)+a.r)
  }
- return {paint,station,loft,style,edit,infer,fromLine,blank,at,Y,last}
+ return {paint,station,loft,style,edit,infer,fromLine,blank,profile,section,at,Y,last}
 })();

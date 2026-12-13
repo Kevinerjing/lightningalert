@@ -37,6 +37,7 @@ function rememberSketch(){
  return start>0&&save('teams',actions.slice(start))
 }
 function commit(a){
+ if(['clear','starter','old'].includes(a.t))globalThis.Studio?.selectPart?.('auto',false);
  if(['clear','starter','old'].includes(a.t)&&actions.length>220)actions=actions.slice(Math.max(0,actions.lastIndexOf(lastStart())));
  actions.push(a);future=[];rebuild();
 }
@@ -79,6 +80,7 @@ function traceNose(c,pts,a,metal){
 }
 function trace(c,pts,a,mask=false,metal=false){
  if(a.t==='nose')return traceNose(c,pts,a,metal);
+ if(a.t==='wing'||a.t==='tail')a={...a,t:'body'};
  const {t,w,col}=a,er=t==='erase',n=pts.length;
  const [x,y]=pts[0],[u,v]=pts[n-1];
  let loop=n>6&&Math.hypot(u-x,v-y)<Math.max(23,w*1.35)&&pts.some(([a,b])=>Math.hypot(x-a,y-b)>32);
@@ -88,7 +90,11 @@ function trace(c,pts,a,mask=false,metal=false){
  if(n>1)path.lineTo(u,v);if(loop&&!er)path.closePath();
  c.save();c.lineCap=c.lineJoin='round';
  function draw(size,paint,fill){c.strokeStyle=c.fillStyle=paint;c.lineWidth=size;if(fill&&loop)c.fill(path);c.stroke(path)}
- if(er){c.globalCompositeOperation='destination-out';draw(w+11,ink,false)}
+ if(t==='paint'){
+   c.globalCompositeOperation='source-atop';
+   draw(w,metal?metalPalette[col]:chalkColors[col],true)
+ }
+ else if(er){c.globalCompositeOperation='destination-out';draw(w+11,ink,false)}
  else if(mask){draw(w+5,'black',false)}
  else if(metal){
    if(t==='body')draw(w+6,metalPalette[col],true);
@@ -180,8 +186,8 @@ function hullCheck(pixels,box,list){
  shellCtx.putImageData(wash,0,0);ctx.save();ctx.globalCompositeOperation='destination-over';
  ctx.drawImage(shell,0,0,720,500);ctx.restore()
 }
-function analyze(list,started){
- mctx.clearRect(0,0,720,500);mctx.drawImage(board,0,0,720,500);
+function analyze(list,started,source=board){
+ mctx.clearRect(0,0,720,500);mctx.drawImage(source,0,0,720,500);
  const pixels=mctx.getImageData(0,0,360,250).data;
  let x0=720,y0=500,x1=0,y1=0,amount=0;
  for(let k=3;k<pixels.length;k+=4)if(pixels[k]>80){let x=(k>>2)%360*2,y=Math.floor((k>>2)/360)*2;
@@ -223,7 +229,7 @@ function analyze(list,started){
  const speed=clamp(Math.round(81-mass*19+engine.length*9-armor.length*6-rapid.length*4),23,110);
  const rate=+(5.4-.45*guns.length+.8*rapid.length).toFixed(1);
  const bp={hp,speed,rate,guns,active,x0,y0,x1,y1};
- if(!started)hullCheck(pixels,bp,list);
+ if(!started&&source===board)hullCheck(pixels,bp,list);
  return bp;
 }
 function position(e,r=board.getBoundingClientRect()){
@@ -256,7 +262,7 @@ $('#meters').innerHTML=meters.map(([ic,name])=>'<div class="meter"><i>'+icon(ic)
 function reflect(){
  $('#eraser').setAttribute('aria-pressed',erase);$('#mirror').setAttribute('aria-pressed',mirror);
  $('#axis').hidden=!mirror;
- $('#blank span').textContent=mirror?'Draw the body first, then add wings. I’ll mirror your strokes.':'Draw all the way around your plane, nose up.';
+ $('#blank span').textContent=mirror?'Outline one side from nose to tail, or start with just the body.':'Draw all the way around your plane, nose up.';
  $$('.chalk').forEach((b,i)=>b.setAttribute('aria-pressed',i===color&&!erase));
 }
 function syncColor(){
@@ -301,7 +307,7 @@ $('#mirror').onclick=()=>{if(cur)return;mirror=!mirror;reflect();SFX.play('tap')
 $('#clear').onclick=()=>{if(cur)return;erase=false;commit({t:'clear'});reflect();globalThis.Studio?.open();SFX.play('erase')};
 $$('.chalk').forEach((b,j)=>b.onclick=()=>{
  if(cur)return;erase=false;color=j;reflect();SFX.play('tap');
- if(visibleActions()[0]?.t==='starter'&&starterColor()!==color)commit({t:'color',c:color})
+ if((globalThis.Studio?.part??'auto')==='auto'&&visibleActions()[0]?.t==='starter'&&starterColor()!==color)commit({t:'color',c:color})
 });
 // Named snapshots contain only the visible strokes. The working sketch remains
 // independent so edits never overwrite a favorite until the player confirms.
@@ -444,6 +450,9 @@ function recognize(a,bp){
  return 'body'
 }
 const resultText={
+ wing:'<b>Wings</b> · Draw another wing or choose Tail',
+ tail:'<b>Tail</b> · For a vertical fin, choose Body → Tail fin',
+ paint:'<b>Paint</b> · Draw a line or a closed patch of color',
  body:'<b>Airframe</b> · More area adds health and weight',
  engine:'<b>Engine</b> · More speed, less health',
  gun:'<b>Extra gun</b> · More shots, slower fire rate',
@@ -453,13 +462,18 @@ const resultText={
 };
 function cursor(e){
  const m=$('#cursor'),r=area.getBoundingClientRect();m.hidden=e.pointerType!=='mouse'||!!cur;
- const w=(erase?43:globalThis.Studio?.active?9:13)*r.width/720;
+ const w=(erase?43:brushWidth())*r.width/720;
  Object.assign(m.style,{left:e.clientX-r.left+'px',top:e.clientY-r.top+'px',width:w+'px',height:w+'px',background:erase?'#0f292a':chalkColors[color]})
+}
+function brushWidth(){
+ if(!globalThis.Studio?.active)return 13;
+ return ({paint:6,wing:7,tail:7,engine:16})[Studio.part]||9
 }
 area.onpointerdown=e=>{
  if(pointer!==null||e.button!==0)return;
  e.preventDefault();pointer=e.pointerId;area.setPointerCapture(pointer);
- cur={t:erase?'erase':'body',pts:[position(e)],w:erase?32:globalThis.Studio?.active?9:13,m:mirror,col:color};
+ const part=globalThis.Studio?.part||'auto';
+ cur={t:erase?'erase':part==='auto'?'body':part,pts:[position(e)],w:erase?32:brushWidth(),m:mirror,col:color};
  $('#doodles').hidden=$('#blank').hidden=true;cursor(e);SFX.play(erase?'erase':'draw');preview()
 };
 let paintFrame=0;
@@ -474,17 +488,31 @@ function lift(e){
  cancelAnimationFrame(paintFrame);paintFrame=0;
  if(e.type==='pointerup')addPoints(e);
  const a=cur;cur=null;pointer=null;
- a.t=recognize(a,blueprint);
+ if(a.t==='body')a.t=recognize(a,blueprint);
+ else if(a.t==='paint'&&!blueprint){
+   preview();$('#blank').hidden=false;tip('Draw the plane before painting it.');return
+ }else if(a.t==='wing'||a.t==='tail'){
+   const p=globalThis.Hull?.last(visibleActions());
+   if(p){
+     // A near miss on either shoulder should still join the wing root.
+     for(const idx of [0,a.pts.length-1]){
+       const [x,y]=a.pts[idx],i=(y-p.top)*100/(p.bottom-p.top);
+       if(i<0||i>100)continue;
+       const s=x<p.cx?-1:1,r=Hull.at(s<0?p.left:p.right,i),d=Math.abs(x-p.cx)-r;
+       if(d>0&&d<=20)a.pts[idx]=[Math.round(p.cx+s*Math.max(0,r-2)),y]
+     }
+   }
+ }
  // Snap the ends of a mirrored hull to the centre when the pencil misses
  // the seam by a few pixels. This avoids leaving a slit through the plane.
- if(a.m&&a.t==='body'&&a.pts.length>5&&a.pts.some(p=>Math.abs(p[0]-360)>24)){
+ if(a.m&&['body','wing','tail'].includes(a.t)&&a.pts.length>5&&a.pts.some(p=>Math.abs(p[0]-360)>24)){
    for(const i of [0,a.pts.length-1]){
      const [x,y]=a.pts[i];
      if(Math.abs(x-360)<=16)a.pts[i]=[360,y]
    }
  }
  // Long central strokes redraw the surface, even inside a wing.
- const reshape=globalThis.Hull?.fromLine(a,visibleActions(),blueprint);
+ const reshape=a.t==='body'&&globalThis.Hull?.fromLine(a,visibleActions(),blueprint);
  if(reshape){
    commit(reshape);if(!globalThis.Studio?.active)globalThis.Studio?.open();
    tip('<b>Body reshaped.</b> Tap Body to change the height, cockpit or fin.');return
@@ -508,8 +536,8 @@ document.addEventListener('keydown',e=>{
 $('#help').onclick=()=>{
  SFX.play('tap');
  showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>Chalk flight school</span></h2>'+
- '<div class="lesson">'+pic('body')+'<div><strong>One piece of chalk</strong>Draw the body first and add wings, or outline the whole plane. Redraw a long line down the body to change its width. In full screen, tap Body to draw the sides, belly, cockpit and tail fin.</div></div>'+
- '<div class="lesson">'+pic('gun')+'<div><strong>Draw the parts</strong>Short upright marks on wings add guns. At the tail, they add engines. A small loop in the middle adds armor. A little lightning bolt speeds up firing.</div></div>'+
+ '<div class="lesson">'+pic('body')+'<div><strong>Draw your own plane</strong>Choose Draw body and Start blank. Trace one side from nose to tail. Use Side for the back and belly, Front for the cross section, then draw a cockpit and fin.</div></div>'+
+ '<div class="lesson">'+pic('gun')+'<div><strong>Draw the parts</strong>Choose Wings, Tail or Engine to draw each part. Use Paint for markings. Auto guesses the part from your stroke, and More lets you pick upgrades.</div></div>'+
  '<div class="lesson">'+pic('engine')+'<div><strong>Fly for Blue</strong>'+(globalThis.Computer?.enabled?'Use the mouse or WASD to steer. Right-click a rival or press T.':'Drag or use WASD to steer. Tap a red jet or press T.')+' Chase follows it until you hold Fire or Space. Release to follow again. With Auto fire, you steer and keep the marked jet centered. Pause to switch or redraw. Reach the goal or lead when time runs out.</div></div>'+
  '<button class="action" id="trainNow"'+(blueprint?'':' disabled')+'>Training flight</button>'+
  '<button class="secondary done">Back to drawing</button>',()=>modal.close());
