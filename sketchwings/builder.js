@@ -197,9 +197,10 @@ function analyze(list,started,source=board){
  mctx.clearRect(0,0,720,500);
  // Replay backwards so only erasing done AFTER a part can remove it.
  let wiped;
- function test(t,pts){
+ function test(t,pts,custom=false){
   let tip=null;
   for(const [x,y] of pts){
+   if(custom&&designCuts.has(source)&&!(pixels[4*((y>>1)*360+(x>>1))+3]>30))continue;
    if(wiped&&wiped[4*(Math.min(249,y>>1)*360+Math.min(359,x>>1))+3]>170)continue;
    if(!tip||(t==='engine'?y>tip[1]:y<tip[1]))tip=[x,y];
   }
@@ -214,7 +215,7 @@ function analyze(list,started,source=board){
   }else if(a.t==='erase'){
    for(const pts of parts(a))trace(mctx,pts,{t:'body',w:a.w+6},true);
    wiped=mctx.getImageData(0,0,360,250).data;
-  }else if(active[a.t]){for(const pts of parts(a))test(a.t,pts)}
+  }else if(active[a.t]){for(const pts of parts(a))test(a.t,pts,true)}
  }
  if(started&&list[0].jet){
   for(const x of [236,277,443,484]){
@@ -229,6 +230,7 @@ function analyze(list,started,source=board){
  const speed=clamp(Math.round(81-mass*19+engine.length*9-armor.length*6-rapid.length*4),23,110);
  const rate=+(5.4-.45*guns.length+.8*rapid.length).toFixed(1);
  const bp={hp,speed,rate,guns,active,x0,y0,x1,y1};
+ if(designCuts.has(source))modelCuts.set(bp,designCuts.get(source));
  if(!started&&source===board)hullCheck(pixels,bp,list);
  return bp;
 }
@@ -272,7 +274,77 @@ function syncColor(){
 }
 let draftSaved=true;
 function tip(s){$('#tip').innerHTML=draftSaved?s:'<b>Drawing unsaved.</b> Check browser storage.'}
+// Work at board resolution so saved designs, thumbnails and the mesh agree.
+// Keep the component rooted in the fuselage, including indirect attachments.
+const designCuts=new WeakMap(),modelCuts=new WeakMap();
+function applyCut(c,mask){
+ if(!mask)return;
+ c.save();c.globalCompositeOperation='destination-in';
+ c.drawImage(mask,0,0,720,500);c.restore()
+}
 function paintDesign(c,list){
+ drawRawDesign(c,list);
+ designCuts.delete(c.canvas);
+ if(!list.some(a=>a.pts&&a.t!=='paint'))return;
+ const mask=document.createElement('canvas');mask.width=720;mask.height=500;
+ const g=mask.getContext('2d',{willReadFrequently:true});
+ const matrix=c.getTransform();
+ if(matrix.e===0&&matrix.f===0&&matrix.a===2&&matrix.d===2)
+   g.drawImage(c.canvas,0,0,720,500);
+ else drawRawDesign(g,list);
+ const image=g.getImageData(0,0,720,500),data=image.data;
+ const hull=list.findLast(a=>a.t==='hull');
+ const origin=hull?[hull.cx,(hull.top+hull.bottom)/2]:list[0]?.t==='starter'?[360,250]:
+   list.find(a=>a.pts&&a.t!=='erase'&&a.t!=='paint')?.pts[0];
+ if(!origin)return;
+ const n=720*500,seen=new Uint8Array(n),queue=new Int32Array(n);
+ let best=Infinity,root=-1,total=0;
+ for(let i=0;i<n;i++){
+   if(data[4*i+3]<32)continue;
+   total++;
+   const d=(i%720-origin[0])**2+(Math.floor(i/720)-origin[1])**2;
+   if(d<best){best=d;root=i}
+ }
+ if(root<0)return;
+ let end=0;
+ function visit(i){
+   if(!seen[i]&&data[4*i+3]>=32){seen[i]=1;queue[end++]=i}
+ }
+ visit(root);
+ for(let j=0;j<end;j++){
+   const i=queue[j],x=i%720;
+   for(let k=i-720;k<=i+720;k+=720){
+     if(k<0||k>=n)continue;
+     if(x)visit(k-1);
+     visit(k);
+     if(x<719)visit(k+1)
+   }
+ }
+ if(end===total)return;
+ // Preserve anti-aliased edges and the slightly wider metallic outline.
+ for(let i=0;i<n;i++){
+   const x=i%720;
+   data[4*i+3]=(seen[i]||x&&seen[i-1]||x<719&&seen[i+1])?255:0
+ }
+ for(let i=0;i<n;i++){
+   const k=4*i+3;
+   seen[i]=data[k]||data[k-2880]||data[k+2880]||0
+ }
+ for(let i=0;i<n;i++)data[4*i+3]=seen[i];
+ g.putImageData(image,0,0);
+ designCuts.set(c.canvas,mask);applyCut(c,mask)
+}
+// Test the whole new stroke, including mirrored copies and crossings.
+function touchesAirframe(a){
+ mctx.clearRect(0,0,720,500);
+ renderStroke(mctx,a);
+ mctx.save();mctx.globalCompositeOperation='destination-in';
+ mctx.drawImage(buffer,0,0,720,500);mctx.restore();
+ const data=mctx.getImageData(0,0,360,250).data;
+ for(let i=3;i<data.length;i+=4)if(data[i]>32)return true;
+ return false
+}
+function drawRawDesign(c,list){
  if(list.some(a=>a.t==='hull'))return Hull.paint(c,list);
  if(list[0]?.t==='starter')(list[0].jet?chalkJet:paintStarter)(c,starterColor(list));
  for(const a of list)renderStroke(c,a.t==='nose'&&list[0]?.t==='starter'?{...a,col:starterColor(list)}:a)
@@ -520,6 +592,9 @@ function lift(e){
  const count=blueprint?.active[a.t]?.length,twins=parts(a).length;
  const full=count!=null&&count+twins>6;
  if(full)a.t='body';
+ if(blueprint&&!['erase','paint','nose'].includes(a.t)&&!touchesAirframe(a)){
+   preview();tip('Touch the <b>body</b> or a connected part to attach your stroke.');return
+ }
  commit(a);
  if(!globalThis.Studio?.active)globalThis.Studio?.open();
  if(blueprint&&openHull.has(blueprint))tip('Keep drawing the <b>outline</b>. Join the ends to fill the body.');

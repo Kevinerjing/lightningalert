@@ -25,6 +25,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint)
    if(jet)paintGreenJet(t,col,true);else if(classic)paintStarter(t,col);
    for(const a of list)for(const pts of parts(a))trace(t,pts,a.t==='nose'&&(jet||classic)?{...a,col}:a,false,true);
  }
+ applyCut(t,modelCuts.get(bp));
  const pixels=t.getImageData(0,0,1440,1000).data;
  function opaque(x,y){return x>=0&&x<720&&y>=0&&y<500&&pixels[(Math.floor(y*2)*1440+Math.floor(x*2))*4+3]>60}
  let {x0,x1,y0,y1}=bp;
