@@ -226,7 +226,9 @@ function analyze(list,started,source=board){
  }else if(started){for(const x of [275,445])test('gun',[[x,122],[x,134],[x,147],[x,161]])}
  const {gun:guns,engine,armor,rapid}=active;
  const mass=Math.min(1,amount*4/126000);
- const hp=clamp(Math.round(64+mass*38+armor.length*17-engine.length*7),26,200);
+ // Scale armor with the airframe too. Keep the original balance at half mass and above.
+ const healthScale=.6+.4*Math.min(1,mass*2);
+ const hp=clamp(Math.round((64+mass*38+armor.length*17)*healthScale-engine.length*7),26,200);
  const speed=clamp(Math.round(81-mass*19+engine.length*9-armor.length*6-rapid.length*4),23,110);
  const rate=+(5.4-.45*guns.length+.8*rapid.length).toFixed(1);
  const bp={hp,speed,rate,guns,active,x0,y0,x1,y1};
@@ -525,7 +527,7 @@ const resultText={
  wing:'<b>Wings</b> · Draw another wing or choose Tail',
  tail:'<b>Tail</b> · For a vertical fin, choose Body → Tail fin',
  paint:'<b>Paint</b> · Draw a line or a closed patch of color',
- body:'<b>Airframe</b> · More area adds health and weight',
+ body:'<b>Airframe</b> · Small planes get less health from the airframe and armor',
  engine:'<b>Engine</b> · More speed, less health',
  gun:'<b>Extra gun</b> · More shots, slower fire rate',
  armor:'<b>Armor</b> · More health, less speed',
