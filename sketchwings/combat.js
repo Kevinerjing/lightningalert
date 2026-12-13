@@ -294,6 +294,7 @@ function start(which=-1,world=null,map=0){
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
  course=sim.training?new Course(which,sim.player):null;
+ if(!sim.training)globalThis.PilotAccount?.begin();
  flyMap=world?map:course?course.route.sky:place;
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
@@ -867,7 +868,8 @@ function loop(now){
  frame=requestAnimationFrame(loop);
 }
 function back(){
- if(online()){globalThis.PilotAccount?.cancel();Online.stop();}
+ globalThis.PilotAccount?.cancel();
+ if(online())Online.stop();
  const flight=state==='end'||state==='pause';
  manualDown=false;change('edit');
  if(flight){globalThis.Studio?.close();if(!course)reroll()}
@@ -959,13 +961,14 @@ function finishTraining(){
 }
 function finish(){
  const shared=online();
- if(shared){globalThis.PilotAccount?.finish(sim);Online.stop(true);}
+ if(shared)Online.stop(true);
  state='end';suspend();let won=sim.winner===0,tie=sim.winner===2,score=sim.player.kills*100+assists*50+(won?250:0);
  const record=score>best;
  updateBest(score);SFX.play(won?'win':tie?'wave':'lose');
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
- '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ globalThis.PilotAccount?.finish(sim,$('#rankSave'));
  $('.again').onclick=()=>{if(shared){back();OnlineUI.open()}else start()};$('.edit').onclick=back
 }
 $('#pause').onclick=pause;

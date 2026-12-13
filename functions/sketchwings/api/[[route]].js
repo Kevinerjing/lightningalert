@@ -44,7 +44,7 @@ export async function onRequest({request,env}){
    try{body=JSON.parse(new TextDecoder().decode(buffer));if(!body||typeof body!=='object'||Array.isArray(body))throw Error()}catch{return fail('Invalid request.')}
   }
   if(method==='GET'&&route==='leaderboard'){
-   const {results}=await q('SELECT name,matches,kills,wins,points FROM standings WHERE matches>0 ORDER BY points DESC,kills DESC,name ASC LIMIT 100').all();
+   const {results}=await q('SELECT name,points,RANK() OVER (ORDER BY points DESC) AS rank FROM standings WHERE matches>0 ORDER BY points DESC,name COLLATE NOCASE LIMIT 100').all();
    return json({players:results,verified:false});
   }
   const raw=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Secure-sw_session=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -78,7 +78,7 @@ export async function onRequest({request,env}){
   if(method==='GET'&&route==='me'){
    if(!pilot)return json({pilot:null});
    const stats=await q('SELECT name,matches,kills,wins,points FROM standings WHERE id=?',pilot.id).first();
-   if(stats.matches){const rank=await q('SELECT COUNT(*)+1 AS rank FROM standings WHERE matches>0 AND (points>? OR (points=? AND (kills>? OR (kills=? AND name COLLATE NOCASE<?))))',stats.points,stats.points,stats.kills,stats.kills,stats.name).first();stats.rank=rank.rank}else stats.rank=null;
+   if(stats.matches){const rank=await q('SELECT COUNT(*)+1 AS rank FROM standings WHERE matches>0 AND points>?',stats.points).first();stats.rank=rank.rank}else stats.rank=null;
    const history=(await q('SELECT finished,kills,outcome,points FROM matches WHERE pilot=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 20',pilot.id).all()).results;
    return json({pilot:stats,history});
   }

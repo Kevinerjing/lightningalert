@@ -11,7 +11,7 @@ globalThis.PilotAccount=(()=>{
  const by=id=>document.getElementById(id);
  const close=()=>modal.close();
  async function api(route,body){
-   const r=await fetch(apiBase+route,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+   const r=await fetch(apiBase+route,{keepalive:route==='finish',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
    let data;try{data=await r.json()}catch{throw Error('Accounts are not available on this deployment yet. Guest play is available.')}
    if(!r.ok)throw Error(data.error||'Account service unavailable.');
    return data;
@@ -48,7 +48,7 @@ globalThis.PilotAccount=(()=>{
    }
  }
  function auth(signup){
-   if(!show(signup?'Create pilot account':'Log in','<p>Save your Quick Match career across devices. No email needed.</p><form id="pilotAuth">'+field('pilotNameField','Pilot name','text','username')+field('pilotPassField','Password (12–128 characters)','password',signup?'new-password':'current-password')+(signup?field('pilotConfirmField','Confirm password','password','new-password')+'<p class="accountNote">Use a nickname, not your real name. Your pilot name and match stats are public. Use a unique password. Without email, lost passwords cannot be recovered.</p>':'')+'<button type="submit" class="action">'+(signup?'Create account':'Log in')+'</button></form><button type="button" class="secondary" id="accountSwitch">'+(signup?'Already registered? Log in':'New pilot? Sign up')+'</button>'))return;
+   if(!show(signup?'Create pilot account':'Log in','<p>Save your battle points across devices. No email needed.</p><form id="pilotAuth">'+field('pilotNameField','Pilot name','text','username')+field('pilotPassField','Password (12–128 characters)','password',signup?'new-password':'current-password')+(signup?field('pilotConfirmField','Confirm password','password','new-password')+'<p class="accountNote">Use a nickname, not your real name. Your pilot name and match stats are public. Use a unique password. Without email, lost passwords cannot be recovered.</p>':'')+'<button type="submit" class="action">'+(signup?'Create account':'Log in')+'</button></form><button type="button" class="secondary" id="accountSwitch">'+(signup?'Already registered? Log in':'New pilot? Sign up')+'</button>'))return;
    by('accountSwitch').onclick=()=>auth(!signup);
    wire('pilotAuth',async()=>{
      const form=by('pilotAuth'),name=by('pilotNameField').value.trim(),pass=by('pilotPassField').value;
@@ -67,17 +67,17 @@ globalThis.PilotAccount=(()=>{
    target.replaceChildren(t);
  }
  async function leaderboard(){
-   if(!show('Global leaderboard','<p>Community Quick Match rankings · casual, not cheat-verified. Registered players only.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
+   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 250 per win. Tied pilots share a rank.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
    const target=by('pilotRanking');by('leaderClose').onclick=close;
    try{
-     const d=await api('leaderboard');if(!target.isConnected)return;
+     await saving;const d=await api('leaderboard');if(!target.isConnected)return;
      if(!d.players.length){target.textContent='No completed matches yet. Be the first pilot!';return}
-     table(target,['Rank','Pilot','Points','Kills','Wins','Matches'],d.players.map((p,i)=>[i+1,p.name,p.points,p.kills,p.wins,p.matches]));
+     table(target,['Rank','Pilot','Points'],d.players.map(p=>[p.rank,p.name,p.points]));
    }catch(e){if(target.isConnected)target.textContent=e.message}
  }
  function account(){
    if(!profile){auth(false);return}
-   if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Your global career records completed Quick Matches only. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
+   if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
    const render=()=>{
      if(!profile||!by('accountStats'))return;
      by('accountName').textContent=profile.name;
@@ -102,22 +102,37 @@ globalThis.PilotAccount=(()=>{
      if(remove)close();else account()
    });
  }
- function begin(room){
-   match=null;if(room||!profile||!available)return;
-   // Never hold up flight on the network. Match tickets are single-use.
-   const entry={name:profile.name,id:api('start',{}).then(d=>d.id).catch(()=>null)};
-   match=entry;
+ // Capture the session at launch, including games started during initial sign-in.
+ const ready=refresh();
+ let saving=Promise.resolve();
+ function begin(){
+   if(portable)return;
+   match=ready.then(async()=>{
+     if(!available)return {error:'Account service unavailable.'};
+     if(!profile)return {error:'Guest flight · Sign in before playing to earn points.'};
+     const name=profile.name;
+     try{return {name,id:(await api('start',{})).id}}
+     catch(e){return {error:'Points not saved · '+e.message}}
+   });
  }
  function cancel(){match=null}
- async function finish(sim){
-   const entry=match;match=null;
-   if(!entry||!profile||profile.name!==entry.name)return;
-   const id=await entry.id;if(!id)return;
-   try{await api('finish',{id,kills:sim.player.kills,outcome:sim.winner===0?1:sim.winner===2?0:-1});await refresh()}
-   catch(e){console.warn('Pilot career result not saved:',e.message)}
+ function finish(sim,status){
+   const ticket=match;match=null;
+   if(!ticket)return;
+   const result={kills:sim.player.kills,outcome:sim.winner===0?1:sim.winner===2?0:-1};
+   status.textContent='Saving leaderboard points…';
+   saving=(async()=>{
+     const entry=await ticket;
+     if(entry.error){status.textContent=entry.error;return}
+     if(profile?.name!==entry.name){status.textContent='Points not saved · Session changed.';return}
+     const {points}=await api('finish',{id:entry.id,...result});
+     status.textContent='Leaderboard · +'+points+' points saved';
+     await refresh();
+   })().catch(e=>{status.textContent='Points not saved · '+e.message});
+   return saving;
  }
  by('pilotLogin').onclick=()=>auth(false);by('pilotSignup').onclick=()=>auth(true);
  by('pilotAccount').onclick=account;by('pilotLeaderboard').onclick=leaderboard;
- toolbarState();refresh();
+ toolbarState();
  return {get name(){return profile?.name||''},begin,cancel,finish,refresh};
 })();

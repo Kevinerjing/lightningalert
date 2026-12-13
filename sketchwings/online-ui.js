@@ -148,14 +148,13 @@ globalThis.OnlineUI=(()=>{
  }
  function count(n,offline=false){
    badge.classList.toggle('offline',offline);
-   if(offline){badge.lastChild.textContent='Offline';globalThis.PilotAccount?.cancel()}
+   if(offline)badge.lastChild.textContent='Offline';
    const people=clamp(Math.round(Number(n)||1),1,10);
    const value=people+' pilot'+(people===1?'':'s')+' · '+(10-people)+' AI';
    if(badge.firstChild.textContent!==value)badge.firstChild.textContent=value
  }
  function playing(name,room){
    lastRoom=room||undefined;
-   globalThis.PilotAccount?.begin(room);
    connecting=false;attempt++;
    if(current())modal.close();
    form=null;badge.title=name;
