@@ -1,0 +1,66 @@
+#supportDev {
+ height:42px; white-space:nowrap; font-weight:750;
+ color:#fff1d4; border-color:#ffda6b69; background:#ffcf4510;
+}
+#supportDev:hover { background:#ffcf4524 }
+#supportDev i { color:#ffb1a0; width:19px; height:19px }
+.refitting #supportDev, [data-portable] #supportDev { display:none }
+#status { margin-inline:auto; text-align:center }
+@media(max-width:980px) { #supportDev { height:38px } }
+@media(max-width:550px) {
+ #supportDev span span { display:none }
+ #supportDev { gap:5px; padding-inline:8px }
+ #hangar footer { gap:5px }
+ #battleName i,#roll i { display:none }
+}
+@media(max-width:345px) {
+ #supportDev { padding-inline:5px; gap:3px }
+ #supportDev i { width:15px; height:15px }
+ #battleName,#roll { padding-inline:5px }
+}
+@media(max-height:610px) { #supportDev { height:32px } }
+
+#devPanel {
+ display:grid; grid-template-columns:minmax(0,1fr); gap:12px;
+ min-width:0; color:var(--chalk); line-height:1.38;
+}
+.devFlight { margin:auto; display:flex; align-items:center; color:#9bdcf2 }
+.devFlight > svg { width:129px; opacity:.74 }
+.devFlight i { width:32px; height:32px; color:var(--gold); margin:-6px 0 0 -7px; transform:rotate(22deg) }
+#devPanel h2 { font-size:clamp(1.8rem,7.9vw,2.4rem); margin-top:-6px }
+#devPanel > p { color:#d5e5e5; font-size:.97rem }
+.devAmounts { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px }
+.devAmounts button, .devCustom span {
+ background:#0f272f; border:1px solid #8eb6bd88; border-radius:10px; height:46px;
+ font-size:1.14rem; font-weight:750; min-width:0;
+}
+.devAmounts button:hover { border-color:var(--gold) }
+.devAmounts button[aria-pressed=true] { background:#ffda6b20; color:var(--gold); border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold) }
+.devCustom { display:flex; justify-content:space-between; align-items:center; gap:6px; font-weight:700; text-align:left }
+.devCustom span { display:flex; align-items:center; padding-inline:12px; gap:6px; width:49% }
+.devCustom b { color:var(--mute) }
+.devCustom input {
+ width:100%; min-width:0; padding:0; color:white; background:none; border:none;
+ font:inherit; outline:none; text-align:right; user-select:text; -webkit-user-select:text;
+}
+.devCustom span:focus-within,#devPay:focus-visible,.devAmounts button:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+#devPanel #devHelp { margin-top:-8px; font-size:.85rem; text-align:right; color:var(--mute) }
+#devPanel:has([aria-invalid=true]) #devHelp { color:#ffc1ad }
+#devPay {
+ display:flex; align-items:center; justify-content:center; gap:7px;
+ text-decoration:none; color:var(--dark); background:var(--gold); border-radius:11px;
+ padding:13px 9px; min-height:50px; box-shadow:0 3px #091c23;
+ font-size:clamp(.94rem,4vw,1.08rem); font-weight:850; overflow-wrap:anywhere;
+}
+#devPay[href]:hover { background:#ffe696 }
+#devPay[aria-disabled] { opacity:.48; cursor:not-allowed }
+#devPanel .devNote { font-size:.8rem; color:#bed3d4 }
+@media(max-height:535px) {
+ #modal .modalContent:has(#devPanel) { padding-block:14px }
+ #devPanel { gap:9px }
+ #devPanel h2 { margin:0 0 5px }
+ .devFlight { display:none }
+ .devAmounts { margin-top:0 }
+ .devAmounts button, .devCustom span { height:39px }
+ #devPay { min-height:42px; padding:9px }
+}
