@@ -20,7 +20,7 @@ globalThis.Online=(()=>{
    return loading
  }
  function send(c,msg,transient=false){
-   if(!c?.open||transient&&c.dataChannel?.bufferedAmount>64000)return;
+   if(!c?.open||transient&&c.dataChannel?.bufferedAmount>12000)return;
    try{c.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{c.close()}
  }
  function readMessage(data){
@@ -149,7 +149,7 @@ globalThis.Online=(()=>{
      s.heard[id]=time;
      s.inputs[id]={turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
        throttle:number(msg.throttle,.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
-       fire:msg.fire===true||s.inputs[id]?.fire===true,lock:q&&q.team!==s.world.planes[id].team?q:null}
+       fire:msg.fire===true,lock:q&&q.team!==s.world.planes[id].team?q:null}
      // Browsers throttle the host's timer in the background. Inputs from
      // an active pilot can also advance the same monotonic simulation clock.
      if(globalThis.document?.hidden&&time-s.last>=14)tick(s)
@@ -337,13 +337,13 @@ globalThis.Online=(()=>{
        }
        s.events=[];s.sent=t
      }
-     for(const input of s.inputs)if(input)input.fire=false
+     // Held controls remain active until the next input or timeout.
    }else{
      if(t-s.received>8200){recover(s);return}
-     if(t-s.sent<30)return;
+     if(t-s.sent<16)return;
      send(s.link,{type:'input',turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
        boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,lock:OnlineState.remote(cmd.lock?.id,s.self)},true);
-     s.sent=t;s.cmd.fire=false
+     s.sent=t;// Keep held fire in the latest control state; update() releases it.
    }
  }
  async function join(name,room=''){
@@ -362,7 +362,7 @@ globalThis.Online=(()=>{
  }
  function update(cmd,dt){
    const s=session;if(!s?.world||s.recover)return;
-   s.cmd={...cmd,fire:!!(cmd.fire||s.cmd.fire)};s.lastCmd=now();
+   s.cmd={...cmd,fire:!!cmd.fire};s.lastCmd=now();
    if(s.self>0)OnlineState.smooth(s.world,dt)
  }
  function aircraft(p){
