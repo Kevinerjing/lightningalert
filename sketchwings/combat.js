@@ -294,6 +294,7 @@ function start(which=-1,world=null,map=0){
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
  course=sim.training?new Course(which,sim.player):null;
+ if(!world)globalThis.PilotAccount?.presence?.(sim.training?'training':'battle');
  if(!sim.training)globalThis.PilotAccount?.begin();
  flyMap=world?map:course?course.route.sky:place;
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
@@ -871,6 +872,7 @@ function loop(now){
  frame=requestAnimationFrame(loop);
 }
 function back(){
+ globalThis.PilotAccount?.presence?.('hangar');
  globalThis.PilotAccount?.cancel();
  if(online())Online.stop();
  const flight=state==='end'||state==='pause';
@@ -951,6 +953,7 @@ function pause(){
  }
 }
 function finishTraining(){
+ globalThis.PilotAccount?.presence?.('hangar');
  state='end';suspend();SFX.play('win');
  const stars=course.star,elapsed=course.last;
  const reward=PilotLog.finish({sim,score:0,custom:initialCustom,planeName:currentPlaneName(),training:true,stars,elapsed,assists:0});
@@ -965,6 +968,7 @@ function finishTraining(){
 function finish(){
  const shared=online();
  if(shared)Online.stop(true);
+ else globalThis.PilotAccount?.presence?.('hangar');
  state='end';suspend();let won=sim.winner===0,tie=sim.winner===2,score=sim.player.kills*100+assists*50+(won?250:0);
  const record=score>best;
  updateBest(score);SFX.play(won?'win':tie?'wave':'lose');

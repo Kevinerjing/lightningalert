@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Online players · Sketch Wings</title>
+<link rel="icon" href="../mark.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c2129;color:#f0faf8;font:16px/1.45 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:clamp(16px,4vw,40px)}
+nav,header,summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{border-bottom:1px solid #38545e;padding-bottom:18px}
+a{color:#97ddfc;text-decoration:none;font-weight:600}
+nav strong{display:flex;gap:10px;align-items:center;letter-spacing:.04em}
+img{width:32px}
+h1{font-size:clamp(24px,5vw,36px);margin:28px 0 16px;letter-spacing:-.03em}
+button{background:#ffda72;color:#152b34;border:0;padding:11px 16px;border-radius:10px;font:inherit;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+p,small{color:#b7cdd2;font-size:14px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#stats div,section{background:#15333e;border:1px solid #345560;border-radius:14px;padding:16px}
+#stats b{display:block;font-size:28px;color:#92ead0}
+#stats:empty{display:none}
+section{margin-top:14px;padding:0 15px}
+h2{font-size:17px;margin:0;padding:14px 0;color:#ffdc7e;display:flex;justify-content:space-between}
+article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;border-top:1px solid #365661;padding:12px 0;overflow-wrap:anywhere}
+article span{font-size:13px;color:#aff0db}
+article small{display:block}
+@media(max-width:500px){#stats div{padding:10px;font-size:13px}article{gap:6px}nav{font-size:14px}button{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<nav><strong><img src="../mark.svg" alt="">Sketch Wings</strong><a href="../">Back to game</a></nav>
+<header><h1>Online players</h1><button id="refresh">Refresh</button></header>
+<div id="stats"></div>
+<p id="status" role="status">Checking admin access…</p>
+<div id="groups"></div>
+<p id="note" hidden>Each active game tab counts once. AI pilots are excluded. Room assignments are reported by the game. Entries expire after 65 seconds without an update.</p>
+</main>
+<script src="roster.js"></script>
+</body>
+</html>

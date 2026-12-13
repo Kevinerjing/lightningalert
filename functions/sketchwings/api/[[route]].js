@@ -27,6 +27,23 @@ async function limit(db,key,max,period,now){
  const row=await db.prepare('INSERT INTO limits(key,bucket,hits) VALUES(?,?,1) ON CONFLICT(key,bucket) DO UPDATE SET hits=hits+1 RETURNING hits').bind(key,bucket).first();
  return row.hits<=max;
 }
+const readyPresence=new WeakSet();
+async function ensurePresence(db){
+ if(readyPresence.has(db))return;
+ await db.prepare(`CREATE TABLE IF NOT EXISTS live_pilots (
+ tab TEXT PRIMARY KEY, pilot TEXT REFERENCES pilots(id) ON DELETE CASCADE,
+ nickname TEXT NOT NULL, mode TEXT NOT NULL, room TEXT NOT NULL,
+ host INTEGER NOT NULL, seen INTEGER NOT NULL
+)`).run();
+ await db.prepare('CREATE INDEX IF NOT EXISTS live_seen ON live_pilots(seen)').run();
+ readyPresence.add(db);
+}
+function isAdmin(env,pilot){
+ if(!pilot)return false;
+ // An explicit ID overrides the original account. Re-registering its name grants nothing.
+ if(env.SKETCHWINGS_ADMIN_ID)return pilot.id===env.SKETCHWINGS_ADMIN_ID;
+ return pilot.name.toLowerCase()==='ericj'&&pilot.created<=1797205708949;
+}
 export async function onRequest({request,env}){
  const db=env.SKETCHWINGS_DB,pepper=env.SKETCHWINGS_AUTH_PEPPER;
  if(!db||typeof pepper!=='string'||pepper.length<32)return fail('Accounts are not configured yet. Guest play is available.',503);
@@ -57,6 +74,37 @@ export async function onRequest({request,env}){
   const raw=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Secure-sw_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token=raw?await digest(raw):null;
   const pilot=token?await q('SELECT p.* FROM sessions s JOIN pilots p ON p.id=s.pilot WHERE s.token=? AND s.expires>?',token,now).first():null;
+  if(method==='GET'&&route==='admin/online'){
+   if(!isAdmin(env,pilot))return fail('Administrator access required.',403);
+   await ensurePresence(db);
+   await q('DELETE FROM live_pilots WHERE seen<=?',now-65000).run();
+   const {results}=await q(`SELECT l.nickname,l.mode,l.room,l.host,l.seen,p.name AS account
+     FROM live_pilots l LEFT JOIN pilots p ON p.id=l.pilot
+     WHERE l.seen>? ORDER BY l.mode,l.room,l.host DESC,l.nickname COLLATE NOCASE LIMIT 501`,now-65000).all();
+   return json({now,players:results.slice(0,500),more:results.length>500});
+  }
+  if(method==='POST'&&route==='presence'){
+   const {tab,mode,room='',nickname='',host=false}=body;
+   if(typeof tab!=='string'||!/^[a-f0-9]{32}$/.test(tab))return fail('Invalid tab.');
+   const group=mode==='friends'||mode==='quick';
+   if(!['leave','hangar','training','battle','quick','friends'].includes(mode)||
+     typeof room!=='string'||typeof host!=='boolean'||typeof nickname!=='string'||
+     (group?!/^[\p{L}\p{N} _-]{1,16}$/u.test(nickname):!!room||!!nickname||host)||
+     (mode==='quick'&&!/^[1-8]$/.test(room))||(mode==='friends'&&!/^[A-Z0-9]{3,12}$/.test(room)))return fail('Invalid presence.');
+   const ip=await digest(pepper+':presence:'+(request.headers.get('CF-Connecting-IP')||'local'));
+   if(!await limit(db,ip,1200,600000,now))return fail('Try again later.',429);
+   await ensurePresence(db);
+   await q('DELETE FROM live_pilots WHERE seen<=?',now-65000).run();
+   if(mode==='leave'){
+     await q('DELETE FROM live_pilots WHERE tab=?',tab).run();
+   }else{
+     await q(`INSERT INTO live_pilots(tab,pilot,nickname,mode,room,host,seen) VALUES(?,?,?,?,?,?,?)
+       ON CONFLICT(tab) DO UPDATE SET pilot=excluded.pilot,nickname=excluded.nickname,mode=excluded.mode,
+       room=excluded.room,host=excluded.host,seen=excluded.seen WHERE excluded.seen>=live_pilots.seen`,
+       tab,pilot?.id??null,nickname||pilot?.name||'Guest',mode,room,host?1:0,now).run();
+   }
+   return json({ok:true});
+  }
   const session=async id=>{
    const raw=random();await q('INSERT INTO sessions VALUES(?,?,?)',await digest(raw),id,now+30*day).run();
    return json({ok:true},200,cookie(raw,30*86400));
@@ -87,7 +135,7 @@ export async function onRequest({request,env}){
    const stats=await q('SELECT name,matches,kills,wins,points FROM standings WHERE id=?',pilot.id).first();
    if(stats.matches){const rank=await q('SELECT COUNT(*)+1 AS rank FROM standings WHERE matches>0 AND points>?',stats.points).first();stats.rank=rank.rank}else stats.rank=null;
    const history=(await q('SELECT finished,kills,outcome,points FROM matches WHERE pilot=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 20',pilot.id).all()).results;
-   return json({pilot:stats,history});
+   return json({pilot:stats,history,admin:isAdmin(env,pilot)});
   }
   if(method==='POST'&&route==='logout'){
    if(token)await q('DELETE FROM sessions WHERE token=?',token).run();

@@ -11,12 +11,31 @@ globalThis.PilotAccount=(()=>{
  const by=id=>document.getElementById(id);
  const close=()=>modal.close();
  async function api(route,body){
-   const r=await fetch(apiBase+route,{keepalive:route==='finish',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+   const r=await fetch(apiBase+route,{keepalive:route==='finish'||route==='presence',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
    let data;try{data=await r.json()}catch{throw Error('Accounts are not available on this deployment yet. Guest play is available.')}
    if(!r.ok)throw Error(data.error||'Account service unavailable.');
    return data;
  }
+ // A random per-page handle separates concurrent players and never appears in the roster.
+ const tab=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+ let mode='hangar',hidden=false,previous='',lastSent=0;
+ function presence(next){
+   if(next)mode=next;
+   if(portable||!available)return;
+   const data=hidden?{mode:'leave'}:globalThis.Online?.presence||{mode};
+   const key=JSON.stringify([profile?.name,data]);
+   if(key===previous&&Date.now()-lastSent<20000)return;
+   previous=key;lastSent=Date.now();
+   api('presence',{tab,...data}).catch(()=>{});
+ }
+ if(!portable){
+   setInterval(()=>{if(!hidden)presence()},5000);
+   window.addEventListener('pagehide',()=>{hidden=true;presence()});
+   window.addEventListener('pageshow',()=>{hidden=false;presence()});
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSent=0;presence()}});
+ }
  function toolbarState(){
+   presence();
    by('pilotLogin').hidden=by('pilotSignup').hidden=!!profile;
    by('pilotAccount').hidden=!profile;
    by('pilotIdentity').textContent=profile?'Signed in: '+profile.name:'Guest play available';
@@ -38,7 +57,7 @@ globalThis.PilotAccount=(()=>{
    try{
      const d=await api('me');if(generation!==revision)return;
      if(d.pilot&&d.pilot.name===profile?.name)d.pilot.pilotRank=profile.pilotRank;
-     profile=d.pilot;history=d.history||[];available=true;syncTitle();
+     profile=d.pilot;if(profile)profile.admin=!!d.admin;history=d.history||[];available=true;syncTitle();
    }catch{if(generation!==revision)return;available=false;profile=null;history=[]}
    toolbarState();
  }
@@ -90,9 +109,10 @@ globalThis.PilotAccount=(()=>{
  }
  function account(){
    if(!profile){auth(false);return}
-   if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
+   if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountAdmin" hidden>Admin · Online players</button><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
    const render=()=>{
      if(!profile||!by('accountStats'))return;
+     by('accountAdmin').hidden=!profile.admin;
      by('accountName').textContent=profile.name+' · '+PilotLog.rankName(publicLevel());
      const values=[['Global rank',profile.rank?'#'+profile.rank:'Unranked'],['Wins',profile.wins],['Points',profile.points],['Kills',profile.kills],['Matches',profile.matches],['Win rate',profile.matches?Math.round(profile.wins/profile.matches*100)+'%':'—']];
      by('accountStats').replaceChildren(...values.map(([label,value])=>{const el=document.createElement('div'),b=document.createElement('b');b.textContent=value;el.append(b,document.createTextNode(label));return el}));
@@ -100,6 +120,7 @@ globalThis.PilotAccount=(()=>{
      if(history.length)table(target,['Date','Result','Kills','Points'],history.map(m=>[new Date(m.finished).toLocaleDateString(),m.outcome===1?'Win':m.outcome===0?'Draw':'Loss',m.kills,m.points]));
      else target.textContent='No recorded matches yet.';
    };render();refresh().then(render);
+   by('accountAdmin').onclick=()=>location.assign('/sketchwings/admin/');
    by('accountBoard').onclick=leaderboard;
    by('accountPassword').onclick=()=>manage(false);
    by('accountDelete').onclick=()=>manage(true);
@@ -147,5 +168,5 @@ globalThis.PilotAccount=(()=>{
  by('pilotLogin').onclick=()=>auth(false);by('pilotSignup').onclick=()=>auth(true);
  by('pilotAccount').onclick=account;by('pilotLeaderboard').onclick=leaderboard;
  toolbarState();
- return {syncTitle,get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
+ return {presence,syncTitle,get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
 })();

@@ -47,7 +47,7 @@ globalThis.Online=(()=>{
  }
  function stop(finished=false){
    const s=session;if(!s)return;
-   session=null;OnlineUI.hide();
+   session=null;OnlineUI.hide();globalThis.PilotAccount?.presence?.('hangar');
    if(s.self>0)send(s.link,{type:'leave'});
    if(s.self===0&&!finished)for(const conn of s.links.values())send(conn,{type:'retire'});
    teardown(s,finished?500:80)
@@ -75,6 +75,7 @@ globalThis.Online=(()=>{
    s.world=world;s.recover=false;s.last=now();s.sent=0;s.cmd={};s.lastCmd=0;
    if(!resuming)OnlineUI.playing(s.name,s.room);
    hooks.start(world,s.map,resuming);
+   globalThis.PilotAccount?.presence?.('battle');
    badge(s);
    clearInterval(s.clock);
    s.clock=setInterval(()=>tick(s),1000/60)
@@ -174,7 +175,7 @@ globalThis.Online=(()=>{
  }
  function recover(s){
    if(session!==s||s.recover||!s.world||s.world.winner!==null)return;
-   s.recover=true;
+   s.recover=true;globalThis.PilotAccount?.presence?.('battle');
    const prior=s.self;
    teardown(s);s.link=null;s.models=[];s.shapes=[];
    hooks.note('Host left. Reconnecting…',3);
@@ -386,5 +387,10 @@ globalThis.Online=(()=>{
  }
  window.addEventListener('pagehide',()=>stop());
  return {setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
+   get presence(){
+     const s=session;
+     if(!s?.world||s.offline||s.recover)return null;
+     return {mode:s.room?'friends':'quick',room:s.room||String(s.index),nickname:s.name,host:s.self===0}
+   },
    get room(){return session?.room||''},get world(){return session?.world},join,update,aircraft,stop,cancel:()=>stop()}
 })();
