@@ -39,7 +39,7 @@ When the game or its assets change, rebuild `Sketch-Wings-Desktop.zip` so the do
 
 ## Pilot accounts and casual global leaderboard
 
-Guest play remains available without signing up. Register with a unique nickname (3–16 ASCII letters, numbers, underscores or hyphens) and a unique password (12–128 characters). No email is collected. There is no password recovery in this release. Signed-in pilots earn 100 leaderboard points per kill, 50 per assist and 250 per win in Battle, Quick Match and With Friends. Equal totals share a rank. Training and abandoned flights are unranked. Finish between 15 seconds and 10 minutes after the server records the start. Saving requires connectivity. The leaderboard is explicitly casual, client-reported and not cheat-proof. A dedicated authoritative match server is needed before offering competitive prizes or verified ranks.
+Guest play remains available without signing up. Register with a unique nickname (3–16 ASCII letters, numbers, underscores or hyphens) and a unique password (8–64 characters). Existing passwords up to 128 characters still work. No email is collected. There is no password recovery in this release. Signed-in pilots earn 100 leaderboard points per kill, 50 per assist and 250 per win in Battle, Quick Match and With Friends. Equal totals share a rank. Training and abandoned flights are unranked. Finish between 15 seconds and 10 minutes after the server records the start. Saving requires connectivity. The leaderboard is explicitly casual, client-reported and not cheat-proof. A dedicated authoritative match server is needed before offering competitive prizes or verified ranks.
 
 ### Enable on Cloudflare Pages (one-time setup)
 

@@ -5,7 +5,9 @@ const unhex=s=>Uint8Array.from(s.match(/../g)||[],v=>parseInt(v,16));
 const random=(n=32)=>hex(crypto.getRandomValues(new Uint8Array(n)));
 const digest=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 const validName=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{2,15}$/.test(s);
-const validPass=s=>typeof s==='string'&&s.length>=12&&s.length<=128;
+// Existing credentials may predate the shorter maximum.
+const validPass=(s,max=128)=>typeof s==='string'&&s.length>=8&&s.length<=max;
+const validNewPass=s=>validPass(s,64);
 const same=(a,b)=>{if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0};
 async function password(p,s,pepper){
  const key=await crypto.subtle.importKey('raw',enc.encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -60,7 +62,7 @@ export async function onRequest({request,env}){
    if(!await limit(db,'auth:'+key,12,600000,now))return fail('Too many attempts. Try again later.',429);
    await q('DELETE FROM limits WHERE bucket<?',Math.floor(now/600000)-2).run();
    const {name,pass}=body;
-   if(!validName(name)||!validPass(pass))return fail('Use a 3–16 character pilot name and a password of 12–128 characters.');
+   if(!validName(name)||!(route==='signup'?validNewPass(pass):validPass(pass)))return fail('Use a 3–16 character pilot name and a password of 8–64 characters.');
    const existing=await q('SELECT * FROM pilots WHERE name=? COLLATE NOCASE',name).first();
    if(route==='signup'){
     if(existing)return fail('That pilot name is taken.',409);
@@ -95,7 +97,7 @@ export async function onRequest({request,env}){
     if(!result.meta.changes)return fail('Account changed. Log in again.',409);
     return json({ok:true},200,cookie('',0));
    }
-   if(!validPass(body.next))return fail('New password must be 12–128 characters.');
+   if(!validNewPass(body.next))return fail('New password must be 8–64 characters.');
    const salt=random(16),hash=await password(body.next,salt,pepper);
    const result=await q('UPDATE pilots SET salt=?,digest=? WHERE id=? AND digest=?',salt,hash,pilot.id,pilot.digest).run();
    if(!result.meta.changes)return fail('Account changed. Log in again.',409);

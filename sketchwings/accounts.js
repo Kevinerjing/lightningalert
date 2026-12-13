@@ -37,7 +37,8 @@ globalThis.PilotAccount=(()=>{
  }
  function message(text){const el=by('accountMessage');if(el)el.textContent=text}
  function field(id,label,type='text',auto='off'){
-   return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" autocomplete="'+auto+'" required '+(type==='password'?'minlength="12" maxlength="128"':'minlength="3" maxlength="16" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,15}"')+'>';
+   const max=auto==='new-password'?64:128;
+   return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" autocomplete="'+auto+'" required '+(type==='password'?'minlength="8" maxlength="'+max+'"':'minlength="3" maxlength="16" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,15}"')+'>';
  }
  function wire(id,action){
    const form=by(id);if(!form)return;
@@ -48,7 +49,7 @@ globalThis.PilotAccount=(()=>{
    }
  }
  function auth(signup){
-   if(!show(signup?'Create pilot account':'Log in','<p>Save your battle points across devices. No email needed.</p><form id="pilotAuth">'+field('pilotNameField','Pilot name','text','username')+field('pilotPassField','Password (12–128 characters)','password',signup?'new-password':'current-password')+(signup?field('pilotConfirmField','Confirm password','password','new-password')+'<p class="accountNote">Use a nickname, not your real name. Your pilot name and match stats are public. Use a unique password. Without email, lost passwords cannot be recovered.</p>':'')+'<button type="submit" class="action">'+(signup?'Create account':'Log in')+'</button></form><button type="button" class="secondary" id="accountSwitch">'+(signup?'Already registered? Log in':'New pilot? Sign up')+'</button>'))return;
+   if(!show(signup?'Create pilot account':'Log in','<p>Save your battle points across devices. No email needed.</p><form id="pilotAuth">'+field('pilotNameField','Pilot name','text','username')+field('pilotPassField',signup?'Password (8–64 characters)':'Password','password',signup?'new-password':'current-password')+(signup?field('pilotConfirmField','Confirm password','password','new-password')+'<p class="accountNote">Use a nickname, not your real name. Your pilot name and match stats are public. Use a unique password. Without email, lost passwords cannot be recovered.</p>':'')+'<button type="submit" class="action">'+(signup?'Create account':'Log in')+'</button></form><button type="button" class="secondary" id="accountSwitch">'+(signup?'Already registered? Log in':'New pilot? Sign up')+'</button>'))return;
    by('accountSwitch').onclick=()=>auth(!signup);
    wire('pilotAuth',async()=>{
      const form=by('pilotAuth'),name=by('pilotNameField').value.trim(),pass=by('pilotPassField').value;
@@ -93,7 +94,7 @@ globalThis.PilotAccount=(()=>{
    by('accountLogout').onclick=async()=>{try{await api('logout',{});profile=null;history=[];match=null;++revision;toolbarState();close()}catch(e){message(e.message)}};
  }
  function manage(remove){
-   if(!show(remove?'Delete account':'Change password','<p>'+(remove?'This permanently removes your account, public rank and online match history. Local aircraft are not deleted.':'Changing your password signs out other devices.')+'</p><form id="accountManage">'+field('managePass','Current password','password','current-password')+(remove?'<label><input id="deleteConfirm" type="checkbox" required> I understand this cannot be undone.</label>':field('manageNext','New password','password','new-password')+field('manageConfirm','Confirm new password','password','new-password'))+'<button class="action" type="submit">'+(remove?'Permanently delete':'Save password')+'</button></form><button type="button" class="secondary" id="manageBack">Back</button>'))return;
+   if(!show(remove?'Delete account':'Change password','<p>'+(remove?'This permanently removes your account, public rank and online match history. Local aircraft are not deleted.':'Changing your password signs out other devices.')+'</p><form id="accountManage">'+field('managePass','Current password','password','current-password')+(remove?'<label><input id="deleteConfirm" type="checkbox" required> I understand this cannot be undone.</label>':field('manageNext','New password (8–64 characters)','password','new-password')+field('manageConfirm','Confirm new password','password','new-password'))+'<button class="action" type="submit">'+(remove?'Permanently delete':'Save password')+'</button></form><button type="button" class="secondary" id="manageBack">Back</button>'))return;
    by('manageBack').onclick=account;
    wire('accountManage',async()=>{
      const pass=by('managePass').value,next=remove?undefined:by('manageNext').value;
