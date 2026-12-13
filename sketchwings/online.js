@@ -70,6 +70,7 @@ globalThis.Online=(()=>{
  function launch(s,world){
    const resuming=!!s.world;
    clearTimeout(s.timeout);clearTimeout(s.retry);clearTimeout(s.probe);
+   world.player.badgeCode=s.skin.badgeCode;
    s.world=world;s.recover=false;s.last=now();s.sent=0;s.cmd={};s.lastCmd=0;
    if(!resuming)OnlineUI.playing(s.name,s.room);
    hooks.start(world,s.map,resuming);
@@ -92,7 +93,7 @@ globalThis.Online=(()=>{
    const model=OnlinePlanes.decode(shape,id);
    if(!model)return false;
    s.models[id]=model;
-   s.shapes[id]={lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint};
+   s.shapes[id]={lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint,badgeCode:PilotLog.badgeCode(shape.badgeCode)};
    return true
  }
  function enter(s,c,msg){
@@ -107,7 +108,8 @@ globalThis.Online=(()=>{
    while(sim.planes.some(p=>p.human&&p.id!==id&&p.name.toLowerCase()===name.toLowerCase())){
      name=Array.from(msg.name).slice(0,13).join('')+' '+i++
    }
-   sim.setHuman(id,name,stats);s.inputs[id]={};s.heard[id]=now();
+   sim.setHuman(id,name,stats);sim.planes[id].badgeCode=s.shapes[id].badgeCode;
+   s.inputs[id]={};s.heard[id]=now();
    c.slot=id;s.links.set(id,c);
    send(c,{type:'welcome',id,seed:s.seed,map:s.map,state:OnlineState.pack(sim)});
    for(const [idx,conn] of s.links){
@@ -271,7 +273,13 @@ globalThis.Online=(()=>{
        launch(s,world);return
      }
      if(msg.type==='retire'){recover(s);return}
-     if(msg.type==='skin'&&seat(msg.id)&&msg.id!==s.self){skin(s,msg.id,msg.skin);return}
+     if(msg.type==='skin'&&seat(msg.id)&&msg.id!==s.self){
+       if(skin(s,msg.id,msg.skin)){
+         const plane=s.world.planes[OnlineState.local(msg.id,s.self)];
+         plane.badgeCode=s.shapes[msg.id].badgeCode;
+       }
+       return
+     }
      if(msg.type==='world'&&OnlineState.receive(s.world,msg.state,s.self)){
        s.received=now();badge(s)
      }
@@ -356,6 +364,7 @@ globalThis.Online=(()=>{
      if(!model){fail(s,'Draw or choose a plane first.');return}
      s.build=build({...blueprint,ports:model.ports});
      s.skin=OnlinePlanes.pack(model);
+     if(s.skin)s.skin.badgeCode=PilotLog.equipped;
      if(!s.build||!OnlinePlanes.decode(s.skin,0)){fail(s,'Check your plane before joining.');return}
      OnlineUI.status(room?'Joining room '+room+'…':'Finding an open 5 v 5 match…');find(s)
    }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}

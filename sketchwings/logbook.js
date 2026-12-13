@@ -195,21 +195,43 @@
       $$('#swBook [data-page]').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
       $('#swPage').innerHTML=[badgeList,rankList,recent][n]();
       $('#swHint').textContent=localOnly?'Couldn’t save on this device. Progress is temporary.':
-        hint||(n===2?'Your last 8 flights on this device.':n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to wear it on your team card.');
+        hint||(n===2?'Your last 8 flights on this device.':n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to show it on your team card and in multiplayer.');
       $$('#swPage [data-badge]').forEach(b=>b.onclick=()=>{
         const item=badges.find(a=>a[0]===b.dataset.badge);
         if(!item||!earned(item))return;
         SFX.play('tap');
         log.patch=item[0];saveLog();refresh();
         $('#swLevel').innerHTML=rankPanel();
-        page(0,'Wearing '+item[1]+' on your team card.');
+        page(0,'Wearing '+item[1]+' · Visible in multiplayer.');
         $('[data-badge="'+item[0]+'"]').focus({preventScroll:true});
       });
     }
     $$('#swBook [data-page]').forEach((b,i)=>b.onclick=()=>{SFX.play('tap');page(i)});
     page(0);modal.scrollTop=0;
   }
-  window.PilotLog={open,finish,refresh};
+  // Only known badge IDs travel with a plane. Artwork stays local.
+  const catalog=new Map(badges.map(item=>[item[0],item]));
+  const images=new Map();
+  function badgeImage(code){
+    const item=catalog.get(code);
+    if(!item)return null;
+    if(!images.has(code)){
+      const image=new Image();
+      const svg=badge(item).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ');
+      image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      images.set(code,image);
+    }
+    const image=images.get(code);
+    return image.complete&&image.naturalWidth?image:null;
+  }
+  function badgeLabel(code){
+    const item=catalog.get(code);
+    return item?'<span role="img" aria-label="'+item[1]+'" title="'+item[1]+'" style="display:inline-flex;width:20px;height:20px;vertical-align:middle;margin-right:4px">'+badge(item)+'</span>':'';
+  }
+  window.PilotLog={open,finish,refresh,badgeImage,badgeLabel,
+    get equipped(){return log.patch},
+    badgeCode:code=>catalog.has(code)?code:''
+  };
   $('#best').onclick=open;
   refresh();
 })();

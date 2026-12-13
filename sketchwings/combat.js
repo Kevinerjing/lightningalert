@@ -673,7 +673,9 @@ function nameTag(p,q,y,r,hot){
    (hot?'  '+Math.round(vec(sim.player,p).distance)+' m':'');
  const size=hot?14:13;
  g.font=size+'px round,sans-serif';
- const half=g.measureText(text).width/2+7;
+ const emblem=online()&&p.human&&p.badgeCode?PilotLog.badgeImage(p.badgeCode):null;
+ const shift=emblem?11:0;
+ const half=g.measureText(text).width/2+7+shift;
  const x=clamp(q.x,half+2,W-half-2);
  for(const sy of [q.y+y-26,q.y+r+26]){
    if(sy<16||sy>H-18)continue;
@@ -682,7 +684,8 @@ function nameTag(p,q,y,r,hot){
    if(!hud.msg.hidden&&Math.abs(x-W/2)<half+188&&sy<(H>550?155:112))continue;
    if(!hot&&nameAreas.some(a=>Math.abs(x-a.x)<half+a.half&&Math.abs(sy-a.y)<20))continue;
    nameAreas.push({x,y:sy,half});
-   label(text,x-q.x,sy-q.y,hot?'white':p.team?'#ffe0d9':'#d7f2fa',size);break
+   if(emblem)g.drawImage(emblem,x-q.x-half+7,sy-q.y-10,20,20);
+   label(text,x-q.x+shift,sy-q.y,hot?'white':p.team?'#ffe0d9':'#d7f2fa',size);break
  }
 }
 function markTarget(p,q,span){
@@ -882,7 +885,7 @@ function resume(){
  modal.close();state='fly';SFX.play('tap');last=performance.now();frame=requestAnimationFrame(loop)
 }
 function standings(shared=online()){
- const label=p=>String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?' · Pilot':' · AI'):'');
+ const label=p=>(shared&&p.human?PilotLog.badgeLabel(p.badgeCode):'')+String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?' · Pilot':' · AI'):'');
  return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
 }
 function beginDraft(){
