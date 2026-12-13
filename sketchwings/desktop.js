@@ -68,7 +68,7 @@ globalThis.Computer=(()=>{
    const view=where==='view',practice=where==='practice';
    const flight=where==='fly'||practice;
    const heading=edit?'Computer':view?'3D preview controls':'Flight controls';
-   const downloads=edit&&!offline?'<section class="pcDownload"><h3>Play offline</h3><a id="getGame" href="Sketch-Wings-Desktop.zip" download><i>'+arrow(true)+'</i>Download for computer</a><p class="pcIntro">Unzip and open <b>Sketch Wings.html</b> in your browser.</p></section>':'';
+   const downloads=edit&&!offline?'<section class="pcDownload"><h3>Play offline</h3><a id="getGame" href="Sketch-Wings-Desktop.zip?v=b693f29f22" download><i>'+arrow(true)+'</i>Download for computer</a><p class="pcIntro">Unzip and open <b>Sketch Wings.html</b> in your browser.</p></section>':'';
    const move=edit?'<section class="moveJet"><h3>Move a drawing</h3><p class="pcIntro">Export this plane as a .json file, then import it on your other device.</p><div class="pcRow"><button id="pcSave"><i>'+arrow(false)+'</i>Export plane</button><button id="pcOpen"><i>'+arrow(true)+'</i>Import plane</button></div></section>':'';
    const files=edit?'<div class="pcFiles">'+move+downloads+'</div>':'';
    const help=view?'<div class="pcGrid">'+shortcuts('Inspect',[['Rotate','Drag','Arrows'],['Zoom','Wheel'],['Hide controls','H']])+shortcuts('Navigation',[['Edit','Esc'],['Full screen','G'],['Battle','Enter']])+'</div>':

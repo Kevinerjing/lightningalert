@@ -47,14 +47,15 @@ function style(file) {
   assert(!/<\/style|@import/i.test(css), 'Unexpected style dependency in ' + file);
   return '<style>\n' + css + '\n</style>';
 }
-let html = read('index.html')
+// URL fingerprints apply only to hosted files.
+let html = read('index.html').replace(/\?v=[a-f0-9]{10}(?=")/g,'')
   .replace('<html lang="en">', '<html lang="en" data-portable>')
   .replace(/<link\s+rel="preload"[^>]*>\s*/g, '')
   .replace(/<link\s+rel="stylesheet"\s+href="(?:\.\/)?([\w.-]+\.css)"\s*\/?>/g, (_,f) => style(f))
   .replace(/<link\s+rel="icon"\s+href="(?:\.\/)?([\w.-]+\.svg)"[^>]*>/g,
       (_,f) => '<link rel="icon" href="' + data(f) + '">')
   .replace(/<script\s+src="(?:\.\/)?([\w.-]+\.js)">\s*<\/script>/g, (_,f) => script(f))
-  .replace(/\shref="(?:\.\/)?Sketch-Wings-Desktop\.zip"/g, '');
+  .replace(/\shref="(?:\.\/)?Sketch-Wings-Desktop\.zip(?:\?v=[\w-]+)?"/g, '');
 assert(html.includes('data-portable>') && html.includes('<script>'), 'Missing desktop entrypoint');
 assert(!/<link\s+rel="(?:stylesheet|preload)"|<script\s+src=/i.test(html), 'Unbundled dependency');
 // The CSS variables point to the same images the renderer reads. Data URLs

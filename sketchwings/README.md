@@ -15,7 +15,8 @@ Run these commands from the `sketchwings` directory. The tests use Node.js, `@na
 ```sh
 npm install --prefix . --no-save --package-lock=false @napi-rs/canvas@0.1.100
 node scripts/portable.cjs
+node scripts/version.cjs
 for suite in tests/*.cjs; do node "$suite" || exit 1; done
 ```
 
-When the game or its assets change, rebuild `Sketch-Wings-Desktop.zip` so the download stays in sync with the browser version. Font licenses are included alongside the fonts and in the archive.
+When the game or its assets change, rebuild `Sketch-Wings-Desktop.zip` so the download stays in sync with the browser version. Then run the version script to refresh browser caches for any changed files. Font licenses are included alongside the fonts and in the archive.
