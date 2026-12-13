@@ -968,7 +968,7 @@ function finish(){
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
  '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
- globalThis.PilotAccount?.finish(sim,$('#rankSave'));
+ globalThis.PilotAccount?.finish(sim,$('#rankSave'),assists);
  $('.again').onclick=()=>{if(shared){back();OnlineUI.open()}else start()};$('.edit').onclick=back
 }
 $('#pause').onclick=pause;

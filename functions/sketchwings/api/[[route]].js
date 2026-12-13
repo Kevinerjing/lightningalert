@@ -109,9 +109,9 @@ export async function onRequest({request,env}){
    return json({id});
   }
   if(method==='POST'&&route==='finish'){
-   const {id,kills,outcome}=body;
-   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isInteger(kills)||kills<0||kills>12||![-1,0,1].includes(outcome))return fail('Invalid match result.');
-   const points=kills*100+(outcome===1?250:0);
+   const {id,kills,assists=0,outcome}=body;
+   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isInteger(kills)||kills<0||!Number.isInteger(assists)||assists<0||kills+assists>12||![-1,0,1].includes(outcome))return fail('Invalid match result.');
+   const points=kills*100+assists*50+(outcome===1?250:0);
    const result=await q('UPDATE matches SET finished=?,kills=?,outcome=?,points=? WHERE id=? AND pilot=? AND finished IS NULL AND started BETWEEN ? AND ?',now,kills,outcome,points,id,pilot.id,now-10*60000,now-15000).run();
    if(!result.meta.changes)return fail('Match expired, too short, or already recorded.',409);
    return json({ok:true,points,verified:false});

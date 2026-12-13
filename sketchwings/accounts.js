@@ -67,7 +67,7 @@ globalThis.PilotAccount=(()=>{
    target.replaceChildren(t);
  }
  async function leaderboard(){
-   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 250 per win. Tied pilots share a rank.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
+   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 50 per assist + 250 per win. Tied pilots share a rank.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
    const target=by('pilotRanking');by('leaderClose').onclick=close;
    try{
      await saving;const d=await api('leaderboard');if(!target.isConnected)return;
@@ -116,10 +116,10 @@ globalThis.PilotAccount=(()=>{
    });
  }
  function cancel(){match=null}
- function finish(sim,status){
+ function finish(sim,status,assists=0){
    const ticket=match;match=null;
    if(!ticket)return;
-   const result={kills:sim.player.kills,outcome:sim.winner===0?1:sim.winner===2?0:-1};
+   const result={kills:sim.player.kills,assists,outcome:sim.winner===0?1:sim.winner===2?0:-1};
    status.textContent='Saving leaderboard points…';
    saving=(async()=>{
      const entry=await ticket;
