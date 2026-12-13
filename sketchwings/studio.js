@@ -27,7 +27,7 @@ globalThis.Studio=(()=>{
    }
  }
  let gesture=null,space=false,hand=null;
- const inside=()=>active&&!room.hidden&&!modal.open;
+ const inside=()=>active&&!room.hidden&&!modal.open&&!globalThis.BodyEditor?.active;
  const toXY=e=>{
    const r=area.getBoundingClientRect();
    return [(e.clientX-r.left)/ratio,(e.clientY-r.top)/ratio]
@@ -73,7 +73,7 @@ globalThis.Studio=(()=>{
    if(cur||nose||!active)return;
    active=false;room.classList.remove('designing','panMode');area.removeAttribute('style');
    space=false;hand=gesture=null;touches.clear();$('#cursor').hidden=true;
-   if(location.hash==='#draw')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+   if(['#draw','#body'].includes(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  }
  function refresh(){
    noseButton.disabled=!blueprint||openHull.has(blueprint)||blueprint.y1-blueprint.y0<38||blueprint.x1-blueprint.x0<18;
@@ -148,7 +148,7 @@ globalThis.Studio=(()=>{
  // Find the join on the actual drawing. Keep a stable cut line when
  // switching shapes, so repeated nose edits never consume the fuselage.
  function front(){
-   const latest=visibleActions().findLast(a=>a.t==='nose');
+   const latest=visibleActions().slice(visibleActions().findLastIndex(a=>a.t==='hull')+1).findLast(a=>a.t==='nose');
    let left,right,base;
    const {x0,x1,y0,y1}=blueprint;
    if(latest){
@@ -268,6 +268,18 @@ globalThis.Studio=(()=>{
    fit();SFX.play(keep?'draw':'tap')
  }
  noseButton.onclick=beginNose;
+ $('#openBody').onclick=()=>{open();if(inside())$('#editBody').click()};
+ $('#editBody').onclick=()=>{
+   if(cur||nose||!inside())return;
+   const p=Hull.edit(visibleActions(),color);
+   $('#cursor').hidden=true;resetPan();
+   BodyEditor.open(p,shape=>{
+     if(!actions.length)actions.push({t:'clear'});
+     erase=false;commit(shape);reflect();fit();
+     tip('<b>Body applied.</b> Draw wings here or check the Side view in 3D Preview.');
+     SFX.play('draw')
+   },()=>SFX.play('tap'))
+ };
  $$('#profiles button').forEach(b=>b.onclick=()=>preset(b.dataset.cap));
  $('#applyNose').onclick=()=>finishNose(true);$('#cancelNose').onclick=()=>finishNose(false);
  const resetPan=()=>{
@@ -292,8 +304,11 @@ globalThis.Studio=(()=>{
  document.addEventListener('keyup',e=>{if(e.code==='Space'&&space)resetPan()});
  window.addEventListener('blur',resetPan);
  new ResizeObserver(()=>{if(active)layout()}).observe(pad);
- const linked=()=>{if(location.hash==='#draw')open()};
+ const linked=()=>{
+   if(location.hash==='#draw')open();
+   if(location.hash==='#body'&&!globalThis.BodyEditor?.active)$('#openBody').click()
+ };
  window.addEventListener('hashchange',linked);
  linked();
- return {get active(){return active},get shaping(){return !!nose},refresh,open,close,fit}
+ return {get active(){return active},get shaping(){return !!nose||!!globalThis.BodyEditor?.active},refresh,open,close,fit}
 })();

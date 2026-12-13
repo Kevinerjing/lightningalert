@@ -147,8 +147,8 @@ function hullCheck(pixels,box,list){
  const filled=list.some(a=>a.t==='body'&&a.pts?.length>6&&
    Math.hypot(a.pts[0][0]-a.pts.at(-1)[0],a.pts[0][1]-a.pts.at(-1)[1])<Math.max(23,a.w*1.35)&&
    a.pts.some(p=>Math.hypot(p[0]-a.pts[0][0],p[1]-a.pts[0][1])>32));
- if(filled)return;
- const wasConnected=list.some(a=>a.t==='nose'||a.t==='gun'||a.t==='engine'||a.t==='armor'||a.t==='rapid');
+ if(filled&&!list.some(a=>a.t==='hull'))return;
+ const wasConnected=list.some(a=>a.t==='hull'||a.t==='nose'||a.t==='gun'||a.t==='engine'||a.t==='armor'||a.t==='rapid');
  // An opaque perimeter blocks the exterior flood, even at canvas edges.
  let count=0;
  shellMask.fill(1);
@@ -256,17 +256,18 @@ $('#meters').innerHTML=meters.map(([ic,name])=>'<div class="meter"><i>'+icon(ic)
 function reflect(){
  $('#eraser').setAttribute('aria-pressed',erase);$('#mirror').setAttribute('aria-pressed',mirror);
  $('#axis').hidden=!mirror;
- $('#blank span').textContent=mirror?'Draw from the nose to the tail along one side. I’ll mirror it.':'Draw all the way around your plane, nose up.';
+ $('#blank span').textContent=mirror?'Draw the body first, then add wings. I’ll mirror your strokes.':'Draw all the way around your plane, nose up.';
  $$('.chalk').forEach((b,i)=>b.setAttribute('aria-pressed',i===color&&!erase));
 }
 function syncColor(){
  erase=false;
- if(visibleActions()[0]?.t==='starter')color=starterColor();else color=visibleActions().findLast(a=>a.pts&&a.t!=='erase')?.col??2;
+ if(visibleActions()[0]?.t==='starter')color=starterColor();else color=visibleActions().findLast(a=>a.t==='hull'||a.pts&&a.t!=='erase')?.col??2;
  reflect()
 }
 let draftSaved=true;
 function tip(s){$('#tip').innerHTML=draftSaved?s:'<b>Drawing unsaved.</b> Check browser storage.'}
 function paintDesign(c,list){
+ if(list.some(a=>a.t==='hull'))return Hull.paint(c,list);
  if(list[0]?.t==='starter')(list[0].jet?chalkJet:paintStarter)(c,starterColor(list));
  for(const a of list)renderStroke(c,a.t==='nose'&&list[0]?.t==='starter'?{...a,col:starterColor(list)}:a)
 }
@@ -274,7 +275,7 @@ function rebuild(){
  const list=visibleActions(),started=list[0]?.t==='starter';
  ctx.clearRect(0,0,720,500);
  paintDesign(ctx,list);
- $('#doodles').hidden=!started||list.some(a=>a.pts);
+ $('#doodles').hidden=!started||list.some(a=>a.pts||a.t==='hull');
  blueprint=analyze(list,started);
  copy.clearRect(0,0,1440,1000);copy.drawImage(board,0,0);
  $('#blank').hidden=!!blueprint;
@@ -291,7 +292,7 @@ function rebuild(){
  $('#nameTag').hidden=!blueprint;
  $('#nameTag').textContent=currentPlaneName();
  draftSaved=rememberSketch();
- tip(!blueprint?'Start at the <b>nose</b>. Include the body, wings and tail.':started?'Choose <b>New plane</b> to draw the whole outline, or reshape the nose.':openHull.has(blueprint)?'Keep drawing the <b>outline</b>. Join the ends to fill the body.':'Your whole outline becomes the plane. Check it in <b>3D Preview</b>.');
+ tip(!blueprint?'Sketch the outline or tap <b>Body</b> to draw it from two views.':started?'Choose <b>Body</b> to reshape the plane, or draw a new outline.':openHull.has(blueprint)?'Keep drawing the <b>outline</b>. Join the ends to fill the body.':'Choose <b>Body</b> for the side view, cockpit and fins.');
  drawMini();globalThis.Studio?.refresh()
 }
 $('#roll').onclick=()=>{if(cur)return;reroll();SFX.play('tap')};
@@ -482,13 +483,19 @@ function lift(e){
      if(Math.abs(x-360)<=16)a.pts[i]=[360,y]
    }
  }
+ // Long central strokes redraw the surface, even inside a wing.
+ const reshape=globalThis.Hull?.fromLine(a,visibleActions(),blueprint);
+ if(reshape){
+   commit(reshape);if(!globalThis.Studio?.active)globalThis.Studio?.open();
+   tip('<b>Body reshaped.</b> Tap Body to change the height, cockpit or fin.');return
+ }
  const count=blueprint?.active[a.t]?.length,twins=parts(a).length;
  const full=count!=null&&count+twins>6;
  if(full)a.t='body';
  commit(a);
  if(!globalThis.Studio?.active)globalThis.Studio?.open();
  if(blueprint&&openHull.has(blueprint))tip('Keep drawing the <b>outline</b>. Join the ends to fill the body.');
- else if(blueprint&&a.t==='body'&&visibleActions()[0]?.t!=='starter')tip('<b>Body connected.</b> Add details or open 3D Preview.');
+ else if(blueprint&&a.t==='body'&&visibleActions()[0]?.t!=='starter')tip('<b>Body connected.</b> Draw wings or tap Body to shape the side.');
  else if(blueprint)tip(full?'Six parts of this type already. Your stroke added bodywork.':resultText[a.t].replace('</b>',(twins>1&&count!=null?' × 2':'')+'</b>'))
 }
 area.onpointerup=area.onpointercancel=area.onlostpointercapture=lift;
@@ -501,7 +508,7 @@ document.addEventListener('keydown',e=>{
 $('#help').onclick=()=>{
  SFX.play('tap');
  showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>Chalk flight school</span></h2>'+
- '<div class="lesson">'+pic('body')+'<div><strong>One piece of chalk</strong>Choose New plane and draw one side from nose to tail. Mirror draws the other side. Turn Mirror off to draw a unique shape on each side. Choose Nose for a close-up, or draw the front freehand.</div></div>'+
+ '<div class="lesson">'+pic('body')+'<div><strong>One piece of chalk</strong>Draw the body first and add wings, or outline the whole plane. Redraw a long line down the body to change its width. In full screen, tap Body to draw the sides, belly, cockpit and tail fin.</div></div>'+
  '<div class="lesson">'+pic('gun')+'<div><strong>Draw the parts</strong>Short upright marks on wings add guns. At the tail, they add engines. A small loop in the middle adds armor. A little lightning bolt speeds up firing.</div></div>'+
  '<div class="lesson">'+pic('engine')+'<div><strong>Fly for Blue</strong>'+(globalThis.Computer?.enabled?'Use the mouse or WASD to steer. Right-click a rival or press T.':'Drag or use WASD to steer. Tap a red jet or press T.')+' Chase follows it until you hold Fire or Space. Release to follow again. With Auto fire, you steer and keep the marked jet centered. Pause to switch or redraw. Reach the goal or lead when time runs out.</div></div>'+
  '<button class="action" id="trainNow"'+(blueprint?'':' disabled')+'>Training flight</button>'+

@@ -74,6 +74,10 @@ Choose Draw full screen, then New plane for a blank slate.
 Draw one side from nose to tail with Mirror on, or turn it off and
 close the outline yourself. Use Nose to draw a new front or try a
 sharp, round or flat shape. Apply it, or cancel to keep the old one.
+Choose Body for a closer look. In Top, draw the width from nose to tail.
+In Side, trace the roof or belly from left to right. You can sketch the
+cockpit and tail fin, remove them or add twin fins. Use Apply to keep
+the changes, then switch to Side in 3D Preview to inspect your design.
 Use the wheel to zoom on the board. Hold Space and drag to pan.
 Press V for a 3D preview. Drag to rotate the plane and scroll to zoom.
 In the editor, press L to train or Enter to join a team battle.

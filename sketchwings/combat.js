@@ -129,7 +129,7 @@ window.addEventListener('hashchange',openPreviewLink);
 function setView(which){
  launching=false;
  rotating=which==='orbit';selected=which;
- [spin,tilt]=({orbit:[.79,-.345],top:[0,-1.569],side:[-PI*.5,-.105],rear:[0,-.32]})[which]||[spin,tilt];
+ [spin,tilt]=({orbit:[.79,-.345],top:[0,-1.569],side:[PI*.5,-.067],rear:[0,-.32]})[which]||[spin,tilt];
  $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===which))
 }
 $$('[data-view]').forEach(b=>b.onclick=()=>{zoom=1;setView(b.dataset.view);SFX.play('tap')});
@@ -281,7 +281,7 @@ function start(which=-1){
  if(!createModel())return;
  if(state==='end'&&which<0)reroll();
  late=0;assists=0;chaseRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
- initialCustom=!!visibleActions().some(a=>a.pts&&a.t!=='erase');
+ initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
  course=sim.training?new Course(which,sim.player):null;
  flyMap=course?course.route.sky:place;
@@ -883,7 +883,7 @@ function endDraft(apply){
  if(apply){
     if(!createModel())return;
     sim.refit({...blueprint,ports:model.ports});
-    initialCustom=initialCustom||visibleActions().some(a=>a.pts&&a.t!=='erase');
+    initialCustom=initialCustom||visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
     arrivals[0]=sim.time;
  }else{
     ({actions,future,mirror,color,erase}=draft);
@@ -960,7 +960,7 @@ function openControls(){
 }
 if(pc)$('#flightKeys').onclick=openControls;
 document.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ if(globalThis.BodyEditor?.active||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
  if(pc&&!e.repeat){
    if(e.code==='KeyK'&&modal.open&&$('#pcDone')){e.preventDefault();$('#pcDone').click();return}
    if(!modal.open&&!cur){

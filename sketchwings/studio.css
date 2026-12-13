@@ -167,3 +167,40 @@
 #noseCanvas{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hangar.nosing #drawing{visibility:hidden}
 #hangar.nosing #noseCanvas{display:block}
+
+#hangar.designing #editBody{background:#22494b;color:#fff6d3;border-color:#fbd2659c}
+#hangar.designing #editBody:hover{background:#376362}
+#editBody svg{height:23px;width:23px;color:var(--gold)}
+#hangar.designing #editBody span{display:inline}
+@media(max-width:1120px){
+ #hangar.designing #myPlanes span{display:none}
+ #hangar.designing #studioLeft button{padding-inline:9px}
+ #hangar.designing .readout{margin-inline:7px}
+}
+@media(max-width:980px){
+ #hangar.designing #studioLeft svg:not(i svg){display:none}
+ #hangar.designing #editNose span{display:inline}
+}
+@media(max-width:530px),(max-height:520px){
+ #hangar.designing #studioLeft button{padding-inline:7px}
+ #hangar.designing #studioLeft #myPlanes{min-width:32px;padding-inline:4px}
+ #hangar.designing #editBody svg,#hangar.designing #editNose svg{display:none}
+}
+@media(max-width:400px){
+ #hangar.designing .launch,#hangar.designing #studioLeft{gap:4px}
+ #hangar.designing #studioLeft{padding-left:5px}
+ #hangar.designing .launch{padding-right:5px}
+ #hangar.designing #studioLeft button,#hangar.designing #see3d,#hangar.designing #fly{padding-inline:5px;font-size:.85rem}
+}
+#openBody{
+ position:absolute;z-index:2;top:12px;left:12px;gap:6px;
+ color:#ffdf7c;background:#172f34ed;border:1px solid #fcd88185;border-radius:9px;
+ box-shadow:0 3px 9px #011b2148;padding:9px 13px;font-size:1rem
+}
+#openBody svg{width:22px;height:22px}
+#openBody:hover{background:#34565b}
+.designing #openBody{display:none}
+@media(max-width:650px),(max-height:600px){
+ #openBody{left:6px;top:6px;font-size:.9rem;padding:6px 8px}
+ #openBody svg{width:17px;height:18px}
+}

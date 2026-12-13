@@ -1,8 +1,8 @@
 # Sketch Wings
 
-[Play Sketch Wings](https://www.kevin-apps.com/sketchwings/) · [Open the full-screen drawing board](https://www.kevin-apps.com/sketchwings/#draw)
+[Play Sketch Wings](https://www.kevin-apps.com/sketchwings/) · [Draw the body](https://www.kevin-apps.com/sketchwings/#body) · [Open the full-screen drawing board](https://www.kevin-apps.com/sketchwings/#draw)
 
-Draw a plane from above, preview it in 3D and fly in training or team battles. With Mirror enabled, start on the centerline at the nose and outline one side of the plane down to the tail. Select Nose to redraw just the tip.
+Draw a plane from above, preview it in 3D and fly in training or team battles. With Mirror enabled, start on the centerline at the nose and outline one side of the plane down to the tail. Select Nose to redraw just the tip. Choose Body in the full-screen editor to draw the width, back, belly, cockpit and tail fin. You can also sketch the body first on a blank board, then add the wings. A long line down the center section redraws the body directly.
 
 ## Run locally
 

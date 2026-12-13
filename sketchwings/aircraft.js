@@ -10,13 +10,21 @@ function viewMatrix(view,obj){
  return m
 }
 function makePlane(detail=128,polished=false){
- const bp=blueprint, list=visibleActions(),jet=list[0]?.jet===true,classic=!jet&&list[0]?.t==='starter',col=starterColor();
+ const bp=blueprint,list=visibleActions(),col=starterColor();
+ const shaped=list.some(a=>a.t==='hull');
+ const jet=!shaped&&list[0]?.jet===true,classic=!shaped&&!jet&&list[0]?.t==='starter';
+ const profile=shaped?Hull.last(list):!jet&&!classic&&globalThis.Hull&&
+   !openHull.has(bp)&&list.some(a=>a.t==='body')?Hull.infer(list):null;
+ const glazing=profile?HullDetail.glass(profile):null;
  const cap=list.findLast(a=>a.t==='nose');
  const editedFront=!!cap||list.some(a=>a.pts?.some(([x,y])=>Math.abs(x-360)<74&&y<130));
  let art=document.createElement('canvas');art.width=1440;art.height=1000;
  const t=art.getContext('2d',{willReadFrequently:true}); t.scale(2,2);t.imageSmoothingEnabled=true;t.imageSmoothingQuality="high";
- if(jet)paintGreenJet(t,col,true);else if(classic)paintStarter(t,col);
- for(const a of list)for(const pts of parts(a))trace(t,pts,a.t==='nose'&&(jet||classic)?{...a,col}:a,false,true);
+ if(shaped)Hull.paint(t,list,true);
+ else{
+   if(jet)paintGreenJet(t,col,true);else if(classic)paintStarter(t,col);
+   for(const a of list)for(const pts of parts(a))trace(t,pts,a.t==='nose'&&(jet||classic)?{...a,col}:a,false,true);
+ }
  const pixels=t.getImageData(0,0,1440,1000).data;
  function opaque(x,y){return x>=0&&x<720&&y>=0&&y<500&&pixels[(Math.floor(y*2)*1440+Math.floor(x*2))*4+3]>60}
  let {x0,x1,y0,y1}=bp;
@@ -37,7 +45,7 @@ function makePlane(detail=128,polished=false){
   const x=ox+(i+.5)*gap,y=oy+(j+.5)*gap,id=j*nx+i;
   if(opaque(x,y)||opaque(x+gap*.3,y+gap*.3)||opaque(x-gap*.3,y-gap*.3)){grid[id]=1;dist[id]=1000}
  }
- const custom=!jet&&!classic,bodyColor=custom?(list.find(a=>a.t==='body')?.col??3):col;
+ const custom=!jet&&!classic,bodyColor=list[0]?.t==='starter'?col:(profile?.col??list.find(a=>a.t==='body')?.col??3);
  if(custom){
    // Join closed outlines made with more than one stroke. A cut made by the
    // eraser stays open so users can deliberately create negative space.
@@ -115,6 +123,7 @@ function makePlane(detail=128,polished=false){
  const finish=polished?flightStyle(grid,nx,ny,ox,oy,gap,bp,bodyColor):null;
  const beforeFairings=finish?.height;
  if(finish){
+   if(profile)Hull.style(finish,profile);
    paintFlightStyle(t,finish,custom);
    engraveSkin(t,finish,custom,jet,grid,nx,ny,ox,oy,gap);
    const handled=custom?paintFairings(t,finish,list):new Set();
@@ -126,7 +135,11 @@ function makePlane(detail=128,polished=false){
    t.restore();
    model.pixels=t.getImageData(0,0,1440,1000).data
  }
- if(custom&&!finish){
+ if(profile){
+   HullDetail.paintGlass(t,profile);
+   model.pixels=t.getImageData(0,0,1440,1000).data
+ }
+ if(custom&&!finish&&!profile){
    // A small glass canopy sits in the widest patch near the front of a freehand drawing.
    const [x,y]=seat;
    if(deepest>1.55&&span>35){
@@ -158,10 +171,10 @@ function makePlane(detail=128,polished=false){
  }
  // Make a single shell for the chalk skin and the metal behind it. Keep
  // each section in the drawing's own coordinates while lofting vertically.
- const sculpt=finish&&(custom||jet);
+ const sculpt=!!profile||finish&&(custom||jet);
  const clamp01=n=>n<0?0:n>1?1:n;
  const ease=n=>{n=clamp01(n);return n*n*(3-2*n)};
- const center=jet?360:finish?.axis??mx;
+ const center=profile?.cx??(jet?360:finish?.axis??mx);
  const hood=jet?{x:360,y:147,rx:18.8,ry:57}:finish?.seat;
  const hullScale=Math.min(1,h/span*1.16,w/span*2.15);
  const flare=[];
@@ -201,6 +214,7 @@ function makePlane(detail=128,polished=false){
  // flatten into the wing roots at mid-chord then feed the engine covers.
  const station=Array.from({length:ny+1},(_,j)=>{
     const y=oy+j*gap,t=clamp01((y-y0)/h);
+    if(profile)return Hull.station(profile,y);
     if(!sculpt)return null;
     const R0=Math.min(2.38,finish.radius(y)*k*(.92+.06*ease(t/.6)));
     const fixed=jet?(editedFront?ease((y-(cap?.pts[0][1]??80))/55):1):0;
@@ -210,6 +224,21 @@ function makePlane(detail=128,polished=false){
  });
  function loft(x,y,d,row,extra){
    const X=(x-mx)*k,u=Math.abs(x-center)*k,z=(my-y)*k;
+   if(profile){
+     const tip=ease((u/Math.max(.01,w*k)-.12)/.38);
+     const foil=(.10+.162*ease(d/2.8))*(1-.44*tip);
+     const section=Hull.loft(row,x,center,k,foil,extra*.58);
+     // Blend the drawn engine humps into the back, leaving the profile
+     // alone outside their actual footprints.
+     for(const {X:cx,Z:cz,r} of flare){
+       const a=(z-cz)/r,dx=(X-cx)/(r*1.16);
+       if(a<0||a>8||Math.abs(dx)>1)continue;
+       const skin=Math.sqrt(1-dx*dx)*(1-ease((a-2)/6))*r;
+       section[0]=Math.max(section[0],skin*.93);
+       section[1]=Math.min(section[1],-skin*1.16)
+     }
+     return section
+   }
    const {R,A,t,step}=row,L=u/R,square=L*L;
    const back=Math.max(0,1-square);
    const body=A*back**.61;
@@ -249,12 +278,12 @@ function makePlane(detail=128,polished=false){
    const [X,Z]=convert([x,y]);
    if(sculpt){
      let raised=0;
-     if(finish.fairings){
+     if(finish?.fairings){
        for(const f of finish.fairings){
          const du=(x-f.x)*f.u,dv=(y-f.y)*f.v;
          if(du*du<1&&dv*dv<1)raised=Math.max(raised,f.rise*Math.sqrt(1-du*du)*(1-dv**4))
        }
-     }else if(beforeFairings!==finish.height)raised=finish.height(x,y,dd)-beforeFairings(x,y,dd);
+     }else if(finish&&beforeFairings!==finish.height)raised=finish.height(x,y,dd)-beforeFairings(x,y,dd);
      const [Y,under]=loft(x,y,dd,station[j],raised);
      const a=v(X,Y,Z,.84+.14*ease(dd/2),x*2,y*2);
      v(X,under,Z,.63,x*2,y*2);vert.set(id,a);return a
@@ -278,7 +307,7 @@ function makePlane(detail=128,polished=false){
    let underside=0;
    if(finish){
      const x=ox+gap*(i+.5),y=oy+gap*(j+.5);
-     const dx=Math.abs(x-finish.axis)/finish.radius(y);
+     const dx=Math.abs(x-finish.axis)/finish.radius(y,Math.sign(x-finish.axis));
      if(dx<1.39){
         // Fade the belly into the actual painted wing instead of cutting
         // a stair-stepped border into the underside at the grid boundary.
@@ -362,7 +391,7 @@ function makePlane(detail=128,polished=false){
  }
  // Only sharpen a pointed pencil tip. A broad or hand-replaced nose
  // keeps its full width, in both the hangar and the flight mesh.
- if(sculpt){
+ if(sculpt&&finish){
    const lobes=jet?[236,277,443,484].map(a=>({x:a,y:a===236||a===484?260:234,u:1/14,v:1/36})):
      (finish.fairings||[]).filter(f=>f.y<y0+h*.76&&Math.abs(f.x-center)>span*.14);
    for(const id of vert.values()){
@@ -453,7 +482,7 @@ function makePlane(detail=128,polished=false){
  }
  // Rectangular, softly chamfered inlets tucked beneath the two chine lines.
  // Scale their width from the pilot's drawing. Skip open and narrow bodies.
- if(sculpt&&h>span*.61){
+ if(sculpt&&finish&&!profile&&h>span*.61){
    const rows=finish.runs.filter(r=>r.t>.395&&r.t<.57);
    const row=rows.find(r=>r.room*k>1.43&&rows.every(p=>p.t<r.t||p.room>r.room*.73));
    if(row)for(const sign of [-1,1]){
@@ -529,7 +558,18 @@ function makePlane(detail=128,polished=false){
      q(...panel([[1.36,1.05],[1.72,.68],[1.72,-1.79],[1.36,-1.73]],sign*.20,sign),0xbac2b8);
    }
  }
- if(jet){
+ if(profile){
+   const base=(x,y)=>{
+     const row=Hull.station(profile,y);if(!row)return 0;
+     return Hull.loft(row,x,center,k,.23)[0]
+   };
+   const solid=(x,y)=>{
+     const i=Math.floor((x-ox)/gap),j=Math.floor((y-oy)/gap);
+     return i>=0&&i<nx&&j>=0&&j<ny&&!!grid[j*nx+i]
+   };
+   const colors=finish?.finColors||[0x223141,parseInt(metalPalette[bodyColor].slice(1),16),0xe1a24a,0xe5e9de];
+   HullDetail.fins(profile,{v,q,face,convert,k,span,base,colors,solid})
+ }else if(jet){
    for(let sign of [-1,1]){
      let x=360+sign*42;
      if(opaque(x,395)){
@@ -567,7 +607,7 @@ function makePlane(detail=128,polished=false){
  }
  for(const {X,Z,r} of flare)motor(X,Z,r);
  model.polished=!!finish;
- model.glass=jet?[360,147,18.8,57]:classic?[360,208,33,54]:finish?.seat?
+ model.glass=glazing?[glazing.x,glazing.y,glazing.rx,glazing.ry]:jet?[360,147,18.8,57]:classic?[360,208,33,54]:finish?.seat?
    [finish.seat.x,finish.seat.y,finish.seat.rx,finish.seat.ry]:[-100,-100,1,1];
  model.beacons=[];
  if(finish&&w>span*.42){

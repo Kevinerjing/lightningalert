@@ -196,8 +196,8 @@ function paintFlightStyle(c,s,custom){
      function panel(a,b,l,r,color){
        const rows=runs.filter(v=>v.t>=a&&v.t<=b);
        if(rows.length<2)return;
-       const path=rows.map(({y})=>[axis+sign*radius(y)*l,y]);
-       for(const {y} of rows.reverse())path.push([axis+sign*radius(y)*r,y]);
+       const path=rows.map(({y})=>[axis+sign*radius(y,sign)*l,y]);
+       for(const {y} of rows.reverse())path.push([axis+sign*radius(y,sign)*r,y]);
        field(path,color)
      }
      panel(.01,.998,0,1.05,paint);
@@ -214,11 +214,11 @@ function paintFlightStyle(c,s,custom){
      panel(.119,.124,0,1.12,deep+'d6');
      panel(.124,.126,0,1.08,cream+'94');
      for(let i=0;i<6;i++){
-       const y=y0+h*(.59+i*.018),x=axis+sign*radius(y);
+       const y=y0+h*(.59+i*.018),x=axis+sign*radius(y,sign);
        const pts=[[axis+(x-axis)*.83,y],[axis+(x-axis)*1.04,y-h*.012]];
        line(pts,steel,1.8)
      }
-     const spine=runs.filter(v=>v.t>.17&&v.t<.9).map(({y})=>[axis+radius(y)*sign*.62,y]);
+     const spine=runs.filter(v=>v.t>.17&&v.t<.9).map(({y})=>[axis+radius(y,sign)*sign*.62,y]);
      line(spine,sign<0?'#edf3ef55':'#09213a70',1.15);
    }
    const r=radius(y0+h*.46);

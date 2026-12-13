@@ -1,0 +1,103 @@
+/* The studio's body drawing board sits above both the hangar and the refit screen. */
+#bodyEditor{
+ position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;
+ border:0;border-radius:0;box-shadow:none;background:linear-gradient(125deg,#1d373e,#10252c);
+ color:var(--chalk);overflow:hidden;touch-action:none;overscroll-behavior:none;margin:0;
+ padding:max(8px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));
+ --body-margin:max(12px,env(safe-area-inset-left),env(safe-area-inset-right),2vw)
+}
+#bodyEditor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:9px}
+#bodyEditor::backdrop{background:#10252c;backdrop-filter:none}
+#bodyEditor button{
+ height:44px;min-width:42px;gap:7px;padding:0 13px;
+ border:1px solid #bfe0de5c;border-radius:9px;white-space:nowrap;
+ font:1rem round,sans-serif;color:inherit
+}
+#bodyEditor button:enabled:hover{background:#34575b}
+#bodyEditor button:enabled:active{transform:translateY(2px)}
+#bodyEditor button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#bodyEditor svg{width:22px;height:22px;flex-shrink:0;pointer-events:none}
+#bodyEditor .beRow{display:flex;align-items:center;gap:8px}
+#bodyEditor .beTop,#bodyEditor .beTools{
+ padding-inline:var(--body-margin);display:grid;grid-template-columns:1fr auto 1fr;
+ align-items:center;gap:12px
+}
+#bodyEditor .beTop h2{font-size:clamp(1.65rem,2.65vw,2.08rem);transform:rotate(-1deg);color:#f2fbf5}
+#bodyEditor .beTop button{min-width:91px;justify-self:start}
+#bodyEditor #beApply{
+ justify-self:end;background:var(--gold);color:var(--dark);font-weight:700;
+ border-color:#ffeb9e;box-shadow:0 3px #ad8033
+}
+#bodyEditor #beApply:hover{background:#ffea96}
+#bodyEditor .beViews{display:flex;align-items:center;gap:5px;justify-content:center}
+#bodyEditor .beViews button{border-color:transparent}
+#bodyEditor .beViews svg{color:#b6d8d8;width:25px;height:25px}
+#bodyEditor .beViews button[aria-pressed=true]{color:#ffe393;background:#ffdc741a;border-color:#ffdb74b8}
+#bodyEditor .beViews button[aria-pressed=true] svg{color:var(--gold)}
+#bodyEditor .beTools{grid-template-columns:auto 1fr auto}
+#bodyEditor .beTools button[aria-pressed=true]{color:#b9edff;border-color:#91d4ed96;background-color:#91d4ed20}
+#bodyEditor .beTools .beHistory button{padding:0 8px}
+#bodyEditor #beHint{font-size:1rem;line-height:1.25;color:#e2f3ed;text-align:center;text-wrap:balance}
+#bodyEditor .beBoard{
+ position:relative;overflow:hidden;min-height:0;
+ background:var(--grain),radial-gradient(ellipse at 50% 43%,#294949,#142e33 78%);background-blend-mode:soft-light,normal;
+ box-shadow:inset 0 1px 11px #03191c57;border-block:1px solid #caf1ea3d
+}
+#bodyEditor #bodySketch{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#bodyEditor .beViewRow{display:flex;align-items:center;justify-content:center;gap:45px}
+@media(max-width:1020px){
+ #bodyEditor .beViewRow{gap:16px}
+ #bodyEditor .beViews button{padding-inline:9px}
+ #bodyEditor .beTop h2{display:none}
+ #bodyEditor .beTop button{min-width:0}
+ #bodyEditor button{padding-inline:10px}
+}
+@media(max-width:740px){
+ #bodyEditor .beTop{display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+ #bodyEditor .beViewRow{display:contents}
+ #bodyEditor .beTop h2{display:block;grid-column:2;grid-row:1}
+ #bodyEditor .beViews{grid-column:1/-1;grid-row:2;gap:4px}
+ #bodyEditor .beViews button{flex:1;max-width:128px}
+ #bodyEditor #beApply{grid-column:3;grid-row:1}
+ #bodyEditor .beTools{grid-template-columns:auto 1fr;gap:7px 5px}
+ #bodyEditor .beOptions{justify-self:end}
+ #bodyEditor #beHint{grid-column:1/-1;grid-row:1;font-size:.96rem;min-height:2.5em;display:grid;place-items:center}
+ #bodyEditor #beHint:only-child{grid-row:auto}
+ #bodyEditor button{height:40px;padding-inline:9px}
+}
+@media(max-width:455px){
+ #bodyEditor .beViews button{gap:4px;padding-inline:3px;font-size:.94rem}
+ #bodyEditor .beViews svg{width:19px;height:19px}
+ #bodyEditor .beTools button{font-size:.93rem}
+ #bodyEditor .beRow{gap:4px}
+ #bodyEditor #beRemove svg{display:none}
+}
+@media(max-width:360px){
+ #bodyEditor .beViews svg,#bodyEditor #beTwin svg{display:none}
+ #bodyEditor .beTools button{padding-inline:6px}
+}
+@media(max-height:530px){
+ #bodyEditor{padding-block:max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom))}
+ #bodyEditor[open]{gap:5px}
+ #bodyEditor .beTop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+ #bodyEditor .beTop h2,#bodyEditor .beViews svg{display:none}
+ #bodyEditor .beViews{grid-column:2;grid-row:1;gap:2px}
+ #bodyEditor .beViews button{flex:0 1 auto;padding-inline:8px}
+ #bodyEditor .beTools{grid-template-columns:auto minmax(0,1fr) auto;gap:7px}
+ #bodyEditor #beHint{grid-column:2;grid-row:1;font-size:.91rem;min-height:0}
+ #bodyEditor button{height:35px;min-width:34px;font-size:.92rem;gap:3px;padding-inline:7px}
+ #bodyEditor .beTools .beHistory button{padding-inline:4px}
+ #bodyEditor .beRow{gap:4px}
+ #bodyEditor .beOptions svg{display:none}
+}
+@media(max-height:530px) and (max-width:600px){
+ #bodyEditor .beViews button{padding-inline:4px;font-size:.85rem}
+ #bodyEditor #beApply svg{display:none}
+ #bodyEditor .beTools{grid-template-columns:auto 1fr}
+ #bodyEditor #beHint{grid-column:1/-1;grid-row:1}
+}
+@media(max-height:530px) and (max-width:420px){
+ #bodyEditor .beViews button{padding-inline:2px;font-size:.8rem}
+ #bodyEditor .beTop button{padding-inline:3px}
+ #bodyEditor .beTop{gap:2px;padding-inline:3px}
+}

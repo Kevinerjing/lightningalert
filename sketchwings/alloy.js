@@ -73,7 +73,7 @@ function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap){
    }
    // Lapped rectangles, access panels and a recessed cooling grille.
    for(let j=0;j<6;j++){
-     const t=.20+.119*j,y=y0+h*t,r=jet?span*(.057+.036*Math.min(t*3,1)):radius(y);
+     const t=.20+.119*j,y=y0+h*t,r=jet?span*(.057+.036*Math.min(t*3,1)):radius(y,sign);
      if(r<span*.028)continue;
      const x=axis+sign*r*.76;
      seam(x,y,x+sign*r*.32,y-h*.012);
@@ -113,7 +113,7 @@ function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap){
    // Low visibility service stencils, small flush panels and oil marks.
    for(const dir of [-1,1]){
      for(const [t,f] of [[.598,.64],[.708,.52],[.815,.35],[.878,.52]]){
-       const y=y0+h*t,r=radius(y);
+       const y=y0+h*t,r=radius(y,dir);
        if(r<span*.034)continue;
        g.save();g.translate(axis+dir*r*f,y);g.scale(scale,scale);
        g.fillStyle='#19232272';g.strokeStyle='#141920ac';g.lineWidth=.67;

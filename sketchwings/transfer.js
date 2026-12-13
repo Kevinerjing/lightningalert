@@ -11,6 +11,24 @@ globalThis.PlaneFile=(()=>{
  function cleanName(name){
    return name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().replace(/\s+/g,' ').slice(0,20)||'Your jet'
  }
+ // Profiles are stored at 101 stations from nose to tail. Validate the
+ // entire section chain before handing any dimensions to the renderer.
+ function checkHull(a){
+   const {cx,top,bottom,col,twins}=a;
+   const inRange=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max&&Number.isInteger(n*4);
+   verify(shape(a,['t','cx','top','bottom','col','twins','left','right','up','down','glass','fin']));
+   verify(integer(col,6)&&typeof twins==='boolean');
+   verify(inRange(cx,4,715)&&inRange(top,0,484)&&inRange(bottom,top+15,499));
+   const radius=Math.min(245,cx,720-cx);
+   const hull={t:'hull',cx,top,bottom,col,twins};
+   for(const [key,max] of [['left',radius],['right',radius],['up',110],['down',110],['glass',135],['fin',135]]){
+     const row=a[key];
+     verify(Array.isArray(row)&&row.length===101);
+     for(const n of row)verify(inRange(n,0,max));
+     hull[key]=row.slice()
+   }
+   return hull
+ }
  // Construct a new, strictly bounded action list. Never trust stats, nested
  // 'old' actions or other board history from the file.
  function check(data){
@@ -32,6 +50,10 @@ globalThis.PlaneFile=(()=>{
      if(a.t==='color'){
        verify(shape(a,['t','c'])&&list[0].t==='starter'&&integer(a.c,6));
        return {t:'color',c:a.c}
+     }
+     if(a.t==='hull'){
+       verify(index>0);
+       return checkHull(a)
      }
      verify(shape(a,['t','col','w','m','pts'])&&strokeTypes.has(a.t)&&integer(a.col,6));
      verify(typeof a.m==='boolean'&&integer(a.w,49)&&a.w>=2);

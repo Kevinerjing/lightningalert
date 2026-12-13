@@ -15,7 +15,7 @@ const env=vm.createContext({
     documentElement:{style:{setProperty:noop}},createElement:()=>createCanvas(360,250)}
 });
 const run=s=>vm.runInContext(s,env);
-for(const file of ['plane','chalk','builder','finish','alloy','aircraft']){
+for(const file of ['plane','chalk','hull','hull-detail','builder','finish','alloy','aircraft']){
   run(fs.readFileSync(require.resolve('../'+file+'.js'),'utf8'));
   if(file==='chalk')run('reroll=drawMini=()=>{}');
 }
