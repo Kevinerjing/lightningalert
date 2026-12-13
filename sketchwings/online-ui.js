@@ -132,7 +132,7 @@ globalThis.OnlineUI=(()=>{
    };
    form.onsubmit=async e=>{
      e.preventDefault();if(connecting||!current())return;
-     const player=clean(name.value);
+     const player=globalThis.PilotAccount?.name||clean(name.value);
      if(!nickname.test(player)||!/[\p{L}\p{N}]/u.test(player)){
        note('Enter a name with 1–16 letters or numbers. Spaces, hyphens and underscores are allowed.',true);
        name.focus();return
