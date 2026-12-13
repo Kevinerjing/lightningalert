@@ -36,3 +36,17 @@ for suite in tests/*.cjs; do node "$suite" || exit 1; done
 ```
 
 When the game or its assets change, rebuild `Sketch-Wings-Desktop.zip` so the download stays in sync with the browser version. Then run the version script to refresh browser caches for any changed files. Font licenses are included alongside the fonts and in the archive.
+
+## Pilot accounts and casual global leaderboard
+
+Guest play remains available without signing up. Register with a unique nickname (3–16 ASCII letters, numbers, underscores or hyphens) and a unique password (12–128 characters). No email is collected. There is no password recovery in this release. A registered player's finished public Quick Matches earn 100 points per kill plus 250 for a team win; private rooms, unfinished rounds and offline fallbacks do not count. The leaderboard is explicitly casual, client-reported and not cheat-proof. A dedicated authoritative match server is needed before offering competitive prizes or verified ranks.
+
+### Enable on Cloudflare Pages (one-time setup)
+
+1. Create a **new, dedicated** Cloudflare D1 database named `sketchwings-accounts`. Do not use a database containing other applications' accounts.
+2. In its SQL console, execute the contents of `sketchwings/accounts-schema.sql`, or from the repository root run `npx wrangler d1 execute sketchwings-accounts --remote --file=sketchwings/accounts-schema.sql` after authenticating Wrangler.
+3. In Workers & Pages → lightningalert → Settings → Bindings, add the D1 database as `SKETCHWINGS_DB`. Configure Production (and a separate test database for Preview if needed).
+4. In Variables and Secrets add an encrypted secret `SKETCHWINGS_AUTH_PEPPER` with a randomly generated value of at least 32 characters (e.g. `openssl rand -hex 32`). Keep this secret backed up securely; changing it makes existing passwords unusable. Never commit the secret.
+5. Redeploy from Git with the root `functions/` directory enabled. The endpoint `/sketchwings/api/me` should return JSON `{"pilot":null}` for a signed-out visitor. Test sign-up, incorrect password, login, completed Quick Match, logout, password change and deletion in the preview environment before allowing public registration. Check the Workers CPU limits for password hashing. The API fails closed with a 503 if its database or secret is missing; the game still works as a guest.
+
+Passwords use salted PBKDF2-HMAC-SHA256 at the Cloudflare 100,000-iteration platform limit with a required independent secret pepper. Sessions use hashed random tokens and Secure, HttpOnly, SameSite=Strict cookies. Authentication endpoints have basic rate limiting. This is an initial implementation, not an independently audited auth service. Consider managed authentication and recovery before public launch. Player names and finished match statistics are public; account deletion removes the online profile, sessions and matches, not local aircraft.
