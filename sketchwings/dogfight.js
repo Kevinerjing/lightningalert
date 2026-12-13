@@ -10,6 +10,73 @@
   const botPorts = [[-3.6, 3.5], [3.6, 3.5]];
   const idle = {};
 
+  // Cache a grid of small boxes sampled from each flight mesh. Local drawings
+  // have six floats per vertex. AI and network meshes have three and use
+  // vertex offsets in their faces. Keep a small core for very thin sketches.
+  const hulls=new WeakMap();
+  const core=[-1.6,1.6,-1.5,1.5,-3,3];
+  const standard=[core,[-2,2,-2,2,-10,11],[-11,11,-1,1,-3,2],[-5,5,-1,1,-11,-8]];
+  function hitHull(model){
+    if(!model)return standard;
+    if(hulls.has(model))return hulls.get(model);
+    const {v,tri,faces}=model.full||model, scale=model.normalizer||1;
+    if(!v||(!tri&&!faces))return standard;
+    const cells=new Map();
+    function sample(x,y,z){
+      x*=scale;y*=scale;z*=scale;
+      if(!(Math.abs(x)<=16&&Math.abs(z)<=16&&Math.abs(y)<=10))return;
+      const key=Math.floor(x/1.5)*64+Math.floor(z/1.5);
+      let c=cells.get(key);
+      if(!c){cells.set(key,[x,x,y,y,z,z]);return}
+      c[0]=Math.min(c[0],x);c[1]=Math.max(c[1],x);
+      c[2]=Math.min(c[2],y);c[3]=Math.max(c[3],y);
+      c[4]=Math.min(c[4],z);c[5]=Math.max(c[5],z);
+    }
+    // Dense drawings usually need only their vertices. Fill larger panels
+    // too, so a shot through the middle of a wing cannot skip its surface.
+    function panel(a,b,c){
+      const x=v[a],y=v[a+1],z=v[a+2];
+      const u=v[b]-x,w=v[b+1]-y,t=v[b+2]-z;
+      const r=v[c]-x,s=v[c+1]-y,h=v[c+2]-z;
+      const n=Math.ceil(scale*Math.max(Math.abs(u),Math.abs(w),Math.abs(t),Math.abs(r),Math.abs(s),Math.abs(h))/.75);
+      for(let i=0;i<=n&&n>1;i++)for(let j=0;j<=n-i;j++)
+        sample(x+(u*i+r*j)/n,y+(w*i+s*j)/n,z+(t*i+h*j)/n);
+    }
+    for(let i=0;i<v.length;i+=tri?6:3)sample(v[i],v[i+1],v[i+2]);
+    if(tri){
+      for(let i=0;i<tri.length;i+=4)panel(6*tri[i],6*tri[i+1],6*tri[i+2]);
+    }else for(const {ix} of faces)for(let i=2;i<ix.length;i++)panel(ix[0],ix[i-1],ix[i]);
+    const boxes=[core];
+    for(const [l,r,b,t,a,f] of cells.values())boxes.push([l-.75,r+.75,b-1,t+1,a-.75,f+.75]);
+    hulls.set(model,boxes.length>1?boxes:standard);
+    return hulls.get(model);
+  }
+
+  // Sweep the entire frame in plane coordinates, using the renderer's pose.
+  function impact(boxes,m,x,y,z,dx,dy,dz,first){
+    const start=[],delta=[];
+    for(let i=0;i<9;i+=3){
+      start.push(m[i]*x+m[i+1]*y+m[i+2]*z);
+      delta.push(m[i]*dx+m[i+1]*dy+m[i+2]*dz);
+    }
+    outer:for(const box of boxes){
+      let enter=0,exit=Math.min(1,first);
+      for(let i=0;i<3;i++){
+        const lo=box[2*i]-start[i],hi=box[2*i+1]-start[i],d=delta[i];
+        if(Math.abs(d)<1e-9){
+          if(lo>0||hi<0)continue outer;
+        }else{
+          enter=Math.max(enter,(d>0?lo:hi)/d);
+          exit=Math.min(exit,(d>0?hi:lo)/d);
+          if(enter>exit)continue outer;
+        }
+      }
+      first=Math.min(first,enter);
+      if(first===0)break;
+    }
+    return first;
+  }
+
   function pilotName(name,id) {
     const safe = typeof name==='string' ? name.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,' ').trim() : '';
     return Array.from(safe).slice(0,16).join('').trim() || 'Pilot '+(id+1);
@@ -320,13 +387,17 @@
         }
       }
       const dx=b.vx*dt,dy=b.vy*dt,dz=b.vz*dt;
-      const length2=dx*dx+dy*dy+dz*dz;
+      let first=Infinity,target=null;
       for (const q of this.planes) {
         if (q.dead || q.team===b.team || q.shield>0) continue;
-        const x=q.x-b.x,y=q.y-b.y,z=q.z-b.z;
-        if (Math.abs(x)>32 || Math.abs(y)>32 || Math.abs(z)>32) continue;
-        const k=clamp((x*dx+y*dy+z*dz)/length2,0,1);
-        if ((x-dx*k)**2+(y-dy*k)**2+(z-dz*k)**2 > (q.human?10:12)**2) continue;
+        const x=b.x-q.x,y=b.y-q.y,z=b.z-q.z;
+        if (Math.abs(x)>27+Math.abs(dx)||Math.abs(y)>27+Math.abs(dy)||Math.abs(z)>27+Math.abs(dz)) continue;
+        const boxes=hitHull(this.flightModel?.(q)??q.design);
+        const hit=impact(boxes,basis(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
+        if(hit<first){first=hit;target=q}
+      }
+      if(target){
+        const q=target;
         const p=this.planes[b.owner];
         q.hp=Math.max(0,q.hp-b.damage);
         q.hurt=1; q.lastHit=this.time;

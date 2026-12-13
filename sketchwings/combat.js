@@ -293,6 +293,8 @@ function start(which=-1,world=null,map=0){
  late=0;assists=0;chaseRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
+ // Resolve the current drawing after refits and multiplayer seat changes.
+ sim.flightModel=p=>p.id===0?model:online()?Online.aircraft(p):p.design;
  course=sim.training?new Course(which,sim.player):null;
  if(!world)globalThis.PilotAccount?.presence?.(sim.training?'training':'battle');
  if(!sim.training)globalThis.PilotAccount?.begin();
