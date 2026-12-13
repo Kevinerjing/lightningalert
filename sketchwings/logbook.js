@@ -1,17 +1,20 @@
-/* Personal flight log. Patch criteria are calculated from saved totals so a
+/* Personal flight log. Badge criteria are calculated from saved totals so a
    result, its XP and any unlocks are committed in one small local write. */
 (() => {
   'use strict';
   const key='sw.log.v1';
   const ranks=[
     [0,'Cadet'],[80,'Pilot'],[250,'Wing leader'],[550,'Captain'],
-    [1000,'Squadron ace'],[1750,'Commander'],[2750,'Sky legend']
+    [1000,'Squadron ace'],[1750,'Commander'],[2750,'Sky legend'],
+    [4000,'Air marshal'],[5500,'Sky guardian'],[7500,'Storm rider'],
+    [10000,'Thunder ace'],[13000,'Star pilot'],[16500,'Comet rider'],
+    [20500,'Orbit chief'],[25000,'Nova ace'],[30000,'Sky sovereign']
   ];
   const count=v=>Number.isFinite(v)?Math.min(1e9,Math.max(0,Math.floor(v))):0;
   const num=n=>n.toLocaleString();
   const html=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
   const mode=d=>d==='rookie'?'Rookie':d==='ace'?'Ace':'Normal';
-  const patches=[
+  const badges=[
     ['wings','First flight','Finish a flight','flights',1,'#6eddfa','#0a4972',
     '<path fill="currentColor" d="M7 24l17 4 3-8q3-6 6 0l3 8 17-4-5 8-12 3-4 7 5 3-7 1-7-1 5-3-4-7-12-3Z"/><path d="M30 22v14" stroke="#114868"/>'],
     ['craft','Inventor','Fly a custom sketch','designs',1,'#fdb18a','#a1393a',
@@ -27,11 +30,43 @@
     ['bolt','Hat trick','3 downs in a battle','peak',3,'#ff9485','#8e3039',
     '<path fill="currentColor" d="M29 13h13L31 26h11L20 48l7-16H16Z"/><path d="M14 18h7m-10 6h6m21 17h7m-2-6h6"/>'],
     ['ace','Top flight','Win on Ace','elite',1,'#ffdc69','#284150',
-    '<path d="M14 19l9 7 7-12 7 12 9-7-5 17H19Zm7 22h18m-13 4h8"/><path fill="currentColor" d="M30 25l3 5-3 3-3-3Z"/>']
+    '<path d="M14 19l9 7 7-12 7 12 9-7-5 17H19Zm7 22h18m-13 4h8"/><path fill="currentColor" d="M30 25l3 5-3 3-3-3Z"/>'],
+    ['route','Frequent flyer','Finish 10 flights','flights',10,'#98eafa','#155372',
+    '<circle cx="30" cy="30" r="15"/><path d="M37 18l-3 16-12 8 4-16Z" fill="currentColor"/><path d="M30 12v4m0 28v4M12 30h4m28 0h4"/>'],
+    ['squad','Regular','Play 10 battles','matches',10,'#ffce86','#8a4332',
+    '<path d="M15 20l15 9 15-9m-30 9 15 9 15-9m-26 11 11 6 11-6" stroke-width="4"/>'],
+    ['pencil','Test pilot','Fly custom sketches 10 times','designs',10,'#ffb9ef','#773b73',
+    '<path d="M13 27l34-12-11 31-7-12-16-7 34-12-18 19-5 8v-10"/>'],
+    ['rings','In the groove','Finish 10 training runs','runs',10,'#93ffca','#135c54',
+    '<ellipse cx="23" cy="30" rx="9" ry="15"/><ellipse cx="37" cy="30" rx="9" ry="15"/><path d="M11 37l38-14-7-3"/>'],
+    ['spark','Firestarter','Get 25 total downs','downs',25,'#ffbb80','#943442',
+    '<path d="M30 47Q10 42 20 22l4 8q7-8 4-17 12 7 10 17l4-5q7 16-12 22Z"/><path fill="currentColor" d="M30 45q-9-3 1-14 8 11-1 14Z"/>'],
+    ['link','Perfect pair','Get 20 assists','assists',20,'#a3dfff','#3a438e',
+    '<path d="M26 26l8-8a7 7 0 0 1 10 10l-8 8M34 34l-8 8a7 7 0 0 1-10-10l8-8m0 12 12-12" stroke-width="4"/>'],
+    ['gold','Podium pro','Win 10 battles','wins',10,'#ffe586','#88511b',
+    '<path d="M17 15l8 14m18-14-8 14M26 15l4 7 4-7"/><circle cx="30" cy="36" r="11"/><path d="M27 34l4-3v10m-4 0h8"/>'],
+    ['meteor','Meteor','6 downs in a battle','peak',6,'#ffa598','#702855',
+    '<path d="M14 32l18-17m-10 15 21-16-12 18 14-9-13 19"/><circle cx="23" cy="37" r="9"/><path d="M19 36q0 5 5 5"/>'],
+    ['veteran','Veteran','Finish 100 flights','flights',100,'#d4eaff','#384e7a',
+    '<path d="M12 21l18 7 18-7-5 10-13 8-13-8Zm6 18 12 7 12-7M30 13l3 5-3 5-3-5Z"/>'],
+    ['blueprint','Architect','Fly custom sketches 50 times','designs',50,'#88e6ff','#1d4a98',
+    '<path d="M30 13l16 9v16l-16 9-16-9V22Zm0 34V31L14 22m16 9 16-9m-24-4 16 9v15"/>'],
+    ['orbit','Orbit','Finish 50 training runs','runs',50,'#c8aaff','#483280',
+    '<circle cx="30" cy="30" r="13"/><ellipse cx="30" cy="30" rx="21" ry="6" transform="rotate(-35 30 30)"/><circle cx="16" cy="17" r="2"/>'],
+    ['century','Century','Get 100 total downs','downs',100,'#ffc488','#a33828',
+    '<path d="M14 26l4-3v14m-4 0h8M25 27a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0Zm12 0a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0ZM23 17h14M24 43h12"/>'],
+    ['rescue','Team hero','Get 100 assists','assists',100,'#89ffe6','#04605c',
+    '<path d="M30 44L16 30C6 16 24 10 30 22c6-12 24-6 14 8Z"/><path d="M23 29h14m-7-7v14" stroke-width="4"/>'],
+    ['diamond','Diamond ace','Win 10 battles on Ace','elite',10,'#8fefff','#423883',
+    '<path d="M13 25l9-10h16l9 10-17 21ZM13 25h34M30 15l-7 10 7 21 7-21Z"/>'],
+    ['sun','Sun king','Win 50 battles','wins',50,'#ffe284','#973e19',
+    '<circle cx="30" cy="30" r="9" fill="currentColor"/><path d="M30 12v5m0 26v5M12 30h5m26 0h5M17 17l4 4m18 18 4 4m0-26-4 4M21 39l-4 4"/>'],
+    ['nova','Supernova','Earn 30,000 XP','xp',30000,'#fff19e','#523570',
+    '<path fill="currentColor" d="M30 10l4 15 14 5-14 4-4 15-4-15-14-4 14-5Z"/><path d="M17 17l4 4m18 18 4 4m0-26-4 4M21 39l-4 4"/>']
   ];
   function badge(item){
     const [, , , , ,edge,field,art]=item;
-    return '<svg class="swPatch" aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.35" stroke="currentColor" style="color:'+edge+'">'+
+    return '<svg class="swBadge" aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.35" stroke="currentColor" style="color:'+edge+'">'+
       '<path d="M30 2L54 11V29Q54 47 30 58Q6 47 6 29V11Z" fill="'+field+'"/>'+
       '<path d="M30 6L50 14V29Q50 44 30 54Q10 44 10 29V14Z" stroke-dasharray="1 3" stroke-width="1.35"/>'+art+'</svg>';
   }
@@ -43,12 +78,13 @@
     const o={};
     for(const k of ['xp','flights','matches','runs','stars','wins','downs','assists','peak','designs','elite'])o[k]=count(d[k]);
     o.recent=Array.isArray(d.recent)?d.recent.filter(f=>f&&typeof f==='object').slice(0,8):[];
-    o.patch=patches.find(a=>a[0]===d.patch&&o[a[3]]>=a[4])?.[0]||'';
+    // Preserve the equipped badge under the original save key.
+    o.patch=badges.find(a=>a[0]===d.patch&&o[a[3]]>=a[4])?.[0]||'';
     return o;
   }
   const log=loadLog();
   const earned=a=>log[a[3]]>=a[4];
-  const worn=()=>patches.find(a=>a[0]===log.patch&&earned(a));
+  const worn=()=>badges.find(a=>a[0]===log.patch&&earned(a));
   const rank=()=>ranks.findLastIndex(([minimum])=>log.xp>=minimum);
   const credited=new WeakMap();
   function saveLog(){
@@ -56,23 +92,23 @@
     catch{localOnly=true}
   }
   function refresh(){
-    const patch=worn();
+    const equipped=worn();
     const role=$('#myRole'),button=$('#best');
     if(role){
       role.textContent=ranks[rank()][1];
       const row=role.closest('.you');
-      row.querySelector('.swPatch')?.remove();
-      if(patch)row.insertAdjacentHTML('beforeend',badge(patch));
+      row.querySelector('.swBadge')?.remove();
+      if(equipped)row.insertAdjacentHTML('beforeend',badge(equipped));
     }
     if(button){
       button.title='Pilot log · Best score '+$('#best b').textContent;
       button.setAttribute('aria-label',button.title);
-      if($('#best i'))$('#best i').innerHTML=patch?badge(patch):icon('cup');
+      if($('#best i'))$('#best i').innerHTML=equipped?badge(equipped):icon('cup');
     }
   }
   function finish({sim,score,custom=false,planeName,training=false,stars,elapsed,assists}){
     if(credited.has(sim))return credited.get(sim);
-    const oldRank=rank(),locked=patches.filter(a=>!earned(a));
+    const oldRank=rank(),locked=badges.filter(a=>!earned(a));
     const won=!training&&sim.winner===0;
     const starsNow=training?Math.min(count(stars),3):0;
     const downs=training?0:count(sim.player.kills),help=training?0:count(assists);
@@ -104,7 +140,7 @@
     if(!log.patch&&awards.length)log.patch=awards[0][0];
     saveLog();refresh();
     const [ ,title]=ranks[rank()];
-    const reward=awards.length ? 'New '+(awards.length>1?'patches':'patch')+' · '+awards.map(a=>a[1]).join(', ') :
+    const reward=awards.length ? 'New '+(awards.length>1?'badges':'badge')+' · '+awards.map(a=>a[1]).join(', ') :
       (ranks[rank()+1]?num(ranks[rank()+1][0]-log.xp)+' XP to '+ranks[rank()+1][1]:'Top rank reached');
     const out='<div class="swReward">'+(awards.length?awards.map(badge).join(''):worn()?badge(worn()):'')+
       '<div><b>+'+num(gain)+' XP</b> · '+(rank()>oldRank?'Promoted to ':'')+title+'<small>'+reward+'</small>'+
@@ -120,11 +156,18 @@
       '<div class="swBar"><span style="width:'+fill+'%"></span></div>'+
       '<small>'+(next?num(next[0]-log.xp)+' XP to '+next[1]:'Top rank reached')+'</small></div></div>';
   }
-  function patchList(){
-    return '<div class="swPatches">'+patches.map(a=>{
+  function rankList(){
+    const current=rank();
+    return '<ol class="swRanks">'+ranks.map(([xp,title],i)=>
+      '<li '+(i===current?'aria-current="step"':'')+'><span>'+(i<current?'✓':i+1)+'</span><strong>'+title+
+      '</strong><small>'+(i===current?'Current · ':'')+num(xp)+' XP</small></li>'
+    ).join('')+'</ol>';
+  }
+  function badgeList(){
+    return '<div class="swBadges">'+badges.map(a=>{
       const [code,title,goal,k,n]=a,active=code===log.patch,can=earned(a);
-      return '<button data-patch="'+code+'" aria-pressed="'+active+'" '+(can?'':'disabled')+'>'+badge(a)+
-        '<span><strong>'+title+'</strong><small>'+goal+'</small><em>'+(active?'✓ Wearing':can?'Wear patch':log[k]+' / '+n)+'</em></span></button>';
+      return '<button data-badge="'+code+'" aria-pressed="'+active+'" '+(can?'':'disabled')+'>'+badge(a)+
+        '<span><strong>'+title+'</strong><small>'+goal+'</small><em>'+(active?'✓ Wearing':can?'Wear badge':num(log[k])+' / '+num(n))+'</em></span></button>';
     }).join('')+'</div>';
   }
   function recent(){
@@ -141,7 +184,7 @@
   function open(){
     SFX.play('tap');
     const close=()=>modal.close();
-    const panels=['Patches · '+patches.filter(earned).length+'/'+patches.length,'Recent flights'];
+    const panels=['Badges · '+badges.filter(earned).length+'/'+badges.length,'Ranks','Recent'];
     showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>Pilot log</span></h2>'+
       '<div id="swBook"><div id="swLevel">'+rankPanel()+'</div>'+
       '<div class="swStats">'+[['Flights',log.flights],['Wins',log.wins],['Downs',log.downs],['Assists',log.assists],['Best',count(best)]].map(([s,n])=>'<div><b>'+num(n)+'</b>'+s+'</div>').join('')+'</div>'+
@@ -150,17 +193,17 @@
     $('.close').onclick=close;
     function page(n,hint){
       $$('#swBook [data-page]').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
-      $('#swPage').innerHTML=n?recent():patchList();
+      $('#swPage').innerHTML=[badgeList,rankList,recent][n]();
       $('#swHint').textContent=localOnly?'Couldn’t save on this device. Progress is temporary.':
-        hint||(n?'Your last 8 flights on this device.':'Earn a patch, then tap it to wear it on your team card.');
-      $$('#swPage [data-patch]').forEach(b=>b.onclick=()=>{
-        const item=patches.find(a=>a[0]===b.dataset.patch);
+        hint||(n===2?'Your last 8 flights on this device.':n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to wear it on your team card.');
+      $$('#swPage [data-badge]').forEach(b=>b.onclick=()=>{
+        const item=badges.find(a=>a[0]===b.dataset.badge);
         if(!item||!earned(item))return;
         SFX.play('tap');
         log.patch=item[0];saveLog();refresh();
         $('#swLevel').innerHTML=rankPanel();
         page(0,'Wearing '+item[1]+' on your team card.');
-        $('[data-patch="'+item[0]+'"]').focus({preventScroll:true});
+        $('[data-badge="'+item[0]+'"]').focus({preventScroll:true});
       });
     }
     $$('#swBook [data-page]').forEach((b,i)=>b.onclick=()=>{SFX.play('tap');page(i)});
@@ -170,3 +213,4 @@
   $('#best').onclick=open;
   refresh();
 })();
+
