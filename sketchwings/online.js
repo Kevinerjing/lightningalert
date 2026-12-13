@@ -40,6 +40,9 @@ globalThis.Online=(()=>{
    if(!s)return;
    clearTimeout(s.timeout);clearInterval(s.clock);clearTimeout(s.retry);clearTimeout(s.probe);
    const peer=s.peer;s.peer=null;
+   s.cancelScan?.();s.announcer?.close();s.announcer=null;
+   if(s.link?.local)s.link.close();
+   for(const conn of s.links.values())if(conn.local)conn.close();
    if(delay)setTimeout(()=>peer?.destroy(),delay);else peer?.destroy()
  }
  function stop(finished=false){
@@ -147,6 +150,9 @@ globalThis.Online=(()=>{
      s.inputs[id]={turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
        throttle:number(msg.throttle,.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
        fire:msg.fire===true||s.inputs[id]?.fire===true,lock:q&&q.team!==s.world.planes[id].team?q:null}
+     // Browsers throttle the host's timer in the background. Inputs from
+     // an active pilot can also advance the same monotonic simulation clock.
+     if(globalThis.document?.hidden&&time-s.last>=14)tick(s)
    })
  }
  function becomeHost(s){
@@ -170,9 +176,65 @@ globalThis.Online=(()=>{
    s.retry=setTimeout(()=>{if(session===s)find(s)},420+prior*90);
    s.timeout=setTimeout(()=>fail(s),12000)
  }
- function connect(s,peer,roomId){
+ // A pair of tabs in the same browser can share a direct data channel
+ // even on networks where WebRTC loopback is unavailable. Use the same
+ // handshake, validation, simulation and leave handling as a remote seat.
+ function channel(name){
+   try{return new BroadcastChannel(name)}catch{return null}
+ }
+ function localLink(pipe){
+   const handlers={};
+   const link={local:true,open:true,label:protocol,serialization:'raw',
+     on:(key,fn)=>{handlers[key]=fn},
+     send:data=>pipe.postMessage(data),
+     close(){
+       if(!link.open)return;
+       link.open=false;pipe.postMessage(null);pipe.close();handlers.close?.()
+     }};
+   pipe.onmessage=({data})=>{
+     if(!link.open)return;
+     if(data===null)link.close();
+     else handlers.data?.(data)
+   };
+   return link
+ }
+ function announce(s,roomId){
+   const bus=s.announcer=channel(roomId);
+   if(!bus)return;
+   bus.onmessage=({data})=>{
+     if(session!==s||s.announcer!==bus||s.pending>=12||
+        typeof data!=='string'||!/^tab-[a-z0-9]{1,7}-[a-z0-9]{1,7}$/.test(data))return;
+     const pipe=channel(roomId+'-'+data);
+     if(!pipe)return;
+     const c=localLink(pipe);
+     attachGuest(s,c);
+     if(c.open)c.send('ready')
+   }
+ }
+ function locate(s,peer,roomId){
+   const token='tab-'+seed().toString(36)+'-'+seed().toString(36);
+   const bus=channel(roomId),pipe=channel(roomId+'-'+token);
+   if(!bus||!pipe){
+     bus?.close();pipe?.close();connect(s,peer,roomId);return
+   }
+   const valid=()=>session===s&&s.peer===peer;
+   const timer=setTimeout(()=>{
+     cancel();if(valid())connect(s,peer,roomId)
+   },320);
+   function cancel(){
+     clearTimeout(timer);s.cancelScan=null;bus.close();pipe.close()
+   }
+   s.cancelScan=cancel;
+   pipe.onmessage=({data})=>{
+     if(data!=='ready'||!valid())return;
+     clearTimeout(timer);s.cancelScan=null;bus.close();
+     connect(s,peer,roomId,localLink(pipe))
+   };
+   bus.postMessage(token)
+ }
+ function connect(s,peer,roomId,local=null){
    OnlineUI.status('Joining the match…');
-   const c=peer.connect(roomId,{label:protocol,serialization:'raw',reliable:true});
+   const c=local||peer.connect(roomId,{label:protocol,serialization:'raw',reliable:true});
    s.link=c;
    const valid=()=>session===s&&s.peer===peer&&s.link===c;
    // A host can be registered and still unreachable from this network.
@@ -187,7 +249,8 @@ globalThis.Online=(()=>{
      if(s.recover)fail(s);else recover(s)
    };
    if(!s.world&&!s.room)s.probe=setTimeout(()=>{if(valid()&&!c.admitted)nextMatch()},6500);
-   c.on('open',()=>{if(valid())send(c,{type:'join',name:s.name,build:s.build,skin:s.skin})});
+   const introduce=()=>{if(valid())send(c,{type:'join',name:s.name,build:s.build,skin:s.skin})};
+   c.on('open',introduce);
    c.on('close',lost);c.on('error',lost);
    c.on('data',data=>{
      if(!valid())return;
@@ -212,11 +275,14 @@ globalThis.Online=(()=>{
      if(msg.type==='world'&&OnlineState.receive(s.world,msg.state,s.self)){
        s.received=now();badge(s)
      }
-   })
+   });
+   if(local)introduce()
  }
  function find(s,guest=false){
    if(session!==s)return;
    clearTimeout(s.probe);
+   s.cancelScan?.();
+   if(s.link?.local){const prior=s.link;s.link=null;prior.close()}
    const roomId=protocol+(s.room?'-room-'+s.room:'-quick-'+s.index);
    const old=s.peer;s.peer=null;old?.destroy();
    const id=guest?protocol+'-pilot-'+seed().toString(36)+'-'+seed().toString(36):roomId;
@@ -225,7 +291,8 @@ globalThis.Online=(()=>{
    peer.on('open',()=>{
      if(!live())return;
      if(s.world&&!s.recover)return;
-     if(guest)connect(s,peer,roomId);else becomeHost(s)
+     if(guest)locate(s,peer,roomId);
+     else{becomeHost(s);announce(s,roomId)}
    });
    peer.on('connection',c=>{if(live()&&!guest&&s.world)attachGuest(s,c);else c.close()});
    peer.on('call',c=>c.close());

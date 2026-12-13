@@ -8,6 +8,16 @@ require('../online-state.js');
 const source=new vm.Script(fs.readFileSync(require.resolve('../online.js'),'utf8'),{filename:'online.js'});
 let time=0,seed=0;
 const peers=new Map(),jobs=new Set();
+const pipes=new Set();
+let direct=0;
+class TabChannel {
+  constructor(name){this.name=name;pipes.add(this)}
+  postMessage(data){
+    for(const target of pipes)if(target!==this&&target.name===this.name)
+      schedule(()=>{if(pipes.has(target))target.onmessage?.({data})})
+  }
+  close(){pipes.delete(this)}
+}
 function schedule(run,delay=0,repeat=0){
   const job={run,at:time+delay,repeat};jobs.add(job);return job
 }
@@ -32,6 +42,7 @@ class Peer extends EventEmitter {
     })
   }
   connect(id,opts){
+    direct++;
     const host=peers.get(id);assert(host&&opts.reliable);
     const pair=[this,host].map(p=>{
       const link=Object.assign(new EventEmitter(),opts,{open:true});
@@ -54,9 +65,9 @@ class Peer extends EventEmitter {
   }
 }
 const noop=()=>{},clear=job=>jobs.delete(job);
-async function pilot(name,room){
+async function pilot(name,room,BroadcastChannel){
   const tab=vm.createContext({
-    Peer,Dogfight,OnlineState,ChalkPilots,window:{addEventListener:noop},
+    Peer,Dogfight,OnlineState,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
     crypto:{getRandomValues:a=>a.fill(++seed)},performance:{now:()=>time},
     setTimeout:schedule,setInterval:(run,ms)=>schedule(run,ms,ms),clearTimeout:clear,clearInterval:clear,
     OnlineUI:{status:noop,playing:noop,hide:noop,count:noop,error:assert.fail},
@@ -66,7 +77,7 @@ async function pilot(name,room){
   source.runInContext(tab);
   const game=tab.Online;
   game.setup({prepare:()=>({ports:[[0,8]]}),note:noop,start:noop});
-  await game.join(name,room);advance();
+  await game.join(name,room);advance();if(!game.active&&BroadcastChannel)advance(350);
   assert(game.active);return game
 }
 const humans=game=>game.world.planes.filter(p=>p.human).length;
@@ -97,6 +108,17 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
   assert.equal(humans(host),10);
   const overflow=await pilot('Next');
   assert(overflow.hosting&&humans(overflow)===1);
+  const tabs=await pilot('One','TABS',TabChannel),before=direct;
+  const local=await pilot('Two','TABS',TabChannel);
+  assert.equal(direct,before);assert.equal(humans(local),2);
+  const remote=await pilot('Three','TABS');
+  assert.equal(direct,before+1);assert.equal(humans(tabs),3);
+  local.stop();advance(100);assert.equal(humans(remote),2);
+  remote.stop();advance(100);assert.equal(humans(tabs),1);
+  tabs.stop();advance(100);assert.equal(pipes.size,0);
+  const external=await pilot('Guest','XYZ',TabChannel);
+  assert.equal(direct,before+2);assert.equal(humans(external),2);
+  external.stop();advance(100);assert.equal(pipes.size,0);
   blue.stop();advance(1600);
   assert(red.hosting&&humans(red)===1&&red.world.player.name==='Lark 2');
   for(const game of [...extra,replacement,host,other,red,overflow])game.stop();
