@@ -92,7 +92,7 @@ globalThis.Online=(()=>{
    const model=OnlinePlanes.decode(shape,id);
    if(!model)return false;
    s.models[id]=model;
-   s.shapes[id]={lines:shape.lines,col:shape.col,engines:shape.engines};
+   s.shapes[id]={lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint};
    return true
  }
  function enter(s,c,msg){
