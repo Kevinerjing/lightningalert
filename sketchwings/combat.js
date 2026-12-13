@@ -867,7 +867,7 @@ function loop(now){
  frame=requestAnimationFrame(loop);
 }
 function back(){
- if(online())Online.stop();
+ if(online()){globalThis.PilotAccount?.cancel();Online.stop();}
  const flight=state==='end'||state==='pause';
  manualDown=false;change('edit');
  if(flight){globalThis.Studio?.close();if(!course)reroll()}
@@ -959,7 +959,7 @@ function finishTraining(){
 }
 function finish(){
  const shared=online();
- if(shared)Online.stop(true);
+ if(shared){globalThis.PilotAccount?.finish(sim);Online.stop(true);}
  state='end';suspend();let won=sim.winner===0,tie=sim.winner===2,score=sim.player.kills*100+assists*50+(won?250:0);
  const record=score>best;
  updateBest(score);SFX.play(won?'win':tie?'wave':'lose');
