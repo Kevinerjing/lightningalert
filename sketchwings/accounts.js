@@ -57,7 +57,7 @@ globalThis.PilotAccount=(()=>{
      if(!profile)throw Error('Signed-in session could not be confirmed.');
      if(form.isConnected)account();
    });
-   if(!available)message('Connecting to account service…');
+   if(!available)message('Account service may be unavailable. Guest play is always available.');
  }
  function cell(row,value,tag='td'){const c=document.createElement(tag);c.textContent=String(value);row.append(c)}
  function table(target,headers,rows){
@@ -81,7 +81,7 @@ globalThis.PilotAccount=(()=>{
    const render=()=>{
      if(!profile||!by('accountStats'))return;
      by('accountName').textContent=profile.name;
-     const values=[['Points',profile.points],['Kills',profile.kills],['Matches',profile.matches],['Win rate',profile.matches?Math.round(profile.wins/profile.matches*100)+'%':'—']];
+     const values=[['Global rank',profile.rank?'#'+profile.rank:'Unranked'],['Wins',profile.wins],['Points',profile.points],['Kills',profile.kills],['Matches',profile.matches],['Win rate',profile.matches?Math.round(profile.wins/profile.matches*100)+'%':'—']];
      by('accountStats').replaceChildren(...values.map(([label,value])=>{const el=document.createElement('div'),b=document.createElement('b');b.textContent=value;el.append(b,document.createTextNode(label));return el}));
      const target=by('accountHistory');
      if(history.length)table(target,['Date','Result','Kills','Points'],history.map(m=>[new Date(m.finished).toLocaleDateString(),m.outcome===1?'Win':m.outcome===0?'Draw':'Loss',m.kills,m.points]));
