@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1000" width="1600" height="1000" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="air" x2="0" y2="1">
+   <stop stop-color="#51afeb"/>
+   <stop offset=".29" stop-color="#6bc8f5"/>
+   <stop offset=".68" stop-color="#9ce0fb"/>
+   <stop offset="1" stop-color="#c0ecfb"/>
+  </linearGradient>
+  <radialGradient id="glow">
+   <stop stop-color="#c3f2ff" stop-opacity=".4"/>
+   <stop offset="1" stop-color="#d0faff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="sunlit" x2=".15" y2="1">
+   <stop stop-color="#fffdf1"/>
+   <stop offset=".55" stop-color="#fffdf8"/>
+   <stop offset="1" stop-color="#f1fbff"/>
+  </linearGradient>
+  <linearGradient id="blueIce" x2="0" y2="1">
+   <stop stop-color="#d8ecff"/>
+   <stop offset="1" stop-color="#add4f7"/>
+  </linearGradient>
+  <linearGradient id="powder" x2="0" y2="1">
+   <stop stop-color="#f8fdff"/>
+   <stop offset="1" stop-color="#d6efff"/>
+  </linearGradient>
+  <filter id="tooth" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".74" numOctaves="3" stitchTiles="stitch"/>
+   <feColorMatrix values="0 0 0 0 .13  0 0 0 0 .25  0 0 0 0 .51  1.1 0 0 0 -.43"/>
+  </filter>
+  <pattern id="grain" width="160" height="160" patternUnits="userSpaceOnUse">
+   <rect width="160" height="160" filter="url(#tooth)"/>
+  </pattern>
+  <path id="wispy" d="M0 32 Q12 24 39 26 C42 16 55 11 68 17 C77 -3 113 -8 125 14 Q141 9 149 20 Q176 17 190 26 L169 28 Q156 34 129 31 Q109 39 82 34 Q44 39 22 32Z"/>
+  <path id="shard" d="M0 4 C32 -2 84 0 118 2 Q63 7 0 4Z"/>
+  <g id="hatch" fill="none" stroke="#7ba6df" stroke-linecap="round" stroke-width="2.7" opacity=".4">
+   <path d="M0 13L7 5 M7 16L20 1 M17 15L27 4 M26 15L32 9"/>
+  </g>
+  <g id="flecks" fill="#fff">
+   <path d="M0 2 Q6 0 30 1 Q23 4 0 2 M37 1 Q39 0 43 1 Q41 4 37 1"/>
+   <path d="M-14 9 Q0 7 10 9 Q4 11 -14 9"/>
+  </g>
+ </defs>
+ <rect width="1600" height="1000" fill="url(#air)"/>
+ <ellipse cx="605" cy="400" rx="900" ry="690" fill="url(#glow)"/>
+ <g fill="#f5ffff" opacity=".39">
+  <use xlink:href="#shard" transform="translate(73 97) rotate(-6) scale(.76 .45)"/>
+  <use xlink:href="#shard" transform="translate(173 87) rotate(-6) scale(.18 .36)"/>
+  <use xlink:href="#shard" transform="translate(1313 144) rotate(4) scale(1.3 .55)"/>
+  <use xlink:href="#shard" transform="translate(1405 155) rotate(4) scale(.77 .3)"/>
+  <use xlink:href="#wispy" transform="translate(385 166) scale(.72 .66)"/>
+  <use xlink:href="#shard" transform="translate(486 192) scale(1.18 .64)"/>
+  <use xlink:href="#wispy" transform="translate(1190 272) scale(-1.25 1.18)"/>
+  <use xlink:href="#shard" transform="translate(880 307) scale(1.1 .9)"/>
+  <use xlink:href="#wispy" transform="translate(454 505) scale(1.35 1.18)"/>
+  <use xlink:href="#shard" transform="translate(409 541) scale(1 .9)"/>
+  <use xlink:href="#wispy" transform="translate(1145 598) scale(1.53 1.32)"/>
+  <use xlink:href="#wispy" transform="translate(129 626) scale(.65 .64)"/>
+  <use xlink:href="#shard" transform="translate(190 646) scale(.8 .66)"/>
+ </g>
+ <g opacity=".65" fill="white">
+  <use xlink:href="#flecks" transform="translate(103 182) rotate(-4)"/>
+  <use xlink:href="#flecks" transform="translate(1560 101) rotate(6)"/>
+  <use xlink:href="#flecks" transform="translate(48 514) rotate(-4) scale(1.35 .92)"/>
+  <use xlink:href="#flecks" transform="translate(1480 419) rotate(4)"/>
+  <use xlink:href="#flecks" transform="translate(789 710) scale(.89 .8)"/>
+ </g>
+ <!-- Clouds rolling in from the left. -->
+ <g transform="translate(0 8) rotate(-4 0 310)">
+  <path fill="#dff7ff" opacity=".66" d="M-60 207 C-17 175 39 193 53 245 Q104 215 137 281 Q160 267 182 306 Q221 295 242 327 Q297 328 323 345 L-60 368Z"/>
+  <path fill="url(#blueIce)" d="M-55 210 C-18 183 39 194 53 253 Q71 234 96 241 Q124 248 131 283 Q156 270 177 306 Q206 300 224 322 Q271 314 285 336 Q316 336 338 347 L287 352 Q257 362 223 353 Q190 390 148 376 Q100 426 31 399 Q-9 422 -50 409Z"/>
+  <path fill="url(#sunlit)" d="M-55 210 C-18 183 39 194 52 253 Q66 236 96 241 C114 245 128 261 131 283 Q159 268 177 306 C198 300 215 309 224 322 Q267 314 285 336 Q316 336 338 347 C312 341 285 352 259 341 Q241 348 221 332 Q210 345 180 336 Q143 355 124 321 Q95 333 78 301 Q36 330 17 300 C-6 330 -30 321 -55 307Z"/>
+  <path fill="#f4fbff" d="M-50 293 Q-13 275 24 310 Q55 287 80 307 Q103 298 114 323 Q132 319 142 339 Q175 333 193 351 Q167 348 147 359 C120 361 116 345 100 348 Q57 362 41 342 Q-5 378 -50 357Z"/>
+  <path fill="#aecaf2" d="M-50 383 Q-27 406 27 390 Q77 412 114 391 Q80 418 31 399 Q-9 422 -50 409Z M128 372 Q143 366 150 356 Q183 380 209 359 Q188 385 148 376 Q129 396 103 401 Q119 390 128 372Z"/>
+  <path fill="#fff" d="M-21 211 Q26 193 42 253 Q19 213 -21 211 M61 260 Q96 229 119 274 Q91 244 61 260 M40 307 Q62 283 84 299 Q69 295 40 307 M148 285 Q162 285 166 301Z"/>
+  <path fill="#ddebff" d="M6 275 Q33 272 49 253 Q47 274 19 281Z M102 293 Q128 304 136 285 Q132 307 102 293 M-8 326 Q22 310 43 329 Q17 320 -8 326"/>
+  <use xlink:href="#hatch" x="58" y="365"/>
+  <use xlink:href="#hatch" transform="translate(161 352) scale(.56)"/>
+  <use xlink:href="#shard" transform="translate(186 368) scale(1.4 .9)" fill="white" opacity=".82"/>
+  <path fill="#fffcf3" d="M169 244 C179 234 202 240 205 249 Q182 255 169 244 M214 249 Q220 244 228 251 Q218 254 214 249"/>
+ </g>
+ <!-- High right-hand bank. -->
+ <g transform="translate(0 -12) rotate(4 1600 310)">
+  <path fill="#d8f5ff" opacity=".6" d="M1650 190 Q1602 201 1587 255 Q1542 215 1497 246 Q1474 258 1466 293 Q1436 274 1409 306 Q1362 300 1345 332 L1650 345Z"/>
+  <path fill="url(#blueIce)" d="M1650 199 C1625 198 1585 222 1587 259 C1540 208 1472 237 1467 296 Q1429 279 1410 309 Q1362 304 1345 335 Q1313 331 1306 346 Q1268 348 1241 360 Q1283 358 1300 361 Q1320 374 1346 367 Q1365 378 1390 372 Q1438 387 1461 374 C1489 420 1553 417 1574 399 Q1623 426 1650 411Z"/>
+  <path fill="url(#sunlit)" d="M1650 199 C1625 198 1585 222 1587 259 C1540 208 1472 237 1467 296 Q1429 279 1410 309 Q1362 304 1345 335 Q1313 331 1306 346 Q1268 348 1241 360 Q1280 351 1318 358 Q1330 352 1347 357 Q1362 358 1372 342 Q1397 359 1430 339 Q1453 365 1485 344 C1515 350 1532 332 1532 313 Q1558 336 1592 303 Q1628 322 1650 300Z"/>
+  <path fill="#e6f4ff" d="M1462 357 Q1460 332 1495 328 C1497 308 1535 290 1557 319 Q1573 319 1581 336 Q1594 333 1617 351 Q1580 352 1573 361 Q1534 355 1519 370 Q1503 350 1462 357Z"/>
+  <path fill="white" d="M1423 312 Q1435 290 1464 299 Q1440 296 1423 312 M1482 279 Q1521 208 1579 261 Q1524 229 1482 279 M1486 337 Q1516 292 1553 318 Q1522 304 1486 337 M1594 250 Q1602 223 1634 216 Q1605 231 1594 250"/>
+  <path fill="#c8dffc" d="M1572 270 Q1596 290 1620 267 Q1590 300 1572 270 M1446 308 Q1475 320 1489 309 Q1472 327 1446 308 M1355 352 Q1372 324 1401 334 Q1375 333 1355 352"/>
+  <path fill="#adcaf1" d="M1402 374 Q1444 382 1464 363 Q1483 397 1538 392 Q1582 367 1616 387 L1618 407 Q1597 410 1574 399 C1553 417 1489 420 1461 374 Q1438 387 1402 374Z"/>
+  <use xlink:href="#hatch" x="1513" y="372"/>
+  <use xlink:href="#hatch" transform="translate(1427 355) scale(.5)"/>
+  <path fill="white" opacity=".85" d="M1372 282 Q1382 266 1405 274 Q1398 285 1372 282 M1354 283 Q1361 278 1365 284 Q1364 287 1354 283"/>
+  <use xlink:href="#shard" transform="translate(1272 374) scale(1.3 .78)" fill="white" opacity=".8"/>
+ </g>
+ <g fill="white">
+  <use xlink:href="#wispy" transform="translate(1619 512) rotate(5) scale(-1.17 .88)" opacity=".77"/>
+  <use xlink:href="#shard" transform="translate(1340 522) rotate(5) scale(1.25 .95)" opacity=".86"/>
+  <use xlink:href="#wispy" transform="translate(-37 555) rotate(-5) scale(.87 .77)" opacity=".8"/>
+  <use xlink:href="#shard" transform="translate(59 579) rotate(-5) scale(.91 .62)" opacity=".84"/>
+ </g>
+ <!-- Low distant clouds. -->
+ <path fill="#d5f5ff" opacity=".86" d="M-10 653 C27 637 69 644 88 669 Q148 652 175 700 Q235 684 268 722 C331 706 386 727 410 763 Q464 753 511 793 Q535 791 587 804 C651 783 705 804 748 823 Q792 789 834 806 Q846 765 898 762 Q953 704 1023 746 Q1050 740 1068 762 Q1109 750 1153 782 Q1191 753 1211 764 C1248 698 1303 706 1346 718 Q1369 679 1408 693 Q1430 648 1501 668 Q1582 611 1610 640 V1005 H-10Z"/>
+ <path fill="url(#powder)" d="M-10 733 C74 658 176 674 196 750 C235 690 361 715 372 797 Q433 770 482 830 Q570 784 633 833 Q699 817 756 856 Q790 813 841 828 Q907 755 985 793 Q1060 743 1136 789 Q1170 768 1216 788 Q1230 733 1311 741 Q1352 680 1436 706 Q1514 642 1610 700 V1010 H-10Z"/>
+ <path fill="#c1e2fb" d="M-10 796 Q59 758 110 787 Q130 756 198 762 Q241 780 266 811 Q322 783 392 852 Q464 835 509 873 Q578 854 639 884 Q777 832 832 891 C918 833 943 862 1011 887 Q1042 813 1120 827 Q1164 788 1247 836 C1304 751 1373 755 1398 776 Q1468 718 1512 767 Q1577 741 1610 751 V1010 H-10Z"/>
+ <!-- Bright foreground. -->
+ <path fill="url(#sunlit)" d="M-62 667 C-9 654 43 714 46 766 C104 729 194 757 202 844 C272 763 399 816 414 882 Q469 838 523 888 Q578 846 646 897 C698 841 775 851 811 906 Q840 879 891 909 Q929 840 1012 880 C1043 810 1116 802 1177 845 Q1218 804 1263 818 Q1282 766 1354 785 Q1407 692 1505 744 C1548 688 1623 676 1660 713 V1050 H-62Z"/>
+ <path fill="url(#blueIce)" d="M-50 798 Q2 830 32 804 Q67 865 117 849 Q155 869 184 846 Q184 886 219 894 Q276 922 323 891 Q394 899 407 873 Q443 926 514 910 Q606 936 649 905 Q694 939 758 914 Q801 946 842 922 Q879 934 932 905 Q1019 925 1047 873 Q1125 921 1187 869 Q1256 882 1295 838 Q1340 856 1401 816 Q1477 834 1518 791 Q1565 844 1650 768 L1650 1050 H-50Z"/>
+ <path fill="#fff" d="M56 772 C107 732 169 768 184 823 Q151 773 110 773 Q79 765 56 772 M224 840 Q311 773 378 847 Q318 797 224 840 M604 887 Q579 870 540 888 Q568 864 604 887 M665 900 Q716 847 779 892 Q720 860 665 900 M1027 869 Q1086 790 1168 849 Q1098 818 1027 869 M1368 777 Q1426 708 1496 752 Q1435 727 1368 777 M1529 739 Q1564 696 1614 703 Q1556 720 1529 739"/>
+ <path fill="#d4e8fc" d="M-38 739 Q15 737 43 819 Q-6 760 -38 767Z M151 818 Q184 833 195 863 Q225 797 285 833 C251 824 220 851 222 886 Q217 902 196 906 Q196 857 151 818 M357 852 Q406 855 416 893 Q449 859 497 896 Q447 866 413 913 Q401 863 357 852 M1228 842 Q1274 810 1325 826 C1270 822 1270 856 1228 842 M1467 766 C1504 775 1522 767 1559 743 Q1492 839 1467 766Z"/>
+ <use xlink:href="#hatch" x="115" y="875"/>
+ <use xlink:href="#hatch" transform="translate(319 916) scale(.7)"/>
+ <use xlink:href="#hatch" transform="translate(920 935) scale(.85)"/>
+ <use xlink:href="#hatch" x="1420" y="847"/>
+ <path fill="url(#powder)" d="M-40 914 C50 853 105 919 122 962 Q160 914 220 948 Q280 899 339 952 C407 918 458 965 467 985 Q504 943 558 966 Q630 908 728 969 Q795 927 886 977 Q958 957 1006 980 Q1072 903 1166 961 Q1195 899 1284 920 C1349 838 1437 887 1478 924 Q1517 852 1630 874 V1030 H-40Z"/>
+ <path fill="#fffdf8" d="M-40 914 C50 853 105 919 122 962 Q160 914 220 948 Q280 899 339 952 Q280 921 257 963 Q220 955 193 982 C171 976 151 973 115 999 Q85 970 62 975 Q26 947 -40 967Z M545 977 Q632 893 729 971 Q668 947 636 978 Q590 958 545 977 M1165 961 Q1195 899 1284 920 C1349 838 1437 887 1478 924 Q1517 852 1630 874 V953 Q1562 930 1526 965 Q1452 942 1402 973 Q1300 919 1256 966 Q1208 938 1165 961"/>
+ <path fill="#cae2fa" d="M104 949 Q148 912 184 929 Q144 902 104 949 M1293 938 Q1341 892 1396 922 Q1345 882 1293 938 M1514 926 Q1589 872 1631 905 Q1584 853 1514 926"/>
+ <use xlink:href="#hatch" transform="translate(384 971) scale(1.2)"/>
+ <use xlink:href="#hatch" transform="translate(1210 967) scale(.8)"/>
+ <rect width="1600" height="1000" fill="url(#grain)" opacity=".13"/>
+</svg>

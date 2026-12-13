@@ -1,0 +1,129 @@
+/* Keyboard, mouse and portable editions. Touch buttons remain usable on hybrids. */
+html:not([data-desktop]) .pcOnly,[data-portable] #getGame{display:none}
+#computer{padding:0 13px;gap:8px}
+#computer .keyIcon{color:var(--blue);width:23px;height:23px}
+#computer span{font-weight:600}
+#hangar nav button{flex-shrink:0}
+#arena .hudControls #flightKeys{padding:0 10px;width:auto;gap:7px;font-weight:650}
+#pcToast{position:fixed;bottom:14%;left:50%;transform:translateX(-50%);padding:9px 15px;background:#10232ee8;border-radius:6px;color:white}
+#pcPanel kbd,[data-desktop] [data-key]::after{
+ font:600 .81rem/1.3 round,sans-serif;letter-spacing:.015em;border:1px solid #d2efff5e;
+ border-bottom-width:2px;min-width:23px;padding:1px 5px 2px;
+ white-space:nowrap;background:#0a202d9c;border-radius:5px;color:#e3f6ff;
+ text-align:center;text-transform:none;-webkit-text-stroke:0
+}
+[data-desktop] .launch #fly::after{color:#182e35;background:#fffae154;border-color:#6e500270}
+@media(min-width:1180px) and (min-height:690px) and (min-aspect-ratio:11/10){
+ [data-desktop] .launch [data-key]::after{content:attr(data-key);margin-left:3px}
+ [data-desktop] .launch #fly{font-size:clamp(1.32rem,min(1.98vw,3.38vh),1.94rem)}
+ [data-desktop] .launch :is(#see3d,#training){font-size:clamp(1rem,min(1.32vw,2.3vh),1.17rem)}
+}
+@media(min-width:920px) and (min-height:555px){
+ [data-desktop] #arena [data-key]::after{content:attr(data-key)}
+ [data-desktop] #arena #flightBtns button{
+   display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;column-gap:6px;row-gap:5px;
+   height:63px;width:94px;border-radius:9px;font-size:.89rem;padding:2px 6px 3px
+ }
+ [data-desktop] #arena #flightBtns button::after{grid-column:1/-1;justify-self:center;min-width:32px}
+ [data-desktop] #arena #flightBtns button i{width:19px;height:19px}
+ [data-desktop] #arena #flightBtns #fire[aria-pressed=true]::after{content:"F"}
+ [data-desktop] #arena #flightBtns button.active::after{background:#fff7d8;color:#17303c}
+ [data-desktop] #arena .hudControls :is(#pause,#cam){width:67px;gap:5px}
+ [data-desktop] #arena .hudControls{gap:7px}
+}
+@media(max-width:1199px){
+ #flightKeys span{display:none}
+ #arena .hudControls #flightKeys{padding-inline:8px}
+ #hangar #best b{display:none}
+}
+@media(max-width:990px){
+ #computer span{display:none}#computer{padding-inline:7px}
+ #arena .hudControls .wideScreen{display:none}
+}
+@media(max-width:860px),(max-aspect-ratio:11/10) and (max-width:1100px){
+ nav .wideScreen{display:none}
+ #hangar #best span{display:none}
+}
+@media(max-width:690px),(max-height:550px){#arena .hudControls #flightKeys{display:none}}
+@media(max-width:505px){
+ #hangar .logo{max-width:38%}#hangar nav{gap:4px}
+ #hangar #starter{font-size:0;width:34px;padding-inline:0;gap:0}
+ #hangar #starter i{display:block;height:19px;width:19px}
+ #computer .keyIcon{width:20px;height:20px}#computer{padding-inline:5px}
+}
+@media(max-width:360px){#hangar nav{gap:2px}#hangar .logo{max-width:34%}}
+#modal:has(#pcPanel){width:min(94vw,660px);scrollbar-color:#668589 #182e36;scrollbar-width:thin}
+#modal .modalContent:has(#pcPanel){gap:15px;padding:19px 27px 23px}
+#pcPanel{display:flex;flex-direction:column;gap:12px;color:#fbfffd}
+#pcPanel h3{font:1.53rem/1.12 marker,sans-serif;letter-spacing:.02em;margin:0;text-align:left;color:var(--gold)}
+#pcPanel .pcIntro{color:#d3e4e6;font: .94rem/1.34 round,sans-serif;margin:-4px auto 0}
+#pcPanel .pcIntro b{color:#fff}
+#pcPanel #pcMode{min-height:2.7em;display:flex;align-items:center;justify-content:center;max-width:490px;text-wrap:balance}
+.pcGrid,.pcRow{display:grid;grid-template-columns:1fr 1fr;gap:8px 30px}
+.pcGrid{border-block:1px solid #93bbc33d;padding:10px 0 13px}
+.keyList>div{display:flex;gap:5px;align-items:center;min-height:31px}
+.keyList span{margin-right:auto;text-align:left;font-size:.96rem;color:#eef8f8}
+.keyList+.keyList{margin-top:4px}
+.pcRow{gap:9px}
+.pcRow button,#getGame{
+ min-height:43px;border:1px solid #86a4af80;background:#10242b75;color:#edfafc;
+ font-weight:650;border-radius:9px;line-height:1.2;padding:7px 4px
+}
+.pcRow button:hover,#getGame:hover{background:#254f5d;border-color:#b8e3e7}
+.pcSteer{gap:4px;background:#0c2029a1;padding:4px;border-radius:11px}
+.pcSteer button{border:1px solid transparent;background:transparent;min-height:38px}
+.pcSteer button[aria-pressed=true]{border-color:#99dbff9e;background:#324f5f;color:#beebff;box-shadow:0 2px 3px #0b202c}
+.moveJet{display:grid;gap:9px;text-align:left}
+#pcPanel .moveJet .pcIntro{margin:0}
+.moveJet i,#getGame i{height:20px;width:20px;color:var(--blue)}
+#getGame{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#34535d}
+#pcPanel #pcStatus{color:#ffdf7e;overflow-wrap:anywhere}
+#modal #pcDone{height:47px}
+@media(max-height:800px) and (min-width:651px){
+ #modal .modalContent:has(#pcPanel){gap:10px;padding-block:12px 15px}
+ #pcPanel{gap:9px}#pcPanel .keyList>div{min-height:27px}
+ #pcPanel .pcGrid{padding-block:7px;row-gap:6px}
+ #pcPanel .moveJet{gap:6px}#pcPanel .pcRow button,#getGame{min-height:36px}
+ #pcPanel h3{font-size:1.36rem}
+ #modal #pcDone{height:40px}
+}
+@media(max-width:650px){
+ #modal .modalContent:has(#pcPanel){padding:17px 16px;gap:12px}
+ .pcGrid{grid-template-columns:1fr}
+ .pcGrid .keyList>div{min-height:30px}
+ .pcRow button{font-size:.925rem}
+ #pcPanel h3{text-align:center}
+ #pcPanel .moveJet{text-align:center}
+ #modal .modalContent:has(#pcPanel) h2{font-size:1.85rem}
+}
+/* Match the wider help card to a laptop window. Keep transfers easy to reach. */
+#arena.training #flightBtns #fire{display:none}
+.pcFiles,.pcDownload{display:grid;gap:10px}
+.pcDownload{text-align:left}
+#pcPanel .pcDownload .pcIntro{margin:0}
+.pcDownload h3{display:none}
+@media(min-width:651px){
+ .pcFiles:has(.pcDownload){grid-template-columns:1.12fr 1fr;gap:25px}
+ .pcFiles section{grid-template-rows:auto 1fr auto;align-content:start;gap:7px}
+ .pcDownload h3{display:block}
+ .pcDownload a{grid-row:3}
+ .pcFiles .pcRow button{font-size:.94rem}
+ #pcPanel .pcFiles .pcIntro{margin:0;font-size:.92rem}
+ #pcPanel .pcFiles a{align-self:stretch}
+}
+@media(max-height:745px) and (min-width:651px){
+ #modal .modalContent:has(#pcPanel) h2{font-size:1.85rem;margin:0}
+ #pcPanel .pcSteer{margin-top:3px}
+ #pcPanel #pcMode{min-height:1.5em;max-width:none;font-size:.91rem}
+ #pcPanel .pcGrid{gap:5px 30px}
+ #pcPanel .keyList>div{min-height:26px}
+ #pcPanel .keyList kbd{font-size:.77rem}
+}
+@media(max-width:650px){#pcPanel .pcDownload{text-align:center}}
+@media(min-width:920px) and (max-width:1070px){
+ [data-desktop] #arena .hudControls .wideScreen{display:none}
+}
+@media(min-width:1180px) and (min-aspect-ratio:21/10){
+ [data-desktop] .launch [data-key]::after{content:none}
+}
+#pcToast{z-index:15;box-shadow:0 3px 16px #0d1c2891;text-align:center;max-width:85vw;width:max-content}

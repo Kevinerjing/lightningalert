@@ -1,0 +1,355 @@
+/* Sketch Wings — continuous team arena. Coordinates are game units, angles radians. */
+(() => {
+  'use strict';
+  const pi = Math.PI;
+  const clamp = (x, low = -1, high = 1) => Math.max(low, Math.min(high, x));
+  const angle = x => Math.atan2(Math.sin(x), Math.cos(x));
+  const random = (a, b) => a + (b - a) * Math.random();
+  const approach = (a, b, t) => a + t * (b - a);
+  const names = ['You', 'Comet', 'Skipper', 'Echo', 'Bolt', 'Ember', 'Zip', 'Pepper', 'Sparrow', 'Flare'];
+  const botPorts = [[-3.6, 3.5], [3.6, 3.5]];
+
+  // Difficulty only changes rival decisions. Drawn aircraft keep their stats.
+  // Teammates always use the middle profile.
+  const skill = {
+    rookie: {think:1.35, playerBias:120, drift:1.16, scatter:1.18, rest:1.25, dodge:.16},
+    normal: {think:1,    playerBias:55,  drift:1,    scatter:1,    rest:1,    dodge:.21},
+    ace:    {think:.72,  playerBias:-33, drift:.80,  scatter:.65,  rest:.60,  dodge:.29}
+  };
+
+  // Shared by a new flight and an in-flight redraw.
+  function stats(id,maxHp,cruise,agility,rate,ports) {
+    // A quick sketch favors repeated passes, broad wings favor turning,
+    // and heavy builds stay stable through a climb.
+    const tendency = cruise>=116 ? 1 : maxHp>=109 ? 2 : agility>=1.47 ? 0 : id%3;
+    return {maxHp,cruise,agility,rate,ports,tendency,
+      inertia:clamp(1+(maxHp-98)*.0035,.85,1.29)};
+  }
+  function playerStats({hp=95, speed=65, rate=4.5, ports=[], agility}) {
+    const maxHp=Math.max(1,hp);
+    return stats(0,maxHp,82+speed*.60,agility ?? clamp(1.78+(95-maxHp)*.0015,1.59,1.88),
+      Math.max(.5,rate),ports.length ? ports : [[0,8]]);
+  }
+
+  globalThis.Dogfight = class Dogfight {
+    constructor({hp, speed, rate, ports, pilots = [], agility,
+      goal = 12, duration = 180, difficulty = 'normal', training = false} = {}) {
+      this.training = !!training;
+      this.goal = this.training ? Infinity : Number.isInteger(goal) && goal>0 ? goal : 12;
+      this.duration = this.training ? Infinity : Number.isFinite(duration) && duration>0 ? duration : 180;
+      this.difficulty = Object.hasOwn(skill, difficulty) ? difficulty : 'normal';
+      this.time = 0;
+      this.score = [0, 0];
+      this.events = [];
+      this.bullets = [];
+      this.winner = null;
+      this.planes = (this.training ? names.slice(0,1) : names).map((name, id) => {
+        const design = id ? pilots?.[id] : null;
+        const build = id ? stats(id,design?.hp ?? [102,95,110,101,105][id%5],
+          design?.speed ?? random(102,125),design?.agility ?? random(1.25,1.60),
+          design?.rate ?? random(4.5,5.8),design?.ports?.length ? design.ports : botPorts)
+          : playerStats({hp,speed,rate,ports,agility});
+        return {
+          name:design?.name||name, design, id, team:Math.floor(id/5), kills:0, deaths:0, life:0,
+          ...build, skill:id>=5 ? skill[this.difficulty] : skill.normal
+        };
+      });
+      this.player = this.planes[0];
+      for (const p of this.planes) this.place(p, true);
+    }
+
+    refit(drawing) {
+      if (this.training || this.winner!==null) return false;
+      const p=this.player, build=playerStats(drawing);
+      const scale=build.cruise/p.cruise;
+      // The HUD and damage system use whole points. Carry the fraction hidden
+      // by rounding up so a chain of small-to-large redraws never heals a pilot.
+      const exact=p.dead ? 0 : clamp((p.hp-p.hpRounding)/p.maxHp,0,1)*build.maxHp;
+      const hp=p.dead ? 0 : Math.max(1,Math.ceil(exact-1e-9));
+      Object.assign(p,build,{
+        hp, hpRounding:hp-exact,
+        speed:p.speed*scale, vx:p.vx*scale, vy:p.vy*scale, vz:p.vz*scale,
+        turnRate:p.agility ? p.turnRate*build.agility/p.agility : build.agility
+      });
+      return true;
+    }
+
+    emit(type, actor, target, where) {
+      this.events.push({type, actor, target, x:where.x, y:where.y, z:where.z});
+    }
+
+    place(p, first) {
+      const sign = p.team ? -1 : 1;
+      const slot = p.id % 5;
+      const start = [0, -1, 1, -2, 2][slot];
+      let x = start * (p.team ? 91 : 44);
+      let y = [225, 201, 249, 267, 187][slot] + (p.team ? 12 : 0);
+      let z = p.team ? 586 + Math.abs(start) * 37 : -700 + Math.abs(start) * 113;
+      let yaw = p.team * pi;
+      if (!first) {
+        // Return near the team's home side with a view of the action.
+        let best = -1;
+        for (let k = 0; k < 7; k++) {
+          const a = random(-1.16, 1.16);
+          const sx = Math.sin(a) * 834, sz = -sign * Math.cos(a) * 834;
+          let dist = 560;
+          for (const q of this.planes) if (!q.dead && q !== p) {
+            dist = Math.min(dist, Math.hypot(sx-q.x, sz-q.z) * (q.team === p.team ? 4 : 1));
+          }
+          if (dist > best) { best = dist; x = sx; z = sz; }
+        }
+        y = random(193, 308);
+        let tx = 0, tz = 0, near = Infinity;
+        for (const q of this.planes) if (!q.dead && q.team !== p.team) {
+          const d = Math.hypot(q.x-x, q.z-z);
+          if (d < near) { near = d; tx = q.x; tz = q.z; }
+        }
+        yaw = Math.atan2(tx-x, tz-z);
+      }
+      Object.assign(p, {
+        x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
+        vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
+        hp:p.maxHp, hpRounding:0, dead:false, respawn:0, hurt:0, shield:first ? 0 : 1.25,
+        returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0,
+        think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
+        escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
+        style:random(.85,1.15), lastHit:-10, pursuit:0, avoid:-1, avoidFor:0
+      });
+      if (!first) this.emit('spawn', p.id, p.id, p);
+    }
+
+    choose(p) {
+      let best = Infinity, id = -1;
+      for (const q of this.planes) {
+        if (q.team === p.team || q.dead) continue;
+        const dx=q.x-p.x, dy=q.y-p.y, dz=q.z-p.z;
+        const distance=Math.hypot(dx,dy,dz);
+        const bearing=Math.abs(angle(Math.atan2(dx,dz)-p.yaw));
+        let company = 0;
+        for (const t of this.planes) {
+          if (t !== p && t.team === p.team && !t.dead && t.target === q.id) company++;
+        }
+        // Vary opponents, keep a good chase going, and give the player some breathing room.
+        const cost = distance + bearing*(p.tendency===0 ? 142 : 188) + company*136 + (q.id===0?p.skill.playerBias:0)
+          - (q.id===p.target?125:0) + (q.shield>0?235:0) + random(-36,36)
+          + (p.avoidFor>0&&p.avoid===q.id ? 525 : 0);
+        if (cost<best) { best=cost; id=q.id; }
+      }
+      if (id !== p.target) p.pursuit=0;
+      p.target=id;
+      p.think=random(.38,.7)*p.skill.think;
+    }
+
+    pilot(p,dt) {
+      p.think -= dt;
+      p.dodge -= dt;
+      p.escape -= dt;
+      p.avoidFor -= dt;
+      if (p.think<=0 || this.planes[p.target]?.dead) this.choose(p);
+      const q = this.planes[p.target];
+      if (!q) return {turn:clamp(angle(Math.atan2(-p.x,-p.z)-p.yaw)),climb:0};
+      const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z;
+      const d = Math.hypot(x,y,z);
+      const a = angle(Math.atan2(x,z)-p.yaw);
+      p.pursuit+=dt;
+      // After a close pass, split away before turning back. This prevents endless tight circles.
+      const turning=p.tendency===0, fast=p.tendency===1;
+      if (p.dodge<=0 && (d<(fast?107:75) || (d<254 && Math.abs(a)>1.5 && p.pursuit>2.8) || p.pursuit>8)) {
+        p.side *= -1;
+        p.escape = fast ? random(1.52,2.15) : turning ? random(.85,1.22) : random(1.2,1.75);
+        p.dodge = p.escape + random(2,3.3);
+        p.avoid=q.id; p.avoidFor=p.escape+random(.6,1.55);
+        p.pursuit=0;
+        p.breakPitch = clamp((263-p.y)/210 + p.side*random(.36,.84),-.88,.88);
+        p.think = p.escape;
+      }
+      if (p.escape>0) {
+        return {turn:p.side*(turning?.63:fast?.13:.32),climb:p.breakPitch,boost:!turning,throttle:turning?.84:1};
+      }
+      const lead = Math.min(.86,d/650)*p.style;
+      const ex = x+q.vx*lead, ey = y+q.vy*lead, ez = z+q.vz*lead;
+      const t = p.weaving + this.time*p.style;
+      const aim = angle(Math.atan2(ex,ez)-p.yaw);
+      const vertical = Math.atan2(ey,Math.hypot(ex,ez));
+      const weave = Math.sin(t*1.61);
+      const room=clamp((d-148)/520,0,1);
+      let turn = clamp(aim*2.11+(.048+room*.09)*weave*p.skill.drift);
+      let climb = clamp(vertical/.67+(.077+room*(fast?.22:.13))*Math.sin(t*1.92)*p.skill.drift);
+      // Break lines of flight at different heights on close passes.
+      for (const other of this.planes) {
+        if (p===other || other.dead) continue;
+        const dx=other.x-p.x, dy=other.y-p.y, dz=other.z-p.z;
+        if (dx*dx+dy*dy+dz*dz<69*69) {
+          climb+=(1-Math.hypot(dx,dy,dz)/69)*(p.y>other.y?1:-1)*.97;
+        }
+      }
+      const fire = d<651 && Math.abs(aim)<.20 && Math.abs(vertical-p.pitch)<.22;
+      return {turn, climb:clamp(climb), fire, lock:q,
+        throttle: d<229&&Math.abs(a)<1.35 ? (turning?.72:.86) : 1,
+        boost:d>(fast?515:720)&&Math.abs(a)<.44&&this.time>6};
+    }
+
+    fly(p,dt,cmd) {
+      let turn=clamp(cmd.turn || 0),climb=clamp(cmd.climb || 0),boost=!!cmd.boost;
+      let throttle=clamp(cmd.throttle??1,.45,1), brake=!!(cmd.brake||cmd.airbrake);
+      const r = Math.hypot(p.x,p.z);
+      if (r>977 && !p.returning && p.x*p.vx+p.z*p.vz>0) {
+        p.returning=true;
+        p.returnDir = Math.abs(p.roll)>.20 ? Math.sign(p.roll) : Math.sign(angle(Math.atan2(-p.x,-p.z)-p.yaw)) || 1;
+      }
+      if (p.returning) {
+        const error=angle(Math.atan2(-p.x,-p.z)-p.yaw);
+        if (r<971 && Math.abs(error)<.72) p.returning=false;
+        else {
+          turn=Math.abs(error)>2.35 ? p.returnDir : clamp(error*2.74);
+          boost=brake=false; throttle=.86;
+          climb=clamp((246-p.y)*.004,-.5,.5);
+        }
+      }
+      p.boosting=boost&&!brake; p.braking=brake; p.throttle=throttle;
+      const ratio=p.speed/p.cruise;
+      const response=(time)=>1-Math.exp(-dt/(time*p.inertia));
+      // Roll into a turn before the heading changes. At high speed the
+      // aircraft flies a wider arc, with best handling near cruise.
+      p.roll=approach(p.roll,turn*1.115,response(.145));
+      const handling=clamp(1.025-.57*Math.max(0,ratio-.94)-1.52*Math.max(0,.73-ratio),.56,1.03);
+      p.turnRate=handling*p.agility;
+      p.yawRate=approach(p.yawRate,p.turnRate*(p.roll/1.115),response(.046));
+      p.yaw+=p.yawRate*dt;
+      const limit=.67*clamp(ratio/.61,.70,1), edge=1/Math.max(65,p.speed*.58);
+      const desired=clamp(limit*climb,Math.max(-limit,(90-p.y)*edge),Math.min(limit,(560-p.y)*edge));
+      p.pitch=approach(p.pitch,desired,response(.226));
+      const power=brake?.46:p.boosting?1.41:.29+.71*throttle;
+      const goal=clamp(power-.11*p.roll*p.roll-.34*Math.sin(p.pitch),.41,1.60);
+      p.speed=approach(p.speed,p.cruise*goal,response(brake?.48:p.boosting?.81:1.04));
+      const horizontal=p.speed*Math.cos(p.pitch);
+      p.vx=horizontal*Math.sin(p.yaw); p.vy=p.speed*Math.sin(p.pitch); p.vz=horizontal*Math.cos(p.yaw);
+      p.x+=p.vx*dt; p.y=clamp(p.y+p.vy*dt,90,560); p.z+=p.vz*dt;
+      const radius=Math.hypot(p.x,p.z);
+      if (radius>1180) { p.x*=1180/radius; p.z*=1180/radius; }
+      p.cooldown=p.cooldown<=dt+1e-9 ? 0 : p.cooldown-dt;
+      if (!this.training && cmd.fire && !p.cooldown) this.volley(p,cmd.lock);
+    }
+
+    volley(p,q) {
+      const human = p.id===0;
+      const speed=human?780:610;
+      const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),sp=Math.sin(p.pitch),cp=Math.cos(p.pitch);
+      const sr=Math.sin(p.roll),cr=Math.cos(p.roll);
+      const fx=sy*cp, fy=sp, fz=cy*cp;
+      const rx=cy*cr+sy*sp*sr, ry=-cp*sr, rz=-sy*cr+cy*sp*sr;
+      let assist=false, dx=fx*1000, dy=fy*1000, dz=fz*1000;
+      if (q && !q.dead && q.team!==p.team) {
+        const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,d=Math.hypot(x,y,z);
+        assist = (fx*x+fy*y+fz*z)>Math.cos(human?.24:.37)*d;
+        if (assist) {
+          let t=d/speed;
+          if (human) t=Math.hypot(x+q.vx*t,y+q.vy*t,z+q.vz*t)/speed;
+          else t*=random(.75,1.05);
+          const scatter=human?.002:(q.id===0?.045:.030)*p.skill.scatter;
+          dx=x+q.vx*t+random(-scatter,scatter)*d;
+          dy=y+q.vy*t+random(-scatter,scatter)*d;
+          dz=z+q.vz*t+random(-scatter,scatter)*d;
+        }
+      }
+      for (let i=0; i<p.ports.length; i++) {
+        const [side,along]=p.ports[i];
+        const ox=rx*side+fx*along, oy=ry*side+fy*along, oz=rz*side+fz*along;
+        const ax=dx-(assist?ox:0),ay=dy-(assist?oy:0),az=dz-(assist?oz:0);
+        const scale=speed/Math.max(1,Math.hypot(ax,ay,az));
+        this.bullets.push({
+          x:p.x+ox, y:p.y+oy, z:p.z+oz, vx:ax*scale, vy:ay*scale, vz:az*scale,
+          owner:p.id, team:p.team, life:human?.86:1.15,
+          damage:human?2+(i===0?Math.max(0,4-p.ports.length):0):4,
+          lock:human&&assist?q.id:-1, targetLife:q?.life
+        });
+      }
+      p.cooldown=1/p.rate;
+      if (human) this.emit('shot',0,assist?q.id:-1,p);
+      else {
+        if (p.burst<=0) p.burst=Math.floor(random(3,7));
+        if (--p.burst===0) p.cooldown=random(.79,1.45)*p.skill.rest;
+      }
+    }
+
+    collide(b,dt) {
+      const aim=this.planes[b.lock];
+      // A gentle bend keeps assisted shots on course against banking opponents.
+      if (aim && !aim.dead && aim.life===b.targetLife) {
+        const x=aim.x-b.x, y=aim.y-b.y, z=aim.z-b.z;
+        if (x*b.vx+y*b.vy+z*b.vz>0) {
+          const seconds=Math.max(.025,Math.hypot(x,y,z)/780);
+          const follow=1-Math.exp(-dt*2.8);
+          b.vx=approach(b.vx,x/seconds+aim.vx,follow);
+          b.vy=approach(b.vy,y/seconds+aim.vy,follow);
+          b.vz=approach(b.vz,z/seconds+aim.vz,follow);
+          const change=780/Math.max(1,Math.hypot(b.vx,b.vy,b.vz));
+          b.vx*=change;b.vy*=change;b.vz*=change;
+        }
+      }
+      const dx=b.vx*dt,dy=b.vy*dt,dz=b.vz*dt;
+      const length2=dx*dx+dy*dy+dz*dz;
+      for (const q of this.planes) {
+        if (q.dead || q.team===b.team || q.shield>0) continue;
+        const x=q.x-b.x,y=q.y-b.y,z=q.z-b.z;
+        if (Math.abs(x)>32 || Math.abs(y)>32 || Math.abs(z)>32) continue;
+        const k=clamp((x*dx+y*dy+z*dz)/length2,0,1);
+        if ((x-dx*k)**2+(y-dy*k)**2+(z-dz*k)**2 > (q.id===0?10:12)**2) continue;
+        const p=this.planes[b.owner];
+        q.hp=Math.max(0,q.hp-b.damage);
+        q.hurt=1; q.lastHit=this.time;
+        this.emit('hit',p.id,q.id,q);
+        if (!q.hp) {
+          q.dead=true; q.deaths++; q.respawn=3; q.boosting=false; q.returning=false;
+          p.kills++;this.score[p.team]++;
+          this.emit('kill',p.id,q.id,q);
+          if (this.score[p.team]>=this.goal) this.winner=p.team;
+        } else if (q.id && q.dodge<=0 && Math.random()<q.skill.dodge) {
+          q.side*=-1;
+          q.breakPitch=clamp((236-q.y)/200+random(-.61,.61));
+          q.escape=random(.43,.94);q.dodge=random(2.7,4);
+        }
+        return false;
+      }
+      b.x+=dx;b.y+=dy;b.z+=dz;b.life-=dt;
+      return b.life>0 && b.y>0;
+    }
+
+    step(dt,input={}) {
+      if (this.winner!==null || !(dt>0) || !Number.isFinite(dt)) return;
+      if (dt>1/45) {
+        for (let remaining=dt; remaining>1e-8 && this.winner===null; remaining-=1/60) {
+          this.step(Math.min(remaining,1/60),input);
+        }
+        return;
+      }
+      // Simulate only the part of this frame that belongs to the match.
+      dt=Math.min(dt,this.duration-this.time);
+      this.time+=dt;
+      if (this.duration-this.time<1e-8) this.time=this.duration;
+      if (this.training) {
+        this.fly(this.player,dt,input);
+        return;
+      }
+      for (const p of this.planes) {
+        p.hurt=Math.max(0,p.hurt-dt*4.4);
+        if (p.dead) {
+          p.respawn-=dt;
+          if (p.respawn<1e-7) this.place(p,false);
+          continue;
+        }
+        p.shield=Math.max(0,p.shield-dt);
+        this.fly(p,dt,p.id?this.pilot(p,dt):input);
+      }
+      let count=0;
+      for (const b of this.bullets) {
+        if (this.collide(b,dt)) this.bullets[count++]=b;
+        if (this.winner!==null) break;
+      }
+      this.bullets.length=count;
+      if (this.time>=this.duration && this.winner===null) {
+        this.winner=this.score[0]===this.score[1]?2:this.score[0]>this.score[1]?0:1;
+      }
+    }
+  };
+})();

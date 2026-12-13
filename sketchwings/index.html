@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122c32">
+<title>Sketch Wings • Chalk Squadron</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="interceptor.png" as="image">
+<link rel="preload" href="pacific.png" as="image">
+<link rel="preload" href="nunito.ttf" as="font" crossorigin>
+<link rel="preload" href="caveat.ttf" as="font" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="squadron.css">
+<link rel="stylesheet" href="slate.css">
+<link rel="stylesheet" href="collection.css">
+<link rel="stylesheet" href="logbook.css">
+<link rel="stylesheet" href="flight.css">
+<link rel="stylesheet" href="desktop.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<main id="hangar">
+<header>
+ <div id="logo" class="logo" role="img" aria-label="Sketch Wings"></div>
+ <nav>
+ <button id="best" aria-label="Pilot log" title="Pilot log"><i data-icon="cup"></i><span>Pilot log</span><b>0</b></button>
+ <button id="starter" aria-label="Planes" title="Planes" class="quiet"><i data-icon="folder"></i>Planes</button>
+ <button id="computer" title="Computer controls and plane transfer (K)" aria-label="Computer"><i class="keyIcon"></i><span>Computer</span></button>
+ <button class="wideScreen pcOnly" title="Full screen (G)" aria-label="Full screen"></button>
+ <button id="help" title="How to play" aria-label="How to play"><i data-icon="question"></i></button>
+ <button class="sound" aria-label="Mute sound"></button>
+ </nav>
+</header>
+<div class="studio">
+ <aside class="squad blue">
+  <h2><i data-icon="badge"></i>Blue team</h2>
+  <div class="roster" id="friends"></div>
+ </aside>
+ <section class="workbench" aria-label="Draw your plane">
+  <div class="pencils">
+   <button class="onlyStudio" id="toHangar" title="Back to hangar" aria-label="Back to hangar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Hangar</span></button>
+   <div class="group">
+    <button id="undo" title="Undo" aria-label="Undo"><i data-icon="undo"></i></button>
+    <button id="redo" title="Redo" aria-label="Redo"><i data-icon="redo"></i></button>
+   </div>
+   <div id="colors" role="group" aria-label="Chalk color"></div>
+   <div class="group">
+    <button id="eraser" title="Erase" aria-label="Eraser" aria-pressed="false"><i data-icon="eraser"></i></button>
+    <button id="mirror" title="Mirror drawing" aria-label="Mirror drawing" aria-pressed="true"><i data-icon="mirror"></i><span>Mirror</span></button>
+    <button id="clear" title="Start with a blank board" aria-label="New plane"><i data-icon="new"></i><span>New<em class="onlyStudio"> plane</em></span></button>
+   </div>
+  </div>
+  <div class="pad">
+   <button id="openBoard" aria-label="Draw full screen" title="Open full-screen drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M8 16l1-4 6-6 3 3-6 6Z"/></svg><span>Draw full screen</span></button>
+   <div id="drawing">
+    <div id="axis"></div>
+    <canvas width="1440" height="1000" id="design" aria-label="Draw here. Nose at the top. Parts are recognized automatically."></canvas>
+    <div id="doodles" aria-hidden="true">
+     <span>Draw on me!</span>
+     <svg viewBox="0 0 720 500" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+      <path d="M620 114Q597 165 451 162M472 151L450 162L469 174"/>
+      <path d="M150 140l6 17 18-2-15 11 7 18-16-10-15 10 6-18-14-10 17 1Z M115 194l5 9 10 1-9 5 3 10-9-6-9 6 3-10-9-6h11Z" opacity=".6"/>
+      <path d="M606 344q1 19 18 22-17 1-19 19-3-18-17-20 15-3 18-21Z M636 332q1 11 10 13-9 1-10 11-2-11-11-12 9 0 11-12Z" opacity=".8"/>
+      <path d="M147 334L122 343 M141 316L109 315 M149 299L131 288 M570 285l14-18 M579 296l21-10 M589 307l18-1" opacity=".5"/>
+     </svg>
+    </div>
+    <div id="blank" hidden><strong>Draw your whole plane</strong><span>Point the nose up. I’ll mirror your strokes.</span></div>
+    <div id="noseGuides" hidden aria-hidden="true"><b></b><b></b><span></span></div>
+    <div id="cursor" hidden></div>
+   </div>
+   <div id="nameTag">Green Comet</div>
+   <div id="magnify" class="onlyStudio">
+    <button id="zoomLess" aria-label="Zoom out" title="Zoom out">−</button>
+    <button id="zoomFit" aria-label="Fit plane on screen" title="Fit plane on screen">100%</button>
+    <button id="zoomMore" aria-label="Zoom in" title="Zoom in">+</button>
+   </div>
+  </div>
+  <div class="onlyStudio" id="studioLeft">
+   <button id="editNose" aria-label="Reshape nose" title="Draw or reshape the nose"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21 7 13 12 2 17 13 19 21M6 18Q12 15 18 18"/><path d="M12 2v20" stroke-dasharray="2 3"/></svg><span>Nose</span></button>
+   <button id="myPlanes" aria-label="My planes" title="Save or load a plane"><i data-icon="folder"></i><span>Planes</span></button>
+  </div>
+  <div id="noseTop" class="onlyNose"><button id="cancelNose">Cancel</button><h2>Reshape nose</h2><button id="applyNose" disabled><i data-icon="check"></i>Apply</button></div>
+  <div id="noseMenu" class="onlyNose">
+   <div id="noseHint" role="status">Draw from one gold dot to the other. Or draw one side to the center.</div>
+   <div id="profiles">
+    <button data-cap="sharp"><svg viewBox="0 0 34 28"><path d="M6 25 17 3 28 25"/></svg>Sharp</button>
+    <button data-cap="round"><svg viewBox="0 0 34 28"><path d="M6 25V16a11 12 0 0 1 22 0v9"/></svg>Round</button>
+    <button data-cap="flat"><svg viewBox="0 0 34 28"><path d="M6 25V7h22v18"/></svg>Flat</button>
+   </div>
+  </div>
+  <div class="readout">
+   <div id="tip" role="status" aria-live="polite"></div>
+   <div id="meters"></div>
+  </div>
+  <div class="launch">
+   <button id="cancelDraft">Cancel changes</button><button id="applyDraft"><i data-icon="plane"></i>Back to battle</button>
+   <button id="see3d"><i data-icon="cube"></i>3D Preview</button>
+   <button id="training"><i data-icon="rings"></i>Training</button>
+   <button id="fly"><i data-icon="plane"></i>Battle!</button>
+  </div>
+ </section>
+ <aside class="squad red">
+  <h2><i data-icon="badge"></i>Red team</h2>
+  <div class="roster" id="rivals"></div>
+ </aside>
+</div>
+<footer>
+ <div id="refitNote"></div>
+ <button id="battleName" aria-label="Match settings" title="Match settings"><i data-icon="settings"></i><b>Match settings</b><span>Sunset Isles</span></button>
+ <div id="status">Tap a pilot to see their sketch</div>
+ <button id="roll"><i data-icon="reset"></i>Redraw teams</button>
+</footer>
+</main>
+<section id="showroom" class="fullview" hidden aria-label="3D plane preview">
+ <canvas id="orbit" aria-label="Drag to rotate your aircraft. Pinch or scroll to zoom."></canvas>
+ <div class="previewTop">
+  <button id="edit" class="utility"><i data-icon="edit"></i>Edit plane</button>
+  <div class="planeName"><span id="planeName">Green Comet</span><small>3D PREVIEW</small></div>
+  <div class="previewTools">
+   <button class="utility" id="clean" aria-label="Hide preview controls" title="Hide preview controls (H)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+   <button class="utility" id="compareFinish" aria-label="Compare finishes" title="Compare finishes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M12 1v22M5 12h4m6 0h4"/></svg><span>Compare</span></button>
+   <button class="utility sound" aria-label="Mute sound"></button>
+  </div>
+ </div>
+ <div id="cleanHint" hidden>Tap to show controls</div>
+ <div id="previewHelp"><i data-icon="rotate"></i>Drag to rotate</div>
+ <div class="previewBottom">
+  <div id="finishes" class="viewbuttons" role="group" aria-label="Plane finish">
+   <button data-finish="original" aria-pressed="false">Original</button>
+   <button data-finish="polished" aria-pressed="true"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M10 2c1 7 3 9 9 10-6 1-8 3-9 10-1-7-3-9-9-10 6-1 8-3 9-10Zm10-2 1.2 3L24 4l-2.8 1L20 8l-1-3-3-1 3-1Z"/></svg>Polished</button>
+  </div>
+  <div class="viewbuttons" role="group" aria-label="Viewing angle">
+   <button data-view="orbit" aria-pressed="true">Orbit</button><button data-view="top">Top</button><button data-view="side">Side</button><button data-view="rear">Rear</button>
+  </div>
+  <button class="action" id="fightNow"><i data-icon="jet"></i>Battle!</button>
+ </div>
+</section>
+<section id="arena" class="fullview" hidden aria-label="Team air battle">
+ <canvas id="battle" aria-label="Drag to steer, or use WASD. Select a red plane or press T to track it."></canvas>
+ <div id="flightHud">
+  <div id="ringsHud" hidden><b></b><span></span></div>
+  <div class="hpCard"><div class="hpLabel"><i data-icon="jet" aria-label="Condition"></i><span id="hpValue"></span></div><div class="hpBar"><div></div></div></div>
+  <div id="scores"><div class="scoreRow"><b id="bluePoints">0</b><div class="time"><small>5 v 5</small><span id="timer">3:00</span></div><b id="redPoints">0</b></div><span class="scoreGoal">First to 12</span></div>
+  <div class="hudControls"><button id="flightKeys" class="pcOnly utility" title="Controls (K)" aria-label="Controls"><i class="keyIcon"></i><span>Controls</span></button><button class="wideScreen pcOnly utility" title="Full screen (G)" aria-label="Full screen"></button><button class="utility" id="cam" title="Cockpit view (C)" aria-label="Cockpit view" aria-pressed="false"><i data-icon="camera"></i></button><button class="utility sound" aria-label="Mute sound"></button><button class="utility" id="pause" aria-label="Pause"><i data-icon="pause"></i></button></div>
+ </div>
+ <div id="flightBtns">
+  <button id="chase" aria-pressed="false" title="Track a rival (T)"><i data-icon="aim"></i><span>Chase</span></button>
+  <button id="brake" title="Slow down (B)"><i data-icon="brake"></i><span>Brake</span></button>
+  <button id="boost" title="Hold for boost (Shift)"><i data-icon="boost"></i><span>Boost</span></button>
+  <button id="fire" aria-pressed="true" title="Toggle automatic fire or use Space to shoot"><i data-icon="guns"></i><span>Auto</span></button>
+ </div>
+ <button id="look" aria-label="Hold to look behind" title="Hold to look behind (R)"><i data-icon="eye"></i><span>Rear</span></button>
+ <div id="throttleBox"><label for="power">THR <b>100%</b></label><input type="range" id="power" aria-label="Throttle" min="45" max="100" value="100"></div>
+ <div id="flightMsg" role="status" hidden></div>
+</section>
+<dialog id="modal"><div class="modalContent"></div></dialog>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="greenjet.js"></script>
+<script src="plane.js"></script>
+<script src="chalkpilots.js"></script>
+<script src="chalk.js"></script>
+<script src="builder.js"></script>
+<script src="transfer.js"></script>
+<script src="desktop.js"></script>
+<script src="finish.js"></script>
+<script src="alloy.js"></script>
+<script src="aircraft.js"></script>
+<script src="terrain.js"></script>
+<script src="dogfight.js"></script>
+<script src="clouddepth.js"></script>
+<script src="cockpit.js"></script>
+<script src="coast.js"></script>
+<script src="chart.js"></script>
+<script src="vista.js"></script>
+<script src="logbook.js"></script>
+<script src="chalkfx.js"></script>
+<script src="courses.js"></script>
+<script src="wake.js"></script>
+<script src="studio.js"></script>
+<script src="combat.js"></script>
+</body></html>

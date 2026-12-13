@@ -1,0 +1,265 @@
+#battleName{display:flex;gap:10px;height:42px;padding:0 13px}
+#battleName b{font:inherit;color:var(--chalk)}
+#battleName span{border-left:1px solid #dbffff47;padding-left:11px}
+#battleName i{color:var(--blue)}
+#roll{height:42px}
+.launch{gap:2%}
+.launch #see3d,.launch #training{width:31%;font-size:clamp(1rem,1.39vw,1.24rem);border:1px solid #cbdfe1ad;background:#1a3138;color:#fff;box-shadow:0 3px 0 #06171c;letter-spacing:0;gap:6px;white-space:nowrap}
+.launch #training i{height:1.33em}
+.launch #fly{width:34%;font-size:clamp(1.36rem,2.3vw,2rem);gap:5px}
+.launch #training:hover,.launch #see3d:hover{background:#294950}
+.planeName{max-width:55%}.planeName span,.planeName small{overflow:hidden;text-overflow:ellipsis}
+#hangar:has(#fly:disabled) #training{opacity:.36;cursor:default;filter:grayscale(.45);pointer-events:none}
+#modal:has(.courses),#modal:has(.arenaPick){width:min(93vw,485px)}
+#modal .modalContent:has(.courses),#modal .modalContent:has(.arenaPick){gap:16px}
+dialog .setupIntro{margin:-3px auto 0;line-height:1.35;font-size:.97rem;color:#d6e7e8}
+#modal .arenaPick>div,#modal .matchLength>div{grid-template-columns:1fr 1fr}
+#modal .skillLevel>div{grid-template-columns:repeat(3,1fr)}
+#modal .arenaPick span{position:relative;display:flex;align-items:flex-end;justify-content:center;height:96px;overflow:hidden;border-width:2px;background-size:cover;color:white;text-shadow:0 1px 5px #041521;padding:8px;font:1rem round}
+#modal .arenaPick input{z-index:2}
+#modal .arenaPick input:checked+span{border-color:var(--gold);color:#ffea93}
+#modal .arenaPick input:checked+span:before{content:'✓';border-radius:50%;width:22px;text-shadow:none;background:var(--gold);color:#16242a;font:1rem/22px round;position:absolute;top:6px;right:6px}
+#modal .arenaPick label:nth-child(1) span{background-image:linear-gradient(transparent 30%,#001829ed),url('pacific.png')}
+#modal .arenaPick label:nth-child(2) span{background-image:linear-gradient(transparent 30%,#001829ed),url('aurora.png')}
+.modalContent .switches input{accent-color:#ffda6b;width:20px;height:20px}
+#modal .switches{flex-wrap:wrap;gap:4px 18px}
+#modal .switches label{min-height:32px;font-size:.96rem}
+#modal .shorthelp{font-size:.93rem;color:#cee2e4;line-height:1.35}
+#modal .courses{display:grid;gap:10px}
+.course{background:linear-gradient(95deg,#051722ed 4%,#06162896 68%,#0c283811),url(pacific.png) center 53%/cover;border:1px solid #97cad572;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;text-align:left}
+.course:nth-child(2){background-image:linear-gradient(95deg,#051722e8,#091b368a 60%,#091b3600),url(aurora.png)}
+.course:nth-child(3){background-position:50% 30%}
+.course strong{font:1.75rem/1.1 marker;color:#ffe78d}
+.course small{display:block;margin:3px 0 0;font-size:.9rem;color:#e6f6f7;text-shadow:0 1px 6px #01151f}
+.course>i{padding:6px;background:#102734bd;border-radius:50%;color:#ffdb66;width:36px;height:36px}
+.course:hover,.course:focus-visible{border-color:#ffe183;transform:translateY(-1px)}
+.course .courseTime{font-size:.82rem;display:inline-block;border-radius:6px;padding:3px 6px;background:#041720bd;color:#8bf0db}
+.rStars{display:flex;justify-content:center;gap:10px;margin:0 auto 3px}
+.rStars svg{height:46px;width:46px;stroke:#72421a;filter:drop-shadow(0 3px 0 #081216)}
+.rStars svg:nth-child(2){transform:translateY(-6px) scale(1.17)}
+.rStars svg.dim{filter:grayscale(1);opacity:.3}
+.courseStats{background:#0e202797;border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:space-evenly}
+.courseStats span{display:grid;gap:4px;color:#bdd2d8;font-size:.9rem}
+.courseStats b{font:1.42rem block;color:#fff}
+.pairBtn{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:10px}
+#modal .pairBtn button{font-size:1rem;height:48px}
+#ringsHud{padding:9px 15px;background:#061c34c9;border:var(--stroke);border-radius:10px;display:flex;gap:16px;align-items:center}
+#ringsHud b{font:1.15rem block;color:#ffda64}
+#ringsHud span{font:1.03rem round;min-width:63px;text-align:center;font-variant-numeric:tabular-nums}
+#arena.training :is(#scores,.hpCard,#fire){display:none}
+#arena.training #chase i svg{color:#fff}
+#arena.training #flightMsg{top:12%;max-width:min(90%,62vw)}
+#arena.training #throttleBox{top:max(78px,calc(env(safe-area-inset-top) + 64px))}
+#arena.training #flightBtns{gap:8px}
+#modal .modalContent:has(.pace){gap:14px}
+#modal .resume,#modal .edit,#modal .again{height:51px}
+#modal .pace input:focus-visible+span{outline-offset:1px;outline-width:1px}
+#modal .recordStrip{font-size:.92rem;color:#d4e8e8;margin-top:-10px}
+#modal .modalContent:has(.again){gap:15px}
+@media(max-width:980px){
+ #status{display:none}.launch #see3d,.launch #training{font-size:1rem}
+ #battleName,#roll{height:38px}
+}
+@media(max-width:730px),(max-height:550px){
+ #battleName span{display:none}
+ #arena.training #throttleBox{top:max(56px,calc(env(safe-area-inset-top) + 50px))}
+ #ringsHud{gap:8px;padding:5px 10px;height:38px}
+ #ringsHud b{font-size:1rem}#ringsHud span{font-size:.92rem;min-width:51px}
+ #arena.training #flightMsg{top:104px;max-width:85vw}
+}
+@media(max-width:550px){
+ .launch #see3d,.launch #training{font-size:clamp(.8rem,3.75vw,1rem);gap:4px}
+ .launch #fly{font-size:clamp(1rem,4.6vw,1.39rem)}
+ .launch #fly i{display:none}
+ #roll,#battleName{font-size:clamp(.78rem,3.5vw,.93rem);padding-inline:8px;gap:6px;white-space:nowrap}
+ .course{padding:10px 13px}.course strong{font-size:1.5rem}
+ .course small{font-size:.84rem}
+ .pace span{font-size:.94rem}
+}
+@media(max-width:400px){.launch #see3d i,.launch #training i{display:none}.logo{max-width:41%}}
+@media(max-height:610px){
+ #battleName,#roll{height:32px}
+ #arena.training #flightMsg{top:55px;max-width:55vw}
+ #modal .modalContent:has(.pace),#modal .modalContent:has(.courses),#modal .modalContent:has(.arenaPick){gap:10px}
+ .modalContent .pace span{height:36px}
+ #modal .arenaPick span{height:68px}
+ .course{padding-block:7px}
+}
+@media(prefers-reduced-motion:reduce){button,.chalk:before,.modalContent *{transition:none!important;animation:none!important}}
+#refitNote,#cancelDraft,#applyDraft,.refitting #fly,.refitting #see3d,.refitting #training,.refitting #battleName,.refitting #roll,.refitting #status,.refitting #help{display:none}
+.refitting #refitNote{display:block;margin:auto;color:var(--gold)}
+.refitting #cancelDraft,.refitting #applyDraft{display:flex;border:1px solid #ffffff90;padding:0 16px;flex:1}
+.refitting #applyDraft{background:#ffda6b;color:#10242b;font-size:1.14rem;border-color:#fcd268}
+#hangar:has(#fly:disabled) #applyDraft{pointer-events:none;opacity:.36}
+#modal .refit i{height:20px;width:20px}
+@media(max-width:520px){.refitting #cancelDraft,.refitting #applyDraft{font:1rem round;padding:0 5px}.refitting #applyDraft i{display:none}}
+/* Keep the dialog close target above the tilted title. */
+#modal .modalContent button.close{z-index:5;width:44px;height:44px;top:7px;right:7px;border-radius:50%}
+#modal .close:hover{background:#ffffff15}
+#modal .close svg{pointer-events:none}
+#modal .modalContent:has(.close) h2{pointer-events:none;padding-inline:22px}
+#modal .modalContent:has(#aiPad){gap:13px}
+#modal .modalContent:has(#aiPad) h2{font-size:clamp(1.75rem,6.3vw,2.25rem)}
+#modal #aiPad{object-fit:contain}
+#modal .aiswitch{gap:8px}
+#modal .aiswitch button{min-height:44px;flex:1 1 0;width:auto;white-space:nowrap;font-size:clamp(.86rem,3.6vw,1rem)}
+#modal #newPilot{flex:1.35;color:#ffe292;border:1px dashed #ffda6b}
+#modal #newPilot:hover,#modal #newPilot:active{background:#ffda6b21}
+#best b{border-left:1px solid #d1ffff40;padding-left:9px;font-size:.96rem;color:#fbe4a0}
+#best b:before{content:'Best ';color:#d2dfdf}
+@media(max-width:980px){#best b{display:none}}
+@media(max-width:485px){
+ .pad{background-color:#132e3255}
+ #drawing{border-block:1px dashed #ffffff20;background:#abf7ff03}
+ #nameTag{max-width:46%;bottom:2.7%}
+}
+@media(max-height:550px){#modal .modalContent:has(.close) h2{font-size:1.75rem}}
+#arena #look{position:absolute;top:max(140px,calc(env(safe-area-inset-top) + 124px));left:max(2vw,env(safe-area-inset-left));height:44px;gap:8px;padding:0 12px;touch-action:none;font-size:.9rem;min-width:86px}
+#arena #look i{width:20px;height:20px}
+#arena #look.active{background:#0757a6de;border-color:#9ce3ff}
+#arena.lookingBack #flightMsg{visibility:hidden}
+#arena.training #look{display:none}
+@media(max-width:690px),(max-height:550px){
+ #arena #look{top:max(106px,calc(env(safe-area-inset-top) + 96px));height:40px;padding-inline:9px;min-width:42px}
+ #look span{display:none}
+ #arena:not(.training) #flightMsg{max-width:67vw}
+}
+@media(max-width:485px){#arena:not(.training) #flightMsg{max-width:66vw;padding:6px}}
+
+/* Match the marked jet and the map ring to the active control. */
+#flightBtns #chase.marked{background:#ffdb6a;color:#192c32;border-color:#fff5c9;box-shadow:0 2px 8px #0f243c42}
+#flightBtns #chase.marked i{color:inherit}
+#modal .shorthelp{min-height:2.7em;text-wrap:pretty}
+#modal .modalContent:has(.resume) .shorthelp{color:#e6f6fa}
+/* Keep all pause actions within reach when the game is embedded in landscape. */
+@media(min-width:710px) and (max-height:780px){
+ #modal:has(.resume):has(#boardTable){width:min(95vw,756px)}
+ #modal .modalContent:has(.resume):has(#boardTable){
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.97fr);
+   grid-template-areas:"head head" "board pace" "board options" "board tip" "other resume";
+   align-items:center;gap:12px 24px;padding:18px 22px 22px
+ }
+ #modal .modalContent:has(.resume) h2{grid-area:head;font-size:2rem;margin:0}
+ #modal .modalContent:has(.resume) #boardTable{grid-area:board;gap:10px;font-size:.94rem;align-self:stretch}
+ #modal .modalContent:has(.resume) #boardTable>div{display:grid;grid-template-rows:repeat(6,1fr)}
+ #modal .modalContent:has(.resume) .pace{grid-area:pace}
+ #modal .modalContent:has(.resume) .switches{grid-area:options;display:grid;grid-template-columns:auto auto;gap:2px 12px;justify-items:start}
+ #modal .modalContent:has(.resume) .shorthelp{grid-area:tip;font-size:.9rem;line-height:1.3}
+ #modal .modalContent:has(.resume) .pairBtn{grid-area:other}
+ #modal .modalContent .resume{grid-area:resume;height:48px}
+}
+@media(min-width:710px) and (max-height:425px){
+ #modal .modalContent:has(.resume):has(#boardTable){row-gap:5px;padding-block:9px 14px}
+ #modal .modalContent:has(.resume) h2{font-size:1.56rem}
+ #modal .modalContent:has(.resume) .pace legend{margin-bottom:3px}
+}
+#flightBtns #chase.coast{background:#142e43e6;border-color:#ffda68;color:#ffda68;box-shadow:inset 0 0 0 1px #ffda68}
+
+/* Compare the finish while keeping the camera at the same angle. */
+#finishes button{padding-inline:15px;gap:5px}
+#finishes [data-finish="polished"][aria-pressed=true]{background:var(--gold);color:#15252a}
+#finishes svg{flex:none}
+#showroom .previewBottom{gap:12px}
+@media(min-width:761px) and (max-width:940px){
+ #showroom .viewbuttons button{padding-inline:13px}
+ #showroom #fightNow{padding-inline:18px}
+}
+@media(max-width:760px){
+ #finishes{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);height:47px}
+ #previewHelp{display:none}
+ #showroom .previewBottom{gap:7px}
+}
+@media(max-height:470px) and (max-width:760px){
+ #showroom .planeName{display:none}
+ #finishes{position:fixed;top:max(9px,env(safe-area-inset-top));bottom:auto}
+}
+
+@media(min-width:761px){
+ #showroom #previewHelp{bottom:auto;right:calc(3vw + 62px);left:auto;transform:none;top:max(30px,calc(env(safe-area-inset-top) + 6px));background:#1129388c;font-size:.91rem}
+ #showroom .planeName{max-width:min(46vw,calc(100vw - 494px))}
+}
+@media(min-width:761px) and (max-height:550px){
+ #showroom #previewHelp{top:max(14px,env(safe-area-inset-top))}
+}
+.previewTools{display:flex;gap:10px;align-items:center}
+#showroom #compareFinish{width:auto;padding:0 15px}
+#modal:has(#comparison){width:min(94vw,1060px,calc((94svh - 98px)*1.91 + 32px));min-width:min(94vw,318px)}
+#modal .modalContent:has(#comparison){padding:14px 14px 17px;gap:12px}
+#comparison{width:100%;height:auto;border-radius:10px;display:block;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#modal .saveCard{display:grid;place-items:center;text-decoration:none;font:1rem block;color:#122831;background:var(--gold);border-radius:10px;box-shadow:0 3px #08161d}
+#modal .saveCard:hover{background:#ffe993}
+@media(min-width:761px){
+ #showroom #previewHelp{right:auto;left:calc(3vw + 157px)}
+ #showroom .planeName{max-width:min(43vw,calc(100vw - 666px))}
+}
+@media(max-width:987px){
+ #showroom #previewHelp{display:none}
+ #showroom .planeName{max-width:40%}
+}
+@media(max-width:710px),(max-height:550px){
+ #compareFinish span{display:none}
+ #showroom #compareFinish{padding:0;width:43px}
+ .previewTools{gap:6px}
+}
+@media(max-width:440px){
+ #showroom .planeName{left:44%;max-width:42%}
+ #modal .modalContent:has(#comparison) .pairBtn>*{font-size:.85rem}
+}
+
+/* Clear sightlines in flight. Preserve the chalkboard palette in the editor. */
+#arena,#showroom{--glass:linear-gradient(158deg,#17232ace,#0b141cba);--stroke:1px solid #e1ebec5e;font:600 1rem/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#arena :is(button,.scoreRow,.hpCard,#throttleBox,#ringsHud,#flightMsg),
+#showroom :is(.utility,.viewbuttons,#fightNow,#previewHelp){border-radius:5px;box-shadow:0 1px 6px #0e171f2b;-webkit-text-stroke:0}
+#arena .scoreRow{background:#0d1921d4}
+#arena .scoreRow b{font-family:system-ui,sans-serif;font-weight:600;clip-path:none;line-height:1.12}
+#arena #bluePoints{background:linear-gradient(90deg,#436f86ba,#2c434d45);border-left:4px solid #79c3e8;padding-inline:0}
+#arena #redPoints{background:linear-gradient(270deg,#8a473ecc,#6636314a);border-right:4px solid #ed806d;padding-inline:0}
+#arena .scoreGoal{border-radius:0 0 4px 4px;letter-spacing:.12em;background:#11202cc7;color:#ecf5f8}
+#arena .time{padding:1px 6px}
+#arena .time small{font-size:.7rem;color:#bed1db;letter-spacing:.12em}
+#arena .hpLabel i{color:#cce7f0}
+#arena .hpBar{height:3px}
+#arena #flightMsg{background:#101b24af;text-shadow:0 1px 2px #0009;font:550 .93rem/1.36 system-ui,sans-serif;border:0}
+#arena #flightBtns button{border-radius:7px;font-weight:550}
+#arena #flightBtns button[aria-pressed=true]:not(.marked),#arena #boost.active,#arena #brake.active,#arena #cam[aria-pressed=true]{background:#27495ae8;border-color:#99daee;box-shadow:inset 0 -3px #8bcce1}
+#arena #flightBtns #fire:not([aria-pressed=true]){background:#6c372ddd;border-color:#f7b89c}
+#arena #flightBtns #fire.active{background:#c06737}
+#arena #flightBtns button:active,#arena .utility:active{transform:none}
+#showroom .planeName{text-shadow:0 1px 9px #131a24ac,0 1px 2px #12273686}
+#showroom .planeName span{font-family:system-ui,sans-serif;letter-spacing:.045em;font-weight:650}
+#showroom .planeName small{font-family:system-ui,sans-serif;letter-spacing:.19em}
+#showroom .viewbuttons button{border-radius:3px;font-weight:550}
+#showroom .viewbuttons button[aria-pressed=true]{background:#d8e1e1;color:#1c2c34}
+#showroom #fightNow{background:linear-gradient(#efc57d,#eeb85c);font:700 1rem system-ui,sans-serif;color:#201e18;letter-spacing:.06em}
+#showroom #fightNow:hover{background:#ffda94}
+#showroom .utility{font-weight:550}
+#showroom .utility:hover,#arena .utility:hover{background:#2a4657da}
+#showroom.noUI .previewTop,#showroom.noUI .previewBottom,#showroom.noUI #previewHelp{display:none}
+#showroom #cleanHint{position:absolute;top:max(5vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#0b1820b5;padding:9px 13px;white-space:nowrap;color:white;border-radius:4px;font-size:.92rem;pointer-events:none}
+#showroom #orbit{outline:none}
+@media(min-width:691px) and (min-height:551px){
+ #arena .scoreRow b{width:64px}
+ #arena .time{min-width:72px}
+ #arena #flightBtns button{width:70px;height:68px;gap:3px}
+ #arena #flightBtns button i{width:25px;height:25px}
+ #arena .hpCard,#arena:not(.training) #throttleBox{width:144px;min-width:144px}
+}
+@media(max-width:986px){
+ #showroom .planeName{max-width:calc(100vw - 544px)}
+}
+@media(max-width:710px),(max-height:550px){
+ #showroom .planeName{max-width:calc(100vw - 320px)}
+ #showroom #clean.utility{width:41px;padding:0}
+ #showroom .previewTools{gap:5px}
+ #arena #flightMsg{font-size:.8rem}
+}
+@media(max-width:560px){
+ #showroom .planeName{left:40%;max-width:calc(100vw - 209px)}
+ #showroom .planeName span{font-size:1.02rem}
+ #showroom .planeName small{font-size:.6rem}
+}
+@media(max-width:400px){
+ #arena .time{min-width:31px;padding-inline:1px}#arena .scoreRow b{width:32px}
+ #showroom .planeName{left:37%}
+ #showroom .previewTools{gap:3px}
+}

@@ -1,0 +1,21 @@
+@font-face{font-family:round;src:url(nunito.ttf)}@font-face{font-family:marker;src:url(caveat.ttf)}@font-face{font-family:block;src:url(poppins.ttf)}
+:root{--i:#192c43;--white:#fffef7;--yellow:#ffda4c;--line:3px solid var(--i);--drop:0 5px 0 var(--i),0 10px 0 #20527828;--thin:2.5px solid var(--i);--pad:clamp(14px,2vw,30px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;color:var(--i);font:16px round,sans-serif}body{background:#76c6f7;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+[hidden]{display:none!important}button{font:inherit;color:inherit;appearance:none;background:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:.48em;cursor:pointer;touch-action:manipulation;padding:0}button:disabled{opacity:.36;cursor:default;filter:grayscale(.45)}button:focus-visible{outline:4px solid #3485e9;outline-offset:3px}
+svg,i{display:block;flex-shrink:0}i svg{height:100%;width:100%}i{width:1.48em;height:1.48em}button{transition:background-color .1s,transform .14s,box-shadow .12s}
+.logo{width:min(46%,490px);display:flex;align-items:center;gap:.6%;transform:rotate(-2.3deg);filter:drop-shadow(0 4px 0 #356e9652)}.logo img{width:16%;transform:rotate(-4deg)}.logo>svg{width:84%;overflow:visible}
+nav,.right{gap:14px}.utility{height:48px;border:var(--line);background:var(--white);box-shadow:0 3px 0 var(--i),0 6px 0 #16548029;border-radius:14px;padding:0 17px;font-size:1.055rem;-webkit-text-stroke:.45px}.utility:not(.help){width:50px;padding:0}.utility:hover,.secondary:hover{background:#ffec91}
+.paper,.book,.note,dialog{position:relative;background:var(--white);border:var(--line);border-radius:18px;box-shadow:var(--drop)}
+h2{margin:0;font:clamp(1.64rem,2.65vw,2.34rem)/1.05 marker,cursive;text-align:center;transform:rotate(-2deg)}h2 span{position:relative;display:inline-block}h2 span:after{position:absolute;content:'';bottom:-.065em;left:-6%;width:113%;height:4px;background:#65baff;border-radius:55% 55% 45% 60%;transform:rotate(-1.4deg);z-index:-1}
+.action,.secondary{position:relative;border:3px solid var(--i);border-radius:17px;background:#ffcf39;box-shadow:inset 0 4px #fff18a,inset 0 -6px #f89c29,0 5px var(--i),1px 10px #10355736;text-transform:uppercase;font:clamp(1.58rem,2.65vw,2.5rem)/1 block;letter-spacing:.025em;-webkit-text-stroke:.038em;height:clamp(63px,9.2vh,88px);gap:.34em;transform:rotate(.7deg)}
+.action i{width:1.28em;height:1.28em;transform:rotate(4deg)}.action:hover:not(:disabled){background:#ffe05f;transform:rotate(-1.25deg) scale(1.038)}.action:active:not(:disabled),.utility:active,.secondary:active{transform:translateY(3px);box-shadow:0 1px var(--i)}
+body.flying{overflow:hidden}
+dialog{margin:auto;width:min(445px,93vw);padding:0;color:var(--i);overscroll-behavior:contain;max-height:94svh}
+dialog::backdrop{background:#122f4a70;backdrop-filter:blur(5px)}
+.modalContent{display:flex;flex-direction:column;gap:20px;align-items:stretch;padding:26px 29px 30px;text-align:center}
+.modalContent h2{font-size:2.4rem;margin-bottom:6px}.modalContent .close{position:absolute;right:14px;top:15px;width:32px;height:32px}
+.modalContent .action,.secondary{font-size:1.46rem;height:58px}
+.lesson{display:flex;text-align:left;align-items:center;gap:16px;line-height:1.32}.lesson svg{width:47px}.lesson strong{display:block;font:1.02rem block;margin-bottom:3px}
+.secondary{background:white;box-shadow:0 3px var(--i);transform:rotate(-.5deg);font-size:1.17rem}
+.modalContent .result{font:2.2rem block;display:flex;align-items:center;gap:10px;justify-content:center}
+.modalContent p{margin:0}.result svg{height:44px;width:44px}
