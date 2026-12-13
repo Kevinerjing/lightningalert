@@ -21,11 +21,14 @@ globalThis.Computer=(()=>{
    if(['see3d','training','fly'].includes(id))btn.title=btn.textContent.trim()+' ('+key+')'
  }
  const full=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const installed=matchMedia('(display-mode: standalone), (display-mode: fullscreen)');
+ const appleTouch=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  function syncScreen(){
    const active=full(),title=active?'Exit full screen':'Full screen';
    $$('.wideScreen').forEach(b=>{
      b.innerHTML='<i>'+svg('<path d="'+(active?'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5':'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5')+'"/>')+'</i>';
-     b.title=title+' (G)';b.setAttribute('aria-label',title);b.setAttribute('aria-pressed',active)
+     b.hidden=!active&&(installed.matches||navigator.standalone===true);
+     b.title=title+(enabled?' (G)':'');b.setAttribute('aria-label',title);b.setAttribute('aria-pressed',active)
    })
  }
  function notice(msg){
@@ -34,13 +37,19 @@ globalThis.Computer=(()=>{
    if(!$('#hangar').hidden&&!msg.startsWith('Full screen')){tip(msg);return}
    let el=$('#pcToast');
    if(!el){el=document.createElement('span');el.id='pcToast';el.setAttribute('role','status');document.body.append(el)}
-   el.textContent=msg;clearTimeout(el.timer);el.timer=setTimeout(()=>el.remove(),4000)
+   el.textContent=msg;clearTimeout(el.timer);el.timer=setTimeout(()=>el.remove(),appleTouch&&msg.startsWith('Full screen')?9500:4000)
  }
+ installed.addEventListener?.('change',syncScreen);
  async function fullscreen(){
    try{
      if(full())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-     else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
-   }catch{notice('Full screen is blocked here. Try F11 or choose Full Screen in your browser menu.')}
+     else if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
+     else if(root.webkitRequestFullscreen)await root.webkitRequestFullscreen();
+     else throw new Error('Fullscreen unavailable')
+   }catch{
+     if(appleTouch)notice('Full screen in Safari · Share → Add to Home Screen → Open as Web App → Add. Launch Sketch Wings from that icon.');
+     else notice(enabled?'Full screen is blocked here. Try F11 or choose Full Screen in your browser menu.':'Full screen unavailable. Try adding this game to your Home screen from the browser menu.')
+   }
  }
  $$('.wideScreen').forEach(b=>b.onclick=fullscreen);
  ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,syncScreen));syncScreen();

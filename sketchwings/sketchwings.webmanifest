@@ -1,0 +1,16 @@
+{
+  "name": "Sketch Wings",
+  "short_name": "Sketch Wings",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#122c32",
+  "theme_color": "#122c32",
+  "icons": [
+    {
+      "src": "mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
