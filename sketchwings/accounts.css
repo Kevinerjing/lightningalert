@@ -1,0 +1,15 @@
+#accountToolbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:7px;padding:6px 14px;position:relative;z-index:2}
+#accountToolbar button{font:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:7px;border:1px solid #8bb9c75e;background:#173641;color:#eefaff;cursor:pointer}
+#accountToolbar button[hidden]{display:none}#pilotSignup{background:#265c78!important}
+#pilotIdentity{font-size:12px;color:inherit;opacity:.8;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.pilotAccountPanel{display:grid;gap:10px}.pilotAccountPanel h2,.pilotAccountPanel h3,.pilotAccountPanel p{margin:0}
+.pilotAccountPanel form{display:grid;gap:9px;text-align:left}.pilotAccountPanel label{font-size:14px;font-weight:800}
+.pilotAccountPanel input:not([type=checkbox]){box-sizing:border-box;width:100%;padding:10px 12px;border-radius:7px;font:inherit;border:1px solid #6d8a9b;background:#f3f7f8;color:#142b35}
+.pilotAccountPanel .accountNote{font-size:12px;opacity:.8;line-height:1.45}
+.pilotAccountPanel .accountStats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.accountStats div{padding:10px;border:1px solid #88a8b477;border-radius:8px;display:flex;flex-direction:column;gap:4px}
+.accountStats b{font-size:23px}.accountTable{overflow:auto;max-height:260px}
+.accountTable table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.accountTable th,.accountTable td{padding:8px 5px;border-bottom:1px solid #88a8b444;white-space:nowrap}
+#accountMessage{font-size:13px;min-height:1em;color:#ffb990}
+@media(max-width:600px){#accountToolbar{justify-content:center;padding:4px;gap:4px}#accountToolbar button{font-size:11px;padding:5px 8px}#pilotIdentity{font-size:10px}}
