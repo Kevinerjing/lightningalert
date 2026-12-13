@@ -13,3 +13,7 @@
 .accountTable th,.accountTable td{padding:8px 5px;border-bottom:1px solid #88a8b444;white-space:nowrap}
 #accountMessage{font-size:13px;min-height:1em;color:#ffb990}
 @media(max-width:600px){#accountToolbar{justify-content:center;padding:4px;gap:4px}#accountToolbar button{font-size:11px;padding:5px 8px}#pilotIdentity{font-size:10px}}
+
+#hangar:not(.designing){grid-template-rows:auto auto minmax(0,1fr) auto}
+#hangar.designing #accountToolbar{display:none}
+#accountToolbar{margin-top:-6px;padding-block:0}
