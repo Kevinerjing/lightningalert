@@ -89,6 +89,7 @@ globalThis.OnlineUI=(()=>{
    const name=$('#onlineName'),code=$('#onlineRoom'),friends=$('#onlineFriends');
    const stored=read('nickname','');
    if(typeof stored==='string'&&nickname.test(clean(stored)))name.value=clean(stored);
+   if(globalThis.PilotAccount?.name){name.value=PilotAccount.name;name.readOnly=true;$('.onlineLabel small').textContent='Registered pilot'}
    const mode=()=>{
      $('#onlineInvite').hidden=!friends.checked;
      $('#onlineJoin').textContent=friends.checked?'Join room':'Join match';
@@ -147,13 +148,14 @@ globalThis.OnlineUI=(()=>{
  }
  function count(n,offline=false){
    badge.classList.toggle('offline',offline);
-   if(offline)badge.lastChild.textContent='Offline';
+   if(offline){badge.lastChild.textContent='Offline';globalThis.PilotAccount?.cancel()}
    const people=clamp(Math.round(Number(n)||1),1,10);
    const value=people+' pilot'+(people===1?'':'s')+' · '+(10-people)+' AI';
    if(badge.firstChild.textContent!==value)badge.firstChild.textContent=value
  }
  function playing(name,room){
    lastRoom=room||undefined;
+   globalThis.PilotAccount?.begin(room);
    connecting=false;attempt++;
    if(current())modal.close();
    form=null;badge.title=name;
