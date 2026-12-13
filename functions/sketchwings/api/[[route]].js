@@ -58,7 +58,7 @@ export async function onRequest({request,env}){
    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
    const key=await digest(pepper+':ip:'+ip);
    if(!await limit(db,'auth:'+key,12,600000,now))return fail('Too many attempts. Try again later.',429);
-   await q('DELETE FROM limits WHERE bucket<? AND key LIKE ?',Math.floor(now/600000)-2,'auth:%').run();
+   await q('DELETE FROM limits WHERE bucket<?',Math.floor(now/600000)-2).run();
    const {name,pass}=body;
    if(!validName(name)||!validPass(pass))return fail('Use a 3–16 character pilot name and a password of 12–128 characters.');
    const existing=await q('SELECT * FROM pilots WHERE name=? COLLATE NOCASE',name).first();
@@ -78,6 +78,7 @@ export async function onRequest({request,env}){
   if(method==='GET'&&route==='me'){
    if(!pilot)return json({pilot:null});
    const stats=await q('SELECT name,matches,kills,wins,points FROM standings WHERE id=?',pilot.id).first();
+   if(stats.matches){const rank=await q('SELECT COUNT(*)+1 AS rank FROM standings WHERE matches>0 AND (points>? OR (points=? AND (kills>? OR (kills=? AND name COLLATE NOCASE<?))))',stats.points,stats.points,stats.kills,stats.kills,stats.name).first();stats.rank=rank.rank}else stats.rank=null;
    const history=(await q('SELECT finished,kills,outcome,points FROM matches WHERE pilot=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 20',pilot.id).all()).results;
    return json({pilot:stats,history});
   }
@@ -90,7 +91,8 @@ export async function onRequest({request,env}){
    if(!await limit(db,'manage:'+pilot.id,6,600000,now))return fail('Too many attempts. Try again later.',429);
    if(!validPass(body.pass)||!same(await password(body.pass,pilot.salt,pepper),pilot.digest))return fail('Incorrect password.',401);
    if(route==='delete'){
-    await db.batch([q('DELETE FROM matches WHERE pilot=?',pilot.id),q('DELETE FROM sessions WHERE pilot=?',pilot.id),q('DELETE FROM pilots WHERE id=? AND digest=?',pilot.id,pilot.digest)]);
+    const result=await q('DELETE FROM pilots WHERE id=? AND digest=?',pilot.id,pilot.digest).run();
+    if(!result.meta.changes)return fail('Account changed. Log in again.',409);
     return json({ok:true},200,cookie('',0));
    }
    if(!validPass(body.next))return fail('New password must be 12–128 characters.');
