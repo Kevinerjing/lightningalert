@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS pilot_titles (
 CREATE TABLE IF NOT EXISTS live_pilots (
  tab TEXT PRIMARY KEY, pilot TEXT REFERENCES pilots(id) ON DELETE CASCADE,
  nickname TEXT NOT NULL, mode TEXT NOT NULL, room TEXT NOT NULL,
- host INTEGER NOT NULL, seen INTEGER NOT NULL
+ host INTEGER NOT NULL, seen INTEGER NOT NULL, listing TEXT
 );
 CREATE INDEX IF NOT EXISTS live_seen ON live_pilots(seen);
 
@@ -58,3 +58,8 @@ CREATE TABLE IF NOT EXISTS flight_details (
  elite INTEGER NOT NULL, detail TEXT NOT NULL, PRIMARY KEY(pilot,flight)
 );
 CREATE INDEX IF NOT EXISTS recent_details ON flight_details(pilot,finished DESC);
+
+CREATE TABLE IF NOT EXISTS lobby_chat (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, pilot TEXT NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+ message TEXT NOT NULL, sent INTEGER NOT NULL
+);

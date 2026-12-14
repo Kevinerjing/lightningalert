@@ -49,6 +49,15 @@ async function ensurePresence(db){
    try{await db.prepare('ALTER TABLE pilot_visits ADD COLUMN ip TEXT').run()}
    catch(error){if(!await hasIP())throw error}
  }
+ const hasListing=async()=>(await db.prepare('PRAGMA table_info(live_pilots)').all()).results.some(c=>c.name==='listing');
+ if(!await hasListing()){
+   try{await db.prepare('ALTER TABLE live_pilots ADD COLUMN listing TEXT').run()}
+   catch(error){if(!await hasListing())throw error}
+ }
+ await db.prepare(`CREATE TABLE IF NOT EXISTS lobby_chat (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, pilot TEXT NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+ message TEXT NOT NULL, sent INTEGER NOT NULL
+)`).run();
  readyPresence.add(db);
 }
 // Keep these thresholds aligned with the Pilot Log. Titles are derived from
@@ -148,6 +157,20 @@ export async function onRequest({request,env}){
    const buffer=new Uint8Array(bytes);let offset=0;for(const part of parts){buffer.set(part,offset);offset+=part.length}
    try{body=JSON.parse(new TextDecoder().decode(buffer));if(!body||typeof body!=='object'||Array.isArray(body))throw Error()}catch{return fail('Invalid request.')}
   }
+  if(method==='GET'&&route==='rooms'){
+   await ensurePresence(db);
+   // Only current hosts advertise. Never return tab handles, visit data or credentials.
+   const {results}=await q(`WITH rooms AS (
+     SELECT mode, room, nickname AS name, json_extract(listing,'$.players') AS players,
+       json_extract(listing,'$.locked') AS locked, json_extract(listing,'$.seed') AS seed,
+       row_number() OVER (PARTITION BY mode,room ORDER BY seen DESC) AS priority
+     FROM live_pilots WHERE host=1 AND listing IS NOT NULL AND seen>?
+   ) SELECT mode,room,name,players,locked,seed FROM rooms WHERE priority=1
+     ORDER BY (players>=10),locked,players DESC,name LIMIT 100`,now-35000).all();
+   const {results:messages}=await q(`SELECT p.name,c.message,c.id FROM lobby_chat c JOIN pilots p ON p.id=c.pilot
+     WHERE c.sent>? ORDER BY c.id DESC LIMIT 30`,now-300000).all();
+   return json({rooms:results,messages:messages.reverse()});
+  }
   if(method==='GET'&&route==='leaderboard'){
    await ensureXP(db);
    const {results}=await q(`SELECT s.name,s.points,RANK() OVER (ORDER BY s.points DESC) AS rank,
@@ -159,6 +182,18 @@ export async function onRequest({request,env}){
   const raw=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Secure-sw_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token=raw?await digest(raw):null;
   const pilot=token?await q('SELECT p.* FROM sessions s JOIN pilots p ON p.id=s.pilot WHERE s.token=? AND s.expires>?',token,now).first():null;
+  if(method==='POST'&&route==='chat'){
+   if(!pilot)return fail('Log in to chat.',401);
+   const message=typeof body.message==='string'?body.message.normalize('NFC').trim().replace(/\s+/gu,' '):'';
+   if(!message||message.length>120||/[\p{Cc}\p{Cf}]/u.test(message))return fail('Write 1–120 characters.');
+   if(/https?:|www\.|\b[\w-]+\.[a-z]{2,}\b|@|(?:\d[ .()+-]*){7}/i.test(message))
+     return fail('Keep links and contact details out of public chat.');
+   if(!await limit(db,'chat:'+pilot.id,4,15000,now))return fail('Please wait a few seconds before sending again.',429);
+   await ensurePresence(db);
+   await q('DELETE FROM lobby_chat WHERE sent<=?',now-300000).run();
+   await q('INSERT INTO lobby_chat(pilot,message,sent) VALUES(?,?,?)',pilot.id,message,now).run();
+   return json({ok:true});
+  }
   if(method==='GET'&&route==='admin/visits'){
    if(!isAdmin(env,pilot))return fail('Administrator access required.',403);
    const before=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);
@@ -190,6 +225,13 @@ export async function onRequest({request,env}){
      typeof room!=='string'||typeof host!=='boolean'||typeof nickname!=='string'||
      (group?!/^[\p{L}\p{N} _-]{1,16}$/u.test(nickname):!!room||!!nickname||host)||
      (mode==='quick'&&!/^[1-8]$/.test(room))||(mode==='friends'&&!/^[A-Z0-9]{3,12}$/.test(room)))return fail('Invalid presence.');
+   let listing=null;
+   if(host&&body.listing){
+     const {players,locked,seed}=body.listing;
+     if(!Number.isInteger(players)||players<1||players>10||typeof locked!=='boolean'||
+       !Number.isInteger(seed)||seed<0||seed>4294967295)return fail('Invalid listing.');
+     listing=JSON.stringify({players,locked,seed});
+   }
    const address=request.headers.get('CF-Connecting-IP')||null;
    const ip=await digest(pepper+':presence:'+(address||'local'));
    if(!await limit(db,ip,1200,600000,now))return fail('Try again later.',429);
@@ -202,10 +244,10 @@ export async function onRequest({request,env}){
    if(mode==='leave'){
      await q('DELETE FROM live_pilots WHERE tab=?',tab).run();
    }else{
-     await q(`INSERT INTO live_pilots(tab,pilot,nickname,mode,room,host,seen) VALUES(?,?,?,?,?,?,?)
+     await q(`INSERT INTO live_pilots(tab,pilot,nickname,mode,room,host,seen,listing) VALUES(?,?,?,?,?,?,?,?)
        ON CONFLICT(tab) DO UPDATE SET pilot=excluded.pilot,nickname=excluded.nickname,mode=excluded.mode,
-       room=excluded.room,host=excluded.host,seen=excluded.seen WHERE excluded.seen>=live_pilots.seen`,
-       tab,pilot?.id??null,nickname||pilot?.name||'Guest',mode,room,host?1:0,now).run();
+       room=excluded.room,host=excluded.host,listing=excluded.listing,seen=excluded.seen WHERE excluded.seen>=live_pilots.seen`,
+       tab,pilot?.id??null,nickname||pilot?.name||'Guest',mode,room,host?1:0,now,listing).run();
      const activity=JSON.stringify([mode,room,host]);
      const entry=JSON.stringify({time:now,mode,room,host,nickname:nickname||null});
      await q(`INSERT INTO pilot_visits(tab,pilot,nickname,started,seen,activity,timeline,ip)

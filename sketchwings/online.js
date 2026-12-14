@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v4',now=()=>performance.now();
+ const protocol='sketchwings-v5',now=()=>performance.now();
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
  const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
  const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;
@@ -63,9 +63,24 @@ globalThis.Online=(()=>{
    }
    stop();OnlineUI.error(msg||'Can’t reach the match. Check your connection and try again.')
  }
+ const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');
+ function hostControls(s){
+   OnlineUI.host?.(s.self===0&&!s.offline,s.pin,s.room||'Quick '+s.index)
+ }
+ function toggleLock(){
+   const s=session;
+   if(!s?.world||s.self!==0||s.offline||s.recover)return;
+   s.pin=s.pin?'':newCode();
+   s.resume=newCode()+newCode()+newCode();
+   for(const c of s.links.values())send(c,{type:'access',locked:!!s.pin,resume:s.resume});
+   hostControls(s);globalThis.PilotAccount?.presence?.()
+ }
  function badge(s){
    const count=s.world.planes.filter(p=>p.human).length;
-   OnlineUI.count(count,s.offline)
+   OnlineUI.count(count,s.offline);
+   if(s.self===0&&s.count!==count){
+     s.count=count;globalThis.PilotAccount?.presence?.()
+   }
  }
  function launch(s,world){
    const resuming=!!s.world;
@@ -75,6 +90,7 @@ globalThis.Online=(()=>{
    world.player.pilotRank=s.skin.pilotRank;
    s.world=world;s.recover=false;s.last=now();s.sent=0;s.cmd={};s.lastCmd=0;
    if(!resuming)OnlineUI.playing(s.name,s.room);
+   hostControls(s);
    hooks.start(world,s.map,resuming);
    globalThis.PilotAccount?.presence?.('battle');
    badge(s);
@@ -102,6 +118,12 @@ globalThis.Online=(()=>{
    return true
  }
  function enter(s,c,msg){
+   // Recheck at admission even if the directory was open when Join was clicked.
+   const stale=msg.target!=null&&msg.target!==s.seed;
+   if(stale||(s.pin&&msg.pin!==s.pin&&msg.resume!==s.resume)){
+     c.rejected=true;
+     send(c,{type:stale?'closed':'locked'});setTimeout(()=>c.close(),250);return
+   }
    const sim=s.world,id=chooseSlot(sim);
    if(!seat(id)||sim.winner!==null||sim.time>sim.duration-4){
      send(c,{type:'full'});setTimeout(()=>c.close(),250);return
@@ -117,7 +139,7 @@ globalThis.Online=(()=>{
    sim.planes[id].pilotRank=s.shapes[id].pilotRank;
    s.inputs[id]={};s.heard[id]=now();
    c.slot=id;s.links.set(id,c);
-   send(c,{type:'welcome',id,seed:s.seed,map:s.map,state:OnlineState.pack(sim)});
+   send(c,{type:'welcome',id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,state:OnlineState.pack(sim)});
    for(const [idx,conn] of s.links){
      if(idx!==id)send(conn,{type:'skin',id,skin:s.shapes[id]});
      else for(let k=0;k<10;k++)if(k!==id&&s.shapes[k])send(c,{type:'skin',id:k,skin:s.shapes[k]})
@@ -149,7 +171,7 @@ globalThis.Online=(()=>{
      const msg=readMessage(data);
      if(!msg||msg.type==='leave'){drop();return}
      if(!seat(c.slot)){
-       if(msg.type==='join')enter(s,c,msg);else drop();
+       if(!c.rejected&&msg.type==='join')enter(s,c,msg);else drop();
        return
      }
      if(msg.type==='flare'){
@@ -168,6 +190,10 @@ globalThis.Online=(()=>{
    })
  }
  function becomeHost(s){
+   // A successor keeps the lock and issues a new invitation. Existing pilots
+   // reconnect with the private match token they received on admission.
+   if(s.world&&s.locked)s.pin=newCode();
+   s.resume ||= newCode()+newCode()+newCode();
    s.self=0;s.inputs=[];s.heard=[];s.events=[];s.shapes=[s.skin];s.models=[];s.ai=null;
    const sim=s.world||beginWorld(s);
    if(s.world){
@@ -252,7 +278,7 @@ globalThis.Online=(()=>{
    // A host can be registered and still unreachable from this network.
    // Try a different public match. Never silently split a friends' room.
    function nextMatch(){
-     if(s.room||s.index>=8||s.world)return false;
+     if(s.target!=null||s.room||s.index>=8||s.world)return false;
      s.index++;s.link=null;OnlineUI.status('Looking for another open match…');find(s);return true
    }
    const lost=()=>{
@@ -261,19 +287,25 @@ globalThis.Online=(()=>{
      if(s.recover)fail(s);else recover(s)
    };
    if(!s.world&&!s.room)s.probe=setTimeout(()=>{if(valid()&&!c.admitted)nextMatch()},6500);
-   const introduce=()=>{if(valid())send(c,{type:'join',name:s.name,build:s.build,skin:s.skin})};
+   const introduce=()=>{if(valid())send(c,{type:'join',target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,build:s.build,skin:s.skin})};
    c.on('open',introduce);
    c.on('close',lost);c.on('error',lost);
    c.on('data',data=>{
      if(!valid())return;
      const msg=readMessage(data);if(!msg)return;
      if(!c.admitted){
+       if(msg.type==='closed'){fail(s,'That match ended. Refresh the room list.');return}
+       if(msg.type==='locked'){
+         if(nextMatch())return;
+         fail(s,'Room locked. Ask the host for the current invite code.');return
+       }
        if(msg.type==='full'){
          if(nextMatch())return;
          fail(s,'That room is full or finishing. Try another room.');return
        }
        if(msg.type!=='welcome'||!seat(msg.id)||!msg.id||!Number.isInteger(msg.seed)||![0,1,2].includes(msg.map))return;
-       s.self=msg.id;s.seed=msg.seed;s.map=msg.map;
+       s.locked=!!msg.locked;s.resume=typeof msg.resume==='string'?msg.resume.slice(0,18):'';
+       s.entry='';s.self=msg.id;s.seed=msg.seed;s.map=msg.map;
        const world=beginWorld(s);
        s.ai=world.planes.map(p=>p.design);
        if(!OnlineState.receive(world,msg.state,s.self)||!world.player.human){
@@ -282,6 +314,7 @@ globalThis.Online=(()=>{
        c.admitted=true;s.received=now();s.name=world.player.name;
        launch(s,world);return
      }
+     if(msg.type==='access'&&typeof msg.resume==='string'){s.locked=!!msg.locked;s.resume=msg.resume.slice(0,18);return}
      if(msg.type==='retire'){recover(s);return}
      if(msg.type==='skin'&&seat(msg.id)&&msg.id!==s.self){
        if(skin(s,msg.id,msg.skin)){
@@ -324,7 +357,7 @@ globalThis.Online=(()=>{
      }
      if(!guest&&err.type==='unavailable-id'){find(s,true);return}
      if(guest&&err.type==='peer-unavailable'&&s.retries++<2){
-       s.retry=setTimeout(()=>{if(live())find(s)},500);return
+       s.retry=setTimeout(()=>{if(live())find(s,!s.world&&s.target!=null)},500);return
      }
      fail(s,'Couldn’t connect to multiplayer. Check your network or try again.')
    });
@@ -347,6 +380,9 @@ globalThis.Online=(()=>{
      }
      const start=w.events.length;
      w.step(dt,s.inputs);
+     if(!s.finishing&&(w.winner!==null||w.time>w.duration-4)){
+       s.finishing=true;globalThis.PilotAccount?.presence?.()
+     }
      if(s.links.size)s.events.push(...w.events.slice(start));
      if(w.events.length>128)w.events.splice(0,w.events.length-128);
      if(t-s.sent>60||w.winner!==null){
@@ -366,9 +402,9 @@ globalThis.Online=(()=>{
      s.sent=t;// Keep held fire in the latest control state; update() releases it.
    }
  }
- async function join(name,room=''){
+ async function join(name,room='',options={}){
    if(session||!safeName(name)||room&&!/^[A-Z0-9]{3,12}$/.test(room))return OnlineUI.error('Check the pilot name and room code.');
-   const s=session={name,room,links:new Map(),pending:0,index:1,self:-1,seed:seed(),map:hooks.map(),retries:0,models:[],shapes:[]};
+   const s=session={name,room,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),retries:0,models:[],shapes:[]};
    s.timeout=setTimeout(()=>fail(s,'The match didn’t respond. Try again or choose a different room.'),16000);
    try{
      await library();if(session!==s)return;
@@ -378,7 +414,7 @@ globalThis.Online=(()=>{
      s.skin=OnlinePlanes.pack(model);
      if(s.skin){s.skin.missile=Missiles.current.code;s.skin.badgeCode=PilotLog.equipped;s.skin.pilotRank=globalThis.PilotAccount?.level??PilotLog.level}
      if(!s.build||!OnlinePlanes.decode(s.skin,0)){fail(s,'Check your plane before joining.');return}
-     OnlineUI.status(room?'Joining room '+room+'…':'Finding an open 5 v 5 match…');find(s)
+     OnlineUI.status(room?'Joining room '+room+'…':'Finding an open 5 v 5 match…');find(s,s.target!=null)
    }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}
  }
  // Reliable one-shot input, independent of the held control stream.
@@ -400,11 +436,13 @@ globalThis.Online=(()=>{
    return s.ai?.[id]||p.design||s.world.bots[p.id].design
  }
  window.addEventListener('pagehide',()=>stop());
- return {flare,setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
+ return {flare,toggleLock,setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
    get presence(){
      const s=session;
      if(!s?.world||s.offline||s.recover)return null;
-     return {mode:s.room?'friends':'quick',room:s.room||String(s.index),nickname:s.name,host:s.self===0}
+     return {mode:s.room?'friends':'quick',room:s.room||String(s.index),nickname:s.name,host:s.self===0,
+       listing:s.self===0&&s.world.winner===null&&s.world.time<=s.world.duration-4?
+         {seed:s.seed,locked:!!s.pin,players:1+s.links.size}:null}
    },
    get room(){return session?.room||''},get world(){return session?.world},join,update,aircraft,stop,cancel:()=>stop()}
 })();

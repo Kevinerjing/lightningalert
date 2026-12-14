@@ -65,20 +65,23 @@ class Peer extends EventEmitter {
   }
 }
 const noop=()=>{},clear=job=>jobs.delete(job);
-async function pilot(name,room,BroadcastChannel){
+const codes=new Map();
+async function pilot(name,room,BroadcastChannel,options={},expected){
+  let failure;
   const tab=vm.createContext({
-    Peer,Dogfight,OnlineState,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
-    crypto:{getRandomValues:a=>a.fill(++seed)},performance:{now:()=>time},
+    Missiles:{current:{code:'a'},decode:()=>({code:'a'})},PilotLog:{badgeCode:noop,rankName:noop},Peer,Dogfight,OnlineState,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
+    crypto:{getRandomValues:a=>a.map(()=>++seed + Math.floor(seed/32))},performance:{now:()=>time},
     setTimeout:schedule,setInterval:(run,ms)=>schedule(run,ms,ms),clearTimeout:clear,clearInterval:clear,
-    OnlineUI:{status:noop,playing:noop,hide:noop,count:noop,error:assert.fail},
+    OnlineUI:{status:noop,playing:noop,hide:noop,count:noop,host:(enabled,pin)=>{if(enabled)codes.set(name,pin)},error:message=>{failure=message}},
     OnlinePlanes:{pack:()=>({lines:[],col:1,engines:[]}),decode:(skin,id)=>({id})},
     blueprint:{hp:95,speed:65,rate:4.5}
   });
   source.runInContext(tab);
   const game=tab.Online;
-  game.setup({prepare:()=>({ports:[[0,8]]}),note:noop,start:noop});
-  await game.join(name,room);advance();if(!game.active&&BroadcastChannel)advance(350);
-  assert(game.active);return game
+  game.setup({map:()=>0,prepare:()=>({ports:[[0,8]]}),note:noop,start:noop});
+  await game.join(name,room,options);advance();if(!game.active&&BroadcastChannel)advance(350);
+  if(expected){assert.match(failure,expected);assert(!game.active);return}
+  assert(!failure,failure);assert(game.active);return game
 }
 const humans=game=>game.world.planes.filter(p=>p.human).length;
 (async()=>{
@@ -119,10 +122,36 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
   const external=await pilot('Guest','XYZ',TabChannel);
   assert.equal(direct,before+2);assert.equal(humans(external),2);
   external.stop();advance(100);assert.equal(pipes.size,0);
+  const target=blue.presence.listing.seed;
+  assert.equal(blue.presence.listing.locked,false);
+  red.toggleLock();assert.equal(blue.presence.listing.locked,false);
+  blue.toggleLock();advance();
+  const pin=codes.get('Lark');
+  assert.equal(pin.length,6);assert.equal(blue.presence.listing.locked,true);
+  assert(!JSON.stringify(blue.presence).includes(pin));
+  await pilot('Blocked','ABC',null,{target},/locked/);
+  await pilot('Bad','ABC',null,{pin:'WRONG'},/locked/);
+  await pilot('Stale','ABC',null,{target:target+1},/ended/);
+  const invited=await pilot('Invited','ABC',null,{target,pin});
+  assert.equal(humans(blue),3);
+  blue.toggleLock();advance();
+  const open=await pilot('Open','ABC',null,{target});
+  assert.equal(humans(blue),4);
+  open.stop();invited.stop();advance(100);
+  blue.toggleLock();advance();
+  await pilot('Old','ABC',null,{pin},/locked/);
   blue.stop();advance(1600);
+  assert(red.presence.listing.locked);
   assert(red.hosting&&humans(red)===1&&red.world.player.name==='Lark 2');
   for(const game of [...extra,replacement,host,other,red,overflow])game.stop();
   advance(1000);
+  const first=await pilot('First');
+  first.toggleLock();
+  const second=await pilot('Second');
+  assert.equal(second.presence.room,'2');
+  const exact=await pilot('Third','',null,{target:second.presence.listing.seed,index:2});
+  assert.equal(humans(second),2);
+  exact.stop();second.stop();first.stop();advance(1000);
   assert.equal(peers.size,0);assert.equal(jobs.size,0);
   console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow and host recovery.')
 })().catch(err=>{console.error(err);process.exitCode=1});

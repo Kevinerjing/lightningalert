@@ -110,3 +110,32 @@
  #onlineBadge b{font-size:.68rem}
  #arena:has(#onlineBadge:not([hidden])) #throttleBox{width:95px}
 }
+
+#onlineLobby .onlineModes{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#onlineLobby .onlineModes span{text-align:center;line-height:1.1;font-size:.89rem}
+#directory,#pinLabel{display:grid;gap:6px;min-width:0}
+#roomRows{max-height:min(30vh,235px);overflow:auto;color:#c2d7da;font-size:.91rem;overscroll-behavior:contain}
+#roomRows>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px;background:#102b36;border-radius:8px;margin-bottom:4px}
+#roomRows strong,#roomRows small{display:block;overflow-wrap:anywhere}
+#roomRows strong{color:#fff}
+#refreshRooms{color:#94ddff;padding:6px}
+#roomRows button,#roomLock{color:#0a2c3d;background:#89deff;border-radius:6px;padding:8px 12px;font-weight:bold;white-space:nowrap}
+#roomRows button:disabled{filter:grayscale(1);opacity:.6}
+#roomLock{pointer-events:auto;font:inherit;padding:3px 7px;cursor:pointer;touch-action:manipulation}
+#roomLock[aria-pressed=true]{background:#ffd48d}
+#onlineBadge:has(#roomLock:not([hidden])){height:auto;grid-template-columns:auto auto;column-gap:6px}
+#onlineBadge:has(#roomLock:not([hidden])) b{grid-column:1/-1}
+@media(max-width:820px){
+ #onlineBadge:has(#roomLock:not([hidden])){position:absolute;right:0;top:52px}
+ #roomLock{padding:6px 8px}
+}
+#lobbyChat{border-top:1px solid #88cee54d;padding-top:6px}
+#chatBody{display:grid;gap:5px}
+#chatLines{max-height:110px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;white-space:pre-wrap;background:#091d24a3;color:#e2edf1;padding:8px;border-radius:6px;font:.89rem/1.45 system-ui,sans-serif;user-select:text}
+#muteChat,#chatLines b{color:#92dcff}
+#muteChat{padding:6px}
+#chatSend{background:#89deff;color:#102b39;border-radius:7px;padding:0 14px}
+#chatStatus:empty{display:none}
+#onlineLobby #chatInput{height:36px}
+#onlineLobby:has(#onlineBrowse:checked){gap:8px}
+#directory #roomRows{max-height:min(22vh,180px)}

@@ -21,7 +21,9 @@ Hosted media lives in `media/` with versioned filenames. The offline desktop edi
 Choose **Multiplayer**, enter a nickname, and press **Join match**. Your browser remembers the name. You can use a starter plane or fly your own drawing.
 
 - **Quick match** puts you in a public 5v5 match. The first pilot starts with nine AI pilots. New players replace AI on the team with fewer people. An AI pilot takes over when someone leaves.
-- **With friends** lets you enter a room code or choose **New code** and **Copy link**. Anyone with the code can join. Each player still needs to press **Join room**.
+- **With friends** lets you enter a room code or choose **New code** and **Copy link**. Room IDs are public. Hosts can press **Lock room** during a match to require a separate six-character invite code, or **Unlock** to reopen it. A new host inherits the lock with a fresh code.
+- **Browse rooms** lists current matches every five seconds. Join an open match directly or enter the host’s invite code for a locked match. Quick match skips locked games.
+- Public lobby chat shows up to 30 messages from the last five minutes. Sign in to send, or mute chat locally. Expired rows are purged on the next send.
 - Your team is always blue on your screen. The first team to 12 wins, or the higher score wins after three minutes. The pause menu shows names and scores while the match continues.
 
 The first pilot's browser runs the match. Keep that tab active. If the host leaves, the game tries to transfer the match to a remaining pilot. If reconnection fails, you can finish against AI. A network that blocks WebRTC may prevent joining.

@@ -1,4 +1,4 @@
-// The lobby makes no connections until the player submits the form.
+// Only Browse rooms polls the directory. Peer connections start on submit.
 globalThis.OnlineUI=(()=>{
  'use strict';
  const portable=document.documentElement.hasAttribute('data-portable');
@@ -20,13 +20,25 @@ globalThis.OnlineUI=(()=>{
  const badge=document.createElement('div');
  badge.id='onlineBadge';badge.hidden=true;badge.setAttribute('role','status');
  badge.innerHTML='<span></span><b dir="ltr"></b>';
+ const lock=document.createElement('button');
+ lock.id='roomLock';lock.type='button';lock.hidden=true;
+ lock.onpointerdown=e=>e.stopPropagation();
+ lock.onclick=e=>{e.stopPropagation();Online.toggleLock();lock.blur()};
+ badge.firstChild.after(lock);
+ function host(enabled,pin,label){
+   lock.hidden=!enabled;
+   if(!enabled)return;
+   lock.textContent=pin?'Unlock':'Lock room';
+   lock.setAttribute('aria-pressed',String(!!pin));
+   badge.lastChild.textContent=pin?'Invite '+pin:label;
+ }
  $('.hpCard').after(badge);
  let form=null,connecting=false,attempt=0,lastRoom=invitation;
  const current=()=>form&&modal.open&&form.isConnected;
  function close(){
    if(!current())return;
    const cancel=connecting;
-   connecting=false;attempt++;form=null;modal.close();
+   stopPolling();connecting=false;attempt++;form=null;modal.close();
    if(cancel)globalThis.Online?.cancel()
  }
  function note(message,warning=false){
@@ -36,7 +48,7 @@ globalThis.OnlineUI=(()=>{
  function busy(on){
    connecting=on;
    $('#onlineFields').disabled=on;
-   $('#onlineJoin').hidden=on;
+   $('#onlineJoin').hidden=on||$('#onlineBrowse').checked;
    $('#onlineCancel').hidden=!on;
    form.setAttribute('aria-busy',String(on))
  }
@@ -50,8 +62,10 @@ globalThis.OnlineUI=(()=>{
      if(!current())return
    }
    busy(false);note(message||'Couldn’t connect. Please try again.',true);
-   $('#onlineJoin').textContent='Try again';$('#onlineJoin').focus()
+   $('#onlineJoin').textContent='Try again';($('#onlineBrowse').checked?$('#roomPin'):$('#onlineJoin')).focus()
  }
+ let poll;
+ function stopPolling(){clearInterval(poll)}
  function open(){
    const room=$('#hangar');
    if(room.hidden||modal.open||cur||!badge.hidden||room.classList.contains('refitting')||globalThis.Studio?.shaping)return;
@@ -62,13 +76,30 @@ globalThis.OnlineUI=(()=>{
      <button class="close" type="button" aria-label="Close multiplayer">${icon('close')}</button>
      <h2 id="onlineTitle"><span>Multiplayer</span></h2>
      <form id="onlineLobby" aria-labelledby="onlineTitle" novalidate>
-       <p class="onlineIntro">Fly 5 v 5. AI pilots fill open spots.</p>
+       <p class="onlineIntro">Fly 5 v 5. AI pilots fill open spots. Rooms start public.</p>
        <fieldset id="onlineFields">
          <div class="onlineLabel"><label for="onlineName">Pilot name</label><small>No account needed</small></div>
          <input id="onlineName" autocomplete="off" spellcheck="false" maxlength="16" dir="auto" placeholder="Enter a nickname" required>
          <div class="onlineModes" role="radiogroup" aria-label="Match type">
            <label><input type="radio" name="match" id="onlineQuick" checked><span>Quick match</span></label>
            <label><input type="radio" name="match" id="onlineFriends"><span>With friends</span></label>
+           <label><input type="radio" name="match" id="onlineBrowse"><span>Browse rooms</span></label>
+         </div>
+         <div id="directory" hidden>
+           <div class="onlineLabel"><small>Live rooms · Updates every 5s</small><button id="refreshRooms" type="button">Refresh</button></div>
+           <div id="roomRows"></div>
+           <section id="lobbyChat">
+             <div class="onlineLabel"><strong>Lobby chat</strong><button type="button" id="muteChat">Mute</button></div>
+             <div id="chatBody">
+               <small>Public · Last 5 minutes · Keep personal details and invite codes private.</small>
+               <div id="chatLines" role="log" aria-label="Public lobby messages"></div>
+               <div id="chatCompose" class="onlineShare" hidden>
+                 <input id="chatInput" maxlength="120" aria-label="Lobby message" placeholder="Message everyone…">
+                 <button type="button" id="chatSend">Send</button>
+               </div>
+               <small id="chatStatus" role="status"></small>
+             </div>
+           </section>
          </div>
          <div id="onlineInvite" hidden>
            <div class="onlineLabel"><label for="onlineRoom">Room code</label><button type="button" id="onlineNew">New code</button></div>
@@ -78,6 +109,9 @@ globalThis.OnlineUI=(()=>{
            </div>
            <p>Enter a friend’s code or share your own. Use 3–12 letters or digits.</p>
          </div>
+         <label id="pinLabel" hidden><small>Invite code for locked rooms</small>
+           <input id="roomPin" maxlength="6" autocomplete="off" spellcheck="false" placeholder="Only if locked">
+         </label>
        </fieldset>
        <p id="onlineMessage" role="status" aria-live="polite"></p>
        <button type="submit" class="action" id="onlineJoin">Join match</button>
@@ -90,12 +124,97 @@ globalThis.OnlineUI=(()=>{
    const stored=read('nickname','');
    if(typeof stored==='string'&&nickname.test(clean(stored)))name.value=clean(stored);
    if(globalThis.PilotAccount?.name){name.value=PilotAccount.name;name.readOnly=true;$('.onlineLabel small').textContent='Registered pilot'}
+   const browse=$('#onlineBrowse'),rows=$('#roomRows'),pin=$('#roomPin');
+   let selected=null,pending=false,previous='';
+   const lines=$('#chatLines'),input=$('#chatInput'),send=$('#chatSend'),chatStatus=$('#chatStatus');
+   const mute=$('#muteChat'),chatBody=$('#chatBody');
+   let lastChat='';
+   function setMuted(value){
+     chatBody.hidden=value;mute.textContent=value?'Unmute':'Mute';
+     if(value){lines.replaceChildren();lastChat=''}
+   }
+   setMuted(read('muteLobby',false)===true);
+   mute.onclick=()=>{setMuted(!chatBody.hidden);save('muteLobby',chatBody.hidden);if(!chatBody.hidden)refresh()};
+   function showChat(messages){
+     if(chatBody.hidden)return;
+     const signed=!!globalThis.PilotAccount?.name;
+     $('#chatCompose').hidden=!signed;
+     if(!signed)chatStatus.textContent='Log in from the hangar to send messages.';
+     else if(chatStatus.textContent.startsWith('Log in'))chatStatus.textContent='';
+     const key=JSON.stringify(messages);
+     if(key===lastChat)return;
+     const bottom=!lastChat||lines.scrollHeight-lines.scrollTop-lines.clientHeight<12;
+     lastChat=key;lines.replaceChildren();
+     if(!messages.length)lines.textContent='No messages yet.';
+     for(const m of messages){
+       const line=document.createElement('div'),author=document.createElement('b');
+       author.textContent=m.name+'  ';line.append(author,document.createTextNode(m.message));lines.append(line)
+     }
+     if(bottom)lines.scrollTop=lines.scrollHeight
+   }
+   input.onkeydown=e=>{
+     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send.click()}
+   };
+   send.onclick=async()=>{
+     const message=input.value.trim();if(!message||send.disabled)return;
+     send.disabled=true;
+     try{
+       const r=await fetch('/sketchwings/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+         body:JSON.stringify({message}),signal:AbortSignal.timeout(8000)});
+       const result=await r.json();
+       if(!r.ok){chatStatus.textContent=result.error||'Could not send.';return}
+       if(input.value.trim()===message)input.value='';
+       chatStatus.textContent='';lastChat='';if(input.isConnected){input.focus();refresh()}
+     }catch{chatStatus.textContent='Could not send. Check your connection.'}
+     finally{send.disabled=false}
+   };
+   async function refresh(){
+     if(!browse.isConnected)return;
+     if(!current()){stopPolling();return}
+     if(pending||connecting||!browse.checked||document.hidden)return;
+     pending=true;
+     try{
+       const response=await fetch('/sketchwings/api/rooms',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+       const {rooms,messages=[]}=await response.json();
+       if(!response.ok||!Array.isArray(rooms))throw Error();
+       if(!browse.isConnected||!browse.checked||connecting)return;
+       showChat(messages);
+       const key=JSON.stringify(rooms);
+       if(key===previous)return;
+       previous=key;
+       const top=rows.scrollTop;
+       rows.replaceChildren();
+       if(!rooms.length)rows.textContent='No live rooms yet. Start a quick match or create a room with friends.';
+       for(const r of rooms){
+         const row=document.createElement('div'),label=document.createElement('div');
+         const title=document.createElement('strong'),info=document.createElement('small'),button=document.createElement('button');
+         title.textContent=(r.mode==='quick'?'Quick ':'Room ')+r.room+' · '+r.name;
+         info.textContent=r.players+'/10 pilots · '+(r.players>=10?'Full':r.locked?'Locked':'Open');
+         label.append(title,info);row.append(label,button);rows.append(row);
+         button.type='button';button.disabled=r.players>=10;
+         button.textContent=button.disabled?'Full':r.locked?'Enter code':'Join';
+         button.onclick=()=>{
+           if(r.locked&&!pin.value.trim()){note('Enter the host’s invite code below, then select this room again.');pin.focus();return}
+           selected=r;form.requestSubmit();selected=null
+         }
+       }
+       rows.scrollTop=top
+     }catch{
+       lines.replaceChildren();lastChat='';previous='';rows.textContent='Room list unavailable. Retry or use Quick match.'
+     }finally{pending=false}
+   }
+   $('#refreshRooms').onclick=refresh;
    const mode=()=>{
+     stopPolling();
+     $('#directory').hidden=!browse.checked;
+     $('#pinLabel').hidden=!(friends.checked||browse.checked);
+     if(browse.checked){if(!rows.childNodes.length)rows.textContent='Looking for rooms…';refresh();poll=setInterval(refresh,5000)}
+     $('#onlineJoin').hidden=browse.checked;
      $('#onlineInvite').hidden=!friends.checked;
      $('#onlineJoin').textContent=friends.checked?'Join room':'Join match';
      note('')
    };
-   $('#onlineQuick').onchange=friends.onchange=mode;
+   $('#onlineQuick').onchange=friends.onchange=browse.onchange=mode;
    if(lastRoom!==undefined){
      friends.checked=true;mode();
      if(roomCode.test(lastRoom))code.value=lastRoom;
@@ -137,11 +256,15 @@ globalThis.OnlineUI=(()=>{
        note('Enter a name with 1–16 letters or numbers. Spaces, hyphens and underscores are allowed.',true);
        name.focus();return
      }
-     const id=readRoom();if(id===null)return;
+     const target=selected;
+     if(browse.checked&&!target){note('Choose a room from the list.');return}
+     const id=target?(target.mode==='friends'?target.room:''):readRoom();if(id===null)return;
+     const options={target:target?.seed,index:target?.mode==='quick'?Number(target.room):1,
+       pin:friends.checked||target?.locked?pin.value.trim().toUpperCase():''};
      name.value=player;save('nickname',player);
      const request=++attempt;
      busy(true);status('Connecting…');$('#onlineCancel').focus();
-     try{await globalThis.Online.join(player,id)}
+     try{await globalThis.Online.join(player,id,options)}
      catch{if(request===attempt&&connecting)error('Couldn’t connect. Check your internet connection and try again.')}
    };
    name.focus({preventScroll:true});name.select()
@@ -154,7 +277,7 @@ globalThis.OnlineUI=(()=>{
    if(badge.firstChild.textContent!==value)badge.firstChild.textContent=value
  }
  function playing(name,room){
-   lastRoom=room||undefined;
+   stopPolling();lastRoom=room||undefined;
    connecting=false;attempt++;
    if(current())modal.close();
    form=null;badge.title=name;
@@ -162,8 +285,8 @@ globalThis.OnlineUI=(()=>{
    badge.hidden=false;count(1)
  }
  function hide(){
-   badge.hidden=true;badge.title='';badge.lastChild.textContent=''
+   lock.hidden=true;badge.hidden=true;badge.title='';badge.lastChild.textContent=''
  }
  if(!portable&&(location.hash==='#online'||invitation!==undefined))open();
- return {open,status,error,playing,count,hide}
+ return {host,open,status,error,playing,count,hide}
 })();
