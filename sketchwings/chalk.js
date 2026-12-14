@@ -147,7 +147,7 @@ function pilotReview(d){
  SFX.play('tap');
  const locked=$('#hangar').classList.contains('refitting');
  const another=locked?'':'<button id="newPilot">New sketch</button>';
- showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>'+d.name+' · '+d.style+'</span></h2><canvas width="700" height="555" id="aiPad"></canvas><div class="aiswitch"><button id="replay">Replay</button><button id="observe3d">3D view</button>'+another+'</div><p>'+Math.round(d.hp)+' HP · '+Math.round(d.speed*3.6)+' km/h · '+d.ports.length+' guns</p><button class="action borrow">Try this sketch</button><p class="shorthelp">Edit the outline with your chalk. Your stats update on the board.</p>',()=>modal.close());
+ showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>'+d.name+' · '+d.style+'</span></h2><canvas width="700" height="555" id="aiPad"></canvas><div class="aiswitch"><button id="replay">Replay</button><button id="observe3d">3D view</button><button id="aiMissile">Missile</button>'+another+'</div><p id="aiReadout">'+Math.round(d.hp)+' HP · '+Math.round(d.speed*3.6)+' km/h · '+d.ports.length+' guns</p><button class="action borrow">Try this sketch</button><p class="shorthelp">Edit the outline with your chalk. Your stats update on the board.</p>',()=>modal.close());
  $('.close').onclick=()=>modal.close();
  if(!locked)$('#newPilot').onclick=()=>{
    if(cur||pilots[d.id]!==d||$('#hangar').classList.contains('refitting'))return;
@@ -162,21 +162,27 @@ function pilotReview(d){
    tip('You’re drawing on <b>'+d.name+'’s '+d.style+'</b>. Undo to go back.')
  };
  const el=$('#aiPad'),g=el.getContext('2d');
+ const m=Missiles.bot(d),readout=$('#aiReadout'),airframe=readout.textContent;
  let begin=performance.now(),mode=0,frame;
  function show(v,initial=false){
    mode=v;begin=performance.now();
    if(initial&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)begin-=d.tempo*1000+100;
    cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
    el.classList.toggle('skyMode',!!mode);
-   $('#replay').setAttribute('aria-pressed',!mode);$('#observe3d').setAttribute('aria-pressed',!!mode);
+   $('#replay').setAttribute('aria-pressed',!mode);$('#observe3d').setAttribute('aria-pressed',mode===1);
+   $('#aiMissile').setAttribute('aria-pressed',mode===2);
+   readout.textContent=mode===2?m.style+' · '+m.damage+' damage · '+m.tracking+' tracking · '+m.reload+'s reload':airframe;
+   $('.borrow').hidden=mode===2;$('.shorthelp').hidden=mode===2;
  }
  function draw(now){
    if(!el.isConnected||!modal.open)return;
    const t=(now-begin)/1000;g.clearRect(0,0,700,555);
+   if(mode===2){Missiles.preview(g,m);return}
    if(mode)ChalkPilots.fly(g,d,350,270,470,basis(.65+t*.67,-.65,0),t);
    else ChalkPilots.draw(g,d,700,555,Math.min(1,t/d.tempo));
    if(mode||t<d.tempo)frame=requestAnimationFrame(draw);
  }
+ $('#aiMissile').onclick=()=>show(2);
  $('#replay').onclick=()=>show(0);$('#observe3d').onclick=()=>show(1);show(0,true);
 }
 

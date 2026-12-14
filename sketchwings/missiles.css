@@ -93,3 +93,9 @@
 @supports not (width:1cqw){.mlPad{width:min(90%,51vh)}}
 #modal .arenaPick>div{grid-template-columns:repeat(3,minmax(0,1fr))}
 #modal .arenaPick span{background-position:center;text-align:center;font-size:clamp(.8rem,3.2vw,1rem);padding:6px 3px}
+
+#modal .aiswitch:has(#aiMissile){width:100%}
+#modal .modalContent:has(#aiMissile) [hidden]{display:none}
+@media(max-width:480px){
+ #modal .aiswitch:has(#newPilot):has(#aiMissile){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}

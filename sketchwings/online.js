@@ -89,7 +89,7 @@ globalThis.Online=(()=>{
  }
  function beginWorld(s){
    const pilots=ChalkPilots.squad(s.seed);
-   const world=new Dogfight({...s.build,pilots,goal:12,duration:180,difficulty:'normal'});
+   const world=new Dogfight({...s.build,pilots,botArt:Missiles.bot,goal:12,duration:180,difficulty:'normal'});
    return world
  }
  function skin(s,id,shape){

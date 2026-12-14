@@ -105,7 +105,7 @@
   }
 
   globalThis.Dogfight = class Dogfight {
-    constructor({hp, speed, rate, ports, pilots = [], agility,
+    constructor({hp, speed, rate, ports, pilots = [], agility, botArt=globalThis.Missiles?.bot,
       goal = 12, duration = 180, difficulty = 'normal', training = false} = {}) {
       this.training = !!training;
       this.goal = this.training ? Infinity : Number.isInteger(goal) && goal>0 ? goal : 12;
@@ -122,6 +122,7 @@
       this.planes = (this.training ? names.slice(0,1) : names).map((name, id) => {
         const design = pilots?.[id];
         this.bots[id] = {
+          missile:this.training?null:botArt?.(design,id),
           design, name:design?.name||(id ? name : 'Kite'),
           ...stats(id,design?.hp ?? [102,95,110,101,105][id%5],
             design?.speed ?? (id ? random(102,125) : 112),design?.agility ?? (id ? random(1.25,1.60) : 1.45),
@@ -138,7 +139,7 @@
     }
 
     setHuman(id,name,drawing={}) {
-      return this.replacePilot(id,true,{name:pilotName(name,id),design:null,...playerStats(drawing)});
+      return this.replacePilot(id,true,{name:pilotName(name,id),design:null,missile:null,...playerStats(drawing)});
     }
 
     setBot(id) {
@@ -210,6 +211,7 @@
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
         hp:p.maxHp, hpRounding:0, dead:false, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
+        nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
         think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
         escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
         style:random(.85,1.15), lastHit:-10, pursuit:0, avoid:-1, avoidFor:0
@@ -283,7 +285,13 @@
         }
       }
       const fire = d<651 && Math.abs(aim)<.20 && Math.abs(vertical-p.pitch)<.22;
-      return {turn, climb:clamp(climb), fire, lock:q,
+      // Give the squad time to react and avoid piling specials on one pilot.
+      const m=p.missile;
+      const missile=!!(m&&fire&&!p.missileWait&&!q.shield&&!p.shield&&!p.returning&&
+        this.time>=p.nextSpecial&&p.pursuit>.32*p.skill.think&&d>125&&d<m.range&&
+        Math.hypot(a,Math.atan2(y,Math.hypot(x,z))-p.pitch)<m.angle*.9&&
+        !this.bullets.some(b=>b.missile&&b.lock===q.id));
+      return {turn, climb:clamp(climb), fire, missile, lock:q,
         throttle: d<229&&Math.abs(a)<1.35 ? (turning?.72:.86) : 1,
         boost:d>(fast?515:720)&&Math.abs(a)<.44&&this.time>6};
     }
@@ -329,7 +337,7 @@
       p.cooldown=p.cooldown<=dt+1e-9 ? 0 : p.cooldown-dt;
       p.missileWait=Math.max(0,p.missileWait-dt);
       if (!this.training && cmd.fire) {
-        const m=cmd.missile&&p.human?p.missile:null;
+        const m=cmd.missile?p.missile:null;
         if(m?!p.missileWait:!p.cooldown)this.volley(p,cmd.lock,m);
       }
     }
@@ -365,10 +373,15 @@
           x:p.x+ox, y:p.y+oy, z:p.z+oz, vx:ax*scale, vy:ay*scale, vz:az*scale,
           owner:p.id, team:p.team, missile:m, life:m?m.range/m.speed:human?.86:1.15,
           damage:m?m.damage:human?2+(i===0?Math.max(0,4-p.ports.length):0):4,
-          lock:human&&assist?q.id:-1, targetLife:q?.life
+          lock:(human||m)&&assist?q.id:-1, targetLife:q?.life
         });
       }
       if(m)p.missileWait=m.reload;else p.cooldown=1/p.rate;
+      if(m&&!human){
+        p.nextSpecial=this.time+m.reload+(2+p.id%3)*p.skill.rest;
+        p.cooldown=.4;
+        return
+      }
       if (human) this.emit('shot',p.id,assist?q.id:-1,p);
       else {
         if (p.burst<=0) p.burst=Math.floor(random(3,7));

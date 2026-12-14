@@ -46,6 +46,40 @@ globalThis.Missiles=(()=>{
      style:round>.64?'Ripple':wide>.66?'Starburst':'Spark',left,top,w,h,
      error:joined!==ink?'Connect every mark to the drawing.':ink<12||h<5?'Draw a little more to equip.':''};
  }
+ // A repeatable mirrored sketch per pilot. Guests can recreate the art
+ // from the squad without adding drawing data to every network frame.
+ const botArt=new WeakMap();
+ function bot(design,id=design?.id||0){
+   if(design&&botArt.has(design))return botArt.get(design);
+   let seed=id+17;
+   for(const ch of (design?.style||'')+(design?.ink||''))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+   const pick=n=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)%n;
+   const theme=(id+pick(3))%3;
+   const length=27+pick(11),width=[3,5,4][theme]+pick(2);
+   const crown=[9,3,7][theme]+pick(3),band=3+pick(4),spread=4+pick(6);
+   const tile=Array(N).fill('0'),top=Math.floor((H-length)/2);
+   const ribbon=pick(3),offset=pick(4);
+   for(let y=0;y<length;y++){
+     const u=y/length;
+     const half=Math.min(width,Math.ceil(width*(y+1)/crown),length-y+1);
+     const flare=Math.max(0,1-Math.abs(y-(length-band-2-offset))/(5+ribbon));
+     const petals=theme===2?Math.max(0,1-Math.abs(u-.38)*12)*.7:0;
+     const edge=half+Math.round(spread*Math.max(flare,petals));
+     for(let x=0;x<edge;x++){
+       const ink=x>=half?'2':y>=length-band?'3':'1';
+       const row=(top+y)*W;tile[row+15-x]=tile[row+16+x]=ink
+     }
+   }
+   const m=stats(tile.join(''));
+   m.bot=true;
+   if(design)botArt.set(design,m);
+   return m
+ }
+ function preview(g,m){
+   const scale=Math.min(510/m.w,454/m.h);
+   g.save();g.translate(350,276);g.scale(scale,scale);
+   g.translate(-m.left-m.w/2,-m.top-m.h/2);finish(g,m);g.restore()
+ }
  const basic=stats(preset);
  function decode(code){const m=stats(code);return m&&!m.error?m:basic}
  let selected=decode(read(key,preset));
@@ -296,5 +330,5 @@ globalThis.Missiles=(()=>{
    }
    select(1);resize();update()
  }
- return {get current(){return selected},decode,stats,draw,open}
+ return {get current(){return selected},decode,stats,draw,open,bot,preview}
 })();

@@ -97,6 +97,9 @@ globalThis.OnlineState = (() => {
     const poses = [];
     for (let i=0; i<count; i++) {
       const r = packet.planes[i], p = sim.planes[id(i)], flags = r[20];
+      // AI designs use the host seat, even when the guest swaps teams.
+      if(!(flags&1))p.missile=sim.bots[i].missile;
+      else if(p.missile?.bot)p.missile=null;
       const pose = {...coords(r), yaw:r[6]/10000, pitch:r[7]/1000, roll:r[8]/1000};
       poses[p.id] = pose;
       // Never blend a fresh spawn with the previous life or cross a long gap.
