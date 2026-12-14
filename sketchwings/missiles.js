@@ -87,7 +87,8 @@ globalThis.Missiles=(()=>{
  // stats and networking, but never enlarge its individual cells on screen.
  function outline(code,kind){
    const edges=new Map(),stride=W+1,path=new Path2D();
-   const inside=i=>kind?code[i]===kind:code[i]!=='0';
+   const facets=[];
+   const inside=i=>kind==='shell'?code[i]!=='0'&&code[i]!=='2':kind?code[i]===kind:code[i]!=='0';
    const edge=(a,b)=>{
      if(!edges.has(a))edges.set(a,[]);
      edges.get(a).push(b)
@@ -112,6 +113,51 @@ globalThis.Missiles=(()=>{
        a=next
      }while(a!==start);
      const n=points.length;
+     if(kind==='2'){
+       // Preserve hard corners. Work in a common orientation so mirrored
+       // brush strokes resolve to exactly the same facets on each side.
+       const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+       const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),end=Math.max(...ys);
+       const mirror=left+right<W;
+       if(mirror)points.reverse();
+       const side=mirror?-1:1;
+       let anchor=0;
+       for(let i=1;i<n;i++){
+         const [x,y]=points[i],[u,v]=points[anchor];
+         if(y<v||y===v&&side*x<side*u)anchor=i
+       }
+       points=points.slice(anchor).concat(points.slice(0,anchor+1));
+       const corners=[];
+       const area=Math.abs(points.slice(0,n).reduce((v,[x,y],i)=>v+x*points[i+1][1]-y*points[i+1][0],0))/2;
+       const tolerance=area<=n*.50 ? .48 : n>=14 ? 1.08 : .73;
+       function simplify(i,j){
+         const [x,y]=points[i],dx=points[j][0]-x,dy=points[j][1]-y;
+         let worst=tolerance,split=0;
+         for(let k=i+1;k<j;k++){
+           const u=points[k][0]-x,v=points[k][1]-y;
+           const t=cap((u*dx+v*dy)/(dx*dx+dy*dy||1));
+           const distance=Math.hypot(u-t*dx,v-t*dy);
+           if(distance>worst){worst=distance;split=k}
+         }
+         if(split){simplify(i,split);simplify(split,j)}
+         else corners.push(points[i])
+       }
+       // Retain the contact edge and outermost point even on a short mark.
+       const root=mirror?right:left;
+       const tip=points.findIndex(([x])=>x===(mirror?left:right));
+       const heel=points.findLastIndex(([x,y])=>x===root&&y===end);
+       const breaks=[0,tip,heel,n].filter(i=>i>=0).sort((a,b)=>a-b);
+       for(let i=1;i<breaks.length;i++)if(breaks[i]>breaks[i-1])simplify(breaks[i-1],breaks[i]);
+       const ring=corners.length>=3?corners:points.slice(0,n);
+       const panel=new Path2D();
+       for(const shape of [path,panel]){
+         shape.moveTo(...ring[0]);
+         for(let j=1;j<ring.length;j++)shape.lineTo(...ring[j]);
+         shape.closePath()
+       }
+       facets.push({panel,left,right,top,end,side,ring});
+       continue
+     }
      // Average along the perimeter, retaining thin strokes and interior holes.
      for(let pass=0;pass<(n>16?5:1);pass++)points=points.map(([x,y],i)=>{
        const p=points[(i+n-1)%n],q=points[(i+1)%n];
@@ -123,10 +169,55 @@ globalThis.Missiles=(()=>{
      });
      path.closePath()
    }
-   return {path,l,r,t,b}
+   return {path,l,r,t,b,facets}
+ }
+ // Shade every painted island in its own bounds. The shared even-odd
+ // clip keeps eraser holes open and the underlying drawing stays untouched.
+ function paintFins(g,art){
+   if(!art)return;
+   g.save();g.lineJoin='round';
+   g.strokeStyle='#0b1928';g.lineWidth=.16;g.stroke(art.path);
+   g.clip(art.path,'evenodd');
+   for(const {panel,left,right,top,end,side,ring} of art.facets){
+     const w=right-left,h=end-top,root=side<0?right:left;
+     g.save();g.clip(panel,'evenodd');
+     g.translate(root,top);g.scale(side,1);
+     const metal=g.createLinearGradient(0,0,w,h*.17);
+     const palette=side<0?['#273445','#718498','#ced6dc','#a6b4c0','#687b8b']:
+       ['#0f1c2b','#44566b','#95a8bc','#768b9d','#45576e'];
+     [0,.09,.33,.73,1].forEach((t,i)=>metal.addColorStop(t,palette[i]));
+     g.fillStyle=metal;g.fillRect(0,0,w,h);
+     if(w>=2&&h>=2){
+       // Two differently lit faces meet at the longest visible crease.
+       const tip=ring.filter(([x])=>x===root+side*w);
+       const apex=tip.reduce((v,p)=>v+p[1]-top,0)/tip.length;
+       const ridge=h*.58;
+       g.fillStyle='#142c495c';g.beginPath();g.moveTo(0,ridge);
+       g.lineTo(w,apex);g.lineTo(w,h);g.lineTo(0,h);g.fill();
+       g.beginPath();g.moveTo(0,ridge);g.lineTo(w,apex);
+       g.lineWidth=.065;g.strokeStyle='#e6f6ff9b';g.stroke();
+       g.fillStyle='#0b192b7a';g.fillRect(w*.13,0,.07,h);
+       g.fillStyle='#fffce884';g.fillRect(w*.13+.07,0,.047,h);
+       g.fillStyle='#162539';g.fillRect(w*.78,0,w*.22,h);
+       g.fillStyle='#ecb347';g.fillRect(w*.78,0,w*.074,h);
+       g.fillStyle='#fff1bd';g.fillRect(w*.78,0,.045,h);
+       for(let y=.46;y<h;y+=.88){
+         g.fillStyle='#152030bd';g.fillRect(w*.13+.17,y,.105,.105);
+         g.fillStyle='#f6ffffa0';g.fillRect(w*.13+.17,y+.085,.105,.044)
+       }
+     }
+     g.restore();
+     g.save();g.clip(panel,'evenodd');
+     g.lineWidth=.31;g.strokeStyle='#f5fcffb5';g.stroke(panel);
+     g.lineWidth=.085;g.strokeStyle='#273849';g.stroke(panel);
+     g.restore()
+   }
+   g.restore()
  }
  function finish(g,m){
-   const hull=outline(m.code),{path,l,r,t,b}=hull;
+   const fins=outline(m.code,'2'),shell=outline(m.code,'shell');
+   paintFins(g,fins);if(!shell)return;
+   const hull=shell,{path,l,r,t,b}=hull;
    const body=outline(m.code,'1')||hull;
    function gradient(x0,x1,colors){
      const grad=g.createLinearGradient(x0,0,x1,0);
@@ -170,20 +261,14 @@ globalThis.Missiles=(()=>{
      g.fillStyle='#294251a6';
      for(let j=0;j<5;j++)g.fillRect(u,body.t+h*.45+j*.36,.53,.15)
    }
-   for(const kind of ['2','3']){
-     const part=outline(m.code,kind);if(!part)continue;
+   const part=outline(m.code,'3');
+   if(part){
      const {path:p,l:a,r:d,t:top,b:end}=part;
      g.save();g.clip(p,'evenodd');
-     g.fillStyle=gradient(a,d,kind==='2'?
-       [[0,'#8d4724'],[.09,'#ffdc93'],[.25,'#b9834d'],[.5,'#6a3a24'],[.78,'#926043'],[.96,'#c99149'],[1,'#ffe2a8']]:
-       [[0,'#262942'],[.22,'#747193'],[.33,'#cec7e7'],[.58,'#655985'],[.83,'#272744'],[1,'#9182bd']]);
+     g.fillStyle=gradient(a,d,[[0,'#262942'],[.22,'#747193'],[.33,'#cec7e7'],[.58,'#655985'],[.83,'#272744'],[1,'#9182bd']]);
      g.fillRect(a,top,d-a,end-top);
-     if(kind==='2'){
-       stripe(end-.86,.26,'#ffe7a3');stripe(end-.57,.45,'#553629a0')
-     }else{
-       for(let y=top+.16;y<end;y+=.48){stripe(y,.14,'#121c32ac');stripe(y+.15,.07,'#e2daff99')}
-       stripe(end-.54,.34,'#a6dfff')
-     }
+     for(let y=top+.16;y<end;y+=.48){stripe(y,.14,'#121c32ac');stripe(y+.15,.07,'#e2daff99')}
+     stripe(end-.54,.34,'#a6dfff')
      g.lineWidth=.22;g.strokeStyle='#fffc';g.stroke(p);g.restore();
      g.lineWidth=.065;g.strokeStyle='#182739';g.stroke(p)
    }
@@ -250,7 +335,7 @@ globalThis.Missiles=(()=>{
      $('#mlTip').textContent=[
        'Erase ink to reshape your sketch. Keep all the pieces connected.',
        'Bigger hits harder but reloads slower. Long adds range at the cost of tracking. Wide trades speed for blast.',
-       'Draw gold fins. More gold improves tracking but slows the missile.',
+       'Draw metallic fins with gold tips. More gold ink improves tracking but slows the missile.',
        'Draw violet engine marks. More violet adds speed but cuts range and slows reload.'
      ][n]
    }
