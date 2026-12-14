@@ -22,12 +22,12 @@
 <link rel="stylesheet" href="logbook.css?v=3a6eaa5db5">
 <link rel="stylesheet" href="flight.css?v=a4a09ec5be">
 <link rel="stylesheet" href="desktop.css?v=screen01">
-<link rel="stylesheet" href="studio.css?v=gunmissile01">
+<link rel="stylesheet" href="studio.css?v=toolrow02">
 <link rel="stylesheet" href="body-editor.css?v=c67a108863">
 <link rel="stylesheet" href="online.css?v=2a23928dd6">
 <link rel="stylesheet" href="accounts.css?v=titles01">
 <link rel="stylesheet" href="support.css?v=1f9757fc99">
-<link rel="stylesheet" href="missiles.css?v=chalk01">
+<link rel="stylesheet" href="missiles.css?v=toolrow02">
 </head>
 <body>
 <main id="hangar">
@@ -67,13 +67,13 @@
    <button id="editNose" aria-label="Reshape nose" title="Draw or reshape the nose"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21 7 13 12 2 17 13 19 21M6 18Q12 15 18 18"/><path d="M12 2v20" stroke-dasharray="2 3"/></svg><span>Nose</span></button>
    <button data-part="wing" title="Draw the wings"><svg viewBox="0 0 24 24"><path d="M13 3 3 16v3l10-4 8 4v-3L13 3Zm0 0v18"/></svg>Wings</button>
    <button data-part="tail" title="Draw the horizontal tail"><svg viewBox="0 0 24 24"><path d="M10 4v7l-8 6v2l10-2 10 2v-2l-8-6V4m-2 7v10"/></svg>Tail</button>
+   <button id="drawMissile" title="Draw missile" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z"/></svg>Draw missile</button>
    <button data-part="engine" title="Draw engines"><svg viewBox="0 0 24 24"><path d="M6 16V8a6 6 0 0 1 12 0v8ZM6 11h12M9 19v1m3-1v3m3-3v1"/></svg>Engine</button>
    <button data-part="paint" title="Paint decals and patterns on the aircraft"><svg viewBox="0 0 24 24"><path d="M8 14 18 3q3-2 3 1l-8 13M8 14q-3 1-3 4l-3 3q9 1 11-4Z"/></svg>Paint</button>
-   <label id="extraParts"><select aria-label="More parts"><option value="">More</option><option value="armor">Armor</option><option value="gun">Gun/Missile</option><option value="missile">Draw missile</option><option value="rapid">Rapid fire</option></select></label>
+   <label id="extraParts"><select aria-label="More parts"><option value="">More</option><option value="armor">Armor</option><option value="gun">Gun</option><option value="rapid">Rapid fire</option></select></label>
   </div>
   <div class="pad">
    <button id="openBody" title="Draw the body, cockpit and fins" aria-label="Body"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2Q5 6 8.5 21L12 20.2L15.5 21Q19 6 12 2Z"/><path d="M11 8Q12 6 13 8L13.5 12H10.5Z M5 11l-3 4v2l3-1m14-5 3 4v2l-3-1"/></svg><span>Draw body</span></button>
-   <button id="drawMissile" title="Draw missile">✦ Draw missile</button>
    <button id="openBoard" aria-label="Draw full screen" title="Open full-screen drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M8 16l1-4 6-6 3 3-6 6Z"/></svg><span>Draw full screen</span></button>
    <div id="drawing">
     <div id="axis"></div>
@@ -188,7 +188,7 @@
 <script src="chalk.js?v=046f87bc5b"></script>
 <script src="hull.js?v=139dd4e9d3"></script>
 <script src="hull-detail.js?v=a7c2cffaa3"></script>
-<script src="builder.js?v=gunmissile01"></script>
+<script src="builder.js?v=toolrow02"></script>
 <script src="transfer.js?v=5253041d15"></script>
 <script src="desktop.js?v=chalk01"></script>
 <script src="finish.js?v=1d3b447a7f"></script>
@@ -210,7 +210,7 @@
 <script src="body-preview.js?v=429afdefdf"></script>
 <script src="body-editor.js?v=76fa6a236b"></script>
 <script src="missiles.js?v=chalk01"></script>
-<script src="studio.js?v=chalk01"></script>
+<script src="studio.js?v=toolrow02"></script>
 <script src="online-state.js?v=chalk01"></script>
 <script src="online-planes.js?v=a6574c1b6d"></script>
 <script src="online.js?v=chalk01"></script>

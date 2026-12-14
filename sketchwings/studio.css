@@ -218,7 +218,7 @@
  cursor:pointer;font:1rem round,sans-serif;min-width:0;white-space:nowrap;height:38px;
  color:#d8ecec;gap:7px;padding-inline:12px;border:1px solid transparent;background:transparent;border-radius:8px
 }
-#partTools select{max-width:145px;padding-inline:7px;outline-offset:1px}
+#partTools select{max-width:110px;padding-inline:7px;outline-offset:1px}
 #partTools option{color:#f2f9fa;background:#19333a}
 #partTools svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
 #partTools button[aria-pressed=true],#partTools select.selected{
@@ -243,17 +243,18 @@
   grid-template-areas:'pencils pencils pencils' 'parts parts parts' 'pad pad pad' 'info info info' 'tools launch launch'
  }
 }
-@media(max-width:765px),(max-height:520px){
+@media(max-width:900px),(max-height:520px){
  #hangar.designing #partTools button,#partTools select{height:33px;font-size:.9rem;padding-inline:6px}
  #hangar.designing:not(.nosing) #partTools{padding:4px 3px 5px;gap:3px}
  #hangar.designing #partTools svg{display:none}
  #hangar.designing #studioLeft #magnify button{height:36px}
 }
-@media(max-width:580px){
- #hangar.designing:not(.nosing) #partTools{display:grid;grid-template-columns:repeat(4,1fr);gap:1px 4px;padding-inline:6px}
+@media(max-width:670px){
+ #hangar.designing:not(.nosing) #partTools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px 4px;padding-inline:6px}
  #hangar.designing #partTools button,#partTools select{height:32px;width:100%;padding:0 2px;font-size:.88rem}
  #partTools select{text-align:center;max-width:100%}
- #partTools select:has(option[value="gun"]:checked){font-size:clamp(.63rem,2.8vw,.88rem);padding:0}
+ #partTools #drawMissile{grid-column:span 2}
+ #hangar.designing #partTools button,#partTools select{font-size:clamp(.72rem,3.4vw,.88rem)}
  #hangar.designing #studioLeft #magnify button{width:28px}
  #hangar.designing #studioLeft #magnify #zoomFit{width:43px}
  #hangar.designing #myPlanes span{display:none}

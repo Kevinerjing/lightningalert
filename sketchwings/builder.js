@@ -1,4 +1,4 @@
-const meters=[['heart','Health',200,'#ff655a'],['speed','Speed',110,'#54c6fa'],['guns','Gun/Missile',7,'#ff9b45'],['rapid','Fire rate',10.2,'#b991fc']];
+const meters=[['heart','Health',200,'#ff655a'],['speed','Speed',110,'#54c6fa'],['guns','Gun',7,'#ff9b45'],['rapid','Fire rate',10.2,'#b991fc']];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), read=(k,d)=>{try{return JSON.parse(localStorage.getItem('sw.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('sw.'+k,JSON.stringify(v));return true}catch{return false}};
 let best=read('teamBest',0),sound=read('sound',true);
 function updateBest(n){if(n>best)save('teamBest',best=n);$('#best b').textContent=best.toLocaleString()}
@@ -529,7 +529,7 @@ const resultText={
  paint:'<b>Paint</b> · Draw a line or a closed patch of color',
  body:'<b>Airframe</b> · Small planes get less health from the airframe and armor',
  engine:'<b>Engine</b> · More speed, less health',
- gun:'<b>Gun/Missile</b> · More shots, slower fire rate',
+ gun:'<b>Gun</b> · More shots, slower fire rate',
  armor:'<b>Armor</b> · More health, less speed',
  rapid:'<b>Rapid fire</b> · Faster shots, less speed',
  erase:'<b>Erased</b> · Undo brings it back'

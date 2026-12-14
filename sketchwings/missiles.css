@@ -1,5 +1,5 @@
-#drawMissile{position:absolute;z-index:2;top:12px;right:12px;padding:9px 12px;border:1px solid #e3c77585;color:#ffdc80;background:#112a32ed;border-radius:9px;font:1rem round,sans-serif}
-.designing #drawMissile,#arena.training #weaponMode,#arena.training #incoming{display:none!important}
+#partTools #drawMissile{color:#ffdc80;border-color:#ffdc8055;white-space:nowrap}
+#arena.training #weaponMode,#arena.training #incoming{display:none!important}
 #arena #flightBtns #weaponMode[aria-pressed=true]{background:linear-gradient(90deg,#986237 var(--charged),#293849 var(--charged));border-color:#ffcb71;color:#fff5ce;font-variant-numeric:tabular-nums}
 #incoming{position:absolute;pointer-events:none;top:26%;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:7px;background:#7d2927ed;color:#ffe3b9;font:bold 1rem round,sans-serif;white-space:nowrap}
 #modal:has(#missileLab){width:min(740px,96vw);border-radius:18px}
@@ -36,7 +36,6 @@
 @media(max-width:650px){
  #arena #flightBtns{gap:3px}
  #arena #flightBtns button{width:min(16vw,59px);font-size:clamp(.64rem,2.7vw,.79rem)}
- #drawMissile{font-size:.79rem;padding:7px;top:6px;right:6px}
  #missileLab{font-size:.86rem}
  #missileLab button{padding:6px 8px}
  .mlGrid{gap:10px}
