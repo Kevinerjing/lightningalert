@@ -177,6 +177,26 @@ function paintFlightStyle(c,s,custom){
      c.restore()
    }
  }
+ // Broken-angle paint masks under the engraved panels and pilot's own ink.
+ if(paint==='#617459'||paint==='#a6afb1'||paint==='#466785'){
+   const forest=paint==='#617459',silver=paint==='#a6afb1';
+   const colors=forest?['#202732','#939052','#404b38','#bd976b']:silver?
+     ['#617282','#dee4e6','#91a4b6','#b4c5cd']:['#243b59','#96afc0','#35536d','#678eaa'];
+   c.save();c.translate(x0,y0);c.scale(w,h);
+   c.globalAlpha=forest?.73:silver?.23:.4;
+   for(const [i,pts] of [
+     [0,[[0,.28],[.34,.11],[.47,.28],[.3,.39],[.38,.55],[.19,.53],[.08,.74],[0,.69]]],
+     [1,[[0,.45],[.19,.27],[.31,.42],[.21,.48],[.24,.61],[0,.7]]],
+     [2,[[.24,.66],[.47,.38],[.68,.64],[.58,.85],[.4,.7],[.31,.83]]],
+     [3,[[.04,.68],[.23,.59],[.11,.82],[0,.81]]],
+     [0,[[.53,.13],[.79,.04],[1,.51],[.91,.68],[.77,.45],[.71,.55],[.56,.39]]],
+     [1,[[.67,.31],[.84,.36],[.91,.51],[.73,.42],[.65,.56],[.61,.45]]],
+     [0,[[.57,.71],[.81,.52],[.86,.68],[1,.73],[1,.82],[.83,.79],[.64,.96]]],
+     [3,[[.65,.69],[.8,.58],[.82,.64],[.74,.74]]],
+     [1,[[.28,.76],[.49,.85],[.46,1],[.11,1]]]
+   ])field(pts,colors[i]);
+   c.restore()
+ }
  // Thin outboard identification stripes follow the local sweep.
  if(custom)for(const sign of [-1,1]){
    c.save();c.translate(axis,y0);c.scale(sign,1);
@@ -271,10 +291,10 @@ function paintFlightStyle(c,s,custom){
  }
  // A small winged chevron on the broadest free panel, like the AI markings.
  if(custom)for(const {x,y,r,sign} of badges){
-   c.save();c.globalAlpha=.57;
-   oval(x,y,r,r,deep);oval(x,y,r*.88,r*.88,cream);oval(x,y,r*.8,r*.8,paint);
+   c.save();c.globalAlpha=.83;
+   oval(x,y,r,r,deep);oval(x,y,r*.90,r*.90,accent);oval(x,y,r*.78,r*.78,'#214764');
    c.save();c.translate(x,y);c.scale(r,r);
-   field([[0,-.69],[.63,.29],[0,.08],[-.63,.29]],deep);
+   field([[0,-.69],[.63,.29],[0,.08],[-.63,.29]],cream);
    field([[0,.21],[.38,.37],[0,.63],[-.38,.37]],cream);
    c.restore();c.restore()
  }

@@ -19,7 +19,7 @@ globalThis.Harbour=(()=>{
    blocks.push({x:-s*265,z:s*1640,h:488,w:47,d:47,spire:true});
    blocks.push({x:s*650,z:s*1480,h:431,w:93,d:84,tower:true,tint:'#9defff',id:3})
  }
- const sparkles=Array.from({length:580},()=>[(rand()-.5)*403,rand()*4320-2160,1+rand()*10,rand()]);
+ const sparkles=Array.from({length:1650},()=>[(rand()-.5)*403,rand()*4320-2160,1+rand()*10,rand()]);
  const stars=Array.from({length:360},()=>[rand()*tau,rand()*1.4+.12,rand()]);
  function render(g,cam,w,h,time){
    const {x,y,z,cx,cy,f,yaw,pitch,roll}=cam;
@@ -28,6 +28,10 @@ globalThis.Harbour=(()=>{
    const sky=g.createLinearGradient(0,horizon-f*.9,0,horizon+f*.43);
    for(const [k,c] of [[0,'#111e49'],[.4,'#414b8c'],[.58,'#ae719e'],[.677,'#ffba90'],[.68,'#bf8598'],[.76,'#5e698a'],[1,'#193b58']])sky.addColorStop(k,c);
    g.fillStyle=sky;g.fillRect(-r,-r,r*2,r*2);
+   const cloud=Scenery.layer(2),span=f*tau;
+   const left=-span*(((yaw/tau+.5)%1+1)%1);
+   for(let u=left-Math.ceil(r/span)*span;u<r;u+=span)
+     g.drawImage(cloud,u,horizon-f*.8,span+1,f*.8);
    const sun=Math.atan2(sin(-.29-yaw),cos(-.29-yaw));
    if(abs(sun)<1.25){
      const sx=Math.tan(sun)*f,sy=horizon-.11*f;
@@ -35,6 +39,16 @@ globalThis.Harbour=(()=>{
      glow.addColorStop(0,'#ffe2a9df');glow.addColorStop(.24,'#ff99795c');glow.addColorStop(1,'#ff846900');
      g.fillStyle=glow;g.fillRect(sx-f,sy-f,2*f,2*f);
      g.fillStyle='#fff1c0';g.beginPath();g.arc(sx,sy,f*.048,0,tau);g.fill()
+   }
+   // Three layers of mist along the far shore.
+   for(let j=0;j<3;j++){
+     g.beginPath();g.moveTo(-r,horizon+f*.14);
+     for(let u=-r;u<=r+8;u+=8){
+       const a=yaw+Math.atan(u/f)+j*4;
+       const height=.052-.034*j+.025*sin(a*16)+.013*sin(a*41)+.005*sin(a*103);
+       g.lineTo(u,horizon-height*f)
+     }
+     g.lineTo(r,horizon+f*.14);g.fillStyle=['#99688b61','#78597e80','#483f699c'][j];g.fill()
    }
    g.fillStyle='#ffe9ea98';
    for(const [a,e,b] of stars)if(cos(a-yaw)>.39)g.fillRect(Math.tan(a-yaw)*f,horizon-e*f,b+1,b+1);
@@ -80,7 +94,16 @@ globalThis.Harbour=(()=>{
        poly(j%2?'#746787':'#82708d',point(u,0,v),point(u,H,v),point(u+69,H,v),point(u+69,0,v))
      }
    }
-   flat(-210,210,-2350,2350,0,'#285277');
+   // Sunset on the river, with the reflection following the bank angle.
+   const hx=cx+sin(roll)*horizon,hy=cy+cos(roll)*horizon;
+   const river=g.createLinearGradient(hx,hy,hx+sin(roll)*f*.84,hy+cos(roll)*f*.84);
+   for(const [at,c] of [[0,'#efb699'],[.15,'#8b7090'],[.35,'#394976'],[.7,'#172e4a'],[1,'#081e35']])river.addColorStop(at,c);
+   flat(-210,210,-2350,2350,0,river);
+   for(const s of [-1,1])for(let i=-26;i<=26;i++){
+     const v=i*80,u=s*(174+22*sin(i*17));
+     flat(u,s*210,v,v+79,.1,'#131e3c60');
+     line(point(s*208,0,v),point(u,0,v+26),i%2?'#ffab6344':'#62c4ff49',3)
+   }
    for(const s of [-1,1]){
      flat(210*s,270*s,-2300,2300,0,'#375265');
      line(point(212*s,1,-2300),point(212*s,1,2300),'#ffce86',2);
@@ -99,14 +122,18 @@ globalThis.Harbour=(()=>{
    for(const s of [-1,1])for(let i=-49;i<=49;i++){
      const v=i*36,u=s*(252+sin(i*12)*6),p=point(u,5,v);
      if(p[2]<10||abs(p[0])*f>p[2]*w||abs(p[1])*f>p[2]*h)continue;
-     dot(p,8,'#14505b');dot(point(u,9,v),6,'#327470');
+     const size=6+2*sin(i*17);
+     dot(p,size,'#102f43');dot(point(u,8,v),size*.83,'#255459');
+     dot(point(u-2,11,v),size*.48,'#517471');
      dot(point(s*221,3,v),1.3,'#ffe7aa');
      dot(point(s*284,1,v+(time*28)%36),1.4,'#ff8874')
    }
    for(const [u,v,l,n] of sparkles){
      const a=point(u,1,v+sin(time+n*20)*2);
      if(a[2]<10||abs(a[0])*f>a[2]*w||abs(a[1])*f>a[2]*h)continue;
-     line(a,point(u+l,1,v),abs(u)>154?'#ffba8977':'#9bdff14d',min(3,1+f*n/a[2]))
+     const shine=abs(u-x+.298*(v-z))/(abs(v-z)+1);
+     const hot=v>z&&shine<.04+n*.13;
+     line(a,point(u+l,1,v+sin(time+n*20)*2),hot?'#ffce93ac':abs(u)>154?'#ffba8977':'#9bdff134',min(3,.6+f*n/a[2]))
    }
    for(let i=0;i<8;i++){
      const u=(i-3.5)*42,v=(time*(i%2?17:-14)+i*533+44000)%4000-2000;
@@ -132,10 +159,22 @@ globalThis.Harbour=(()=>{
      if(z<B||z>F)poly(distant?(o.id%2?'#60698a':'#636382'):(o.id%2?'#3d5475':'#35476b'),point(L,Y,front),point(L,H,front),point(R,H,front),point(R,Y,front));
      if(y>H)poly(o.id%3?'#657898':'#8c819e',a,b,c,d);
      if(detail<9)return;
+     if(detail>24&&y>H){
+       const roof=H+.6;
+       flat(L+3,R-3,B+3,F-3,roof,'#27375296');
+       flat(L+6,X,B+6,Z,roof+1,'#8d96aa');
+       for(let j=0;j<3;j++)line(point(X+4,roof,Z+j*3),point(R-4,roof,Z+j*3),'#b6c6d096',1);
+       dot(c,1.1,'#ff8069')
+     }
+     if(detail>17&&(z<B||z>F)){
+         const cut=L+W*(.22+.1*(o.id%4));
+         poly('#ffdebc28',point(L,Y,front),point(cut,Y,front),point(R,H,front),point(cut,H,front));
+         for(let j=1;j<4;j++)line(point(L+W*j/4,Y,front),point(L+W*j/4,H,front),'#11223875',1)
+     }
      const rows=min(22,Math.floor((H-Y)/7),Math.floor(detail/5));
      if(detail>23)g.setLineDash([max(2,detail*.08),max(1,detail*.035)]);
      for(let i=1;i<=rows;i++){
-       const v=Y+(H-Y)*i/(rows+1),color=(i+o.id)%3?'#a1dff380':o.tint;
+       const v=Y+(H-Y)*i/(rows+1),color=(i+o.id*7)%5===0?'#13233a9e':(i+o.id)%3?'#a1dff387':o.tint;
        if(z<B||z>F)line(point(L+3,v,front),point(R-3,v,front),color,min(2,detail/35+.5));
        if((x<L||x>R)&&i%2)line(point(side,v,B+3),point(side,v,F-3),'#efbd827d',1)
      }
@@ -146,6 +185,12 @@ globalThis.Harbour=(()=>{
      const {x:X,z:Z,R,A}=o,Y=R+5;
      const p=(u,v)=>point(X+u*cos(A),Y+v,Z+u*sin(A)),hub=p(0,0);
      for(const s of [-1,1])line(hub,p(s*R*.52,-Y),'#f2c4a1',max(1.4,R*k*.07));
+     if(hub[2]>5){
+       const u=cx+f*hub[0]/hub[2],v=cy+f*hub[1]/hub[2],size=R*f/hub[2]*1.36;
+       const glow=g.createRadialGradient(u,v,0,u,v,size);
+       glow.addColorStop(0,'#ff4d7d55');glow.addColorStop(.69,'#ee709d42');glow.addColorStop(1,'#f0759600');
+       g.fillStyle=glow;g.fillRect(u-size,v-size,2*size,2*size)
+     }
      const n=28,spin=time*.115;
      for(let i=0;i<n;i++){
        const a=spin+i*tau/n,b=a+tau/n;

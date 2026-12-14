@@ -1,3 +1,74 @@
+// Bake distant atmospheric detail once per landscape, anchored to compass bearings.
+const Scenery=(()=>{
+ const layers=[];
+ function layer(id){
+   if(layers[id])return layers[id];
+   const W=id===1?4096:2048,H=id===1?640:384,D=256,canvas=document.createElement('canvas');
+   canvas.width=W;canvas.height=H;
+   const g=canvas.getContext('2d'),im=g.createImageData(W,H),p=im.data;
+   let seed=8451;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const sat=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x);
+   // Each octave wraps around the bearing axis. Sharpen the valleys of
+   // the noise into narrow crests and give the smaller folds less relief.
+   function field(rows,start,ridge){
+     const data=new Float32Array(W*rows);
+     for(let s=start;s>=2;s/=2){
+       const n=W/s,a=Float32Array.from({length:n*(Math.ceil(rows/s)+1)},()=>2*rand()-1);
+       const gain=(s/start)**.83;
+       for(let y=0,k=0;y<rows;y++){
+         const t=ease(y%s/s),row=(y/s|0)*n;
+         for(let i=0;i<n;i++){
+           const j=row+i,l=row+((i+1)%n),v=a[j]+t*(a[j+n]-a[j]),d=a[l]+t*(a[l+n]-a[l])-v;
+           for(let x=0;x<s;x++,k++){
+             const z=v+d*ease(x/s);
+             data[k]+=gain*(ridge?.34-Math.abs(z):z)
+           }
+         }
+       }
+     }
+     return data
+   }
+   if(id===1){
+     const z=field(D,256,true);
+     for(let y=0,i=0;y<D;y++)for(let x=0;x<W;x++,i++){
+       const h=1-y/D;
+       z[i]=Math.max(0, h*(124+46*Math.sin(x*Math.PI/256)+45*Math.sin(x*Math.PI/1024)+z[i]*110)+z[i]*24+6)
+     }
+     for(let x=0;x<W;x++){
+       let last=H;
+       for(let y=D-2;y>0;y--){
+         const i=y*W+((x+Math.round(25*Math.sin(y*.018+x*Math.PI/256)))%W+W)%W,h=z[i],top=H-Math.round(h);
+         if(top>=last)continue;
+         const dx=(z[y*W+((i+5)%W)]-h)/5,dy=h-z[i+W];
+         const light=sat((.54+.78*dx+.24*dy)/Math.sqrt(1+dx*dx+dy*dy));
+         const snow=sat((h-57-12*Math.abs(dx)-16*dy+rand()*18)/39);
+         const haze=.12+.48*(1-y/D)**2+.38*Math.exp(-h/32);
+         const rock=29+88*light,white=105+147*light;
+         const v=rock+(white-rock)*snow+rand()*11;
+         for(let b=top;b<last;b++){
+           const j=(b*W+x)*4;
+           const lightness=(v*(1-haze)+155*haze);
+           p[j]=lightness*.58;
+           p[j+1]=lightness*.73+16;
+           p[j+2]=lightness*.84+41;p[j+3]=215*sat((H-b)/114)
+         }
+         last=top
+       }
+     }
+   }else{
+     const clouds=field(512,128,false);
+     for(let y=0,k=0;y<H;y++)for(let x=0;x<W;x++,k+=4){
+       const i=(y+56)*W+x,t=y/H,d=clouds[i],shade=sat(.54+(clouds[i-9*W]-d)*.7);
+       const warm=sat(2*t-.6),a=sat((d-.15)*1.6)*sat(t*4)*sat((1-t)*10);
+       p[k]=90+shade*130+warm*56;p[k+1]=76+shade*127+warm*12;p[k+2]=126+shade*100-warm*42;
+       p[k+3]=a*(id===2?176:80)
+     }
+   }
+   g.putImageData(im,0,0);return layers[id]=canvas
+ }
+ return {layer}
+})();
 // A panoramic sky above the arena. Each slice samples its own bearing, so banks
 // and camera turns move the distant coast with the aircraft's actual heading.
 const drawVista=(()=>{
@@ -140,8 +211,9 @@ const drawVista=(()=>{
        const wave=(ripple+wake-252);
        const delta=(i-reflect)*spread;
        const glint=strength*gloss/(1+delta*delta);
-       const glitter=glint*(79+wave*.44+Math.max(0,wave-38)*2.3);
-       const bump=gloss*(wave*(id?.073:.104)+Math.max(0,wave-76)*(id?.48:.92))*compress+haze;
+       const glitter=glint*(86+wave*.49+Math.max(0,wave-29)*3.6);
+       const facet=waves[((v*5.1+motion*.65)&255)*256+((u*1.38-motion*.21)&255)]-128;
+       const bump=gloss*(facet*.077+wave*(id?.073:.104)+Math.max(0,wave-76)*(id?.48:.92))*compress+haze;
        rgba[p]=(rb&255)+glitter*(id?.16:1.25)+bump*.98+air*39;
        rgba[p+1]=green+glitter+bump+air*36;
        rgba[p+2]=(rb>>>16)+glitter*(id?1:.56)+bump+air*29;
@@ -168,9 +240,11 @@ const drawVista=(()=>{
    const join=document.createElement('canvas');join.width=w;join.height=h;
    const a=join.getContext('2d');a.drawImage(src,w*.253,0,w*.58,h,0,0,w,h);
    const fade=a.createLinearGradient(0,0,w,0);
-   for(const [p,v] of [[0,0],[.155,1],[.946,1],[.985,.19],[1,0]])fade.addColorStop(p,'rgba(0,0,0,'+v+')');
+   for(const [p,v] of [[0,0],[.155,1],[.923,1],[.969,.19],[1,0]])fade.addColorStop(p,'rgba(0,0,0,'+v+')');
    a.globalCompositeOperation='destination-in';a.fillStyle=fade;a.fillRect(0,0,w,h);
    c.drawImage(join,w,0);join.width=join.height=1;
+   const horizon=h*(id?.5:.589);
+   c.drawImage(Scenery.layer(id),0,horizon*(id?.58:.44),2*w,horizon*(id?.54:.56));
  }
  function paint(g,cam,w,h,t,preview=false,id=0){
    paint.active=id;

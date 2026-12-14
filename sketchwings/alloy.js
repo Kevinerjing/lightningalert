@@ -268,7 +268,7 @@ const AlloyRenderer=(()=>{
    float isGlass=!flatPanel && local.y>0.?1.-smoothstep(.79,.94,length(hood)):0.;
    // Linear light for the diffuse response, a rough specular lobe for
    // weathered enamel and a much tighter one for canopy glass.
-   float metal=flatPanel?.62:.12;
+   float metal=flatPanel?.64:mix(.18,.46,smoothstep(.25,.78,min(albedo.r,min(albedo.g,albedo.b))));
    float grey=dot(albedo,vec3(.25,.66,.09));
    albedo=mix(albedo,vec3(grey),flatPanel?.20:.13);
    vec3 base=pow(max(albedo,vec3(.0001)),vec3(2.2));
@@ -286,7 +286,7 @@ const AlloyRenderer=(()=>{
    float spec=clamp(dot(n,halfV),0.,1.);
    float fresnel=.023+.52*pow(1.-facing,4.);
    float micro=grain(floor(local.xz*vec2(33.,7.)));
-   float roughness=mix(.54-.16*metal+.056*micro,.145,isGlass);
+   float roughness=mix(.456-.13*metal+.041*micro,.133,isGlass);
    float aa=roughness*roughness;
    float r=aa*aa;
    float denom=1.+spec*spec*(r-1.);
@@ -295,12 +295,17 @@ const AlloyRenderer=(()=>{
    float attenuation=direct/((facing*(1.-k)+k)*(direct*(1.-k)+k));
    float halfReflect=.037+metal*.19+.42*pow(1.-clamp(dot(v,halfV),0.,1.),5.);
    vec3 highlight=daylight*visible*.25*ndf*attenuation*halfReflect;
-   paint+=highlight+env*(fresnel+.068*metal)*cavity;
+   // Broad sky reflection across the wing and a tight sunlit rim.
+   vec3 rim=mix(vec3(.54,.76,1.),vec3(.98,.74,.41),direct);
+   paint+=highlight+env*(fresnel+.105*metal)*cavity;
+   paint+=rim*edge*(.042+.18*direct*visible)*(1.-.5*dusk);
    // Tint and transmission through the bubble vary with incidence angle.
    // The faint interruption across the surface is the canopy arch.
    float frame=abs(hood.y+.516-.105*hood.x*hood.x);
-   vec3 lens=base*.58+env*(.29+.61*edge)+vec3(.002,.004,.007)+highlight;
-   lens+=vec3(.09,.064,.021)*(1.-facing)*max(0.,reflectDir.y);
+   vec3 lens=base*.44+env*vec3(.68,.90,1.12)*(.41+.56*edge)+vec3(.002,.004,.007)+highlight;
+   lens+=vec3(.22,.11,.025)*(1.-facing)*max(0.,reflectDir.y);
+   lens+=vec3(.27,.37,.53)*pow(max(0.,1.-abs(reflectDir.y-.055)),36.)*(1.-.63*dusk);
+   lens+=vec3(.48,.31,.13)*smoothstep(.81,.94,length(hood))*.35;
    lens=mix(base*.31,lens,smoothstep(.009,.033,frame));
    vec3 result=mix(paint,lens,isGlass);
    // Short filmic shoulder keeps a sun glint bright without flattening paint.
@@ -436,6 +441,6 @@ function softwareAlloy(model,m,view,map,light){
    const shade=.55+.225*sky+.15*(v[i*6+3]-.75)+(.58-map*.22)*direct;
    light[i]=clamp(shade-map*.085,.32,1.31);
    const sheen=Math.max(0,1-Math.abs(reflect-.16)*3.95);
-   light[i+n]=((canopy?192:65)*spec**34+edge*(canopy?51:21)+Math.max(0,reflect)*(canopy?39:8)+(canopy?56:7)*sheen)*(1-map*.31)
+   light[i+n]=((canopy?222:79)*spec**34+edge*(canopy?65:27)+Math.max(0,reflect)*(canopy?39:8)+(canopy?56:7)*sheen)*(1-map*.31)
  }
 }

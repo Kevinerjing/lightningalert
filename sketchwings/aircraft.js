@@ -744,14 +744,15 @@ class PlaneRenderer {
      // angle, so looking side-on never reveals a circular ball of light.
      const power=clamp(env.throttle??(show?.69:1),0,1);
      const flicker=.975+.025*Math.cos(time*44+x*8);
-     const a=pos(z),b=pos(z-r*(boost?6.6:2.8)*flicker);
+     const a=pos(z),b=pos(z-r*(boost?8.3:1.9*power)*flicker);
      const len=Math.hypot(a[0]-b[0],a[1]-b[1]),rad=a[2];
      g.save();g.translate(a[0],a[1]);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
      g.globalCompositeOperation='lighter';
-     if(boost&&len>rad*.06){
+     if(len>rad*.06&&(boost||power>.55)){
+       g.save();g.globalAlpha*=boost?1:power*.42;
        const plume=g.createLinearGradient(0,0,len,0);
-       plume.addColorStop(0,'#ffb365bd');plume.addColorStop(.18,'#ff865749');
-       plume.addColorStop(.42,'#adc1d56b');plume.addColorStop(1,'#c5d4e600');
+       plume.addColorStop(0,'#fff0b8df');plume.addColorStop(.18,'#ff965c8e');
+       plume.addColorStop(.42,'#f35c3f65');plume.addColorStop(1,'#c5d4e600');
        g.fillStyle=plume;g.beginPath();g.moveTo(0,-.77*rad);
        g.bezierCurveTo(len*.38,-.85*rad,len*.65,-rad*.46,len,0);
        g.bezierCurveTo(len*.65,rad*.46,len*.38,.85*rad,0,.77*rad);
@@ -760,9 +761,10 @@ class PlaneRenderer {
          const dx=len*(.17+j*.22),rx=len*.18,ry=rad*(.56-.1*j);
          g.save();g.translate(dx,0);g.scale(rx,ry);
          const core=g.createRadialGradient(0,0,0,0,0,1);
-         core.addColorStop(0,'#ffd2988a');core.addColorStop(1,'#ffc9b300');
+         core.addColorStop(0,'#ffddaeaa');core.addColorStop(1,'#ffc9b300');
          g.fillStyle=core;g.fillRect(-1,-1,2,2);g.restore();
        }
+       g.restore()
      }
      const look=clamp(m[8]+z/75,0,1);
      if(look>0){

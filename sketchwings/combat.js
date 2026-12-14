@@ -611,9 +611,15 @@ function shots(){
   const a=project(b.x-b.vx*.023,b.y-b.vy*.023,b.z-b.vz*.023);if(a.d<2)continue;
   if(b.missile){
     const size=clamp(15*cam.f/q.d,10,62);
-    line(a.x,a.y,q.x,q.y,b.team?'#ff693961':'#65cdff65',size*.24);
-    line(a.x,a.y,q.x,q.y,'#fff6d3',size*.065);
-    Missiles.draw(g,b.missile,q.x,q.y,Math.atan2(q.y-a.y,q.x-a.x)+Math.PI/2,size);
+    const dx=q.x-a.x,dy=q.y-a.y;
+    const aspect=clamp(Math.hypot(dx,dy)*a.d/(cam.f*.023*Math.max(1,Math.hypot(b.vx,b.vy,b.vz))),.35,1);
+    const back=project(b.x-b.vx*.13,b.y-b.vy*.13,b.z-b.vz*.13);
+    if(back.d>4&&Math.hypot(back.x-q.x,back.y-q.y)>size*.66){
+      const smoke=g.createLinearGradient(q.x,q.y,back.x,back.y);
+      smoke.addColorStop(0,b.team?'#ff926d70':'#ffd29169');smoke.addColorStop(.42,'#cbc2c838');smoke.addColorStop(1,'#abc8d000');
+      line(back.x,back.y,q.x,q.y,smoke,size*.16)
+    }
+    Missiles.draw(g,b.missile,q.x,q.y,Math.atan2(dy,dx)+Math.PI/2,size,aspect);
     continue
   }
   const r=clamp(120/q.d,.9,3.2);
