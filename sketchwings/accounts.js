@@ -32,7 +32,7 @@ globalThis.PilotAccount=(()=>{
    setInterval(()=>{if(!hidden)presence()},5000);
    window.addEventListener('pagehide',()=>{hidden=true;presence()});
    window.addEventListener('pageshow',()=>{hidden=false;presence()});
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSent=0;presence()}});
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSent=0;presence();if(!match&&(!available||profile||by('swBook')))syncBook()}});
  }
  function toolbarState(){
    presence();
@@ -59,10 +59,12 @@ globalThis.PilotAccount=(()=>{
    const generation=++revision;
    try{
      const d=await api('me');if(generation!==revision)return;
+     if(d.pilot&&!d.pilot.log)throw Error('Incomplete Pilot Log');
      profile=d.pilot;if(profile)profile.admin=!!d.admin;history=d.history||[];available=true;
      PilotLog.setAccount(profile);
    }catch{if(generation!==revision)return;available=false}
-   toolbarState();
+   toolbarState();PilotLog.syncLabel();
+   return available
  }
  function show(title,content){
    if(portable){window.open('https://www.kevin-apps.com/sketchwings/','_blank','noopener');return false}
@@ -115,6 +117,7 @@ globalThis.PilotAccount=(()=>{
    if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points and XP. Training earns XP only. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><button type="button" class="secondary" id="recoverLog" hidden>Restore badges and best from this browser</button><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountAdmin" hidden>Admin · Online players</button><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
    const render=()=>{
      if(!profile||!by('accountStats'))return;
+     by('recoverLog').hidden=!PilotLog.legacy;
      by('accountAdmin').hidden=!profile.admin;
      by('accountName').textContent=profile.name+' · '+PilotLog.rankName(publicLevel())+' · '+profile.xp.toLocaleString()+' XP';
      const values=[['Global rank',profile.rank?'#'+profile.rank:'Unranked'],['Wins',profile.wins],['Points',profile.points],['Kills',profile.kills],['Matches',profile.matches],['Win rate',profile.matches?Math.round(profile.wins/profile.matches*100)+'%':'—']];
@@ -123,8 +126,15 @@ globalThis.PilotAccount=(()=>{
      if(history.length)table(target,['Date','Result','Kills','Points'],history.map(m=>[new Date(m.finished).toLocaleDateString(),m.outcome===1?'Win':m.outcome===0?'Draw':'Loss',m.kills,m.points]));
      else target.textContent='No recorded matches yet.';
    };render();refresh().then(render);
-   by('recoverLog').hidden=!PilotLog.legacy;
-   by('recoverLog').onclick=()=>{
+   by('recoverLog').onclick=recover;
+   by('accountAdmin').onclick=()=>location.assign('/sketchwings/admin/');
+   by('accountBoard').onclick=leaderboard;
+   by('accountPassword').onclick=()=>manage(false);
+   by('accountDelete').onclick=()=>manage(true);
+   by('accountLogout').onclick=async()=>{try{await api('logout',{});profile=null;history=[];match=null;++revision;PilotLog.setAccount(null);toolbarState();close()}catch(e){message(e.message)}};
+ }
+ function recover(){
+     if(!profile||!PilotLog.legacy)return;
      const {xp,recent,...legacy}=PilotLog.legacy,name=profile.name;
      if(!show('Restore Pilot Log','<p id="mergeInfo"></p><p>Only import your own log. This keeps the higher totals and restores your equipped badge. Account XP, rank and leaderboard points stay unchanged.</p><button id="mergeBook" class="action">Restore badges and best</button><button id="backBook" class="secondary">Cancel</button>'))return;
      by('mergeInfo').textContent='Merge this browser’s old log ('+legacy.flights+' flights, best '+legacy.best.toLocaleString()+') into '+name+'?';
@@ -133,17 +143,14 @@ globalThis.PilotAccount=(()=>{
        const button=event.currentTarget;button.disabled=true;
        try{
          await api('book',{name,patch:legacy.patch||'',legacy});
-         PilotLog.imported();await refresh();
+         const fetched=await refresh();
+         if(!fetched||profile?.name!==name||profile.log.best<legacy.best||profile.log.flights<legacy.flights)
+           throw Error('Could not verify the restored log. Try again.');
+         PilotLog.imported();
          if(button.isConnected){account();message('Pilot Log restored.')}
        }catch(e){button.disabled=false;message(e.message)}
      }
    };
-   by('accountAdmin').onclick=()=>location.assign('/sketchwings/admin/');
-   by('accountBoard').onclick=leaderboard;
-   by('accountPassword').onclick=()=>manage(false);
-   by('accountDelete').onclick=()=>manage(true);
-   by('accountLogout').onclick=async()=>{try{await api('logout',{});profile=null;history=[];match=null;++revision;PilotLog.setAccount(null);toolbarState();close()}catch(e){message(e.message)}};
- }
  function manage(remove){
    if(!show(remove?'Delete account':'Change password','<p>'+(remove?'This permanently removes your account, public rank and online match history. Local aircraft are not deleted.':'Changing your password signs out other devices.')+'</p><form id="accountManage">'+field('managePass','Current password','password','current-password')+(remove?'<label><input id="deleteConfirm" type="checkbox" required> I understand this cannot be undone.</label>':field('manageNext','New password (8–64 characters)','password','new-password')+field('manageConfirm','Confirm new password','password','new-password'))+'<button class="action" type="submit">'+(remove?'Permanently delete':'Save password')+'</button></form><button type="button" class="secondary" id="manageBack">Back</button>'))return;
    by('manageBack').onclick=account;
@@ -189,8 +196,19 @@ globalThis.PilotAccount=(()=>{
  let pending=Promise.resolve();
  function wear(patch){
    const name=profile.name;
+   ++revision;
    pending=pending.catch(()=>{}).then(()=>api('book',{name,patch}));
    return pending
  }
- return {presence,training,wear,syncBook:()=>Promise.allSettled([pending,saving]).then(refresh),get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
+ function syncBook(){
+   if(portable)return;
+   return Promise.allSettled([pending,saving]).then(refresh)
+ }
+ return {presence,training,wear,syncBook,recover,
+   get status(){
+     if(portable)return 'Guest log · This browser only';
+     if(!available)return 'Account sync unavailable · Reopen to retry';
+     return profile?'Account · '+profile.name:'Guest log · This browser only'
+   },
+   get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
 })();

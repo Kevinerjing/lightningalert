@@ -197,10 +197,22 @@
       const clock=count(f.time),minutes=Math.floor(clock/600),
         time=minutes+':'+String(Math.floor(clock/10)%60).padStart(2,'0')+'.'+clock%10;
       const result=f.training?'★'.repeat(Math.min(3,count(f.stars))):f.result==='W'?'Win':f.result==='D'?'Draw':'Loss';
+      if(f.archived)return '<div><strong>'+result+'</strong><span>Battle<small>'+
+        html(new Date(Number(f.finished)).toLocaleDateString())+' · '+num(count(f.score))+' pts</small></span>'+
+        (Number.isInteger(f.xp)?'<b>+'+num(count(f.xp))+' XP</b>':'')+'</div>';
       return '<div><strong>'+result+'</strong><span><bdi>'+html(f.plane)+'</bdi><small>'+
         (f.training?'Training · '+time:html(mode(f.difficulty))+' · '+num(count(f.score))+' pts')+'</small></span>'+
         '<b>+'+num(count(f.xp))+' XP</b></div>';
     }).join('')+'</div>';
+  }
+  function syncLabel(){
+    const status=$('#swSync');
+    if(!status)return;
+    const account=globalThis.PilotAccount;
+    status.textContent=account?.status||'Guest log · This browser only';
+    const restore=$('#swRestore');
+    restore.hidden=!(accountXP!==null&&legacy);
+    if(!restore.hidden)restore.textContent='Review older log · Best '+num(count(legacy.best))
   }
   function statsHTML(){
     return [['Flights',log.flights],['Wins',log.wins],['Downs',log.downs],['Assists',log.assists],['Best',count(best)]].map(([s,n])=>'<div><b>'+num(n)+'</b>'+s+'</div>').join('')
@@ -210,13 +222,16 @@
     const close=()=>modal.close();
     const panels=['Badges · '+badges.filter(earned).length+'/'+badges.length,'Ranks','Recent'];
     showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>Pilot log</span></h2>'+
-      '<div id="swBook"><div id="swLevel">'+rankPanel()+'</div>'+
+      '<div id="swBook"><small id="swSync" role="status"></small><button id="swRestore" hidden></button><div id="swLevel">'+rankPanel()+'</div>'+
       '<div class="swStats">'+statsHTML()+'</div>'+
       '<div class="swTabs">'+panels.map((label,i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+'</div>'+
       '<div id="swPage"></div><small id="swHint" role="status"></small></div>',close);
     $('.close').onclick=close;
+    $('#swRestore').onclick=()=>PilotAccount.recover();
+    syncLabel();
     let active=0;
     redraw=()=>{
+      syncLabel();
       $('#swLevel').innerHTML=rankPanel();
       $('#swBook .swStats').innerHTML=statsHTML();
       $('#swBook [data-page="0"]').textContent='Badges · '+badges.filter(earned).length+'/'+badges.length;
@@ -227,7 +242,7 @@
       $$('#swBook [data-page]').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
       $('#swPage').innerHTML=[badgeList,rankList,recent][n]();
       $('#swHint').textContent=localOnly?'Couldn’t save on this device. Progress is temporary.':
-        hint||(n===2?(accountXP===null?'Your last 8 flights on this device.':'Up to 8 recent flights saved since sync began.'):n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to show it on your team card and in multiplayer.');
+        hint||(n===2?(accountXP===null?'Your last 8 flights on this device.':'Your latest 8 recorded flights. Older battles may lack XP details.'):n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to show it on your team card and in multiplayer.');
       $$('#swPage [data-badge]').forEach(b=>b.onclick=()=>{
         const item=badges.find(a=>a[0]===b.dataset.badge);
         if(!item||!earned(item))return;
@@ -243,7 +258,7 @@
     }
     $$('#swBook [data-page]').forEach((b,i)=>b.onclick=()=>{SFX.play('tap');page(i)});
     page(0);modal.scrollTop=0;
-    if(accountXP!==null)globalThis.PilotAccount?.syncBook();
+    globalThis.PilotAccount?.syncBook();
   }
   // Only known badge IDs travel with a plane. Artwork stays local.
   const catalog=new Map(badges.map(item=>[item[0],item]));
@@ -264,7 +279,7 @@
     const item=catalog.get(code);
     return item?'<span role="img" aria-label="'+item[1]+'" title="'+item[1]+'" style="display:inline-flex;width:20px;height:20px;vertical-align:middle;margin-right:4px">'+badge(item)+'</span>':'';
   }
-  window.PilotLog={open,finish,refresh,setAccount,
+  window.PilotLog={open,finish,refresh,setAccount,syncLabel,
     get signedIn(){return accountXP!==null},
     get legacy(){return legacy},
     imported(){legacy=false;save('legacyBook',false)},

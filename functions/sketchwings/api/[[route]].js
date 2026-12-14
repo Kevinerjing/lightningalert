@@ -104,7 +104,19 @@ async function pilotBook(q,id){
    if(['peak','stars','best'].includes(k))totals[k]=Math.max(totals[k],extra[k]||0);
    else totals[k]+=extra[k]||0
  }
- const recent=(await q('SELECT detail FROM flight_details WHERE pilot=? ORDER BY finished DESC LIMIT 8',id).all()).results.map(row=>JSON.parse(row.detail));
+ // Older battles have a score and outcome but no detail row. Keep their
+ // real values without inventing a plane, difficulty or XP award.
+ const rows=await q(`SELECT finished,detail,NULL AS points,NULL AS outcome,NULL AS xp
+   FROM flight_details WHERE pilot=?
+   UNION ALL
+   SELECT m.finished,NULL,m.points,m.outcome,f.xp FROM matches m
+   LEFT JOIN flight_xp f ON f.pilot=m.pilot AND f.flight=m.id
+   WHERE m.pilot=? AND m.finished IS NOT NULL AND NOT EXISTS
+     (SELECT 1 FROM flight_details d WHERE d.pilot=m.pilot AND d.flight=m.id)
+   ORDER BY finished DESC LIMIT 8`,id,id).all();
+ const recent=rows.results.map(r=>r.detail?JSON.parse(r.detail):{
+   archived:true,finished:r.finished,score:r.points,xp:r.xp,result:r.outcome===1?'W':r.outcome===0?'D':'L'
+ });
  return {log:{...totals,patch:saved?.patch||'',recent},extra}
 }
 function detail(body,data){
