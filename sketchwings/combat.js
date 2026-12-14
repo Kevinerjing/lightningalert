@@ -628,9 +628,9 @@ function shots(){
   const q=projected(b);if(q.d<3||q.x< -160||q.x>W+160||q.y< -160||q.y>H+160)continue;
   const a=project(b.x-b.vx*.023,b.y-b.vy*.023,b.z-b.vz*.023);if(a.d<2)continue;
   if(b.missile){
-    const size=clamp(13*cam.f/q.d,9,42);
-    line(a.x,a.y,q.x,q.y,b.team?'#ff493588':'#7cf9e59a',size*.4);
-    line(a.x,a.y,q.x,q.y,'#fff2bc',size*.13);
+    const size=clamp(15*cam.f/q.d,10,62);
+    line(a.x,a.y,q.x,q.y,b.team?'#ff693961':'#65cdff65',size*.24);
+    line(a.x,a.y,q.x,q.y,'#fff6d3',size*.065);
     Missiles.draw(g,b.missile,q.x,q.y,Math.atan2(q.y-a.y,q.x-a.x)+Math.PI/2,size);
     continue
   }
