@@ -1,12 +1,12 @@
 {
-  "boardDate": "2026-12-13",
-  "generatedAt": "2026-12-13T03:10:40.004Z",
+  "boardDate": "2026-12-14",
+  "generatedAt": "2026-12-14T02:36:52.546Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": -3,
-      "maxC": 2,
+      "temperatureC": 5,
+      "maxC": 5,
       "minC": -3,
       "summary": "Cloudy"
     }
@@ -40,6 +40,15 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/technology/2026/dec/11/elon-musk-space-xsi-datacenter-tennessee-pollution",
       "publishedAt": "2026-12-11T16:07:57.000Z"
+    },
+    {
+      "title": "Rare species of spider found in Wales for the first time",
+      "whatHappened": "A Rosser's Sac spider has been found for the first time in Wales at Crymlyn Bog wetlands.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/c6g7l4l5r3p7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-13T12:50:20.000Z"
     },
     {
       "title": "Rare bats get £260,000 home renovation to protect species",
@@ -76,15 +85,6 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/environment/2026/dec/08/el-nino-brings-warm-weather-us-east-coast",
       "publishedAt": "2026-12-08T11:00:46.000Z"
-    },
-    {
-      "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
-      "whatHappened": "In Tabasco, Mexico, local communities are restoring coastal ecosystems to strengthen resilience and reduce the risk of disasters.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "UN Climate",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168912",
-      "publishedAt": "2026-12-02T12:00:00.000Z"
     }
   ],
   "weatherTech": [
