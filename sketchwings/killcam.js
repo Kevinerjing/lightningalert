@@ -3,7 +3,9 @@ const KillCam=(()=>{
  const panel=$('#killCam'),skipButton=$('#kcSkip'),speed=$('#kcSpeed'),progress=$('#kcProgress');
  let enabled=read('killCam',true),frames=[],clip=null,life=-1,handled=false;
  function reset(){
-   panel.hidden=true;frames=[];clip=null;life=-1;handled=false
+   panel.hidden=true;frames=[];clip=null;life=-1;handled=false;
+   panel.classList.remove('winning');
+   $('#killCam strong').textContent='KILL CAM'
  }
  function skip(){
    if(!clip)return;
@@ -24,9 +26,33 @@ const KillCam=(()=>{
    })),bullets:world.bullets.map(({x,y,z,vx,vy,vz,team,missile})=>({x,y,z,vx,vy,vz,team,missile}))});
    while(frames.length>2&&frames[1].time<time-5)frames.shift()
  }
+ // Only the event that reached the score limit can trigger this replay.
+ function winningPoint(world,clear){
+   const last=world.events.findLast(e=>e.type==='kill');
+   if(!enabled||world.winner!==0||world.score[0]<world.goal||last?.actor!==0||!frames.length){
+     reset();return
+   }
+   const target=last.target,rival=world.planes[target];
+   record(world);
+   const end=world.time,start=Math.max(frames[0].time,end-1.6);
+   clip={start,end,actor:0,target,duration:3.6,remaining:3.6,winning:true};
+   clear();
+   panel.classList.add('winning');
+   $('#killCam strong').textContent='WINNING POINT';
+   $('#kcPilot span').textContent='';
+   $('#kcPilot b').textContent='You downed '+rival.name;
+   $('#kcDetail').textContent=world.score.join(' – ')+(rival.down?'  ·  '+rival.down.cause:'');
+   panel.hidden=false
+ }
+ function advanceVictory(dt){
+   if(!clip?.winning)return false;
+   clip.remaining-=dt;
+   if(clip.remaining<=0){reset();return false}
+   return true
+ }
  function update(world,clear){
    const p=world.player;
-   if(world.winner!==null){reset();return}
+   if(world.winner!==null){winningPoint(world,clear);return}
    if(life!==p.life){reset();life=p.life}
    if(!p.dead){
      if(enabled&&(!frames.length||world.time-frames.at(-1).time>=1/25))record(world);
@@ -39,7 +65,7 @@ const KillCam=(()=>{
    record(world);
    const actor=p.down.actor,pilot=world.planes[actor];
    const start=Math.max(frames[0].time,world.time-5);
-   clip={start,end:world.time,actor,duration:p.respawn};
+   clip={start,end:world.time,actor,target:0,duration:p.respawn};
    clear();
    $('#kcPilot span').innerHTML=pilot.human?PilotLog.badgeLabel(pilot.badgeCode):'';
    $('#kcPilot b').textContent=pilot.name;
@@ -47,9 +73,12 @@ const KillCam=(()=>{
    panel.hidden=false
  }
  function sample(remaining){
-   const {start,end,actor,duration}=clip;
+   const {start,end,actor,target,duration,winning}=clip;
+   if(winning)remaining=clip.remaining;
    const u=clamp(1-remaining/duration,0,1),slow=Math.min(.32,(end-start)*.3);
-   const offset=u<.64?-(end-start)+(end-start-slow)*u/.64:
+   // Half-speed approach, slower final contact, then let the blast unfold.
+   const offset=winning?(u<.8?-(end-start)*(1-u/.8)**1.35:(u-.8)*3.1):
+     u<.64?-(end-start)+(end-start-slow)*u/.64:
      u<.87?-slow*(.87-u)/.23:(u-.87)*3;
    const time=end+Math.min(0,offset);
    const i=frames.findIndex(f=>f.time>=time);
@@ -63,16 +92,16 @@ const KillCam=(()=>{
      for(const k of ['yaw','roll'])out[k]+=Math.atan2(Math.sin(q[k]-p[k]),Math.cos(q[k]-p[k]))*mix;
      return out
    });
-   planes[0]={...planes[0],dead:offset>=0};
+   planes[target]={...planes[target],dead:offset>=0};
    const dt=time-a.time;
    const bullets=offset>=0?[]:a.bullets.map(p=>({...p,x:p.x+p.vx*dt,y:p.y+p.vy*dt,z:p.z+p.vz*dt}));
-   const caption=u<.64?'REPLAY':'SLOW MOTION';
+   const caption=!winning&&u<.64?'REPLAY':'SLOW MOTION';
    if(speed.textContent!==caption)speed.textContent=caption;
    progress.style.transform='scaleX('+u+')';
-   return {planes,bullets,actor,time,impact:offset}
+   return {planes,bullets,actor,target,time,impact:offset,winning,progress:u}
  }
- function camera({planes,actor},w,h){
-   const p=planes[actor],q=planes[0],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z;
+ function camera({planes,actor,target,winning,progress},w,h){
+   const p=planes[actor],q=planes[target],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z;
    // Ease into the pilot's heading for a close pass. Keep the horizon
    // renderer within its valid pitch range even for vertical flyovers.
    const range=Math.hypot(dx,dz),blend=clamp((range-12)/65,0,1);
@@ -80,13 +109,15 @@ const KillCam=(()=>{
    const yaw=p.yaw+blend*Math.atan2(Math.sin(delta),Math.cos(delta));
    const pitch=clamp(Math.atan2(dy,Math.max(range,18)),-.92,1.04);
    const f=Math.max(Math.min(.9*h,1.2*w),w*.52),d=24*f/Math.min(.42*w,.38*h);
+   // Tighten the shot as the winning hit lands.
+   const zoom=winning?clamp((progress-.35)/.47,0,1):0;
    const v=basis(yaw,pitch,0),lift=d*h/f*.29;
    return {x:p.x-v[6]*d+v[3]*lift,y:p.y-v[7]*d+v[4]*lift,z:p.z-v[8]*d+v[5]*lift,
-     yaw,pitch:clamp(pitch-.15*h/f,-1.12,1.12),roll:0,cx:w/2,cy:h/2,f}
+     yaw,pitch:clamp(pitch-.15*h/f,-1.12,1.12),roll:0,cx:w/2,cy:h/2,f:f*(1+.43*zoom*zoom*(3-2*zoom))}
  }
  // Rasterize the player's mesh once per frame, then reuse it for the red rim.
  const stamp=document.createElement('canvas'),ctx=stamp.getContext('2d');
- function outline(g,q,size,label,render){
+ function outline(g,q,size,label,render,tag){
    const side=Math.ceil((size*2+20)/64)*64;
    if(stamp.width!==side)stamp.width=stamp.height=side;
    ctx.clearRect(0,0,side,side);
@@ -96,7 +127,7 @@ const KillCam=(()=>{
      g.shadowOffsetX=x;g.shadowOffsetY=y;g.drawImage(stamp,q.x-side/2,q.y-side/2)
    }
    g.restore();
-   label('YOU',q.x,q.y-size*.5-15,'#ff6469',15,'center','block')
+   label(tag,q.x,q.y-size*.5-15,'#ff6469',15,'center','block')
  }
- return {reset,update,sample,camera,outline,skip,setEnabled,get active(){return !!clip},get enabled(){return enabled}}
+ return {reset,update,advanceVictory,sample,camera,outline,skip,setEnabled,get active(){return !!clip},get enabled(){return enabled}}
 })();

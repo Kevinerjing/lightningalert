@@ -606,13 +606,13 @@ function shadowBox(x,y,w,h,r,fill,edge){
 const teams=['#84cfec','#fc7765'];
 function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
- if(p.id>0){g.save();g.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
+ if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
  if(p.id===0)renderer.render(ctx,model,q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
- else ChalkPilots.fly(g,p.recordedDesign||(online()?Online.aircraft(p):p.design),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
- if(p.id>0)g.restore();
+ else ChalkPilots.fly(ctx,p.recordedDesign||(online()?Online.aircraft(p):p.design),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
+ if(p.id>0)ctx.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
- if(p.shield>.01&&p.id&&span>13){
+ if(ctx===g&&p.shield>.01&&p.id&&span>13){
    const r=span*.57;
    g.save();g.globalAlpha=.55*clamp(p.shield*2,0,1);
    for(const k of [-1,1])line(q.x+r*k,q.y-r*.15,q.x+r*k,q.y+r*.15,'#dcf0ff',1.2);
@@ -909,10 +909,11 @@ function draw(){
    for(const {p,q} of actors){
      if(q.d<4||q.x<-150||q.y<-150||q.x>W+150||q.y>H+150)continue;
      const span=Math.min(H*.72,24*cam.f/q.d);
-     if(!p.id)KillCam.outline(g,q,span,label,(ctx,c)=>aircraft(p,{x:c,y:c},span,clip.time,ctx));
+     if(p.id===clip.target)KillCam.outline(g,q,span,label,
+       (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),clip.winning?sim.planes[p.id].name:'YOU');
      else aircraft(p,q,span,clip.time)
    }
-   if(clip.impact>=0)burst([{...clip.planes[0],target:0,t:1.72-clip.impact,duration:1.72,size:27}]);
+   if(clip.impact>=0)burst([{...clip.planes[clip.target],target:clip.target,t:1.72-clip.impact,duration:1.72,size:27}]);
    return
  }
  frameCamera();scenery(sim.time);
@@ -959,7 +960,11 @@ function loop(now){
    late=span>.052?late+1:Math.max(0,late-2);
    if(late>=12){pixels=Math.floor(pixels*.63);late=0}
  }
- if(state==='view'){if(!modal.open)display(Math.min(.18,Math.max(0,span)))}
+ if(state==='victory'){
+   // The result is final. Only the local replay clock runs from here.
+   if(!KillCam.advanceVictory(dt)){KillCam.reset();finish();return}
+   draw()
+ }else if(state==='view'){if(!modal.open)display(Math.min(.18,Math.max(0,span)))}
  else if(state==='fly'){
   // One clock for both teams and their effects. Input still runs every frame.
   const elapsed=online()?dt:dt*pace/100;
@@ -976,7 +981,10 @@ function loop(now){
   SFX.engine(sim.player.dead?0:clamp(.11+sim.player.speed/260,.15,.98),sim.player,cockpit&&!behind);
   draw();
   if(course?.complete){finishTraining();return}
-  if(sim.winner!==null){finish();return}
+  if(sim.winner!==null){
+    if(!KillCam.active){finish();return}
+    state='victory';SFX.engine(0)
+  }
  }else return;
  frame=requestAnimationFrame(loop);
 }
@@ -1100,7 +1108,7 @@ function openControls(){
 if(pc)$('#flightKeys').onclick=openControls;
 document.addEventListener('keydown',e=>{
  if(globalThis.BodyEditor?.active||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
- if(state==='fly'&&KillCam.active&&!modal.open&&e.code==='Space'){
+ if((state==='fly'||state==='victory')&&KillCam.active&&!modal.open&&e.code==='Space'){
    e.preventDefault();if(!e.repeat)KillCam.skip();return
  }
  if(pc&&!e.repeat){
