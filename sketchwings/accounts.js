@@ -3,6 +3,7 @@ globalThis.PilotAccount=(()=>{
  'use strict';
  const portable=document.documentElement.hasAttribute('data-portable');
  const apiBase='/sketchwings/api/';
+ let checking=!portable;
  let profile=null,history=[],match=null,available=false,revision=0;
  const toolbar=document.createElement('div');
  toolbar.id='accountToolbar';
@@ -10,8 +11,8 @@ globalThis.PilotAccount=(()=>{
  $('#hangar header').after(toolbar);
  const by=id=>document.getElementById(id);
  const close=()=>modal.close();
- async function api(route,body){
-   const r=await fetch(apiBase+route,{keepalive:route==='book'||route==='finish'||route==='training'||route==='presence',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+ async function api(route,body,signal){
+   const r=await fetch(apiBase+route,{signal,keepalive:route==='book'||route==='finish'||route==='training'||route==='presence',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
    let data;try{data=await r.json()}catch{throw Error('Accounts are not available on this deployment yet. Guest play is available.')}
    if(!r.ok)throw Error(data.error||'Account service unavailable.');
    return data;
@@ -32,13 +33,19 @@ globalThis.PilotAccount=(()=>{
    setInterval(()=>{if(!hidden)presence()},5000);
    window.addEventListener('pagehide',()=>{hidden=true;presence()});
    window.addEventListener('pageshow',()=>{hidden=false;presence()});
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSent=0;presence();if(!match&&(!available||profile||by('swBook')))syncBook()}});
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSent=0;presence();if(!checking&&!match&&(!available||profile||by('swBook')))syncBook()}});
  }
  function toolbarState(){
    presence();
    by('pilotLogin').hidden=by('pilotSignup').hidden=!!profile;
    by('pilotAccount').hidden=!profile;
-   by('pilotIdentity').textContent=profile?'Signed in: '+profile.name:'Guest play available';
+   by('pilotIdentity').textContent=checking?'Loading pilot…':profile?'Signed in: '+profile.name:available||portable?'Guest play available':'Account unavailable · Guest play';
+   if(checking){
+     by('best').setAttribute('aria-busy','true');
+     $('#best b').textContent='…';
+     by('best').title='Loading Pilot Log';
+     by('best').setAttribute('aria-label','Loading Pilot Log')
+   }else by('best').removeAttribute('aria-busy');
  }
  function publicLevel(){return profile?.pilotRank??PilotLog.level}
  function training(stars,detail){
@@ -58,11 +65,16 @@ globalThis.PilotAccount=(()=>{
    if(portable)return;
    const generation=++revision;
    try{
-     const d=await api('me');if(generation!==revision)return;
+     const timeout=globalThis.AbortSignal?.timeout?.(12000);
+     const d=await api('me',undefined,timeout);if(generation!==revision)return;
      if(d.pilot&&!d.pilot.log)throw Error('Incomplete Pilot Log');
      profile=d.pilot;if(profile)profile.admin=!!d.admin;history=d.history||[];available=true;
-     PilotLog.setAccount(profile);
-   }catch{if(generation!==revision)return;available=false}
+     checking=false;PilotLog.setAccount(profile);
+   }catch{
+     if(generation!==revision)return;
+     if(checking){checking=false;PilotLog.setAccount(null)}
+     available=false
+   }
    toolbarState();PilotLog.syncLabel();
    return available
  }
@@ -204,8 +216,10 @@ globalThis.PilotAccount=(()=>{
    if(portable)return;
    return Promise.allSettled([pending,saving]).then(refresh)
  }
- return {presence,training,wear,syncBook,recover,
+ return {presence,training,wear,syncBook,recover,loaded:ready,
+   get checking(){return checking},
    get status(){
+     if(checking)return 'Loading Pilot Log…';
      if(portable)return 'Guest log · This browser only';
      if(!available)return 'Account sync unavailable · Reopen to retry';
      return profile?'Account · '+profile.name:'Guest log · This browser only'

@@ -111,7 +111,7 @@
     const equipped=worn();
     const role=$('#myRole'),button=$('#best');
     if(role){
-      role.textContent=ranks[rank()][1];
+      role.textContent=globalThis.PilotAccount?.checking?'Loading…':ranks[rank()][1];
       const row=role.closest('.you');
       row.querySelector('.swBadge')?.remove();
       if(equipped)row.insertAdjacentHTML('beforeend',badge(equipped));
@@ -219,6 +219,13 @@
     return [['Flights',log.flights],['Wins',log.wins],['Downs',log.downs],['Assists',log.assists],['Best',count(best)]].map(([s,n])=>'<div><b>'+num(n)+'</b>'+s+'</div>').join('')
   }
   function open(){
+    if(globalThis.PilotAccount?.checking){
+      const button=$('#best');
+      if(button.disabled)return;
+      button.disabled=true;
+      PilotAccount.loaded.finally(()=>{button.disabled=false;if(!modal.open&&!PilotAccount.checking)open()});
+      return
+    }
     SFX.play('tap');
     const close=()=>modal.close();
     const panels=['Badges · '+badges.filter(earned).length+'/'+badges.length,'Ranks','Recent'];
