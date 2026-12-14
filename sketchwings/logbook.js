@@ -77,7 +77,8 @@
     for(const k of ['xp','flights','matches','runs','stars','wins','downs','assists','peak','designs','elite'])o[k]=count(d[k]);
     o.recent=Array.isArray(d.recent)?d.recent.filter(f=>f&&typeof f==='object').slice(0,8):[];
     // Preserve the equipped badge under the original save key.
-    o.patch=badges.find(a=>a[0]===d.patch&&o[a[3]]>=a[4])?.[0]||'';
+    o.unlocks=Array.isArray(d.unlocks)?badges.filter(a=>d.unlocks.includes(a[0])).map(a=>a[0]):[];
+    o.patch=badges.find(a=>a[0]===d.patch&&(o[a[3]]>=a[4]||o.unlocks.includes(a[0])))?.[0]||'';
     return o;
   }
   let log=loadLog(),accountXP=null,redraw;
@@ -88,7 +89,7 @@
     save('legacyBook',legacy)
   }
   const xp=()=>accountXP??log.xp;
-  const earned=a=>(a[3]==='xp'?xp():log[a[3]])>=a[4];
+  const earned=a=>log.unlocks.includes(a[0])||(a[3]==='xp'?xp():log[a[3]])>=a[4];
   function setAccount(profile){
     accountXP=profile?.xp??null;
     log=profile?loadLog({...profile.log,xp:accountXP}):loadLog();

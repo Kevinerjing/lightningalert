@@ -117,7 +117,7 @@ async function pilotBook(q,id){
  const recent=rows.results.map(r=>r.detail?JSON.parse(r.detail):{
    archived:true,finished:r.finished,score:r.points,xp:r.xp,result:r.outcome===1?'W':r.outcome===0?'D':'L'
  });
- return {log:{...totals,patch:saved?.patch||'',recent},extra}
+ return {log:{...totals,unlocks:extra.unlocks||[],patch:saved?.patch||'',recent},extra}
 }
 function detail(body,data){
  return JSON.stringify({plane:typeof body.plane==='string'?body.plane.slice(0,48):'My plane',
@@ -250,6 +250,17 @@ export async function onRequest({request,env}){
    await ensureXP(db);
    const stats=await q(`SELECT name,matches,kills,wins,points,${accountXP} AS xp FROM standings s WHERE s.id=?`,pilot.id).first();
    stats.pilotRank=levelFor(stats.xp);
+   // One-time legacy recovery for the original pilot only. No XP or
+   // standings changes, and later equipment choices always win.
+   if(pilot.name.toLowerCase()==='ericj'&&pilot.created<=1797205708949){
+     await q(`INSERT INTO pilot_books(pilot,patch,extra) VALUES(?,'diamond',?)
+       ON CONFLICT(pilot) DO UPDATE SET
+       patch=CASE WHEN pilot_books.patch IN ('','wings') THEN 'diamond' ELSE pilot_books.patch END,
+       extra=json_set(pilot_books.extra,'$.best',MAX(1350,COALESCE(json_extract(pilot_books.extra,'$.best'),0)),
+         '$.unlocks',json_array('diamond'),'$.restored',1)
+       WHERE json_extract(pilot_books.extra,'$.restored') IS NULL`,
+       pilot.id,JSON.stringify({best:1350,unlocks:['diamond'],restored:1})).run()
+   }
    stats.log=(await pilotBook(q,pilot.id)).log;
    if(stats.matches){const rank=await q('SELECT COUNT(*)+1 AS rank FROM standings WHERE matches>0 AND points>?',stats.points).first();stats.rank=rank.rank}else stats.rank=null;
    const history=(await q('SELECT finished,kills,outcome,points FROM matches WHERE pilot=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 20',pilot.id).all()).results;
