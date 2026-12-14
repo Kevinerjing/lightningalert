@@ -80,10 +80,8 @@ function drawTarget(ctx, enemy, scale) {
   ctx.stroke();
 }
 
-export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={}) {
+export function getFlightLayout(size) {
   const w=size.width,h=size.height;
-  ctx.clearRect(0,0,w,h);
-  drawSky(ctx,w,h,game.elapsedTime,reducedMotion);
   const compact=w<=280||h<=300;
   const scale=Math.min(w/215,Math.max(80,h-64)/255);
   const playerSize=Math.max(7,11*scale);
@@ -92,7 +90,27 @@ export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={})
   // visible bodies independently of the collision geometry.
   const playerY=compact?Math.min(h*.76,h-46-playerSize*1.7-6):Math.min(h-70,h*.64);
   const center={x:w*.5,y:Math.max(45,playerY)};
-  ctx.save();ctx.translate(center.x,center.y);ctx.scale(scale,scale);ctx.rotate(-game.playerHeading);ctx.translate(-game.playerPosition.x,-game.playerPosition.y);
+  // Include the heavy plane's wings, slight visual bank and offset shadow.
+  // Core movement uses this same world-space limit, so no screen-only clamp
+  // can separate the visible aircraft from its projectiles or collision body.
+  const sideMargin=playerSize*1.5+4;
+  const lateralLimit=Math.max(0,(w*.5-sideMargin)/scale);
+  return {scale,playerSize,center,lateralLimit};
+}
+
+export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={}) {
+  const w=size.width,h=size.height;
+  ctx.clearRect(0,0,w,h);
+  drawSky(ctx,w,h,game.elapsedTime,reducedMotion);
+  const compact=w<=280||h<=300;
+  const {scale,playerSize,center}=getFlightLayout(size);
+  const strafe=game.controlStyle==='strafe';
+  const cameraX=strafe?(game.lateralCenterX??0):game.playerPosition.x;
+  const cameraHeading=strafe?0:game.playerHeading;
+  const playerX=strafe?center.x+(game.playerPosition.x-cameraX)*scale:center.x;
+  // Touch flight keeps the horizontal camera fixed. Aircraft, enemies and
+  // projectiles therefore share one projection while the pilot changes lanes.
+  ctx.save();ctx.translate(center.x,center.y);ctx.scale(scale,scale);ctx.rotate(-cameraHeading);ctx.translate(-cameraX,-game.playerPosition.y);
   for (const enemy of game.enemies) {
     if (enemy.isTelegraphing) {
       const a=enemy.pendingShotHeading ?? enemy.heading;
@@ -126,10 +144,10 @@ export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={})
   ctx.restore();
   ctx.save();
   if(game.playerInvulnerability>0&&!reducedMotion)ctx.globalAlpha=.5+Math.sin(game.elapsedTime*30)*.25;
-  if(game.health>0)drawJet(ctx,center.x,center.y,steering*.10,playerSize,CYAN,game.planeID,steering);
+  if(game.health>0)drawJet(ctx,playerX,center.y,steering*.10,playerSize,CYAN,game.planeID,steering);
   ctx.restore();
   // Leading sight line is intentionally small; automatic fire stays visually obvious.
   ctx.strokeStyle='rgba(121,242,213,.25)';ctx.lineWidth=1;ctx.beginPath();
-  ctx.moveTo(center.x-4,center.y-33);ctx.lineTo(center.x+4,center.y-33);ctx.moveTo(center.x,center.y-37);ctx.lineTo(center.x,center.y-29);ctx.stroke();
+  ctx.moveTo(playerX-4,center.y-33);ctx.lineTo(playerX+4,center.y-33);ctx.moveTo(playerX,center.y-37);ctx.lineTo(playerX,center.y-29);ctx.stroke();
   if(game.health<game.plane.maxHP*.25){ctx.strokeStyle='rgba(255,133,109,.55)';ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,w-3,h-3);}
 }

@@ -31,7 +31,7 @@
       <div class="aircraft-row"><select id="plane" aria-label="Aircraft"><option value="light">Dart · agile</option><option value="balanced" selected>Falcon · balanced</option><option value="heavy">Fortress · armor</option></select><span id="planeStats" class="plane-stats"></span></div>
       <div class="mode-row" role="group" aria-label="Steering mode"><button id="touchMode" type="button" aria-pressed="true">Touch</button><button id="tiltMode" type="button" aria-pressed="false">Try tilt</button><button id="openSettings" type="button" class="settings-icon" aria-label="Flight settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button></div>
       <button id="start" class="primary" type="button"><span>TAKE OFF</span><span id="roundLabel">45s</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-      <p id="menuHint" class="menu-hint">Auto fire. Hold arrows to turn. Tap to launch.</p>
+      <p id="menuHint" class="menu-hint">Tap arrows to move. Hold to keep moving.</p>
       <div class="menu-footer"><button id="openHelp" class="text-link" type="button">Watch help</button><span id="bestScore">BEST 0</span></div>
     </section>
 
@@ -40,9 +40,9 @@
       <div class="hp-row"><span>HP</span><div class="hp-track"><i id="hpFill"></i></div><b id="hpNumber">100</b><span id="flightMode">TOUCH</span></div>
       <p id="combatMessage" class="combat-message" role="status"></p>
       <div id="controls" class="controls">
-        <button id="left" class="turn" type="button" aria-label="Hold to turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+        <button id="left" class="turn" type="button" aria-label="Move left: tap or hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
         <button id="missile" type="button" aria-label="Launch missile"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1 2 6 6 6-1 2-5-2v4l-2 2-2-2v-4l-5 2-1-2 6-6Z"/></svg><span id="missileLabel">MISSILE</span><i id="missileFill"></i></button>
-        <button id="right" class="turn" type="button" aria-label="Hold to turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+        <button id="right" class="turn" type="button" aria-label="Move right: tap or hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
       </div>
     </section>
 
@@ -69,16 +69,16 @@
 
     <section id="helpPanel" class="overlay panel help-panel" hidden aria-labelledby="helpTitle">
       <div class="sheet-heading"><h2 id="helpTitle">Watch help</h2><button id="closeHelp" type="button" aria-label="Close help">×</button></div>
-      <p><strong>Touch:</strong> hold the left or right arrow to turn. Release to fly straight. Tap the center button or arena to launch a missile at a locked target.</p>
+      <p><strong>Touch:</strong> tap an arrow to move left or right, or hold it to keep moving. Your aircraft stays at its new horizontal position when you release. Forward flight and firing are automatic. Tap the center button or arena to launch a missile at a locked target.</p>
       <p id="tiltHelp"><strong>Phone tilt:</strong> choose Try tilt, then Take off. Allow motion if asked. Hold still to calibrate, then lean gently left and right.</p>
       <p><strong>On Apple Watch:</strong> open this link from Messages or Mail. Use touch controls. Tilt is switched off on wrist-sized screens to avoid closing the webpage viewer.</p>
       <p><strong>Fullscreen:</strong> Touch takeoff requests fullscreen where supported. The game fills the available space on Apple Watch, but cannot hide the viewer's system navigation bar.</p>
       <p>The Digital Crown normally scrolls webpages. Use the on-screen arrows to steer.</p>
       <p id="capabilityStatus" class="notice">Checking browser capabilities…</p>
-      <p class="small">On a computer: A/D or ←/→ to turn, Space to launch, P to pause.</p>
+      <p class="small">On a computer: A/D or ←/→ to move, Space to launch, P to pause.</p>
       <a class="text-link" href="../">Open full Sketch Wings</a>
     </section>
   </main>
-  <script src="boot.js?v=c8804740ed"></script>
+  <script src="boot.js?v=3669675fde"></script>
 </body>
 </html>

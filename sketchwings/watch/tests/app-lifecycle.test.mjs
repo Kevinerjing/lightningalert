@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { FlightGame, PLANES } from '../flight-core.js';
+import { getFlightLayout } from '../renderer.js';
 
 // Execute the production controller against a small DOM/clock boundary. The
 // flight simulation is real; canvas drawing and hardware permissions are stubs.
@@ -50,7 +51,7 @@ class ElementStub {
 }
 
 function createApp({ sensor = 'denied', storage = new Map(), seed = 42,
-  width = 162, height = 197, userAgent = '', fullscreen = 'unsupported' } = {}) {
+  width = 162, height = 197, userAgent = '', fullscreen = 'unsupported', pointerEvents = true } = {}) {
   const elements = Object.fromEntries(elementIDs.map(id => [id, new ElementStub(id)]));
   const document = new ElementStub();
   document.getElementById = id => elements[id];
@@ -71,7 +72,7 @@ function createApp({ sensor = 'denied', storage = new Map(), seed = 42,
     innerHeight: height,
     navigator: { userAgent },
     devicePixelRatio: 2,
-    PointerEvent: class {},
+    PointerEvent: pointerEvents ? class {} : undefined,
     matchMedia: () => ({ matches: false }),
     clearTimeout() {},
     setTimeout() { return 1; },
@@ -136,6 +137,7 @@ function createApp({ sensor = 'denied', storage = new Map(), seed = 42,
     FlightGame,
     PLANES,
     WebTiltController: MotionStub,
+    getFlightLayout,
     drawFlight() {},
     drawHangar() {}
   });
@@ -259,12 +261,121 @@ test('capture failure still releases an arrow when the pointer ends outside its 
   const app = createApp();
   app.click('start'); app.untilPhase('playing');
   app.elements.left.dispatch('pointerdown', { pointerId: 7 });
+  app.advance(0.4);
   assert.ok(app.elements.left.classes.has('held'));
   app.window.dispatch('pointerup', { pointerId: 7 });
   assert.equal(app.elements.left.classes.has('held'), false);
+  const releasedX = app.game.playerPosition.x;
+  app.advance(0.5);
+  assert.equal(app.game.playerPosition.x, releasedX, 'No held input remains after an outside release');
   app.elements.right.dispatch('pointerdown', { pointerId: 8 });
   app.window.dispatch('pointercancel', { pointerId: 8 });
   assert.equal(app.elements.right.classes.has('held'), false);
+});
+
+test('a quick arrow tap between frames moves sideways visibly even at four FPS', () => {
+  const distances = [];
+  for (const fps of [4, 30, 60]) for (const [direction, sign] of [['left', -1], ['right', 1]]) {
+    const app = createApp();
+    app.click('start'); app.untilPhase('playing', { fps });
+    assert.equal(app.game.controlStyle, 'strafe');
+    const button = app.elements[direction];
+    // The whole physical tap happens before the next animation frame.
+    button.dispatch('pointerdown', { pointerId: 7 });
+    button.dispatch('pointerup', { pointerId: 7 });
+    button.dispatch('lostpointercapture', { pointerId: 7 });
+    app.advance(1, fps);
+    const distance = app.game.playerPosition.x * sign;
+    assert.ok(distance > 20 && distance < 30, `${fps} FPS tap moved ${distance} world units`);
+    assert.equal(app.game.playerHeading, 0, 'Touch moves the aircraft instead of changing its heading');
+    assert.ok(app.game.playerPosition.y < 0, 'Automatic forward flight continues');
+    const stoppedX = app.game.playerPosition.x;
+    app.advance(1, fps);
+    assert.equal(app.game.playerPosition.x, stoppedX, 'The aircraft keeps its new horizontal position');
+    assert.equal(button.classes.has('held'), false);
+    distances.push(distance);
+  }
+  assert.ok(Math.max(...distances) - Math.min(...distances) <= 105 / 60 + 1e-7,
+    'A slow frame cannot amplify the tap beyond one physics step');
+});
+
+test('click-only and accessible arrow activation move the aircraft without pointer events', () => {
+  for (const pointerEvents of [true, false]) {
+    const app = createApp({ pointerEvents });
+    app.click('start'); app.untilPhase('playing');
+    app.elements.left.dispatch('click', { detail: 1 });
+    app.advance(0.5);
+    const leftX = app.game.playerPosition.x;
+    assert.ok(leftX < -20);
+    app.elements.right.dispatch('click', { detail: 0 });
+    app.advance(0.5);
+    assert.ok(app.game.playerPosition.x > leftX + 20);
+    assert.equal(app.game.events.missileLaunches, 0, 'An arrow click never fires a missile');
+  }
+});
+
+test('physical pointer and legacy touch taps are not repeated by compatibility clicks', () => {
+  for (const pointerEvents of [true, false]) {
+    const positions = [];
+    for (const compatibilityClick of [false, true]) {
+      const app = createApp({ pointerEvents });
+      app.click('start'); app.untilPhase('playing');
+      if (pointerEvents) {
+        app.elements.right.dispatch('pointerdown', { pointerId: 9 });
+        app.window.dispatch('pointerup', { pointerId: 9 });
+      } else {
+        app.elements.right.dispatch('touchstart', { changedTouches: [{ identifier: 9 }] });
+        app.window.dispatch('touchend', { changedTouches: [{ identifier: 9 }] });
+      }
+      app.advance(0.1);
+      if (compatibilityClick) {
+        if (!pointerEvents) {
+          app.elements.right.dispatch('mousedown', { button: 0 });
+          app.window.dispatch('mouseup');
+        }
+        app.elements.right.dispatch('click', { detail: 1 });
+      }
+      app.advance(1);
+      positions.push(app.game.playerPosition.x);
+    }
+    assert.equal(positions[0], positions[1], 'The compatibility click cannot lengthen a nudge');
+  }
+});
+
+test('holding an arrow moves continuously and release stops without recentering', () => {
+  const app = createApp();
+  app.click('start'); app.untilPhase('playing');
+  app.elements.right.dispatch('pointerdown', { pointerId: 4 });
+  app.advance(0.8);
+  const heldX = app.game.playerPosition.x;
+  assert.ok(heldX > 75, 'Holding travels farther than one short tap');
+  app.window.dispatch('pointerup', { pointerId: 4 });
+  app.advance(1);
+  assert.equal(app.game.playerPosition.x, heldX);
+});
+
+test('cancellation, pause and reversal clear pending arrow movement', () => {
+  for (const ending of ['pointercancel', 'lostpointercapture']) {
+    const app = createApp();
+    app.click('start'); app.untilPhase('playing');
+    app.elements.right.dispatch('pointerdown', { pointerId: 8 });
+    app.elements.right.dispatch(ending, { pointerId: 8 });
+    app.advance(0.5);
+    assert.equal(app.game.playerPosition.x, 0);
+  }
+  for (const pause of ['pause', 'blur']) {
+    const app = createApp();
+    app.click('start'); app.untilPhase('playing');
+    app.click('right');
+    if (pause === 'pause') app.click('pause');
+    else app.window.dispatch('blur');
+    app.click('resume'); app.untilPhase('playing'); app.advance(0.5);
+    assert.equal(app.game.playerPosition.x, 0, 'Pending movement cannot survive pause/resume');
+  }
+  const app = createApp();
+  app.click('start'); app.untilPhase('playing');
+  app.click('right'); app.click('left'); app.advance(1);
+  assert.ok(app.game.playerPosition.x < -20, 'The newest direction replaces the old pending nudge');
 });
 
 test('denied tilt falls back to touch and ready tilt uses one animation chain', async () => {

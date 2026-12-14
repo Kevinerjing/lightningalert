@@ -8,7 +8,8 @@ A separate, small browser game for short dogfights. It uses Canvas 2D, system fo
 
 - Choose Dart (70 HP, speed 68), Falcon (100 HP, speed 55) or Fortress (140 HP, speed 44). Speed is a game-relative value, not an aircraft's real-world speed.
 - Press **Take off**. Flight and the machine gun are automatic. Touch flights request fullscreen from this tap when the browser supports it; a denied or unavailable fullscreen API does not interrupt the game.
-- Hold either arrow to turn; release to fly straight along the current heading.
+- In Touch mode, tap an arrow for a small sideways movement or hold it to keep moving. The aircraft stays at its new horizontal position after release while automatic forward flight continues. The camera follows forward travel only, so the aircraft's actual movement is visible instead of being kept at the center.
+- A short tap receives at least 0.24 seconds of active movement, even if it happens between slow animation frames. Click-only viewers are supported; compatibility clicks do not duplicate a physical tap. Pause, cancelled gestures and a new flight clear pending movement.
 - Tap **Missile** or the arena to fire at the highlighted target. A missile requires a forward lock and has a 4.5-second cooldown.
 - Apple Watch and wrist-sized viewports use **Touch** only. The tilt option is hidden and saved tilt preferences migrate to Touch without reading or initializing motion APIs.
 - On compatible, larger phone screens, **Try tilt** requests motion access when needed, calibrates a comfortable neutral position and uses small left/right tilts. If the browser supplies no sensor data, the game switches to touch. Mid-flight sensor loss pauses the game before offering touch controls.
@@ -16,7 +17,7 @@ A separate, small browser game for short dogfights. It uses Canvas 2D, system fo
 - Rounds last 45 seconds by default; settings offer 30 or 60 seconds. HP can run out earlier. Every destroyed aircraft scores 100 points.
 - The best score is stored locally for each aircraft and round length. It does not update the main game's accounts or leaderboard.
 - Pause, backgrounding, switching tabs or a long animation stall freezes the simulation. Resume provides a countdown and recalibrates tilt when that mode is in use.
-- Desktop controls: A/D or arrow keys to turn, Space for a missile, P/Escape to pause.
+- Desktop controls: A/D or arrow keys to move, Space for a missile, P/Escape to pause.
 
 ## Apple Watch compatibility
 

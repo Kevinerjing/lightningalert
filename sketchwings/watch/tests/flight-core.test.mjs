@@ -78,14 +78,16 @@ test('seed and input schedule reproduce exact gameplay, while different seeds va
 });
 
 test('fixed simulation steps give the same result at 30 and 60 render FPS', () => {
-  const a = new FlightGame().start({ seed: 9 });
-  const b = new FlightGame().start({ seed: 9 });
-  for (let i = 0; i < 300; i += 1) {
-    a.update(1 / 30, 0.15);
-    b.update(1 / 60, 0.15);
-    b.update(1 / 60, 0.15);
+  for (const controlStyle of ['turn', 'strafe']) {
+    const a = new FlightGame().start({ seed: 9, controlStyle });
+    const b = new FlightGame().start({ seed: 9, controlStyle });
+    for (let i = 0; i < 300; i += 1) {
+      a.update(1 / 30, 0.15);
+      b.update(1 / 60, 0.15);
+      b.update(1 / 60, 0.15);
+    }
+    assert.deepEqual(a, b);
   }
-  assert.deepEqual(a, b);
 });
 
 test('positive steering turns right; negative steering turns left', () => {
@@ -99,6 +101,178 @@ test('positive steering turns right; negative steering turns left', () => {
   assert.ok(left.playerHeading < 0 && left.playerPosition.x < 0);
   assert.ok(Math.abs(right.playerPosition.x + left.playerPosition.x) < 1e-8);
   assert.ok(Math.abs(right.playerPosition.y - left.playerPosition.y) < 1e-8);
+});
+
+test('strafe input moves the aircraft sideways, and releasing holds x while flight continues upward', () => {
+  const displacement = {};
+  for (const plane of ['light', 'balanced', 'heavy']) {
+    const right = new FlightGame().start({ plane, controlStyle: 'strafe' });
+    const left = new FlightGame().start({ plane, controlStyle: 'strafe' });
+    quietScene(right);
+    quietScene(left);
+    advance(right, 0.2, 1);
+    advance(left, 0.2, -1);
+    assert.equal(right.controlStyle, 'strafe');
+    assert.equal(right.playerHeading, 0);
+    assert.equal(left.playerHeading, 0);
+    assert.ok(right.playerPosition.x > 15 && left.playerPosition.x < -15, 'A short hold makes a meaningful displacement');
+    assert.ok(Math.abs(right.playerPosition.x + left.playerPosition.x) < 1e-8);
+    assert.ok(Math.abs(right.playerPosition.y + PLANES[plane].speed * 0.2) < 1e-8);
+    const heldX = right.playerPosition.x;
+    const beforeY = right.playerPosition.y;
+    advance(right, 0.5, 0);
+    assert.equal(right.playerPosition.x, heldX, 'Release does not turn back or drift sideways');
+    assert.ok(Math.abs(right.playerPosition.y - beforeY + PLANES[plane].speed * 0.5) < 1e-8);
+    displacement[plane] = heldX;
+  }
+  assert.ok(Math.abs(displacement.balanced - 21) < 1e-8);
+  assert.ok(displacement.light > displacement.balanced && displacement.balanced > displacement.heavy);
+});
+
+test('strafe bounds survive holding an arrow and resizing without moving the corridor center', () => {
+  const game = new FlightGame().start({ controlStyle: 'strafe', lateralLimit: 40 });
+  quietScene(game);
+  advance(game, 1, 1);
+  assert.equal(game.playerPosition.x, 40);
+  assert.equal(game.lateralCenterX, 0);
+  game.setLateralLimit(15);
+  assert.equal(game.playerPosition.x, 15);
+  assert.equal(game.lateralCenterX, 0);
+  game.setLateralLimit(80);
+  assert.equal(game.playerPosition.x, 15, 'A larger viewport does not teleport the pilot');
+  advance(game, 2, -1);
+  assert.equal(game.playerPosition.x, -80);
+  for (const invalid of [NaN, Infinity, -Infinity, -1, '20', null]) {
+    game.setLateralLimit(invalid);
+    assert.equal(game.lateralLimit, 80);
+    assert.equal(game.playerPosition.x, -80);
+  }
+  game.setLateralLimit(0);
+  advance(game, 0.5, 1);
+  assert.equal(game.playerPosition.x, 0);
+  assert.equal(game.lateralCenterX, 0);
+  assert.ok(Number.isFinite(game.playerPosition.y));
+});
+
+test('entering strafe anchors at the current position but repeated mode updates do not recenter', () => {
+  const game = new FlightGame().start();
+  quietScene(game);
+  advance(game, 0.5, 1);
+  const firstCenter = game.playerPosition.x;
+  assert.ok(firstCenter > 0);
+  game.setControlStyle('strafe', 60);
+  assert.equal(game.lateralCenterX, firstCenter);
+  assert.equal(game.playerHeading, 0);
+  advance(game, 0.2, 1);
+  const movedX = game.playerPosition.x;
+  game.setControlStyle('strafe', 80);
+  assert.equal(game.lateralCenterX, firstCenter);
+  assert.equal(game.playerPosition.x, movedX);
+  game.setControlStyle('strafe');
+  assert.equal(game.lateralLimit, 80);
+  assert.equal(game.lateralCenterX, firstCenter);
+  game.setControlStyle('turn');
+  advance(game, 0.5, -1);
+  assert.ok(game.playerHeading < 0);
+  const secondCenter = game.playerPosition.x;
+  assert.notEqual(secondCenter, firstCenter);
+  game.setControlStyle('strafe');
+  assert.equal(game.lateralCenterX, secondCenter);
+  assert.equal(game.playerPosition.x, secondCenter);
+  assert.equal(game.playerHeading, 0);
+});
+
+test('paused strafe flights freeze their actual position and resume the same corridor', () => {
+  const game = new FlightGame().start({ controlStyle: 'strafe', lateralLimit: 75 });
+  quietScene(game);
+  advance(game, 0.2, 1);
+  game.setPaused(true);
+  const paused = JSON.stringify(game);
+  advance(game, 5, -1);
+  assert.equal(JSON.stringify(game), paused);
+  game.setPaused(false);
+  advance(game, 0.2, -1);
+  assert.ok(Math.abs(game.playerPosition.x) < 1e-8);
+  assert.equal(game.lateralCenterX, 0);
+  assert.equal(game.lateralLimit, 75);
+  assert.ok(Math.abs(game.elapsedTime - 0.4) < 1e-8);
+});
+
+test('mode changes and lateral resizing refresh missile lock before another frame runs', () => {
+  const turning = new FlightGame().start();
+  quietScene(turning);
+  turning.playerHeading = Math.PI / 2;
+  turning.enemies = [enemyAt(turning, { x: 100, y: 0 })];
+  turning._refreshLock();
+  assert.equal(turning.canFireMissile, true);
+  turning.setControlStyle('strafe');
+  assert.equal(turning.playerHeading, 0);
+  assert.equal(turning.lockedTargetID, null);
+  assert.equal(turning.fireMissile(), false);
+
+  const resized = new FlightGame().start({ controlStyle: 'strafe', lateralLimit: 100 });
+  quietScene(resized);
+  advance(resized, 0.8, 1);
+  resized.enemies = [enemyAt(resized, { x: resized.playerPosition.x, y: resized.playerPosition.y - 50 })];
+  resized._refreshLock();
+  assert.equal(resized.canFireMissile, true);
+  resized.setLateralLimit(5);
+  assert.equal(resized.playerPosition.x, 5);
+  assert.equal(resized.lockedTargetID, null);
+  assert.equal(resized.fireMissile(), false);
+});
+
+test('bullets and missiles originate from the strafed world position', () => {
+  const game = new FlightGame().start({ controlStyle: 'strafe' });
+  quietScene(game);
+  advance(game, 0.3, 1);
+  assert.ok(game.playerPosition.x > 30);
+  game.enemies = [enemyAt(game, { x: game.playerPosition.x, y: game.playerPosition.y - 150 })];
+  game._refreshLock();
+  assert.equal(game.fireMissile(), true);
+  const missile = game.projectiles.find(projectile => projectile.kind === 'missile');
+  assert.equal(missile.position.x, game.playerPosition.x);
+  assert.equal(missile.position.y, game.playerPosition.y - 11);
+  assert.equal(missile.heading, 0);
+  game._shotTimer = 0;
+  game.update(step, 0);
+  const bullet = game.projectiles.find(projectile => projectile.kind === 'playerBullet');
+  assert.ok(bullet);
+  assert.equal(bullet.previousPosition.x, game.playerPosition.x);
+  assert.equal(bullet.previousPosition.y, game.playerPosition.y - 10);
+});
+
+test('strafe collision checks use the moved aircraft rather than its original screen-center position', () => {
+  const game = new FlightGame().start({ controlStyle: 'strafe' });
+  quietScene(game);
+  advance(game, 0.3, 1);
+  game._addProjectile({ position: { x: 0, y: game.playerPosition.y }, heading: 0,
+    kind: 'enemyBullet', speed: 0, damage: 10, remainingLifetime: 1 });
+  game.update(step, 0);
+  assert.equal(game.health, game.plane.maxHP, 'The original lane is now empty');
+  game._addProjectile({ position: { ...game.playerPosition }, heading: 0,
+    kind: 'enemyBullet', speed: 0, damage: 10, remainingLifetime: 1 });
+  game.update(step, 0);
+  assert.equal(game.health, game.plane.maxHP - 10, 'The actual moved position can still be hit');
+});
+
+test('strafe reinforcements stay inside the fixed lateral corridor even at its edges', () => {
+  for (const edge of [-1, 1]) for (let seed = 0; seed < 20; seed += 1) {
+    const game = new FlightGame().start({ seed, controlStyle: 'strafe', lateralLimit: 65 });
+    quietScene(game);
+    game.playerPosition.x = edge * game.lateralLimit;
+    assert.equal(game._spawnEnemy(false), true);
+    game._spawnEnemy(false);
+    for (const enemy of game.enemies) {
+      assert.ok(enemy.position.x >= game.lateralCenterX - game.lateralLimit);
+      assert.ok(enemy.position.x <= game.lateralCenterX + game.lateralLimit);
+      assert.ok(enemy.position.y < game.playerPosition.y);
+    }
+    if (game.enemies.length === 2) {
+      assert.ok(Math.hypot(game.enemies[0].position.x - game.enemies[1].position.x,
+        game.enemies[0].position.y - game.enemies[1].position.y) >= 70);
+    }
+  }
 });
 
 test('plane presets have deliberate HP/speed tradeoffs and supported round durations', () => {

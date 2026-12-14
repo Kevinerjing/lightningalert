@@ -19,7 +19,7 @@
       return;
     }
     moduleScript.type = 'module';
-    moduleScript.src = 'app.js?v=6bc950b73f';
+    moduleScript.src = 'app.js?v=32ea144450';
     moduleScript.onerror = function () { fail('The game could not load. Reopen this link when connected.'); };
     document.body.appendChild(moduleScript);
     window.setTimeout(function () {

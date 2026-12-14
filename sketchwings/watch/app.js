@@ -1,6 +1,6 @@
-import { FlightGame, PLANES } from './flight-core.js?v=e1bc4ea189';
+import { FlightGame, PLANES } from './flight-core.js?v=dd35f37bc1';
 import { WebTiltController } from './motion-steering.js?v=a6a7f858b8';
-import { drawFlight, drawHangar } from './renderer.js?v=557937ca54';
+import { drawFlight, drawHangar, getFlightLayout } from './renderer.js?v=bd1c27246f';
 
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -18,6 +18,8 @@ const panels = ['boot','menu','hud','preflight','pausePanel','results','settings
 const activePhases = new Set(['calibrating','countdown','playing']);
 const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const touchPointers = { left: new Set(), right: new Set() };
+const tapRemaining = { left: 0, right: 0 };
+const TAP_SECONDS = 0.24;
 const keys = new Set();
 let settings = { plane:'balanced', duration:45, mode:'touch', invert:false, best:{} };
 try {
@@ -47,7 +49,17 @@ function text(id,value){const el=$(id),next=String(value);if(el.textContent!==ne
 
 function clearControls(){
   touchPointers.left.clear();touchPointers.right.clear();keys.clear();steering=0;
+  tapRemaining.left=0;tapRemaining.right=0;
   $('left').classList.remove('held');$('right').classList.remove('held');
+}
+function nudge(direction){
+  if(phase!=='playing')return;
+  tapRemaining[direction==='left'?'right':'left']=0;
+  // Count active simulation time, so a tap between slow frames is not lost.
+  tapRemaining[direction]=Math.max(tapRemaining[direction],TAP_SECONDS);
+}
+function applyControlStyle(){
+  game.setControlStyle(mode==='touch'?'strafe':'turn',getFlightLayout(viewSize).lateralLimit);
 }
 function showPhase(next){
   phase=next;app.dataset.phase=next;
@@ -65,6 +77,7 @@ function resize(){
   app.style.setProperty('--app-height',`${Math.max(100,Math.floor(h))}px`);
   const bounds=app.getBoundingClientRect();
   viewSize={width:Math.max(100,bounds.width),height:Math.max(100,bounds.height)};
+  game.setLateralLimit(getFlightLayout(viewSize).lateralLimit);
   const dpr=Math.min(window.devicePixelRatio || 1,1.5);
   sky.width=Math.round(viewSize.width*dpr);sky.height=Math.round(viewSize.height*dpr);
   context.setTransform(dpr,0,0,dpr,0,0);
@@ -80,7 +93,7 @@ function drawMenu(){
   $('tiltMode').setAttribute('aria-pressed',String(settings.mode==='tilt'));
   $('tiltMode').hidden=!tiltPossible;$('tiltMode').disabled=!tiltPossible;
   for(const id of ['invertTiltRow','tiltSettingsHint','tiltHelp'])$(id).hidden=!tiltPossible;
-  text('menuHint',settings.mode==='tilt'?'Hold still to calibrate. Lean to turn.':'Auto fire. Hold arrows to turn. Tap to launch.');
+  text('menuHint',settings.mode==='tilt'?'Hold still to calibrate. Lean to turn.':'Tap arrows to move. Hold to keep moving.');
   const canvas=$('hangarPlane'),rect=canvas.getBoundingClientRect();
   if(rect.width&&rect.height){
     const dpr=Math.min(window.devicePixelRatio||1,1.5);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
@@ -130,14 +143,14 @@ function tick(now){
     }
     if(tilt.status==='failed'){
       const reason=tilt.reason || 'This viewer did not provide motion data.';
-      tilt.stop();mode='touch';
+      tilt.stop();mode='touch';applyControlStyle();
       if(phase==='playing'){
         pauseFlight(`${reason} Use touch controls to continue.`);
         $('useTouch').hidden=false;
         return;
       }
       message('Tilt unavailable · touch controls ready',5);
-      beginCountdown('Tilt unavailable. Hold arrows to turn.');
+      beginCountdown('Tilt unavailable. Tap or hold arrows to move.');
     }
   }
   if(phase==='calibrating'){
@@ -146,20 +159,27 @@ function tick(now){
     if(tilt.status==='ready')beginCountdown('Lean gently to turn. Tap to launch.');
   }else if(phase==='countdown'){
     countdown-=elapsed;text('countdown',Math.max(1,Math.ceil(countdown)));
-    if(countdown<=0){game.setPaused(false);showPhase('playing');message(mode==='tilt'?'Lean to turn · tap to launch':'Hold arrows · tap to launch',3);}
+    if(countdown<=0){game.setPaused(false);showPhase('playing');message(mode==='tilt'?'Lean to turn · tap to launch':'Tap or hold arrows to move',3);}
   }else if(phase==='playing'){
-    const left=touchPointers.left.size>0||keys.has('ArrowLeft')||keys.has('KeyA');
-    const right=touchPointers.right.size>0||keys.has('ArrowRight')||keys.has('KeyD');
-    const touchInput=Number(right)-Number(left);
-    const target=left||right?touchInput:mode==='tilt'?sensorInput*(settings.invert?-1:1):0;
-    steering+=(target-steering)*(1-Math.exp(-dt/.07));
-    if(!Number.isFinite(steering))steering=0;
     // Keep active round time honest on a slow browser. The core keeps each
-    // physics call bounded; catch up in small chunks instead of losing time.
+    // physics call bounded. Consume short taps in simulation steps too, so a
+    // four-FPS watch receives the same nudge as a thirty-FPS browser.
     let remaining=elapsed;
     while(remaining>1e-7&&game.phase==='playing'){
-      const step=Math.min(.1,remaining);game.update(step,steering);remaining-=step;
+      const step=Math.min(1/60,remaining);
+      const left=touchPointers.left.size>0||keys.has('ArrowLeft')||keys.has('KeyA')||tapRemaining.left>1e-7;
+      const right=touchPointers.right.size>0||keys.has('ArrowRight')||keys.has('KeyD')||tapRemaining.right>1e-7;
+      const target=left||right?Number(right)-Number(left):mode==='tilt'?sensorInput*(settings.invert?-1:1):0;
+      steering+=(target-steering)*(1-Math.exp(-step/.07));
+      if(!Number.isFinite(steering))steering=0;
+      // Banking can ease out, but a released lateral control must stop moving.
+      game.update(step,game.controlStyle==='strafe'?target:steering);
+      tapRemaining.left=Math.max(0,tapRemaining.left-step);
+      tapRemaining.right=Math.max(0,tapRemaining.right-step);
+      remaining-=step;
     }
+    $('left').classList.toggle('held',touchPointers.left.size>0||tapRemaining.left>0);
+    $('right').classList.toggle('held',touchPointers.right.size>0||tapRemaining.right>0);
     if(game.events.enemiesDestroyed>paintedEvents.enemiesDestroyed){message('+100 · ENEMY DOWN',1.1);paintedEvents.enemiesDestroyed=game.events.enemiesDestroyed;}
     if(game.events.playerHits>paintedEvents.playerHits){message('HIT · KEEP MOVING',1.1);paintedEvents.playerHits=game.events.playerHits;}
     if(game.phase==='finished'){finishFlight();return;}
@@ -200,9 +220,10 @@ async function prepareFlight(resuming=false){
     mode=settings.mode;
     const seed=new Uint32Array(1);
     if(window.crypto?.getRandomValues)window.crypto.getRandomValues(seed);else seed[0]=Date.now()>>>0;
-    game.start({plane:settings.plane,duration:settings.duration,seed:seed[0]});
+    game.start({plane:settings.plane,duration:settings.duration,seed:seed[0],
+      controlStyle:mode==='touch'?'strafe':'turn',lateralLimit:getFlightLayout(viewSize).lateralLimit});
     paintedEvents={playerHits:0,enemiesDestroyed:0};lastMissileAt=-Infinity;
-  }
+  }else applyControlStyle();
   game.setPaused(true);$('useTouch').hidden=true;messageUntil=0;text('combatMessage','');
   updateHUD();paint();
   if(mode==='tilt'){
@@ -216,14 +237,14 @@ async function prepareFlight(resuming=false){
       if(token!==runToken)return;
       if(document.hidden){pauseFlight('Return to this page to resume.');return;}
       if(!permitted||tilt.status==='failed'){
-        mode='touch';tilt.stop();message('Tilt unavailable · touch controls ready',5);beginCountdown('Tilt unavailable. Hold arrows to turn.');
+        mode='touch';tilt.stop();applyControlStyle();message('Tilt unavailable · touch controls ready',5);beginCountdown('Tilt unavailable. Tap or hold arrows to move.');
       }else startLoop();
     }catch{
       if(permissionToken===token)permissionToken=0;
       if(token!==runToken)return;
-      mode='touch';tilt.stop();beginCountdown('Tilt unavailable. Hold arrows to turn.');
+      mode='touch';tilt.stop();applyControlStyle();beginCountdown('Tilt unavailable. Tap or hold arrows to move.');
     }
-  }else beginCountdown('Auto fire. Hold arrows to turn. Tap to launch.');
+  }else beginCountdown('Tap arrows to move. Hold to keep moving. Auto fire.');
 }
 
 function pauseFlight(reason='Your timer is paused. Resume when you are ready.'){
@@ -251,26 +272,40 @@ function launchMissile(){
 
 function bindTurn(button,direction){
   const held=touchPointers[direction];
-  const press=id=>{if(phase!=='playing')return;held.add(id);button.classList.add('held');};
-  const release=id=>{held.delete(id);button.classList.toggle('held',held.size>0);};
+  let lastPhysicalAt=-Infinity,lastTouchAt=-Infinity;
+  const press=id=>{
+    if(phase!=='playing'||held.has(id))return;
+    lastPhysicalAt=performance.now();held.add(id);nudge(direction);button.classList.add('held');
+  };
+  const release=(id,cancelled=false)=>{
+    if(!held.delete(id))return;
+    lastPhysicalAt=performance.now();
+    if(cancelled)tapRemaining[direction]=0;
+    button.classList.toggle('held',held.size>0||tapRemaining[direction]>0);
+  };
   if(window.PointerEvent){
-    button.addEventListener('pointerdown',event=>{event.preventDefault();press(event.pointerId);try{button.setPointerCapture(event.pointerId);}catch{}});
-    for(const kind of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(kind,event=>release(event.pointerId));
+    button.addEventListener('pointerdown',event=>{if(typeof event.button==='number'&&event.button!==0)return;event.preventDefault();press(event.pointerId);try{button.setPointerCapture(event.pointerId);}catch{}});
+    button.addEventListener('pointerup',event=>release(event.pointerId));
+    for(const kind of ['pointercancel','lostpointercapture'])button.addEventListener(kind,event=>release(event.pointerId,true));
   }else{
-    button.addEventListener('touchstart',event=>{event.preventDefault();for(const t of event.changedTouches)press(t.identifier);},{passive:false});
-    for(const kind of ['touchend','touchcancel'])window.addEventListener(kind,event=>{for(const t of event.changedTouches)release(t.identifier);},{passive:true});
-    button.addEventListener('mousedown',event=>{event.preventDefault();press('mouse');});window.addEventListener('mouseup',()=>release('mouse'));
+    button.addEventListener('touchstart',event=>{event.preventDefault();lastTouchAt=performance.now();for(const t of event.changedTouches)press(t.identifier);},{passive:false});
+    for(const kind of ['touchend','touchcancel'])window.addEventListener(kind,event=>{lastTouchAt=performance.now();for(const t of event.changedTouches)release(t.identifier,kind==='touchcancel');},{passive:true});
+    button.addEventListener('mousedown',event=>{if(performance.now()-lastTouchAt<800||(typeof event.button==='number'&&event.button!==0))return;event.preventDefault();press('mouse');});window.addEventListener('mouseup',()=>release('mouse'));
   }
   button.addEventListener('contextmenu',event=>event.preventDefault());
-  button.addEventListener('click',event=>event.preventDefault());
+  button.addEventListener('click',event=>{
+    event.preventDefault();
+    // A viewer or accessibility action may emit only click. Do not count the
+    // compatibility click following an already handled pointer/touch twice.
+    if(event.detail!==0&&performance.now()-lastPhysicalAt<800)return;
+    nudge(direction);
+  });
+  return release;
 }
-bindTurn($('left'),'left');bindTurn($('right'),'right');
+const releaseTurn={left:bindTurn($('left'),'left'),right:bindTurn($('right'),'right')};
 // Some embedded viewers expose PointerEvent but reject pointer capture.
 for(const kind of ['pointerup','pointercancel'])window.addEventListener(kind,event=>{
-  for(const direction of ['left','right']){
-    touchPointers[direction].delete(event.pointerId);
-    $(direction).classList.toggle('held',touchPointers[direction].size>0);
-  }
+  for(const direction of ['left','right'])releaseTurn[direction](event.pointerId,kind==='pointercancel');
 });
 $('missile').addEventListener('click',launchMissile);
 // A short arena tap fires; dragging the page or opening a system menu does not.
@@ -296,7 +331,10 @@ $('openHelp').addEventListener('click',()=>showPhase('help'));$('closeHelp').add
 window.addEventListener('keydown',event=>{
   if(!activePhases.has(phase)&&phase!=='paused')return;
   if(['ArrowLeft','ArrowRight','KeyA','KeyD','Space','KeyP','Escape'].includes(event.code))event.preventDefault();
-  if(phase==='playing'&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code))keys.add(event.code);
+  if(phase==='playing'&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code)){
+    if(!keys.has(event.code))nudge(event.code==='ArrowLeft'||event.code==='KeyA'?'left':'right');
+    keys.add(event.code);
+  }
   if(!event.repeat&&event.code==='Space')launchMissile();
   if(!event.repeat&&(event.code==='KeyP'||event.code==='Escape')){if(phase==='paused')prepareFlight(true);else pauseFlight();}
 });

@@ -22,6 +22,7 @@ const REINFORCEMENT_INTERVAL = 5;
 const SPAWN_SEPARATION = 70;
 const BREAKAWAY_DISTANCE = 110;
 const BREAKAWAY_DURATION = 3.2;
+const STRAFE_SPEED = 105;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const forward = heading => ({ x: Math.sin(heading), y: -Math.cos(heading) });
 const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -51,6 +52,9 @@ export class FlightGame {
     this.elapsedTime = 0;
     this.playerPosition = { x: 0, y: 0 };
     this.playerHeading = 0;
+    this.controlStyle = 'turn';
+    this.lateralCenterX = 0;
+    this.lateralLimit = 100;
     this.playerRadius = 7;
     this.health = this.plane.maxHP;
     this.score = 0;
@@ -76,7 +80,7 @@ export class FlightGame {
       this.enemies.some(enemy => enemy.id === this.lockedTargetID);
   }
 
-  start({ plane = 'balanced', duration = 45, seed = 42 } = {}) {
+  start({ plane = 'balanced', duration = 45, seed = 42, controlStyle = 'turn', lateralLimit = 100 } = {}) {
     const fresh = new FlightGame();
     Object.assign(this, fresh);
     this.phase = 'playing';
@@ -86,9 +90,34 @@ export class FlightGame {
     const requested = Number.isFinite(duration) ? duration : 45;
     this.roundDuration = ROUND_DURATIONS.reduce((best, value) =>
       Math.abs(value - requested) < Math.abs(best - requested) ? value : best, 45);
+    this.setControlStyle(controlStyle, lateralLimit);
     this._rngState = Number.isFinite(seed) ? seed >>> 0 : 42;
     this._spawnEnemy(true);
     this._refreshLock();
+    return this;
+  }
+
+  setControlStyle(style, lateralLimit = this.lateralLimit) {
+    const next = style === 'strafe' ? 'strafe' : 'turn';
+    if (next === 'strafe') {
+      // Entering the corridor anchors its camera once. Reapplying the mode on
+      // resize or resume must not slide that corridor along with the aircraft.
+      if (this.controlStyle !== 'strafe') this.lateralCenterX = this.playerPosition.x;
+      this.playerHeading = 0;
+    }
+    this.controlStyle = next;
+    return this.setLateralLimit(lateralLimit);
+  }
+
+  setLateralLimit(limit) {
+    if (Number.isFinite(limit) && limit >= 0) this.lateralLimit = limit;
+    if (this.controlStyle === 'strafe') {
+      this.playerPosition.x = clamp(this.playerPosition.x,
+        this.lateralCenterX - this.lateralLimit, this.lateralCenterX + this.lateralLimit);
+    }
+    // A missile pressed immediately after a mode change or resize must use
+    // the new world position and heading, without waiting for another frame.
+    if (this.phase === 'playing') this._refreshLock();
     return this;
   }
 
@@ -147,10 +176,18 @@ export class FlightGame {
       effect.progress = clamp(effect.age / effect.duration, 0, 1);
     }
     this.effects = this.effects.filter(effect => effect.age < effect.duration);
-    this.playerHeading = wrapAngle(this.playerHeading + steering * this.plane.turnRate * dt);
-    const direction = forward(this.playerHeading);
-    this.playerPosition.x += direction.x * this.plane.speed * dt;
-    this.playerPosition.y += direction.y * this.plane.speed * dt;
+    if (this.controlStyle === 'strafe') {
+      this.playerHeading = 0;
+      const lateralSpeed = STRAFE_SPEED * this.plane.turnRate / PLANES.balanced.turnRate;
+      this.playerPosition.x = clamp(this.playerPosition.x + steering * lateralSpeed * dt,
+        this.lateralCenterX - this.lateralLimit, this.lateralCenterX + this.lateralLimit);
+      this.playerPosition.y -= this.plane.speed * dt;
+    } else {
+      this.playerHeading = wrapAngle(this.playerHeading + steering * this.plane.turnRate * dt);
+      const direction = forward(this.playerHeading);
+      this.playerPosition.x += direction.x * this.plane.speed * dt;
+      this.playerPosition.y += direction.y * this.plane.speed * dt;
+    }
 
     this._spawnTimer -= dt;
     if (this._spawnTimer <= 0) {
@@ -180,6 +217,10 @@ export class FlightGame {
       const direction = forward(angle);
       const range = centered ? 180 : 190 + this._random() * 65;
       const candidate = { x: this.playerPosition.x + direction.x * range, y: this.playerPosition.y + direction.y * range };
+      if (this.controlStyle === 'strafe') {
+        candidate.x = clamp(candidate.x,
+          this.lateralCenterX - this.lateralLimit, this.lateralCenterX + this.lateralLimit);
+      }
       if (this.enemies.every(enemy => distanceSquared(enemy.position, candidate) >= SPAWN_SEPARATION ** 2)) {
         position = candidate;
         break;
