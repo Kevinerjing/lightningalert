@@ -2,6 +2,14 @@
 
 [Play Sketch Wings](https://www.kevin-apps.com/sketchwings/) · [Multiplayer](https://www.kevin-apps.com/sketchwings/#online) · [Build from scratch](https://www.kevin-apps.com/sketchwings/#build) · [Drawing board](https://www.kevin-apps.com/sketchwings/#draw)
 
+## Welcome screen and trailer
+
+First-time visitors see a 12-second silent preview with **Play now** and **Watch trailer · 44 seconds**. Play is available immediately, even if the video cannot load. Entering the hangar remembers that choice on the same browser; later visits go straight to the game. The **Trailer** button in the hangar opens the full trailer, and [the welcome link](https://www.kevin-apps.com/sketchwings/#welcome) shows the opening screen again.
+
+The silent preview is about 1.18 MB. The 44-second trailer is about 11 MB and loads only after the visitor chooses to watch it. Videos stop and release their sources when closed or when entering the game. Reduced-motion, data-saving and offline settings use the poster until playback is requested. Existing drawing, preview and multiplayer invitation links continue directly to their destinations.
+
+Hosted media lives in `media/` with versioned filenames. The offline desktop edition skips the welcome screen and keeps its trailer button hidden, so it does not need to download video.
+
 ## Play together
 
 Choose **Multiplayer**, enter a nickname, and press **Join match**. Your browser remembers the name. You can use a starter plane or fly your own drawing.

@@ -48,7 +48,7 @@ function style(file) {
   return '<style>\n' + css + '\n</style>';
 }
 // URL fingerprints apply only to hosted files.
-let html = read('index.html').replace(/\?v=[a-f0-9]{10}(?=")/g,'')
+let html = read('index.html').replace(/\?v=[\w-]+(?=")/g,'')
   .replace('<html lang="en">', '<html lang="en" data-portable>')
   // Keep the lobby button, which opens the hosted game. Offline play has
   // no matchmaking client, network loader, or external script dependencies.

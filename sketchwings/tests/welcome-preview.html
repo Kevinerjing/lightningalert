@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch Wings · Responsive welcome preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#e7ecee;color:#172a33;font:14px system-ui,sans-serif}header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 18px}h1{font-size:16px;margin:0}button,select{font:inherit;padding:9px 12px;border:1px solid #8eabb5;border-radius:6px;background:white;color:inherit}main{display:flex;justify-content:center;min-width:min-content}iframe{display:block;width:390px;height:844px;border:0;border-radius:12px;box-shadow:0 12px 40px #172a3333;background:#06121b}small{color:#50656e}
+</style>
+</head>
+<body>
+<header><h1>Welcome screen preview</h1><label>Viewport <select id="viewport"><option value="390x844">Phone · 390 × 844</option><option value="360x640">Small phone · 360 × 640</option><option value="844x390">Landscape · 844 × 390</option><option value="1100x760">Desktop · 1100 × 760</option></select></label><button id="reset" type="button">Open welcome again</button><small>Uses the normal game inside a sized frame. No saved drawings are cleared.</small></header>
+<main><iframe id="device" title="Sketch Wings responsive preview" src="../#welcome" allow="autoplay; fullscreen"></iframe></main>
+<script>
+const frame=document.getElementById('device');
+document.getElementById('viewport').addEventListener('change',event=>{const [width,height]=event.target.value.split('x');frame.style.width=width+'px';frame.style.height=height+'px'});
+document.getElementById('reset').addEventListener('click',()=>{frame.src='../?preview='+Date.now()+'#welcome'});
+</script>
+</body>
+</html>
