@@ -4,6 +4,11 @@ const drawCockpit=(()=>{
  'use strict';
  const pi=Math.PI,tau=2*pi,clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
  let plate=null;
+ function bank(roll,w,h,steady,reduced){
+   if(steady&&reduced)return 0;
+   const scale=Math.min(1,1.35*w/h,2*h/w);
+   return clamp(roll,-1.12,1.12)*scale*(steady?.09:.18)
+ }
  function stops(g,colors){
    for(let i=0;i<colors.length;i++)g.addColorStop(i/(colors.length-1),colors[i]);
    return g
@@ -52,11 +57,17 @@ const drawCockpit=(()=>{
      bottom-=Math.min(raised,h*.195);
      size=Math.min(w*1.16,Math.max(h*.59,(h*.319-raised)/.252))
    }
+   // Leave room for the lower dial on the inside of a turn.
+   bottom=Math.min(bottom,h-size*.045);
    const sheet=document.createElement('canvas');
-   sheet.width=Math.round(w*d);sheet.height=Math.round(h*d);
+   // Cache the extra area exposed by a bank once, including the lower panel.
+   const angle=bank(1.12,w,h,false,false);
+   const px=Math.ceil(.55*h*Math.sin(angle))+2,py=Math.ceil(.5*w*Math.sin(angle))+2;
+   const sw=w+2*px,sh=h+2*py;
+   sheet.width=Math.round(sw*d);sheet.height=Math.round(sh*d);
    const g=sheet.getContext('2d');
-   g.scale(sheet.width/w,sheet.height/h);
-   const o={sheet,w,h,d,x,bottom,night,training,s:size/1000};
+   g.scale(sheet.width/sw,sheet.height/sh);g.translate(px,py);
+   const o={sheet,w,h,d,x,bottom,px,py,sw,sh,night,training,s:size/1000};
    frame(g,o);consolePlate(g,o);texture(g,o);glass(g,o);return o
  }
  // A fixed seed for the tiny nicks in the paint and polish marks on the
@@ -83,15 +94,15 @@ const drawCockpit=(()=>{
    }
    g.save();g.globalCompositeOperation='source-atop';
    g.fillStyle=g.createPattern(tile,'repeat');
-   g.globalAlpha=.52;g.fillRect(0,0,w,h);
-   g.scale(.55,.61);g.globalAlpha=.72;g.fillRect(0,0,2*w,2*h);
+   g.globalAlpha=.52;g.fillRect(-o.px,-o.py,o.sw,o.sh);
+   g.scale(.55,.61);g.globalAlpha=.72;g.fillRect(-2*o.px,-2*o.py,2*o.sw,2*o.sh);
    g.restore();
    // Tinted skylight and a warm grazing reflection across upper surfaces.
    g.save();g.globalCompositeOperation='source-atop';
    g.fillStyle=paint(g,0,h*.37,w*.87,h*.71,...(night?
      ['#658dca41','#476ca822','#16305925','#07162644']:
      ['#fff2be3d','#c7965e13','#35435819','#394e5626']));
-   g.fillRect(0,0,w,h);g.restore()
+   g.fillRect(-o.px,-o.py,o.sw,o.sh);g.restore()
  }
  function frame(g,o){
    const {w,h,night,x,bottom,s}=o,rand=pickRandom(661251);
@@ -171,7 +182,8 @@ const drawCockpit=(()=>{
        text(g,'CABIN   02',14,-2.1,8,'#cabfa2');g.restore()
      }
      const y=-.165*bottom;
-     const sill=[width,0,width,y,width*.57,y*.59,0,-45*s,0,h-bottom+4,width,h-bottom+4];
+     const edge=width+o.px,base=h+o.py-bottom+4;
+     const sill=[edge,0,edge,y,width,y,width*.57,y*.59,0,-45*s,0,base,edge,base];
      panel(g,sill,paint(g,0,y,0,0,'#2d3232','#11171b','#090e0e'),'#080d0f',12*k);
      line(g,width,y-3*k,width*.57,y*.59-3*k,'#8b919088',4*k);
      for(const [at,len,color] of [[7,4,'#020607'],[14,3,'#080b0e'],[18,1.2,'#5a5b52'],[29,9,'#11151a']]){
@@ -185,7 +197,7 @@ const drawCockpit=(()=>{
    const {w,h,x,s,night,bottom}=o,rand=pickRandom(781021);
    const shade=g.createRadialGradient(w/2,h*.42,h*.18,w/2,h*.42,Math.hypot(w,h)*.54);
    stops(shade,['#142b3300','#142b3301','#071a2314','#020c145e']);
-   g.fillStyle=shade;g.fillRect(0,0,w,h);
+   g.fillStyle=shade;g.fillRect(-o.px,-o.py,o.sw,o.sh);
    for(const side of [-1,1]){
      // A shifted double image from the rim, visible along the side glass.
      g.save();g.translate(w*.5,bottom);g.scale(side,1);
@@ -284,7 +296,7 @@ const drawCockpit=(()=>{
  function consolePlate(g,o){
    const {w,x,bottom,s,h,night}=o;
    g.save();g.translate(x,bottom);g.scale(s,s);
-   const extra=(h-bottom)/s,shoulder=Math.max(x,w-x)/s,rand=pickRandom(8123);
+   const extra=(h+o.py-bottom)/s,shoulder=(Math.max(x,w-x)+o.px)/s,rand=pickRandom(8123);
    const base=paint(g,-24,-211,17,0,'#020405','#13191a','#040708');
    // Compound rubber glare shield with a rolled, worn front seam.
    const surround=[-shoulder,extra+8,-shoulder,-33,-448,-65,-372,-132,-316,-176,-267,-200,-107,-218,-85,-247,85,-247,107,-218,267,-200,316,-176,372,-132,448,-65,shoulder,-33,shoulder,extra+8];
@@ -332,7 +344,7 @@ const drawCockpit=(()=>{
    box(g,-72,-236,144,41,5,'#030506');
    box(g,-69,-233,138,36,5,'#091314');
    for(let dir of [-1,1])screw(g,dir*98,-198,5,.85*dir);
-   if(extra>6){
+   if((h-bottom)/s>6){
      // Portrait layouts have additional apron visible below the gauges.
      line(g,-381,6,381,6,'#020507',7);
      for(const sign of [-1,1]){
@@ -512,13 +524,16 @@ const drawCockpit=(()=>{
    }
    flightGlass(g,o,p,cam)
  }
- return function drawCockpit(g,w,h,p,time,night=0,cam){
+ function drawCockpit(g,w,h,p,time,night=0,cam){
    if(w<1||h<1)return;
    const d=Math.min(2,Math.sqrt(2670000/(w*h)),g.getTransform().a);
    const training=!!document.getElementById('arena')?.classList.contains('training');
    if(!plate||plate.w!==w||plate.h!==h||plate.d!==d||plate.night!==night||plate.training!==training)plate=layout(w,h,d,night,training);
    const {sheet,s,x,bottom}=plate;
-   g.save();g.drawImage(sheet,0,0,w,h);
+   const tilt=cam?.cabinRoll||0;
+   g.save();
+   g.translate(w*.5,h*.455);g.rotate(tilt);g.translate(-w*.5,-h*.455);
+   g.drawImage(sheet,-plate.px,-plate.py,plate.sw,plate.sh);
    g.save();g.translate(x,bottom);g.scale(s,s);
    const speed=p.speed*3.6;
    dial(g,-170,'KM/H',speed,speed/800,s);
@@ -526,9 +541,11 @@ const drawCockpit=(()=>{
    globe(g,p);
    compass(g,p,s);
    g.restore();
-   light(g,plate,p,cam);
+   light(g,plate,p,tilt?{...cam,roll:cam.roll+tilt}:cam);
    g.restore()
  }
+ drawCockpit.bank=bank;
+ return drawCockpit;
 })();
 // A scan from chalk to metal in the same top view, then the plane banks away.
 function chalkLift(g,board,bp,x,y,span,t){

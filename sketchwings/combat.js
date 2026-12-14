@@ -565,7 +565,9 @@ function frameCamera(){
    view=basis(cam.yaw,cam.pitch,cam.roll);return
  }
  if(cockpit&&!p.dead){
-   cam={x:p.x,y:p.y+1.6,z:p.z,yaw:p.yaw,pitch:p.pitch,roll:steady?0:p.roll,cx:W*.5,cy:H*.455,f:f*1.02};
+   // Split bank between the scenery and the cockpit around the sight line.
+   const cabinRoll=drawCockpit.bank(p.roll,W,H,steady,lowMotion.matches);
+   cam={x:p.x,y:p.y+1.6,z:p.z,yaw:p.yaw,pitch:p.pitch,cabinRoll,roll:steady?0:p.roll-cabinRoll,cx:W*.5,cy:H*.455,f:f*1.02};
    view=basis(cam.yaw,cam.pitch,cam.roll);return
  }
  // Spring-damped camera boom. The camera follows a bank a fraction late
