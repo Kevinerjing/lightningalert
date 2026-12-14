@@ -42,10 +42,20 @@ test('a failed module download produces a useful connection message', () => {
   assert.match(boot.status.textContent, /could not load/);
 });
 
-test('an unfinished boot eventually explains how to try another viewer', () => {
+test('slow module loading does not claim that the viewer is unsupported', () => {
   const boot = runBoot();
   boot.timers[0]();
-  assert.match(boot.status.textContent, /did not start/);
+  assert.match(boot.status.textContent, /Still loading/);
+  assert.doesNotMatch(boot.status.textContent, /cannot|did not start/);
+});
+
+test('a delayed loading hint preserves an earlier module connection failure', () => {
+  const boot = runBoot();
+  boot.scripts[0].onerror();
+  const failure = boot.status.textContent;
+  boot.timers[0]();
+  assert.match(failure, /could not load/);
+  assert.equal(boot.status.textContent, failure);
 });
 
 test('successful startup is not replaced by the timeout error', () => {

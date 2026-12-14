@@ -2,7 +2,8 @@
   'use strict';
   var status = document.getElementById('bootStatus');
   var canvas = document.getElementById('sky');
-  function fail(message) { if (status) status.textContent = message; }
+  var failed = false;
+  function fail(message) { failed = true; if (status) status.textContent = message; }
   try {
     if (!canvas.getContext || !canvas.getContext('2d', { alpha: false })) {
       fail('This viewer cannot draw the game. Open this link on your iPhone.');
@@ -22,8 +23,8 @@
     moduleScript.onerror = function () { fail('The game could not load. Reopen this link when connected.'); };
     document.body.appendChild(moduleScript);
     window.setTimeout(function () {
-      if (document.getElementById('app').getAttribute('data-phase') === 'boot') {
-        fail('The game did not start in this viewer. Try Safari on your iPhone.');
+      if (!failed && document.getElementById('app').getAttribute('data-phase') === 'boot') {
+        status.textContent = 'Still loading the game… Keep this page open.';
       }
     }, 8000);
   } catch (error) {
