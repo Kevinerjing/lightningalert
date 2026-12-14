@@ -21,7 +21,7 @@ CREATE VIEW IF NOT EXISTS standings AS
  COALESCE(SUM(m.points),0) AS points
  FROM pilots p LEFT JOIN matches m ON m.pilot=p.id AND m.finished IS NOT NULL GROUP BY p.id,p.name;
 
--- Cosmetic Pilot Log titles, also created on first sync for existing deployments.
+-- Historical title floors for pilots who played before account XP.
 CREATE TABLE IF NOT EXISTS pilot_titles (
  pilot TEXT PRIMARY KEY REFERENCES pilots(id) ON DELETE CASCADE,
  level INTEGER NOT NULL CHECK(level BETWEEN 0 AND 15)
@@ -41,3 +41,9 @@ CREATE TABLE IF NOT EXISTS pilot_visits (
  timeline TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS visits_seen ON pilot_visits(seen);
+
+CREATE TABLE IF NOT EXISTS flight_xp (
+ pilot TEXT NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+ flight TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp BETWEEN 20 AND 200),
+ PRIMARY KEY(pilot,flight)
+);

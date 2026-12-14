@@ -83,9 +83,21 @@
     return o;
   }
   const log=loadLog();
-  const earned=a=>log[a[3]]>=a[4];
+  // Device XP stays with the guest log. Never upload it to a shared account.
+  let accountXP=null;
+  const xp=()=>accountXP??log.xp;
+  const earned=a=>(a[3]==='xp'?xp():log[a[3]])>=a[4];
+  function setAccountXP(value){
+    accountXP=Number.isInteger(value)?value:null;
+    refresh();
+    const panel=$('#swLevel');
+    if(panel){
+      panel.innerHTML=rankPanel();
+      if($('#swBook [data-page="1"][aria-pressed="true"]'))$('#swPage').innerHTML=rankList();
+    }
+  }
   const worn=()=>badges.find(a=>a[0]===log.patch&&earned(a));
-  const rank=()=>ranks.findLastIndex(([minimum])=>log.xp>=minimum);
+  const rank=()=>ranks.findLastIndex(([minimum])=>xp()>=minimum);
   const credited=new WeakMap();
   function saveLog(){
     try{localStorage.setItem(key,JSON.stringify(log));localOnly=false}
@@ -114,7 +126,9 @@
     const downs=training?0:count(sim.player.kills),help=training?0:count(assists);
     const gain=training?20+starsNow*10:
       (sim.goal<12?25:40)+(won?25:0)+downs*10+help*5+(sim.difficulty==='ace'?15:0);
-    log.xp+=gain;
+    // Project the result in this flight's summary while the account saves.
+    if(accountXP===null)log.xp+=gain;
+    else accountXP+=gain;
     log.flights++;
     if(custom)log.designs++;
     if(training){
@@ -138,24 +152,27 @@
     log.recent.length=Math.min(8,log.recent.length);
     const awards=locked.filter(earned);
     if(!log.patch&&awards.length)log.patch=awards[0][0];
-    saveLog();refresh();
-    if(rank()>oldRank)globalThis.PilotAccount?.syncTitle?.();
+    saveLog();
+    if(training&&accountXP!==null)globalThis.PilotAccount?.training(starsNow);
     const [ ,title]=ranks[rank()];
     const reward=awards.length ? 'New '+(awards.length>1?'badges':'badge')+' · '+awards.map(a=>a[1]).join(', ') :
-      (ranks[rank()+1]?num(ranks[rank()+1][0]-log.xp)+' XP to '+ranks[rank()+1][1]:'Top rank reached');
+      (ranks[rank()+1]?num(ranks[rank()+1][0]-xp())+' XP to '+ranks[rank()+1][1]:'Top rank reached');
     const out='<div class="swReward">'+(awards.length?awards.map(badge).join(''):worn()?badge(worn()):'')+
       '<div><b>+'+num(gain)+' XP</b> · '+(rank()>oldRank?'Promoted to ':'')+title+'<small>'+reward+'</small>'+
+      (training&&accountXP!==null?'<small id="trainingSave" role="status">Saving training XP…</small>':'')+
       (localOnly?'<small>Storage full or unavailable. Progress is temporary.</small>':'')+'</div></div>';
+    if(accountXP!==null)accountXP-=gain;
+    refresh();
     credited.set(sim,out);
     return out;
   }
   function rankPanel(){
     const i=rank(),[start,name]=ranks[i],next=ranks[i+1];
-    const fill=next?100*(log.xp-start)/(next[0]-start):100;
+    const fill=next?100*(xp()-start)/(next[0]-start):100;
     return '<div class="swRank">'+(worn()?badge(worn()):'<i>'+icon('cup')+'</i>')+
-      '<div><div><strong>'+name+'</strong><span>'+num(log.xp)+' XP</span></div>'+
+      '<div><div><strong>'+name+'</strong><span>'+num(xp())+' XP</span></div>'+
       '<div class="swBar"><span style="width:'+fill+'%"></span></div>'+
-      '<small>'+(next?num(next[0]-log.xp)+' XP to '+next[1]:'Top rank reached')+'</small></div></div>';
+      '<small>'+(next?num(next[0]-xp())+' XP to '+next[1]:'Top rank reached')+'</small></div></div>';
   }
   function rankList(){
     const current=rank();
@@ -166,9 +183,9 @@
   }
   function badgeList(){
     return '<div class="swBadges">'+badges.map(a=>{
-      const [code,title,goal,k,n]=a,active=code===log.patch,can=earned(a);
+      const [code,title,goal,k,n]=a,can=earned(a),active=can&&code===log.patch;
       return '<button data-badge="'+code+'" aria-pressed="'+active+'" '+(can?'':'disabled')+'>'+badge(a)+
-        '<span><strong>'+title+'</strong><small>'+goal+'</small><em>'+(active?'✓ Wearing':can?'Wear badge':num(log[k])+' / '+num(n))+'</em></span></button>';
+        '<span><strong>'+title+'</strong><small>'+goal+'</small><em>'+(active?'✓ Wearing':can?'Wear badge':num(k==='xp'?xp():log[k])+' / '+num(n))+'</em></span></button>';
     }).join('')+'</div>';
   }
   function recent(){
@@ -229,7 +246,7 @@
     const item=catalog.get(code);
     return item?'<span role="img" aria-label="'+item[1]+'" title="'+item[1]+'" style="display:inline-flex;width:20px;height:20px;vertical-align:middle;margin-right:4px">'+badge(item)+'</span>':'';
   }
-  window.PilotLog={open,finish,refresh,badgeImage,badgeLabel,
+  window.PilotLog={open,finish,refresh,setAccountXP,badgeImage,badgeLabel,
     get level(){return rank()},
     rankName:level=>Number.isInteger(level)?ranks[level]?.[1]||'':'',
     get equipped(){return log.patch},

@@ -45,6 +45,33 @@ async function ensurePresence(db){
  await db.prepare('CREATE INDEX IF NOT EXISTS visits_seen ON pilot_visits(seen)').run();
  readyPresence.add(db);
 }
+// Keep these thresholds aligned with the Pilot Log. Titles are derived from
+// account XP, so a missed client notification cannot drop a promotion.
+const thresholds=[0,80,250,550,1000,1750,2750,4000,5500,7500,10000,13000,16500,20500,25000,30000];
+const levelFor=xp=>thresholds.findLastIndex(min=>xp>=min);
+const xpReady=new WeakSet();
+async function ensureXP(db){
+ if(xpReady.has(db))return;
+ await db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS pilot_titles (pilot TEXT PRIMARY KEY REFERENCES pilots(id) ON DELETE CASCADE, level INTEGER NOT NULL CHECK(level BETWEEN 0 AND 15))'),
+  db.prepare(`CREATE TABLE IF NOT EXISTS flight_xp (
+ pilot TEXT NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+ flight TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp BETWEEN 20 AND 200),
+ PRIMARY KEY(pilot,flight)
+)`)
+ ]);
+ xpReady.add(db);
+}
+// Before flight_xp, points/10 captured exactly the kill, assist and win
+// bonuses. Only the short-match base is guaranteed. Never sum a historical
+// title and the old matches that earned it. New flights count exactly once.
+const accountXP=`MAX(
+ COALESCE((SELECT CASE level ${thresholds.map((xp,i)=>'WHEN '+i+' THEN '+xp).join(' ')} ELSE 0 END
+   FROM pilot_titles WHERE pilot=s.id),0),
+ COALESCE((SELECT SUM(25+m.points/10) FROM matches m
+   WHERE m.pilot=s.id AND m.finished IS NOT NULL AND NOT EXISTS
+   (SELECT 1 FROM flight_xp f WHERE f.pilot=s.id AND f.flight=m.id)),0)
+ )+COALESCE((SELECT SUM(xp) FROM flight_xp WHERE pilot=s.id),0)`;
 function isAdmin(env,pilot){
  if(!pilot)return false;
  // Limit named grants to the original accounts, even after deletion and re-registration.
@@ -71,12 +98,11 @@ export async function onRequest({request,env}){
    try{body=JSON.parse(new TextDecoder().decode(buffer));if(!body||typeof body!=='object'||Array.isArray(body))throw Error()}catch{return fail('Invalid request.')}
   }
   if(method==='GET'&&route==='leaderboard'){
-   // Older databases have no titles until the first signed-in pilot syncs.
-   const titles=await q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pilot_titles'").first();
+   await ensureXP(db);
    const {results}=await q(`SELECT s.name,s.points,RANK() OVER (ORDER BY s.points DESC) AS rank,
-     ${titles?'t.level':'NULL'} AS pilotRank FROM standings s
-     ${titles?'LEFT JOIN pilot_titles t ON t.pilot=s.id':''}
+     ${accountXP} AS xp FROM standings s
      WHERE s.matches>0 ORDER BY s.points DESC,s.name COLLATE NOCASE LIMIT 100`).all();
+   for(const row of results){row.pilotRank=levelFor(row.xp);delete row.xp}
    return json({players:results,verified:false});
   }
   const raw=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Secure-sw_session=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -168,7 +194,9 @@ export async function onRequest({request,env}){
   }
   if(method==='GET'&&route==='me'){
    if(!pilot)return json({pilot:null});
-   const stats=await q('SELECT name,matches,kills,wins,points FROM standings WHERE id=?',pilot.id).first();
+   await ensureXP(db);
+   const stats=await q(`SELECT name,matches,kills,wins,points,${accountXP} AS xp FROM standings s WHERE s.id=?`,pilot.id).first();
+   stats.pilotRank=levelFor(stats.xp);
    if(stats.matches){const rank=await q('SELECT COUNT(*)+1 AS rank FROM standings WHERE matches>0 AND points>?',stats.points).first();stats.rank=rank.rank}else stats.rank=null;
    const history=(await q('SELECT finished,kills,outcome,points FROM matches WHERE pilot=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 20',pilot.id).all()).results;
    return json({pilot:stats,history,admin:isAdmin(env,pilot)});
@@ -179,14 +207,19 @@ export async function onRequest({request,env}){
   }
   if(!pilot)return fail('Please log in.',401);
   if(method==='POST'&&route==='title'){
-   // Cosmetic, client-reported Pilot Log level. Never affects standings.
-   const level=body.level;
-   if(body.name!==pilot.name||!Number.isInteger(level)||level<0||level>15)return fail('Invalid pilot rank.');
-   if(!await limit(db,'title:'+pilot.id,40,600000,now))return fail('Try again later.',429);
-   await db.prepare('CREATE TABLE IF NOT EXISTS pilot_titles (pilot TEXT PRIMARY KEY REFERENCES pilots(id) ON DELETE CASCADE, level INTEGER NOT NULL CHECK(level BETWEEN 0 AND 15))').run();
-   await q('INSERT INTO pilot_titles(pilot,level) VALUES(?,?) ON CONFLICT(pilot) DO UPDATE SET level=excluded.level WHERE excluded.level>pilot_titles.level',pilot.id,level).run();
-   const row=await q('SELECT level FROM pilot_titles WHERE pilot=?',pilot.id).first();
-   return json({pilotRank:row.level});
+   // Cached clients can still read their rank, but cannot upload a device's level.
+   await ensureXP(db);
+   const row=await q(`SELECT ${accountXP} AS xp FROM pilots s WHERE s.id=?`,pilot.id).first();
+   return json({pilotRank:levelFor(row.xp)});
+  }
+  if(method==='POST'&&route==='training'){
+   const {id,stars,name}=body;
+   if(name!==pilot.name||typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isInteger(stars)||stars<0||stars>3)return fail('Invalid training result.');
+   if(!await limit(db,'training:'+pilot.id,40,600000,now))return fail('Try again later.',429);
+   await ensureXP(db);
+   const gain=20+10*stars;
+   await q('INSERT INTO flight_xp(pilot,flight,xp) VALUES(?,?,?) ON CONFLICT(pilot,flight) DO NOTHING',pilot.id,'training:'+id,gain).run();
+   return json({ok:true});
   }
   if(method==='POST'&&(route==='password'||route==='delete')){
    if(!await limit(db,'manage:'+pilot.id,6,600000,now))return fail('Too many attempts. Try again later.',429);
@@ -213,9 +246,19 @@ export async function onRequest({request,env}){
    const {id,kills,assists=0,outcome}=body;
    if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isInteger(kills)||kills<0||!Number.isInteger(assists)||assists<0||kills+assists>12||![-1,0,1].includes(outcome))return fail('Invalid match result.');
    const points=kills*100+assists*50+(outcome===1?250:0);
-   const result=await q('UPDATE matches SET finished=?,kills=?,outcome=?,points=? WHERE id=? AND pilot=? AND finished IS NULL AND started BETWEEN ? AND ?',now,kills,outcome,points,id,pilot.id,now-10*60000,now-15000).run();
+   const {goal=6,difficulty='normal'}=body;
+   if(![6,12].includes(goal)||!['rookie','normal','ace'].includes(difficulty))return fail('Invalid match settings.');
+   const gain=(goal===6?25:40)+points/10+(difficulty==='ace'?15:0);
+   await ensureXP(db);
+   const eligible='id=? AND pilot=? AND finished IS NULL AND started BETWEEN ? AND ?';
+   const args=[id,pilot.id,now-10*60000,now-15000];
+   // One D1 transaction for both awards. A retry sees a finished match.
+   const [,result]=await db.batch([
+    q(`INSERT INTO flight_xp(pilot,flight,xp) SELECT pilot,id,? FROM matches WHERE ${eligible}`,gain,...args),
+    q(`UPDATE matches SET finished=?,kills=?,outcome=?,points=? WHERE ${eligible}`,now,kills,outcome,points,...args)
+   ]);
    if(!result.meta.changes)return fail('Match expired, too short, or already recorded.',409);
-   return json({ok:true,points,verified:false});
+   return json({ok:true,points,xp:gain,verified:false});
   }
   return fail('Not found.',404);
  }catch{return fail('Account service is temporarily unavailable. Guest play is available.',503)}
