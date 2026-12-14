@@ -2,6 +2,8 @@
 const KillCam=(()=>{
  const panel=$('#killCam'),skipButton=$('#kcSkip'),speed=$('#kcSpeed'),progress=$('#kcProgress');
  let enabled=read('killCam',true),frames=[],clip=null,life=-1,handled=false;
+ let highlight=null;
+ function newMatch(){highlight=null;reset()}
  function reset(){
    panel.hidden=true;frames=[];clip=null;life=-1;handled=false;
    panel.classList.remove('winning');
@@ -14,7 +16,7 @@ const KillCam=(()=>{
  skipButton.onclick=skip;
  function setEnabled(value){
    enabled=value;save('killCam',value);
-   if(!value){skip();frames=[]}
+   if(!value){skip();frames=[];highlight=null}
  }
  function record(world){
    const time=world.time;
@@ -52,6 +54,12 @@ const KillCam=(()=>{
  }
  function update(world,clear){
    const p=world.player;
+   const hit=enabled&&world.events.findLast(e=>e.type==='kill'&&e.actor===0&&e.target!==0);
+   if(hit&&frames.length&&life===p.life){
+     record(world);
+     const end=world.time,start=Math.max(frames[0].time,end-1.6);
+     highlight={frames:frames.slice(),start,end,actor:0,target:hit.target,duration:3.6,winning:true}
+   }
    if(world.winner!==null){winningPoint(world,clear);return}
    if(life!==p.life){reset();life=p.life}
    if(!p.dead){
@@ -72,17 +80,17 @@ const KillCam=(()=>{
    $('#kcDetail').textContent=(pilot.human?PilotLog.rankName(pilot.pilotRank)||'Pilot':'AI pilot')+'  ·  '+p.down.cause;
    panel.hidden=false
  }
- function sample(remaining){
-   const {start,end,actor,target,duration,winning}=clip;
-   if(winning)remaining=clip.remaining;
+ function sample(remaining,source=clip,framesForClip=frames){
+   const {start,end,actor,target,duration,winning}=source;
+   if(winning&&source===clip)remaining=clip.remaining;
    const u=clamp(1-remaining/duration,0,1),slow=Math.min(.32,(end-start)*.3);
    // Half-speed approach, slower final contact, then let the blast unfold.
    const offset=winning?(u<.8?-(end-start)*(1-u/.8)**1.35:(u-.8)*3.1):
      u<.64?-(end-start)+(end-start-slow)*u/.64:
      u<.87?-slow*(.87-u)/.23:(u-.87)*3;
    const time=end+Math.min(0,offset);
-   const i=frames.findIndex(f=>f.time>=time);
-   const b=frames[i<0?frames.length-1:i],a=i>0?frames[i-1]:b;
+   const i=framesForClip.findIndex(f=>f.time>=time);
+   const b=framesForClip[i<0?framesForClip.length-1:i],a=i>0?framesForClip[i-1]:b;
    const mix=b.time>a.time?(time-a.time)/(b.time-a.time):0;
    const planes=a.planes.map((p,j)=>{
      const q=b.planes[j];
@@ -96,8 +104,8 @@ const KillCam=(()=>{
    const dt=time-a.time;
    const bullets=offset>=0?[]:a.bullets.map(p=>({...p,x:p.x+p.vx*dt,y:p.y+p.vy*dt,z:p.z+p.vz*dt}));
    const caption=!winning&&u<.64?'REPLAY':'SLOW MOTION';
-   if(speed.textContent!==caption)speed.textContent=caption;
-   progress.style.transform='scaleX('+u+')';
+   if(source===clip&&speed.textContent!==caption)speed.textContent=caption;
+   if(source===clip)progress.style.transform='scaleX('+u+')';
    return {planes,bullets,actor,target,time,impact:offset,winning,progress:u}
  }
  function camera({planes,actor,target,winning,progress},w,h){
@@ -129,5 +137,10 @@ const KillCam=(()=>{
    g.restore();
    label(tag,q.x,q.y-size*.5-15,'#ff6469',15,'center','block')
  }
- return {reset,update,advanceVictory,sample,camera,outline,skip,setEnabled,get active(){return !!clip},get enabled(){return enabled}}
+ function exportClip(){
+   const saved=highlight;
+   if(!saved||!enabled)return null;
+   return t=>sample(saved.duration-t,saved,saved.frames)
+ }
+ return {newMatch,exportClip,reset,update,advanceVictory,sample,camera,outline,skip,setEnabled,get active(){return !!clip},get enabled(){return enabled}}
 })();

@@ -2,6 +2,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {EventEmitter}=require('node:events');
+// Aircraft pose math is a browser global used by collision checks.
+globalThis.basis=require('node:vm').runInThisContext(require('node:fs').readFileSync(require.resolve('../aircraft.js'),'utf8')+'\nbasis');
 require('../dogfight.js');
 require('../chalkpilots.js');
 require('../online-state.js');

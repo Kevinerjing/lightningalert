@@ -320,7 +320,7 @@ globalThis.Online?.setup({
 function start(which=-1,world=null,map=0){
  if(!world&&!createModel())return;
  if(state==='end'&&which<0)reroll();
- KillCam.reset();
+ KillCam.newMatch();
  late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
@@ -905,9 +905,9 @@ function scenery(time){
  else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
 }
-function draw(){
- if(KillCam.active){
-   const clip=KillCam.sample(sim.player.respawn);
+function draw(exportFrame){
+ if(exportFrame||KillCam.active){
+   const clip=exportFrame||KillCam.sample(sim.player.respawn);
    cam=KillCam.camera(clip,W,H);
    view=basis(cam.yaw,cam.pitch,cam.roll);
    scenery(clip.time);shots(clip.bullets);
@@ -916,7 +916,7 @@ function draw(){
      if(q.d<4||q.x<-150||q.y<-150||q.x>W+150||q.y>H+150)continue;
      const span=flightSpan(p,q.d);
      if(p.id===clip.target)KillCam.outline(g,q,span,label,
-       (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),clip.winning?sim.planes[p.id].name:'YOU');
+       (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),exportFrame?'':clip.winning?sim.planes[p.id].name:'YOU');
      else aircraft(p,q,span,clip.time)
    }
    if(clip.impact>=0)burst([{...clip.planes[clip.target],target:clip.target,t:1.72-clip.impact,duration:1.72,size:27}]);
@@ -1091,6 +1091,20 @@ function finishTraining(){
  $('.again').onclick=()=>start(trainingId);$('.edit').onclick=back;
  $('.advance').onclick=()=>{if(more)start(trainingId+1);else{back();flightSchool()}}
 }
+// Re-render only the 3D scene. The HUD, room code, names and chat stay off video.
+function renderHighlight(ctx,clip){
+ const restore=[g,W,H,dpr,cam,view];
+ try{
+   g=ctx;W=720;H=1280;dpr=1;
+   draw(clip);
+   g.save();
+   g.textAlign='center';g.shadowColor='#071f35';g.shadowBlur=10;g.fillStyle='#fff';
+   g.font='italic 900 47px system-ui';g.fillText('SKETCH WINGS',360,151);
+   g.font='bold 24px system-ui';g.fillText('S L O W   M O T I O N',360,194);
+   g.fillText('kevin-apps.com/sketchwings',360,1100);
+   g.restore()
+ }finally{[g,W,H,dpr,cam,view]=restore}
+}
 function finish(){
  const shared=online();
  if(shared)Online.stop(true);
@@ -1101,6 +1115,7 @@ function finish(){
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
  '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ globalThis.HighlightShare?.prepare(KillCam.exportClip(),renderHighlight,$('.again'));
  globalThis.PilotAccount?.finish(sim,$('#rankSave'),assists,initialCustom,currentPlaneName());
  $('.again').onclick=()=>{if(shared){back();OnlineUI.open()}else start()};$('.edit').onclick=back
 }

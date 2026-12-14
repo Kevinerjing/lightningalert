@@ -1,6 +1,8 @@
 // Run with node tests/online-state.cjs. Exercise the actual JSON wire format.
 'use strict';
 const assert = require('node:assert/strict');
+// Aircraft pose math is a browser global used by collision checks.
+globalThis.basis=require('node:vm').runInThisContext(require('node:fs').readFileSync(require.resolve('../aircraft.js'),'utf8')+'\nbasis');
 require('../dogfight.js');
 require('../online-state.js');
 const {pack, receive, smooth, local, remote} = OnlineState;

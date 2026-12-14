@@ -24,6 +24,7 @@ Choose **Multiplayer**, enter a nickname, and press **Join match**. Your browser
 - **With friends** lets you enter a room code or choose **New code** and **Copy link**. Room IDs are public. Hosts can press **Lock room** during a match to require a separate six-character invite code, or **Unlock** to reopen it. A new host inherits the lock with a fresh code.
 - **Browse rooms** lists current matches every five seconds. Join an open match directly or enter the host’s invite code for a locked match. Quick match skips locked games.
 - Public lobby chat shows up to 30 messages from the last five minutes. Sign in to send, or mute chat locally. Expired rows are purged on the next send.
+- With Kill Cam enabled, the results screen prepares a silent 720×1280 replay of your last personal takedown locally. Tap Instagram and select the app in the device share sheet, or save the file before leaving results. MP4 export depends on browser support. WebM fallback may need conversion.
 - Your team is always blue on your screen. The first team to 12 wins, or the higher score wins after three minutes. The pause menu shows names and scores while the match continues.
 
 The first pilot's browser runs the match. Keep that tab active. If the host leaves, the game tries to transfer the match to a remaining pilot. If reconnection fails, you can finish against AI. A network that blocks WebRTC may prevent joining.
