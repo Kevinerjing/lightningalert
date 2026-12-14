@@ -7,8 +7,7 @@ const KillCam=(()=>{
  }
  function skip(){
    if(!clip)return;
-   const cb=clip.onSkip;
-   panel.hidden=true;clip=null;frames=[];cb()
+   panel.hidden=true;clip=null;frames=[]
  }
  skipButton.onclick=skip;
  function setEnabled(value){
@@ -25,7 +24,7 @@ const KillCam=(()=>{
    })),bullets:world.bullets.map(({x,y,z,vx,vy,vz,team,missile})=>({x,y,z,vx,vy,vz,team,missile}))});
    while(frames.length>2&&frames[1].time<time-5)frames.shift()
  }
- function update(world,clear,onSkip){
+ function update(world,clear){
    const p=world.player;
    if(world.winner!==null){reset();return}
    if(life!==p.life){reset();life=p.life}
@@ -35,12 +34,12 @@ const KillCam=(()=>{
    }
    if(handled)return;
    handled=true;
-   if(!enabled){onSkip();return}
+   if(!enabled)return;
    if(!p.down||!frames.length||p.respawn<=0)return;
    record(world);
    const actor=p.down.actor,pilot=world.planes[actor];
    const start=Math.max(frames[0].time,world.time-5);
-   clip={start,end:world.time,actor,duration:p.respawn,onSkip};
+   clip={start,end:world.time,actor,duration:p.respawn};
    clear();
    $('#kcPilot span').innerHTML=pilot.human?PilotLog.badgeLabel(pilot.badgeCode):'';
    $('#kcPilot b').textContent=pilot.name;

@@ -884,7 +884,7 @@ function instruments(){
  }
  if(p.dead){
    shadowBox(W*.5-126,H*.43-39,252,75,14,'#08172bdc','#ffffff6e');
-   label('Returning in '+Math.ceil(p.respawn*100/pace),W*.5,H*.43-9,'white',21,'center','block');
+   label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,H*.43-9,'white',21,'center','block');
    label('Your team is still flying',W*.5,H*.43+17,'#bee9ff',14)
  }else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
  if(flash>0){
@@ -952,10 +952,6 @@ function draw(){
  instruments();
  if(course&&!behind)course.pointer(g,project,cam,W,H,sim.player,label)
 }
-function skipReplay(){
- if(!sim?.player.dead||sim.winner!==null)return;
- if(online())Online.skipReplay();else sim.skipReplay(0,sim.player.life)
-}
 function loop(now){
  const span=(now-last)/1000;
  let dt=clamp(span,0,.135);last=now;
@@ -969,7 +965,7 @@ function loop(now){
   const elapsed=online()?dt:dt*pace/100;
   if(online())Online.update(input(),elapsed);
   else sim.step(elapsed,input());
-  if(!course)KillCam.update(sim,()=>{clearControls();manualDown=false},skipReplay);
+  if(!course)KillCam.update(sim,()=>{clearControls();manualDown=false});
   processEvents(elapsed);
   if(course&&course.tick(sim.player,sim.time)){
     const split=course.best?.split[course.count-1],delta=course.last-split;

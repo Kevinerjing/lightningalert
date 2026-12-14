@@ -463,11 +463,6 @@
       return b.life>0 && b.y>0;
     }
 
-    skipReplay(id,life){
-      const p=this.planes[id];
-      if(p?.human&&p.dead&&p.life===life&&this.winner===null)p.respawn=0;
-    }
-
     damage(p,q,amount,cause='Gun'){
         q.hp=Math.max(0,q.hp-amount);
         q.hurt=1; q.lastHit=this.time;
