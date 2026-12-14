@@ -1,7 +1,7 @@
 const meters=[['heart','Health',200,'#ff655a'],['speed','Speed',110,'#54c6fa'],['guns','Gun',7,'#ff9b45'],['rapid','Fire rate',10.2,'#b991fc']];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), read=(k,d)=>{try{return JSON.parse(localStorage.getItem('sw.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('sw.'+k,JSON.stringify(v));return true}catch{return false}};
 let best=read('teamBest',0),sound=read('sound',true);
-function updateBest(n){if(n>best)save('teamBest',best=n);$('#best b').textContent=best.toLocaleString()}
+function updateBest(n){if(n>best){best=n;if(!globalThis.PilotLog?.signedIn)save('teamBest',best)}$('#best b').textContent=best.toLocaleString()}
 function updateSound(){SFX.set(sound);$$('.sound').forEach(e=>{e.innerHTML='<i>'+icon(sound?'sound':'mute')+'</i>';e.setAttribute('aria-label',sound?'Mute sound':'Turn sound on');e.title=e.getAttribute('aria-label')})}
 updateBest(0);updateSound();
 document.addEventListener('pointerdown',()=>SFX.unlock(),true);

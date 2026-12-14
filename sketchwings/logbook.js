@@ -1,5 +1,4 @@
-/* Personal flight log. Badge criteria are calculated from saved totals so a
-   result, its XP and any unlocks are committed in one small local write. */
+/* Signed-in pilots load totals from their account. Guest flights stay local. */
 (() => {
   'use strict';
   const key='sw.log.v1';
@@ -71,9 +70,8 @@
       '<path d="M30 6L50 14V29Q50 44 30 54Q10 44 10 29V14Z" stroke-dasharray="1 3" stroke-width="1.35"/>'+art+'</svg>';
   }
   let localOnly=false;
-  function loadLog(){
-    let source;
-    try{source=JSON.parse(localStorage.getItem(key))}catch{}
+  function loadLog(source){
+    if(source===undefined)try{source=JSON.parse(localStorage.getItem(key))}catch{}
     const d=source&&typeof source==='object'?source:{};
     const o={};
     for(const k of ['xp','flights','matches','runs','stars','wins','downs','assists','peak','designs','elite'])o[k]=count(d[k]);
@@ -82,24 +80,29 @@
     o.patch=badges.find(a=>a[0]===d.patch&&o[a[3]]>=a[4])?.[0]||'';
     return o;
   }
-  const log=loadLog();
-  // Device XP stays with the guest log. Never upload it to a shared account.
-  let accountXP=null;
+  let log=loadLog(),accountXP=null,redraw;
+  // Old device logs have no owner. Preserve a snapshot for explicit recovery.
+  let legacy=read('legacyBook',null);
+  if(legacy===null){
+    legacy=log.flights||best?{...log,recent:[],best:count(best)}:false;
+    save('legacyBook',legacy)
+  }
   const xp=()=>accountXP??log.xp;
   const earned=a=>(a[3]==='xp'?xp():log[a[3]])>=a[4];
-  function setAccountXP(value){
-    accountXP=Number.isInteger(value)?value:null;
+  function setAccount(profile){
+    accountXP=profile?.xp??null;
+    log=profile?loadLog({...profile.log,xp:accountXP}):loadLog();
+    if(profile&&!log.patch)log.patch=badges.find(earned)?.[0]||'';
+    best=count(profile?profile.log?.best:read('teamBest',0));
+    updateBest(0);localOnly=false;
     refresh();
-    const panel=$('#swLevel');
-    if(panel){
-      panel.innerHTML=rankPanel();
-      if($('#swBook [data-page="1"][aria-pressed="true"]'))$('#swPage').innerHTML=rankList();
-    }
+    if($('#swBook'))redraw?.()
   }
   const worn=()=>badges.find(a=>a[0]===log.patch&&earned(a));
   const rank=()=>ranks.findLastIndex(([minimum])=>xp()>=minimum);
   const credited=new WeakMap();
   function saveLog(){
+    if(accountXP!==null)return;
     try{localStorage.setItem(key,JSON.stringify(log));localOnly=false}
     catch{localOnly=true}
   }
@@ -153,7 +156,7 @@
     const awards=locked.filter(earned);
     if(!log.patch&&awards.length)log.patch=awards[0][0];
     saveLog();
-    if(training&&accountXP!==null)globalThis.PilotAccount?.training(starsNow);
+    if(training&&accountXP!==null)globalThis.PilotAccount?.training(starsNow,{custom,plane:log.recent[0].plane,time:log.recent[0].time});
     const [ ,title]=ranks[rank()];
     const reward=awards.length ? 'New '+(awards.length>1?'badges':'badge')+' · '+awards.map(a=>a[1]).join(', ') :
       (ranks[rank()+1]?num(ranks[rank()+1][0]-xp())+' XP to '+ranks[rank()+1][1]:'Top rank reached');
@@ -199,26 +202,40 @@
         '<b>+'+num(count(f.xp))+' XP</b></div>';
     }).join('')+'</div>';
   }
+  function statsHTML(){
+    return [['Flights',log.flights],['Wins',log.wins],['Downs',log.downs],['Assists',log.assists],['Best',count(best)]].map(([s,n])=>'<div><b>'+num(n)+'</b>'+s+'</div>').join('')
+  }
   function open(){
     SFX.play('tap');
     const close=()=>modal.close();
     const panels=['Badges · '+badges.filter(earned).length+'/'+badges.length,'Ranks','Recent'];
     showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>Pilot log</span></h2>'+
       '<div id="swBook"><div id="swLevel">'+rankPanel()+'</div>'+
-      '<div class="swStats">'+[['Flights',log.flights],['Wins',log.wins],['Downs',log.downs],['Assists',log.assists],['Best',count(best)]].map(([s,n])=>'<div><b>'+num(n)+'</b>'+s+'</div>').join('')+'</div>'+
+      '<div class="swStats">'+statsHTML()+'</div>'+
       '<div class="swTabs">'+panels.map((label,i)=>'<button data-page="'+i+'">'+label+'</button>').join('')+'</div>'+
       '<div id="swPage"></div><small id="swHint" role="status"></small></div>',close);
     $('.close').onclick=close;
+    let active=0;
+    redraw=()=>{
+      $('#swLevel').innerHTML=rankPanel();
+      $('#swBook .swStats').innerHTML=statsHTML();
+      $('#swBook [data-page="0"]').textContent='Badges · '+badges.filter(earned).length+'/'+badges.length;
+      page(active)
+    };
     function page(n,hint){
+      active=n;
       $$('#swBook [data-page]').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
       $('#swPage').innerHTML=[badgeList,rankList,recent][n]();
       $('#swHint').textContent=localOnly?'Couldn’t save on this device. Progress is temporary.':
-        hint||(n===2?'Your last 8 flights on this device.':n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to show it on your team card and in multiplayer.');
+        hint||(n===2?(accountXP===null?'Your last 8 flights on this device.':'Up to 8 recent flights saved since sync began.'):n===1?'Earn XP in training and battles to move up.':'Earn a badge, then tap it to show it on your team card and in multiplayer.');
       $$('#swPage [data-badge]').forEach(b=>b.onclick=()=>{
         const item=badges.find(a=>a[0]===b.dataset.badge);
         if(!item||!earned(item))return;
         SFX.play('tap');
         log.patch=item[0];saveLog();refresh();
+        if(accountXP!==null)PilotAccount.wear(item[0]).catch(()=>{
+          if($('#swHint')&&log.patch===item[0])$('#swHint').textContent='Badge could not sync. Tap it to retry.'
+        });
         $('#swLevel').innerHTML=rankPanel();
         page(0,'Wearing '+item[1]+' · Visible in multiplayer.');
         $('[data-badge="'+item[0]+'"]').focus({preventScroll:true});
@@ -226,6 +243,7 @@
     }
     $$('#swBook [data-page]').forEach((b,i)=>b.onclick=()=>{SFX.play('tap');page(i)});
     page(0);modal.scrollTop=0;
+    if(accountXP!==null)globalThis.PilotAccount?.syncBook();
   }
   // Only known badge IDs travel with a plane. Artwork stays local.
   const catalog=new Map(badges.map(item=>[item[0],item]));
@@ -246,7 +264,11 @@
     const item=catalog.get(code);
     return item?'<span role="img" aria-label="'+item[1]+'" title="'+item[1]+'" style="display:inline-flex;width:20px;height:20px;vertical-align:middle;margin-right:4px">'+badge(item)+'</span>':'';
   }
-  window.PilotLog={open,finish,refresh,setAccountXP,badgeImage,badgeLabel,
+  window.PilotLog={open,finish,refresh,setAccount,
+    get signedIn(){return accountXP!==null},
+    get legacy(){return legacy},
+    imported(){legacy=false;save('legacyBook',false)},
+    badgeImage,badgeLabel,
     get level(){return rank()},
     rankName:level=>Number.isInteger(level)?ranks[level]?.[1]||'':'',
     get equipped(){return log.patch},

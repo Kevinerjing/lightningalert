@@ -11,7 +11,7 @@ globalThis.PilotAccount=(()=>{
  const by=id=>document.getElementById(id);
  const close=()=>modal.close();
  async function api(route,body){
-   const r=await fetch(apiBase+route,{keepalive:route==='finish'||route==='training'||route==='presence',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+   const r=await fetch(apiBase+route,{keepalive:route==='book'||route==='finish'||route==='training'||route==='presence',method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
    let data;try{data=await r.json()}catch{throw Error('Accounts are not available on this deployment yet. Guest play is available.')}
    if(!r.ok)throw Error(data.error||'Account service unavailable.');
    return data;
@@ -41,11 +41,11 @@ globalThis.PilotAccount=(()=>{
    by('pilotIdentity').textContent=profile?'Signed in: '+profile.name:'Guest play available';
  }
  function publicLevel(){return profile?.pilotRank??PilotLog.level}
- function training(stars){
+ function training(stars,detail){
    if(!profile)return;
    const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
    const name=profile.name;
-   saving=api('training',{id,stars,name}).then(async()=>{
+   saving=api('training',{id,stars,name,...detail}).then(async()=>{
      await refresh();
      return 'Training XP saved';
    }).catch(e=>'XP not confirmed · '+e.message);
@@ -60,7 +60,7 @@ globalThis.PilotAccount=(()=>{
    try{
      const d=await api('me');if(generation!==revision)return;
      profile=d.pilot;if(profile)profile.admin=!!d.admin;history=d.history||[];available=true;
-     PilotLog.setAccountXP(profile?.xp);
+     PilotLog.setAccount(profile);
    }catch{if(generation!==revision)return;available=false}
    toolbarState();
  }
@@ -83,7 +83,7 @@ globalThis.PilotAccount=(()=>{
    }
  }
  function auth(signup){
-   if(!show(signup?'Create pilot account':'Log in','<p>Save your XP, pilot rank and battle points across devices. No email needed.</p><form id="pilotAuth">'+field('pilotNameField','Pilot name','text','username')+field('pilotPassField',signup?'Password (8–64 characters)':'Password','password',signup?'new-password':'current-password')+(signup?field('pilotConfirmField','Confirm password','password','new-password')+'<p class="accountNote">Use a nickname, not your real name. Your pilot name and match stats are public. Use a unique password. Without email, lost passwords cannot be recovered.</p>':'')+'<button type="submit" class="action">'+(signup?'Create account':'Log in')+'</button></form><button type="button" class="secondary" id="accountSwitch">'+(signup?'Already registered? Log in':'New pilot? Sign up')+'</button>'))return;
+   if(!show(signup?'Create pilot account':'Log in','<p>Save your Pilot Log, badges, XP, rank and battle points across devices. No email needed.</p><form id="pilotAuth">'+field('pilotNameField','Pilot name','text','username')+field('pilotPassField',signup?'Password (8–64 characters)':'Password','password',signup?'new-password':'current-password')+(signup?field('pilotConfirmField','Confirm password','password','new-password')+'<p class="accountNote">Use a nickname, not your real name. Your pilot name and match stats are public. Use a unique password. Without email, lost passwords cannot be recovered.</p>':'')+'<button type="submit" class="action">'+(signup?'Create account':'Log in')+'</button></form><button type="button" class="secondary" id="accountSwitch">'+(signup?'Already registered? Log in':'New pilot? Sign up')+'</button>'))return;
    by('accountSwitch').onclick=()=>auth(!signup);
    wire('pilotAuth',async()=>{
      const form=by('pilotAuth'),name=by('pilotNameField').value.trim(),pass=by('pilotPassField').value;
@@ -112,7 +112,7 @@ globalThis.PilotAccount=(()=>{
  }
  function account(){
    if(!profile){auth(false);return}
-   if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points and XP. Training earns XP only. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountAdmin" hidden>Admin · Online players</button><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
+   if(!show('My pilot account','<p id="accountName"></p><div id="accountStats" class="accountStats"></div><p class="accountNote">Battle, Quick Match and With Friends count after 15 seconds of play. Finish the match to save points and XP. Training earns XP only. Scores are casual and client-reported. Aircraft drawings remain on this device.</p><button type="button" class="secondary" id="recoverLog" hidden>Restore badges and best from this browser</button><h3>Recent matches</h3><div id="accountHistory" class="accountTable"></div><button type="button" class="secondary" id="accountAdmin" hidden>Admin · Online players</button><button type="button" class="secondary" id="accountBoard">Leaderboard</button><button type="button" class="secondary" id="accountPassword">Change password</button><button type="button" class="secondary" id="accountLogout">Log out</button><button type="button" class="secondary" id="accountDelete">Delete account</button>'))return;
    const render=()=>{
      if(!profile||!by('accountStats'))return;
      by('accountAdmin').hidden=!profile.admin;
@@ -123,11 +123,26 @@ globalThis.PilotAccount=(()=>{
      if(history.length)table(target,['Date','Result','Kills','Points'],history.map(m=>[new Date(m.finished).toLocaleDateString(),m.outcome===1?'Win':m.outcome===0?'Draw':'Loss',m.kills,m.points]));
      else target.textContent='No recorded matches yet.';
    };render();refresh().then(render);
+   by('recoverLog').hidden=!PilotLog.legacy;
+   by('recoverLog').onclick=()=>{
+     const {xp,recent,...legacy}=PilotLog.legacy,name=profile.name;
+     if(!show('Restore Pilot Log','<p id="mergeInfo"></p><p>Only import your own log. This keeps the higher totals and restores your equipped badge. Account XP, rank and leaderboard points stay unchanged.</p><button id="mergeBook" class="action">Restore badges and best</button><button id="backBook" class="secondary">Cancel</button>'))return;
+     by('mergeInfo').textContent='Merge this browser’s old log ('+legacy.flights+' flights, best '+legacy.best.toLocaleString()+') into '+name+'?';
+     by('backBook').onclick=account;
+     by('mergeBook').onclick=async event=>{
+       const button=event.currentTarget;button.disabled=true;
+       try{
+         await api('book',{name,patch:legacy.patch||'',legacy});
+         PilotLog.imported();await refresh();
+         if(button.isConnected){account();message('Pilot Log restored.')}
+       }catch(e){button.disabled=false;message(e.message)}
+     }
+   };
    by('accountAdmin').onclick=()=>location.assign('/sketchwings/admin/');
    by('accountBoard').onclick=leaderboard;
    by('accountPassword').onclick=()=>manage(false);
    by('accountDelete').onclick=()=>manage(true);
-   by('accountLogout').onclick=async()=>{try{await api('logout',{});profile=null;history=[];match=null;++revision;PilotLog.setAccountXP(null);toolbarState();close()}catch(e){message(e.message)}};
+   by('accountLogout').onclick=async()=>{try{await api('logout',{});profile=null;history=[];match=null;++revision;PilotLog.setAccount(null);toolbarState();close()}catch(e){message(e.message)}};
  }
  function manage(remove){
    if(!show(remove?'Delete account':'Change password','<p>'+(remove?'This permanently removes your account, public rank and online match history. Local aircraft are not deleted.':'Changing your password signs out other devices.')+'</p><form id="accountManage">'+field('managePass','Current password','password','current-password')+(remove?'<label><input id="deleteConfirm" type="checkbox" required> I understand this cannot be undone.</label>':field('manageNext','New password (8–64 characters)','password','new-password')+field('manageConfirm','Confirm new password','password','new-password'))+'<button class="action" type="submit">'+(remove?'Permanently delete':'Save password')+'</button></form><button type="button" class="secondary" id="manageBack">Back</button>'))return;
@@ -153,10 +168,10 @@ globalThis.PilotAccount=(()=>{
    });
  }
  function cancel(){match=null}
- function finish(sim,status,assists=0){
+ function finish(sim,status,assists=0,custom=false,plane){
    const ticket=match;match=null;
    if(!ticket)return;
-   const result={kills:sim.player.kills,assists,goal:sim.goal,difficulty:sim.difficulty,outcome:sim.winner===0?1:sim.winner===2?0:-1};
+   const result={custom,plane,time:Math.round(sim.time*10),kills:sim.player.kills,assists,goal:sim.goal,difficulty:sim.difficulty,outcome:sim.winner===0?1:sim.winner===2?0:-1};
    status.textContent='Saving points and XP…';
    saving=(async()=>{
      const entry=await ticket;
@@ -171,5 +186,11 @@ globalThis.PilotAccount=(()=>{
  by('pilotLogin').onclick=()=>auth(false);by('pilotSignup').onclick=()=>auth(true);
  by('pilotAccount').onclick=account;by('pilotLeaderboard').onclick=leaderboard;
  toolbarState();
- return {presence,training,get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
+ let pending=Promise.resolve();
+ function wear(patch){
+   const name=profile.name;
+   pending=pending.catch(()=>{}).then(()=>api('book',{name,patch}));
+   return pending
+ }
+ return {presence,training,wear,syncBook:()=>Promise.allSettled([pending,saving]).then(refresh),get level(){return publicLevel()},get name(){return profile?.name||''},begin,cancel,finish,refresh};
 })();

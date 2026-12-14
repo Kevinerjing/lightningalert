@@ -47,3 +47,14 @@ CREATE TABLE IF NOT EXISTS flight_xp (
  flight TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp BETWEEN 20 AND 200),
  PRIMARY KEY(pilot,flight)
 );
+
+CREATE TABLE IF NOT EXISTS pilot_books (
+ pilot TEXT PRIMARY KEY REFERENCES pilots(id) ON DELETE CASCADE,
+ patch TEXT NOT NULL DEFAULT '', extra TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS flight_details (
+ pilot TEXT NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+ flight TEXT NOT NULL, finished INTEGER NOT NULL, custom INTEGER NOT NULL,
+ elite INTEGER NOT NULL, detail TEXT NOT NULL, PRIMARY KEY(pilot,flight)
+);
+CREATE INDEX IF NOT EXISTS recent_details ON flight_details(pilot,finished DESC);
