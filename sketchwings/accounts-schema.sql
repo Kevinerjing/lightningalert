@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS pilot_visits (
  id INTEGER PRIMARY KEY AUTOINCREMENT, tab TEXT UNIQUE,
  pilot TEXT REFERENCES pilots(id) ON DELETE CASCADE, nickname TEXT NOT NULL,
  started INTEGER NOT NULL, seen INTEGER NOT NULL, activity TEXT NOT NULL,
- timeline TEXT NOT NULL
+ timeline TEXT NOT NULL, ip TEXT
 );
 CREATE INDEX IF NOT EXISTS visits_seen ON pilot_visits(seen);
 

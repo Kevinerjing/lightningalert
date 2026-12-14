@@ -3,6 +3,10 @@
  const by=id=>document.getElementById(id);
  const groups=by('groups'),stats=by('stats'),status=by('status'),button=by('refresh');
  const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
+ function address(ip){
+   const label=el('small','IP address · '+(ip||'Unavailable'));
+   label.className='address';label.dir='ltr';return label
+ }
  function clear(){filter.hidden=true;by("pages").hidden=true;by("note").textContent=liveNote;groups.replaceChildren();stats.replaceChildren();by('note').hidden=true}
  function render({players,now,more}){
    clear();
@@ -27,6 +31,7 @@
        const row=el('article',''),name=el('strong',p.nickname);
        name.dir='auto';
        if(p.account&&p.account!==p.nickname)name.append(el('small','Account · '+p.account));
+       name.append(address(p.ip));
        row.append(name,el('span',(p.host?'Host · ':'')+(p.account?'Signed in':'Guest')),
          el('small',Math.max(0,Math.floor((now-p.seen)/1000))+'s ago'));
        section.append(row)
@@ -60,7 +65,7 @@
      const row=el('details',''),summary=el('summary',''),who=el('span',''),when=el('span','');
      const rooms=[...new Set(v.timeline.filter(p=>p.room).map(locationName))];
      who.append(el('strong',v.nickname),el('small',v.account?'Account · '+v.account:'Guest'),
-       el('small',rooms.join(', ')||locationName(v.timeline.at(-1))));
+       address(v.ip),el('small',rooms.join(', ')||locationName(v.timeline.at(-1))));
      const seconds=Math.floor((v.seen-v.started)/1000);
      when.append(el('small',date.format(v.started)),el('small','Last seen '+date.format(v.seen)),
        el('span',(v.active?'Online · ':'')+(seconds?Math.floor(seconds/60)+'m '+seconds%60+'s':'One update')));
