@@ -615,7 +615,7 @@ $('#help').onclick=()=>{
  showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>Chalk flight school</span></h2>'+
  '<div class="lesson">'+pic('body')+'<div><strong>Draw your own plane</strong>Choose Draw body and Start blank. Trace one side from nose to tail. Use Side for the back and belly, Front for the cross section, then draw a cockpit and fin.</div></div>'+
  '<div class="lesson">'+pic('gun')+'<div><strong>Draw the parts</strong>Choose Wings, Tail or Engine to draw each part. Use Paint for markings. Auto guesses the part from your stroke, and More lets you pick upgrades.</div></div>'+
- '<div class="lesson">'+pic('engine')+'<div><strong>Fly for Blue</strong>'+(globalThis.Computer?.enabled?'Use the mouse or WASD to steer. Right-click a rival or press T.':'Drag or use WASD to steer. Tap a red jet or press T.')+' Chase follows it until you hold Fire or Space. Release to follow again. With Auto fire, you steer and keep the marked jet centered. Pause to switch or redraw. Reach the goal or lead when time runs out.</div></div>'+
+ '<div class="lesson">'+pic('engine')+'<div><strong>Fly for Blue</strong>'+(globalThis.Computer?.enabled?'Use the mouse or WASD to steer. Right-click a rival or press T.':'Drag or use WASD to steer. Tap a red jet or press T.')+' This highlights a rival while you steer. Hold Fire or Space to shoot, or keep the rival centered for Auto fire. Pause to switch or redraw. Reach the goal or lead when time runs out.</div></div>'+
  '<button class="action" id="trainNow"'+(blueprint?'':' disabled')+'>Training flight</button>'+
  '<button class="secondary done">Back to drawing</button>',()=>modal.close());
  $('#trainNow').onclick=()=>{if(!cur&&blueprint){modal.close();window.startTraining()}};

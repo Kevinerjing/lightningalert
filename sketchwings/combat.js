@@ -29,23 +29,23 @@ function switchMode(){
  message(missileMode?sim.player.missile.style+' missile · '+sim.player.missile.damage+' damage':'Gun · Regular fire',1.35)
 }
 modeBtn.onclick=switchMode;
-let cockpit=false,braking=false,mousePoint=null,mouseFire=false,launching=false,trigger=false;
+let cockpit=false,braking=false,mousePoint=null,mouseFire=false,launching=false;
 let pixels=1740000,late=0,aimed=false;
 // Only one assist can take control. A mark is a visual cue, never a steering command.
 let centered=null,holdStart=0,holdProgress=0;
 const autoAimTime=.20,markRange=1450;
-const chaseActive=()=>tracking&&(!auto||!!course);
+const guiding=()=>!!course&&tracking;
 function clearAim(){
- centered=null;holdProgress=0;trigger=aimed=false
+ centered=null;holdProgress=0;aimed=false
 }
 const paceOptions=[40,60,80,100];
 let pace=read('battlePace',60);
 if(!paceOptions.includes(pace))pace=60;
 function assistTip(enabled){
- if(pc?.enabled)return enabled?'Right-click a rival or press T to mark one. Steer until the ring turns green for Auto fire. Press F to switch to manual.':'Use T to chase. Hold the left mouse button or Space to fire straight. Release to keep following. Steer with the keys to break away.';
+ if(pc?.enabled)return enabled?'Right-click a rival or press T to mark one. Steer until the ring turns green for Auto fire. Press F to switch to manual.':'Right-click a rival or press T to mark one. Steer with the mouse or keys. Hold left click or Space to fire.';
  return enabled
    ? 'Mark a rival or tap a red jet. You steer. Keep it centered until the ring turns green for Auto fire.'
-   : 'Chase follows one rival. Hold Fire or Space to shoot straight. Release to keep following. Steer to break away.'
+   : 'Tap a rival or press T to mark it. Drag to steer and hold Fire to shoot.'
 }
 function pacePicker(){
  return '<fieldset class="pace"><legend>'+(state==='pause'&&course?'Flight':'Battle')+' speed</legend><div>'+paceOptions.map(n=>
@@ -54,7 +54,7 @@ function pacePicker(){
 }
 const power=$('#power'),brakeBtn=$('#brake'),camBtn=$('#cam');
 let spin=.72,tilt=-.66,rotating=true,selected='',zoom=1;
-const trackBtn=$('#chase'),boostBtn=$('#boost'),fireBtn=$('#fire');
+const trackBtn=$('#markTarget'),boostBtn=$('#boost'),fireBtn=$('#fire');
 const hud={hp:$('#hpValue'),bar:$('.hpBar div'),b:$('#bluePoints'),r:$('#redPoints'),timer:$('#timer'),msg:$('#flightMsg')};
 function resize(){
  if(state==='edit')return;
@@ -297,14 +297,14 @@ globalThis.Online?.setup({
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
    sim=world;flyMap=map;trail=sim.planes.map(()=>[]);focus=null;tracking=false;
-   clearAim();setChase(false);updateHud();message('Match reconnected',1.5)
+   clearAim();setTracking(false);updateHud();message('Match reconnected',1.5)
  },
  note:message
 });
 function start(which=-1,world=null,map=0){
  if(!world&&!createModel())return;
  if(state==='end'&&which<0)reroll();
- late=0;assists=0;chaseRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
+ late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
  // Resolve the current drawing after refits and multiplayer seat changes.
@@ -319,11 +319,11 @@ function start(which=-1,world=null,map=0){
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
  $('.scoreGoal').textContent='First to '+sim.goal;
  trackBtn.firstElementChild.innerHTML=icon(course?'rings':'aim');
- battle.setAttribute('aria-label',pc?.enabled?'Steer with WASD or the arrow keys. Press K for controls.':course?'Fly through each ring. Drag to steer or use the arrow keys.':'Drag or use WASD to steer. Press T or tap a red plane to chase it, or mark it with Auto fire on.');
+ battle.setAttribute('aria-label',pc?.enabled?'Steer with WASD or the arrow keys. Press K for controls.':course?'Fly through each ring. Drag to steer or use the arrow keys.':'Drag or use WASD to steer. Press T or tap a red plane to mark it.');
  power.value='100';setCamera(false);
  effects=[];trail=sim.planes.map(()=>[]);feeds=[];labels=[];focus=null;watch=0;tracking=false;
- flash=0;fading=0;chain=0;auto=read('autoMode',false);trigger=aimed=false;
- setChase(false);setAuto(auto);change('fly');
+ flash=0;fading=0;chain=0;auto=read('autoMode',false);aimed=false;
+ setTracking(false);setAuto(auto);change('fly');
  SFX.engine(.38);SFX.play('launch');updateHud();
  const steer=pc?.enabled?(pc.mouse?'Mouse or WASD':'WASD or arrows'):'Drag to steer';
  const fire=auto?'Auto fire when centered':pc?.enabled?'Click or Space to fire':'Hold Fire to shoot';
@@ -353,22 +353,17 @@ rearBtn.onpointerdown=e=>{
 };
 rearBtn.onpointerup=rearBtn.onpointercancel=rearBtn.onlostpointercapture=()=>rear(false);
 function syncTrackButton(){
- const mark=auto&&!course;
  trackBtn.setAttribute('aria-pressed',tracking);
- trackBtn.classList.remove('coast');
- trackBtn.classList.toggle('marked',mark&&tracking);
- trackBtn.lastElementChild.textContent=course?(tracking?'Guiding':'Guide'):
-   mark?(tracking?'Marked':'Mark'):(tracking?'Chasing':'Chase');
- trackBtn.title=course?'Follow the rings (T)':mark?'Highlight one rival and steer yourself (T)':'Follow one rival and fire manually (T)'
+ trackBtn.classList.toggle('marked',!course&&tracking);
+ trackBtn.lastElementChild.textContent=course?(tracking?'Guiding':'Guide'):(tracking?'Marked':'Mark');
+ trackBtn.title=course?'Follow the rings (T)':'Highlight a rival (T)'
 }
-function setChase(b){
+function setTracking(b){
  tracking=b;
- if(chaseActive())mousePoint=null;
+ if(guiding())mousePoint=null;
  clearAim();syncTrackButton()
 }
 function setAuto(b){
- // Switching off Auto must not unexpectedly put the plane into a turn.
- if(auto&&!b&&!course)tracking=false;
  clearAim();auto=b;mouseFire=tapFire=false;
  syncTrackButton();
  fireBtn.setAttribute('aria-pressed',b);fireBtn.lastElementChild.textContent=b?'Auto':'Fire';
@@ -378,10 +373,6 @@ function text(el,msg){if(el.textContent!==msg)el.textContent=msg}
 function updateHud(){
  const p=sim.player,t=Math.ceil(sim.duration-sim.time);
  text($('#throttleBox b'),p.braking?'BRAKE':p.boosting?'BOOST':power.value+'%');
- if(!course&&chaseActive()){
-   text(trackBtn.lastElementChild,trigger?'Coast':'Chasing');
-   trackBtn.classList.toggle('coast',trigger)
- }
  if(course){
    text($('#ringsHud b'),course.count+' / '+course.rings.length+' rings');
    text($('#ringsHud span'),sim.time.toFixed(1)+'s');
@@ -414,19 +405,19 @@ function target(reset=false){
 }
 function selectRival(q){
  if(!q||q.dead||vec(sim.player,q).distance>markRange){message('No rival in range',.95);return}
- focus=q;setChase(true);
- message((auto?'Marked ':'Chasing ')+q.name+(auto?' · Steer to aim':' · Fire pauses turns'),1.45)
+ focus=q;setTracking(true);
+ message('Marked '+q.name+' · Steer to aim',1.45)
 }
-function toggleChase(){
+function toggleTracking(){
  if(state!=='fly'||sim.player.dead)return;
  SFX.play('tap');
  if(tracking){
-   setChase(false);message(auto&&!course?'Mark cleared':'Free flight',.8)
+   setTracking(false);message(!course?'Mark cleared':'Free flight',.8)
  }else if(course){
-   setChase(true);message('Guide on · Steer to take control',1.6)
+   setTracking(true);message('Guide on · Steer to take control',1.6)
  }else selectRival(target(true))
 }
-trackBtn.onclick=toggleChase;
+trackBtn.onclick=toggleTracking;
 boostBtn.onpointerdown=e=>{boostBtn.setPointerCapture(e.pointerId);boost=true;boostBtn.classList.add('active')};
 boostBtn.onpointercancel=boostBtn.onpointerup=boostBtn.onlostpointercapture=()=>{boost=false;boostBtn.classList.remove('active')};
 brakeBtn.onpointerdown=e=>{brakeBtn.setPointerCapture(e.pointerId);braking=true;brakeBtn.classList.add('active')};
@@ -443,9 +434,9 @@ function neutralY(){return H*(cockpit?.455:.425)}
 function input(){
  const p=sim.player,key=k=>+(keys.has(k)),dx=key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),dy=key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown');
  let turn=bound(dx+(manual?.turn||0)),climb=bound(dy+(manual?.climb||0));
- if(dx||dy||(manual&&Math.hypot(turn,climb)>.06)){if(chaseActive())setChase(false)}
+ if(dx||dy||(manual&&Math.hypot(turn,climb)>.06)){if(guiding())setTracking(false)}
  if(dx||dy||manual)mousePoint=null;
- if(mousePoint&&!chaseActive()){
+ if(mousePoint&&!guiding()){
    const cx=W*.5,cy=neutralY(),rx=(mousePoint.x-cx)/Math.min(.32*W,.4*H),ry=(cy-mousePoint.y)/(.33*H);
    const lean=v=>bound(Math.sign(v)*Math.max(0,Math.abs(v)-.065)*1.08);
    turn=lean(rx);climb=lean(ry)
@@ -457,24 +448,15 @@ function input(){
  const motion={turn,climb,throttle:power.value/100,brake:braking||!!key('KeyB'),boost:boost||!!key('ShiftLeft')||!!key('ShiftRight')};
  if(course)return tracking?course.guide(p):motion;
  if(p.dead){
-   if(tracking)setChase(false);
+   if(tracking)setTracking(false);
    focus=null;tapFire=false;clearAim();return {...motion,lock:null,fire:false}
  }
  // Release the selected plane rather than transferring control to another pilot.
- if(tracking&&(!focus||focus.dead||vec(p,focus).distance>markRange))setChase(false);
+ if(tracking&&(!focus||focus.dead||vec(p,focus).distance>markRange))setTracking(false);
  if(!tracking)focus=target();
  // A quick tap between two slow frames should count exactly once.
  const firing=tapFire||manualDown||mouseFire||!!key('Space');
  tapFire=false;
- if(chaseActive()&&focus){
-   // Keep the current course during manual fire. The pilot chooses when to
-   // stop turning and when the chase should pick up the rival again.
-   if(firing){turn=0;climb=bound(p.pitch/.67)}
-   else{
-     const v=vec(p,focus);
-     turn=bound(v.bearing*2.65);climb=bound(v.pitch/.67)
-   }
- }
  const m=missileMode?p.missile:null;
  let lock=null,err=m?m.angle*(auto?.72:1):auto?.11:.24;
  if(!behind&&!p.returning)for(const enemy of sim.planes){
@@ -489,7 +471,7 @@ function input(){
    holdProgress=clamp((sim.time-holdStart+1e-9)/autoAimTime,0,1)
  }else clearAim();
  aimed=!!lock&&(!auto||holdProgress>=1);
- trigger=(auto&&aimed)||firing;
+ const trigger=(auto&&aimed)||firing;
  return {...motion,turn,climb,lock,fire:trigger,missile:missileMode}
 }
 function rivalAt(e){
@@ -507,7 +489,7 @@ battle.onpointerdown=e=>{
      if(behind||sim.player.dead)return;
      const rival=!course&&rivalAt(e);
      if(rival&&(!tracking||focus!==rival)){selectRival(rival);SFX.play('tap')}
-     else toggleChase();
+     else toggleTracking();
      return
    }
    if(e.button!==0)return;
@@ -517,13 +499,13 @@ battle.onpointerdown=e=>{
    }
  }else if(e.pointerType==='mouse'&&!behind&&!auto)mouseFire=true;
  battle.setPointerCapture(e.pointerId);
- pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,desktop,shot:desktop||mouseFire&&chaseActive()}
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,desktop,shot:desktop||mouseFire&&guiding()}
 };
 battle.onpointerleave=()=>{if(!pointer)mousePoint=null};
 battle.onpointermove=e=>{
  if(!pointer&&globalThis.FlightChart?.contains(e.clientX,e.clientY)){mousePoint=null;return}
- if(e.pointerType==='mouse'&&pc?.enabled&&(!pc.mouse||chaseActive()||behind))return;
- if(e.pointerType==='mouse'&&!chaseActive()&&!behind&&state==='fly'){
+ if(e.pointerType==='mouse'&&pc?.enabled&&(!pc.mouse||guiding()||behind))return;
+ if(e.pointerType==='mouse'&&!guiding()&&!behind&&state==='fly'){
    mousePoint={x:e.clientX,y:e.clientY};
    if(pointer&&Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>6)pointer.aim=true;
    return
@@ -534,7 +516,7 @@ battle.onpointermove=e=>{
  const radius=Math.min(88,.14*Math.min(W,H)),s=Math.max(radius,m);
  pointer.dx=dx*radius/s;pointer.dy=dy*radius/s;
  manual={turn:dx/s,climb:-dy/s};
- if(chaseActive()&&m>radius*.06)setChase(false)
+ if(guiding()&&m>radius*.06)setTracking(false)
 };
 battle.onpointerup=e=>{
  if(!pointer||e.pointerId!==pointer.id)return;
@@ -543,7 +525,7 @@ battle.onpointerup=e=>{
  if(!manual&&!pointer.aim&&!pointer.shot&&!behind&&!sim.player.dead){
   const tap=rivalAt(e);
   if(tap){selectRival(tap);SFX.play('tap')}
-  else if(tracking){setChase(false);message(auto&&!course?'Mark cleared':'Free flight',.7)}
+  else if(tracking){setTracking(false);message(!course?'Mark cleared':'Free flight',.7)}
  }
  pointer=null;manual=null
 };
@@ -555,7 +537,7 @@ function project(x,y,z){
  return {x:cam.cx+s*a,y:cam.cy-u*a,d,s,u}
 }
 function projected(p){return project(p.x,p.y,p.z)}
-let chaseRig=null;
+let cameraRig=null;
 function frameCamera(){
  const p=sim.player,forward=basis(p.yaw,p.pitch,0),f=Math.max(Math.min(.88*H,1.33*W),W*.562),sz=Math.min(.48*W,.452*H);
  if(behind&&!p.dead){
@@ -571,10 +553,10 @@ function frameCamera(){
  // Spring-damped camera boom. The camera follows a bank a fraction late
  // and pulls back under boost. Steering and the match clock are untouched.
  const t=sim.time;
- if(!chaseRig||chaseRig.life!==p.life||t-chaseRig.last>.22){
-    chaseRig={last:t,life:p.life,bank:p.roll,boost:0,turn:0,pitch:p.pitch}
+ if(!cameraRig||cameraRig.life!==p.life||t-cameraRig.last>.22){
+    cameraRig={last:t,life:p.life,bank:p.roll,boost:0,turn:0,pitch:p.pitch}
  }
- const r=chaseRig,dt=Math.max(0,t-r.last);r.last=t;
+ const r=cameraRig,dt=Math.max(0,t-r.last);r.last=t;
  r.bank+=(p.roll-r.bank)*(1-Math.exp(-9.4*dt));
  r.pitch+=(p.pitch-r.pitch)*(1-Math.exp(-9.5*dt));
  r.turn+=((p.yawRate||0)-r.turn)*(1-Math.exp(-6.2*dt));
@@ -661,13 +643,13 @@ function processEvents(dt){
     if(!a.actor||Math.random()<.25)effects.push({...a,t:.24,duration:.24,size:3.7});
   }
   if(a.type==='kill'){
-    if(tracking&&focus?.id===a.target)setChase(false);
+    if(tracking&&focus?.id===a.target)setTracking(false);
     if(centered?.id===a.target||!a.target)clearAim();
     if(a.actor===0){SFX.play('pickup');message('Downed '+sim.planes[a.target].name+'  +100',1.42);chain++}
     else if(a.target>=5&&sim.time-lastTag[a.target]<=6){assists++;SFX.play('ring');message('Team assist  +50',1.25)}
     lastTag[a.target]=undefined;
     if(vec(sim.player,a).distance<480)SFX.play('boom');
-    if(!a.target){chain=0;setChase(false);rear(false)}
+    if(!a.target){chain=0;setTracking(false);rear(false)}
     const pilot=sim.planes[a.actor],other=sim.planes[a.target];
     feeds.unshift({first:pilot.name,second:other.name,team:pilot.team,t:3.4});feeds.length=Math.min(feeds.length,3);
     effects.push({...a,t:1.72,duration:1.72,size:27});
@@ -824,7 +806,7 @@ function instruments(){
    label(a.first,xx-102,yy,teams[a.team],14,'right');label('×',xx-86,yy,'#eafaff',16);
    label(a.second,xx-70,yy,teams[1-a.team],14,'left');g.globalAlpha=1;
  });
- if(mousePoint&&!chaseActive()&&!p.dead&&!behind){
+ if(mousePoint&&!guiding()&&!p.dead&&!behind){
    const mx=mousePoint.x,my=mousePoint.y;
    if(pc?.enabled){
      const cx=W*.5,cy=neutralY(),d=Math.hypot(mx-cx,my-cy);
@@ -989,7 +971,7 @@ function pause(){
  }else{
     $('#assist').onchange=e=>{
       setAuto(e.target.checked);save('autoMode',auto);$('.shorthelp').textContent=assistTip(auto);
-      message(auto?(tracking?'Marked '+focus.name+' · Steer to aim':'Auto fire · Steer to aim'):'Manual fire · Chase available',1.5)
+      message(auto?(tracking?'Marked '+focus.name+' · Steer to aim':'Auto fire · Steer to aim'):'Manual fire',1.5)
     };
     if(!online())$('.refit').onclick=beginDraft;
  }
@@ -1065,9 +1047,9 @@ document.addEventListener('keydown',e=>{
  if(['Escape','KeyP'].includes(e.code)&&!e.repeat){e.preventDefault();pause();return}
  if(e.code==='KeyN'&&!e.repeat){message(FlightChart.toggle()?'Full map':'Local map',.95);mousePoint=null}
  if(e.code==='KeyR'&&!e.repeat&&!sim.player.dead)rear(true);
- if(e.code==='KeyT'&&!e.repeat)toggleChase();
+ if(e.code==='KeyT'&&!e.repeat)toggleTracking();
  if(!course&&e.code==='KeyQ'&&!e.repeat){e.preventDefault();switchMode();return}
- if(!course&&e.code==='KeyF'&&!e.repeat){setAuto(!auto);save('autoMode',auto);message(auto?'Auto fire · Steer to aim':'Manual fire · Chase available',1.5)}
+ if(!course&&e.code==='KeyF'&&!e.repeat){setAuto(!auto);save('autoMode',auto);message(auto?'Auto fire · Steer to aim':'Manual fire',1.5)}
  if(e.code==='KeyC'&&!e.repeat)swapCamera();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')boostBtn.classList.add('active');
  if(e.code==='KeyB'){brakeBtn.classList.add('active');keys.add(e.code)}
@@ -1075,7 +1057,7 @@ document.addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space','ShiftLeft','ShiftRight'].includes(e.code)){
    e.preventDefault();
    if(e.code==='Space'&&!e.repeat&&!sim.player.dead&&!course){tapFire=true;fireBtn.classList.add('active')}
-   if(chaseActive()&&!['Space','ShiftLeft','ShiftRight'].includes(e.code))setChase(false);
+   if(guiding()&&!['Space','ShiftLeft','ShiftRight'].includes(e.code))setTracking(false);
    keys.add(e.code)
  }
 });

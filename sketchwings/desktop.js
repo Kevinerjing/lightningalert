@@ -15,7 +15,7 @@ globalThis.Computer=(()=>{
  const keyboard=svg('<rect x="1" y="5" width="22" height="14" rx="2.5"/><path d="M5 9h.1M8.5 9h.1M12 9h.1M15.5 9h.1M19 9h.1M5 12h.1M8.5 12h.1M12 12h.1M15.5 12h.1M19 12h.1M8 15.4h8"/>');
  const arrow=d=>svg('<path d="M4 16v4h16v-4M12 '+(d?'3v12m-5-5 5 5 5-5':'15V3m-5 5 5-5 5 5')+'"/>');
  $$('.keyIcon').forEach(i=>i.innerHTML=keyboard);
- for(const [id,key] of Object.entries({see3d:'V',training:'L',fly:'Enter',flightKeys:'K',chase:'T',boost:'Shift',brake:'B',look:'R',weaponMode:'Q',fire:'Space',pause:'P',cam:'C'})){
+ for(const [id,key] of Object.entries({see3d:'V',training:'L',fly:'Enter',flightKeys:'K',markTarget:'T',boost:'Shift',brake:'B',look:'R',weaponMode:'Q',fire:'Space',pause:'P',cam:'C'})){
    const btn=$('#'+id);
    btn.dataset.key=key;
    if(['see3d','training','fly'].includes(id))btn.title=btn.textContent.trim()+' ('+key+')'
@@ -66,7 +66,7 @@ globalThis.Computer=(()=>{
  const shortcuts=(label,rows)=>'<section class="keyList"><h3>'+label+'</h3>'+rows.map(([action,...keys])=>'<div><span>'+action+'</span>'+keys.map(key=>'<kbd>'+key+'</kbd>').join('')+'</div>').join('')+'</section>';
  const menu=[
    shortcuts('Flight',[['Steer','WASD','↑ ← ↓ →'],['Boost / Brake','Shift','B'],['Throttle','Wheel','+ −'],['Cockpit / Rear view','C','R'],['Switch steering','M'],['Pause / Resume','P']]),
-   shortcuts('Battle',[['Fire','Left click','Space'],['Chase / Mark','Right click','T'],['Auto fire','F'],['Gun / Missile','Q']])+
+   shortcuts('Battle',[['Fire','Left click','Space'],['Mark rival','Right click','T'],['Auto fire','F'],['Gun / Missile','Q']])+
    shortcuts('Display',[['Map size','N'],['Full screen','G'],['Controls','K']])
  ];
  const drawing=shortcuts('Drawing board',[['Chalk color','1 – 6'],['Eraser / Mirror','E','M'],['Undo','Ctrl / ⌘','Z']]);
@@ -82,7 +82,7 @@ globalThis.Computer=(()=>{
    const files=edit?'<div class="pcFiles">'+move+downloads+'</div>':'';
    const help=view?'<div class="pcGrid">'+shortcuts('Inspect',[['Rotate','Drag','Arrows'],['Zoom','Wheel'],['Hide controls','H']])+shortcuts('Navigation',[['Edit','Esc'],['Full screen','G'],['Battle','Enter']])+'</div>':
     '<div class="pcSteer pcRow"><button id="pcMouse">Mouse + keys</button><button id="pcKeyboard">Keyboard steering</button></div><p class="pcIntro" id="pcMode"></p><div class="pcGrid">'+menu[0]+'<div>'+(practice?shortcuts('Training',[['Guide','T'],['Map size','N'],['Full screen','G'],['Controls','K']]):menu[1])+'</div>'+(flight?'':drawing+launch)+'</div>';
-   const hint=flight&&!practice?'<p class="pcIntro">Chase follows a rival until you fire. With Auto fire on, you steer and T only marks the rival.</p>':'';
+   const hint=flight&&!practice?'<p class="pcIntro">Press T to highlight a rival. You control steering in both firing modes.</p>':'';
    showModal('<button class="close" aria-label="Close">'+icon('close')+'</button><h2><span>'+heading+'</span></h2><div id="pcPanel">'+(enabled?help+hint+files:files+help+hint)+'<p id="pcStatus" role="status" hidden></p></div><button id="pcDone" class="action">'+(flight?'Resume':'Done')+'</button>',close);
    $('.close').onclick=$('#pcDone').onclick=close;
    if(!view){

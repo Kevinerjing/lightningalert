@@ -47,7 +47,7 @@ dialog .setupIntro{margin:-3px auto 0;line-height:1.35;font-size:.97rem;color:#d
 #ringsHud b{font:1.15rem block;color:#ffda64}
 #ringsHud span{font:1.03rem round;min-width:63px;text-align:center;font-variant-numeric:tabular-nums}
 #arena.training :is(#scores,.hpCard,#fire){display:none}
-#arena.training #chase i svg{color:#fff}
+#arena.training #markTarget i svg{color:#fff}
 #arena.training #flightMsg{top:12%;max-width:min(90%,62vw)}
 #arena.training #throttleBox{top:max(78px,calc(env(safe-area-inset-top) + 64px))}
 #arena.training #flightBtns{gap:8px}
@@ -127,8 +127,8 @@ dialog .setupIntro{margin:-3px auto 0;line-height:1.35;font-size:.97rem;color:#d
 @media(max-width:485px){#arena:not(.training) #flightMsg{max-width:66vw;padding:6px}}
 
 /* Match the marked jet and the map ring to the active control. */
-#flightBtns #chase.marked{background:#ffdb6a;color:#192c32;border-color:#fff5c9;box-shadow:0 2px 8px #0f243c42}
-#flightBtns #chase.marked i{color:inherit}
+#flightBtns #markTarget.marked{background:#ffdb6a;color:#192c32;border-color:#fff5c9;box-shadow:0 2px 8px #0f243c42}
+#flightBtns #markTarget.marked i{color:inherit}
 #modal .shorthelp{min-height:2.7em;text-wrap:pretty}
 #modal .modalContent:has(.resume) .shorthelp{color:#e6f6fa}
 /* Keep all pause actions within reach when the game is embedded in landscape. */
@@ -153,7 +153,6 @@ dialog .setupIntro{margin:-3px auto 0;line-height:1.35;font-size:.97rem;color:#d
  #modal .modalContent:has(.resume) h2{font-size:1.56rem}
  #modal .modalContent:has(.resume) .pace legend{margin-bottom:3px}
 }
-#flightBtns #chase.coast{background:#142e43e6;border-color:#ffda68;color:#ffda68;box-shadow:inset 0 0 0 1px #ffda68}
 
 /* Compare the finish while keeping the camera at the same angle. */
 #finishes button{padding-inline:15px;gap:5px}
