@@ -152,6 +152,10 @@ globalThis.Online=(()=>{
        if(msg.type==='join')enter(s,c,msg);else drop();
        return
      }
+     if(msg.type==='skipReplay'){
+       s.world.skipReplay(c.slot,msg.life);
+       return
+     }
      if(msg.type==='flare'){
        if(msg.life===s.world.planes[c.slot].life)s.world.deploy(c.slot);
        return
@@ -382,6 +386,13 @@ globalThis.Online=(()=>{
    }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}
  }
  // Reliable one-shot input, independent of the held control stream.
+ function skipReplay(){
+   const s=session;
+   if(!s?.world?.player.dead||s.recover)return;
+   const life=s.world.player.life;
+   if(s.self===0)s.world.skipReplay(0,life);
+   else send(s.link,{type:'skipReplay',life})
+ }
  function flare(){
    const s=session;
    if(!s?.world||s.recover)return;
@@ -400,7 +411,7 @@ globalThis.Online=(()=>{
    return s.ai?.[id]||p.design||s.world.bots[p.id].design
  }
  window.addEventListener('pagehide',()=>stop());
- return {flare,setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
+ return {flare,skipReplay,setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
    get presence(){
      const s=session;
      if(!s?.world||s.offline||s.recover)return null;

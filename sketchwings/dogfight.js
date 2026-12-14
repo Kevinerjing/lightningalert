@@ -209,7 +209,7 @@
       Object.assign(p, {
         x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
-        hp:p.maxHp, hpRounding:0, dead:false, respawn:0, hurt:0, shield:first ? 0 : 1.25,
+        hp:p.maxHp, hpRounding:0, dead:false, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
         charges:3,flareReady:0,refill:0,flare:null,reactAt:0,
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
@@ -450,12 +450,12 @@
       if(target){
         const p=this.planes[b.owner];
         if(m)this.emit('burst',p.id,target.id,target);
-        this.damage(p,target,b.damage);
+        this.damage(p,target,b.damage,m?'Missile':'Gun');
         if(m)for(const q of this.planes){
           if(this.winner!==null)break;
           if(q===target||q.dead||q.shield>0||q.team===p.team)continue;
           const d=Math.hypot(q.x-target.x,q.y-target.y,q.z-target.z);
-          if(d<m.radius)this.damage(p,q,Math.max(1,Math.round(m.damage*.6*(1-d/m.radius))));
+          if(d<m.radius)this.damage(p,q,Math.max(1,Math.round(m.damage*.6*(1-d/m.radius))),'Missile blast');
         }
         return false;
       }
@@ -463,12 +463,17 @@
       return b.life>0 && b.y>0;
     }
 
-    damage(p,q,amount){
+    skipReplay(id,life){
+      const p=this.planes[id];
+      if(p?.human&&p.dead&&p.life===life&&this.winner===null)p.respawn=0;
+    }
+
+    damage(p,q,amount,cause='Gun'){
         q.hp=Math.max(0,q.hp-amount);
         q.hurt=1; q.lastHit=this.time;
         this.emit('hit',p.id,q.id,q);
         if (!q.hp) {
-          q.dead=true; q.deaths++; q.respawn=3; q.boosting=false; q.returning=false;
+          q.down={actor:p.id,cause};q.dead=true; q.deaths++; q.respawn=3; q.boosting=false; q.returning=false;
           p.kills++;this.score[p.team]++;
           this.emit('kill',p.id,q.id,q);
           if (this.score[p.team]>=this.goal) this.winner=p.team;

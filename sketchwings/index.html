@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="online.css?v=2a23928dd6">
 <link rel="stylesheet" href="accounts.css?v=titles01">
 <link rel="stylesheet" href="support.css?v=1f9757fc99">
+<link rel="stylesheet" href="killcam.css?v=kc01">
 <link rel="stylesheet" href="missiles.css?v=decoy01">
 </head>
 <body>
@@ -161,6 +162,14 @@
 </section>
 <section id="arena" class="fullview" hidden aria-label="Team air battle">
  <canvas id="battle" aria-label="Drag to steer, or use WASD. Select a red plane or press T to track it."></canvas>
+ <aside id="killCam" hidden>
+  <div class="kcTop"><strong>KILL CAM</strong><span id="kcSpeed"></span></div>
+  <div class="kcBottom">
+   <div><div id="kcPilot"><span></span><b></b></div><small id="kcDetail"></small></div>
+   <button id="kcSkip" type="button">Skip <kbd>Space</kbd></button>
+  </div>
+  <div id="kcProgress"></div>
+ </aside>
  <div id="flightHud">
   <div id="ringsHud" hidden><b></b><span></span></div>
   <div class="hpCard"><div class="hpLabel"><i data-icon="jet" aria-label="Condition"></i><span id="hpValue"></span></div><div class="hpBar"><div></div></div></div>
@@ -196,7 +205,7 @@
 <script src="alloy.js?v=skylight02"></script>
 <script src="aircraft.js?v=skylight02"></script>
 <script src="terrain.js?v=e1c04f9484"></script>
-<script src="dogfight.js?v=decoy01"></script>
+<script src="dogfight.js?v=kc01"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=9a8b7ad174"></script>
 <script src="coast.js?v=6187a70807"></script>
@@ -212,11 +221,12 @@
 <script src="body-editor.js?v=76fa6a236b"></script>
 <script src="missiles.js?v=panels02"></script>
 <script src="studio.js?v=toolrow02"></script>
-<script src="online-state.js?v=decoy01"></script>
+<script src="online-state.js?v=kc01"></script>
 <script src="online-planes.js?v=a6574c1b6d"></script>
-<script src="online.js?v=decoy01"></script>
+<script src="online.js?v=kc01"></script>
 <script src="accounts.js?v=sync05"></script>
  <script src="online-ui.js?v=visits01"></script>
-<script src="combat.js?v=decoy01"></script>
+<script src="killcam.js?v=kc01"></script>
+<script src="combat.js?v=kc01"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>

@@ -320,6 +320,7 @@ globalThis.Online?.setup({
 function start(which=-1,world=null,map=0){
  if(!world&&!createModel())return;
  if(state==='end'&&which<0)reroll();
+ KillCam.reset();
  late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
@@ -603,11 +604,11 @@ function shadowBox(x,y,w,h,r,fill,edge){
  if(edge){g.strokeStyle=edge;g.lineWidth=1;g.stroke()}
 }
 const teams=['#84cfec','#fc7765'];
-function aircraft(p,q,span){
+function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){g.save();g.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
- if(p.id===0)renderer.render(g,model,q.x,q.y,span,m,sim.time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
- else ChalkPilots.fly(g,online()?Online.aircraft(p):p.design,q.x,q.y,span,m,sim.time,p.boosting,{map:Math.min(flyMap,1),view});
+ if(p.id===0)renderer.render(ctx,model,q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
+ else ChalkPilots.fly(g,p.recordedDesign||(online()?Online.aircraft(p):p.design),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
  if(p.id>0)g.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
@@ -659,9 +660,9 @@ function drawFlares(){
    g.restore()
  }
 }
-function shots(){
+function shots(bullets=sim.bullets){
  g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
- for(const b of sim.bullets){
+ for(const b of bullets){
   const q=projected(b);if(q.d<3||q.x< -160||q.x>W+160||q.y< -160||q.y>H+160)continue;
   const a=project(b.x-b.vx*.023,b.y-b.vy*.023,b.z-b.vz*.023);if(a.d<2)continue;
   if(b.missile){
@@ -722,8 +723,8 @@ function processEvents(dt){
  feeds=feeds.filter(f=>f.t>0);effects=effects.filter(d=>d.t>0);
  flash-=dt;fading-=dt;
 }
-function burst(){
- for(const a of effects){
+function burst(items=effects){
+ for(const a of items){
   const q=projected(a);if(q.d<4)continue;
   const elapsed=1-a.t/a.duration,r=clamp(a.size*cam.f/q.d,3,W*.28)*(.34+Math.sqrt(elapsed));
   g.save();g.globalAlpha=(1-elapsed)**.6;
@@ -892,12 +893,29 @@ function instruments(){
    g.fillStyle=grd;g.fillRect(0,0,W,H)
  }
 }
-function draw(){
- frameCamera();
+function scenery(time){
  const sky=skyLayer();
- if(flyMap===2)Harbour.render(sky,cam,W,H,sim.time);
- else {drawVista(sky,cam,W,H,sim.time,false,flyMap);drawAir(sky,cam,W,H,sim.time,project,flyMap)}
+ if(flyMap===2)Harbour.render(sky,cam,W,H,time);
+ else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
+}
+function draw(){
+ if(KillCam.active){
+   const clip=KillCam.sample(sim.player.respawn);
+   cam=KillCam.camera(clip,W,H);
+   view=basis(cam.yaw,cam.pitch,cam.roll);
+   scenery(clip.time);shots(clip.bullets);
+   const actors=clip.planes.filter(p=>!p.dead).map(p=>({p,q:projected(p)})).sort((a,b)=>b.q.d-a.q.d);
+   for(const {p,q} of actors){
+     if(q.d<4||q.x<-150||q.y<-150||q.x>W+150||q.y>H+150)continue;
+     const span=Math.min(H*.72,24*cam.f/q.d);
+     if(!p.id)KillCam.outline(g,q,span,label,(ctx,c)=>aircraft(p,{x:c,y:c},span,clip.time,ctx));
+     else aircraft(p,q,span,clip.time)
+   }
+   if(clip.impact>=0)burst([{...clip.planes[0],target:0,t:1.72-clip.impact,duration:1.72,size:27}]);
+   return
+ }
+ frameCamera();scenery(sim.time);
  labels=[];ribbons();drawFlares();shots();
  if(course){
    course.draw(g,project,cam,W,H);
@@ -934,6 +952,10 @@ function draw(){
  instruments();
  if(course&&!behind)course.pointer(g,project,cam,W,H,sim.player,label)
 }
+function skipReplay(){
+ if(!sim?.player.dead||sim.winner!==null)return;
+ if(online())Online.skipReplay();else sim.skipReplay(0,sim.player.life)
+}
 function loop(now){
  const span=(now-last)/1000;
  let dt=clamp(span,0,.135);last=now;
@@ -947,6 +969,7 @@ function loop(now){
   const elapsed=online()?dt:dt*pace/100;
   if(online())Online.update(input(),elapsed);
   else sim.step(elapsed,input());
+  if(!course)KillCam.update(sim,()=>{clearControls();manualDown=false},skipReplay);
   processEvents(elapsed);
   if(course&&course.tick(sim.player,sim.time)){
     const split=course.best?.split[course.count-1],delta=course.last-split;
@@ -962,6 +985,7 @@ function loop(now){
  frame=requestAnimationFrame(loop);
 }
 function back(){
+ KillCam.reset();
  globalThis.PilotAccount?.presence?.('hangar');
  globalThis.PilotAccount?.cancel();
  if(online())Online.stop();
@@ -1012,7 +1036,7 @@ function pause(){
  state='pause';suspend();SFX.play('pause');
  const tally=course?'<div class="miniStats">'+course.route.name+' · '+course.count+' / '+course.rings.length+'</div>':standings();
  const tips=(course?'Choose Guide or press T to follow the gold rings. Steer to take over.':assistTip(auto))+(pc?.enabled?' Press N for the full map.':' Tap the map to expand it.');
- const options=toggle('ambient','Sound',sound)+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+(course?toggle('ghost','Race my best',ghostOn):toggle('assist','Auto fire',auto));
+ const options=toggle('ambient','Sound',sound)+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+(course?toggle('ghost','Race my best',ghostOn):toggle('assist','Auto fire',auto)+toggle('kcEnabled','Kill Cam',KillCam.enabled));
  const alternate=online()?'':course?'<button class="secondary retry">Restart</button>':'<button class="secondary refit"><i>'+icon('edit')+'</i>Redraw</button>';
  const head=online()?'<h2><span>Multiplayer</span></h2><p>The match continues while this menu is open.</p>':'<h2><span>Paused</span></h2>';
  showModal(head+tally+(online()?'':pacePicker())+'<p class="shorthelp">'+tips+'</p><div class="switches">'+options+'</div><button class="action resume">Resume</button><div class="pairBtn">'+alternate+'<button class="secondary quit">Quit flight</button></div>',resume);
@@ -1030,6 +1054,7 @@ function pause(){
     $('#ghost').onchange=e=>{ghostOn=e.target.checked;save('ghost',ghostOn)};
     $('.retry').onclick=()=>start(trainingId)
  }else{
+    $('#kcEnabled').onchange=e=>KillCam.setEnabled(e.target.checked);
     $('#assist').onchange=e=>{
       setAuto(e.target.checked);save('autoMode',auto);$('.shorthelp').textContent=assistTip(auto);
       message(auto?(tracking?'Marked '+focus.name+' · Steer to aim':'Auto fire · Steer to aim'):'Manual fire',1.5)
@@ -1079,6 +1104,9 @@ function openControls(){
 if(pc)$('#flightKeys').onclick=openControls;
 document.addEventListener('keydown',e=>{
  if(globalThis.BodyEditor?.active||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ if(state==='fly'&&KillCam.active&&!modal.open&&e.code==='Space'){
+   e.preventDefault();if(!e.repeat)KillCam.skip();return
+ }
  if(pc&&!e.repeat){
    if(e.code==='KeyK'&&modal.open&&$('#pcDone')){e.preventDefault();$('#pcDone').click();return}
    if(!modal.open&&!cur){

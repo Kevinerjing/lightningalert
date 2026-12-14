@@ -1,0 +1,13 @@
+#killCam[hidden],#arena:has(#killCam:not([hidden])) > :not(#battle,#killCam){display:none!important}
+#killCam{position:absolute;inset:0;z-index:30;color:#fff;background:linear-gradient(#041723aa,transparent 22%,transparent 70%,#03121de6);touch-action:none;user-select:none}
+#killCam .kcTop,#killCam .kcBottom{position:absolute;display:flex;align-items:center;gap:14px;left:max(5%,env(safe-area-inset-left));right:max(5%,env(safe-area-inset-right));text-shadow:0 1px 4px #041723}
+#killCam .kcTop{top:6%;font:bold 12px round,sans-serif;letter-spacing:2px}
+#killCam strong{background:#bc3141;border-radius:5px;padding:6px 10px;letter-spacing:1px;font:16px block,sans-serif}
+#killCam .kcBottom{bottom:max(6%,env(safe-area-inset-bottom));justify-content:space-between}
+#kcPilot{font:clamp(18px,3vw,28px) block,sans-serif;display:flex;align-items:center;gap:3px}
+#kcPilot b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:52vw}
+#kcDetail{color:#cceaf6;font: bold 14px round,sans-serif}
+#killCam #kcSkip{display:flex;align-items:center;gap:12px;background:#ffdc7a;color:#132b37;border:none;border-radius:9px;font:bold 16px round,sans-serif;padding:0 20px;height:46px;cursor:pointer}
+#kcSkip kbd{border:1px solid #273c4980;border-radius:4px;padding:2px 6px;font:13px round,sans-serif}
+#kcProgress{height:4px;background:#ff6068;position:absolute;bottom:0;width:100%;transform-origin:left}
+@media (pointer:coarse),(max-width:540px){#kcSkip kbd{display:none}}

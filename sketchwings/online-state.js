@@ -45,6 +45,8 @@ globalThis.OnlineState = (() => {
         p.charges,milli(p.flareReady),milli(p.refill),
         p.flare?[milli(p.flare.start),...position(p.flare),Math.round(angle(p.flare.yaw)*10000)]:null
       ]),
+      // Repeat attribution while down so a missed event packet cannot lose the replay.
+      downs:sim.planes.map(p=>p.dead&&p.down?[p.down.actor,p.down.cause]:null),
       bullets:sim.bullets.slice(-maxBullets).map(b => [...motion(b), b.owner, b.lock ?? -1, milli(b.life),b.missile?1:0]),
       events:sim.events.slice(-maxEvents).map(e => [types.indexOf(e.type), e.actor, e.target, ...position(e)])
     };
@@ -109,6 +111,9 @@ globalThis.OnlineState = (() => {
       // Never blend a fresh spawn with the previous life or cross a long gap.
       if (!prev || packet.t-prev.t > .35 || sim.winner !== null || p.life !== r[16]
           || !r[12] || p.dead || Math.hypot(p.x-pose.x,p.y-pose.y,p.z-pose.z)>80) Object.assign(p,pose);
+      const down=packet.downs?.[i];
+      p.down=!r[12]&&Array.isArray(down)&&slot(down[0])&&team(down[0])!==team(i)
+        &&['Gun','Missile','Missile blast'].includes(down[1])?{actor:id(down[0]),cause:down[1]}:null;
       Object.assign(p, speed(r), {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],
         kills:r[14], deaths:r[15], life:r[16], dead:!r[12], hurt:r[17]/1000, shield:r[18]/1000,
