@@ -2,6 +2,10 @@
 
 [Play Sketch Wings](https://www.kevin-apps.com/sketchwings/) · [Multiplayer](https://www.kevin-apps.com/sketchwings/#online) · [Build from scratch](https://www.kevin-apps.com/sketchwings/#build) · [Drawing board](https://www.kevin-apps.com/sketchwings/#draw)
 
+## Watch Lite
+
+[Try Watch Lite](https://www.kevin-apps.com/sketchwings/watch/) for a separate 45-second browser dogfight with automatic flight and firing, touch steering, homing missiles and optional tilt controls where motion data is available. Three aircraft trade HP against speed; settings offer 30, 45 or 60 seconds. Scores stay in the current browser. It is designed for small viewports, but Apple Watch's website viewer still needs real-device validation; it is not a native watchOS app and does not map the Digital Crown to steering. See [Watch Lite details](watch/README.md).
+
 ## Welcome screen and trailer
 
 First-time visitors see a 12-second silent preview with **Play now** and **Watch trailer · 44 seconds**. Play is available immediately, even if the video cannot load. Entering the hangar remembers that choice on the same browser; later visits go straight to the game. The **Trailer** button in the hangar opens the full trailer, and [the welcome link](https://www.kevin-apps.com/sketchwings/#welcome) shows the opening screen again.

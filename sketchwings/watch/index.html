@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="disabled-adaptations" content="watch">
+  <meta name="theme-color" content="#081923">
+  <meta name="description" content="A tiny Sketch Wings dogfight. Auto flight, auto fire, quick rounds and touch controls. Try tilt steering where your browser supports it.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wings Lite">
+  <title>Sketch Wings · Watch Lite</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <main id="app" data-phase="boot">
+    <canvas id="sky" aria-label="Air combat arena"></canvas>
+
+    <section id="boot" class="overlay panel boot" aria-live="polite">
+      <p class="eyebrow">SKETCH WINGS</p>
+      <h1>Watch Lite</h1>
+      <p id="bootStatus">Checking this browser…</p>
+      <p class="small">If this message stays here, this webpage viewer cannot start the game. Try this link in Safari on your iPhone.</p>
+      <a class="text-link" href="../">Full game</a>
+      <noscript><p class="notice">This viewer is not running JavaScript, so the game cannot start.</p></noscript>
+    </section>
+
+    <section id="menu" class="overlay panel menu" hidden aria-label="Flight setup">
+      <header class="brand"><div><h1>SKETCH WINGS</h1><p>WATCH LITE <span>•</span> QUICK DOGFIGHTS</p></div><svg viewBox="0 0 28 32" aria-hidden="true"><path d="m14 1 3 12 10 8-1 3-9-3v5l4 4-7-2-7 2 4-4v-5l-9 3-1-3 10-8Z"/></svg></header>
+      <div class="hangar-art"><canvas id="hangarPlane" aria-hidden="true"></canvas><span class="art-label">DESIGNED TO FLY</span></div>
+      <div class="aircraft-row"><select id="plane" aria-label="Aircraft"><option value="light">Dart · agile</option><option value="balanced" selected>Falcon · balanced</option><option value="heavy">Fortress · armor</option></select><span id="planeStats" class="plane-stats"></span></div>
+      <div class="mode-row" role="group" aria-label="Steering mode"><button id="touchMode" type="button" aria-pressed="true">Touch</button><button id="tiltMode" type="button" aria-pressed="false">Try tilt</button><button id="openSettings" type="button" class="settings-icon" aria-label="Flight settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button></div>
+      <button id="start" class="primary" type="button"><span>TAKE OFF</span><span id="roundLabel">45s</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <p id="menuHint" class="menu-hint">Auto fire. Hold arrows to turn. Tap to launch.</p>
+      <div class="menu-footer"><button id="openHelp" class="text-link" type="button">Watch help</button><span id="bestScore">BEST 0</span></div>
+    </section>
+
+    <section id="hud" hidden aria-label="Flight status">
+      <div class="top-hud"><div class="clock"><span id="time">45</span><small>SEC</small></div><div class="score"><small>SCORE</small><strong id="score">0</strong></div><button id="pause" type="button" aria-label="Pause flight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
+      <div class="hp-row"><span>HP</span><div class="hp-track"><i id="hpFill"></i></div><b id="hpNumber">100</b><span id="flightMode">TOUCH</span></div>
+      <p id="combatMessage" class="combat-message" role="status"></p>
+      <div id="controls" class="controls">
+        <button id="left" class="turn" type="button" aria-label="Hold to turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+        <button id="missile" type="button" aria-label="Launch missile"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1 2 6 6 6-1 2-5-2v4l-2 2-2-2v-4l-5 2-1-2 6-6Z"/></svg><span id="missileLabel">MISSILE</span><i id="missileFill"></i></button>
+        <button id="right" class="turn" type="button" aria-label="Hold to turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+      </div>
+    </section>
+
+    <section id="preflight" class="overlay scrim preflight" hidden aria-live="polite">
+      <p id="preflightTitle" class="eyebrow">GET READY</p><strong id="countdown">3</strong><p id="preflightHint">Auto flight · auto fire</p><progress id="calibration" value="0" max="1" hidden></progress><button id="cancelFlight" class="text-link" type="button">Back</button>
+    </section>
+
+    <section id="pausePanel" class="overlay scrim panel pause-panel" hidden aria-label="Paused flight">
+      <p class="eyebrow">FLIGHT PAUSED</p><h2>Take a breath.</h2><p id="pauseReason" class="small">Your timer is paused.</p><button id="resume" class="primary" type="button">RESUME FLIGHT</button><button id="useTouch" class="secondary" type="button" hidden>Resume with touch</button><button id="quit" class="text-link" type="button">End flight</button>
+    </section>
+
+    <section id="results" class="overlay scrim panel results" hidden aria-label="Flight results">
+      <p id="resultEyebrow" class="eyebrow">MISSION COMPLETE</p><h2 id="resultScore">0</h2><p id="resultDetails">0 kills</p><p id="resultBest" class="result-best">BEST ON THIS BROWSER · 0</p><button id="again" class="primary" type="button">FLY AGAIN</button><button id="backMenu" class="text-link" type="button">Change aircraft</button>
+    </section>
+
+    <section id="settingsPanel" class="overlay panel settings-panel" hidden aria-labelledby="settingsTitle">
+      <div class="sheet-heading"><h2 id="settingsTitle">Flight settings</h2><button id="closeSettings" type="button" aria-label="Close settings">×</button></div>
+      <label class="setting">Round length<select id="duration"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option></select></label>
+      <label class="setting check"><span>Reverse tilt direction</span><input id="invertTilt" type="checkbox"></label>
+      <p class="small">Start each tilt flight in a comfortable position. Hold still briefly to set the center.</p>
+      <p class="small">Scores stay in this browser. The full game's account and leaderboard are separate.</p>
+    </section>
+
+    <section id="helpPanel" class="overlay panel help-panel" hidden aria-labelledby="helpTitle">
+      <div class="sheet-heading"><h2 id="helpTitle">Watch help</h2><button id="closeHelp" type="button" aria-label="Close help">×</button></div>
+      <p><strong>Touch:</strong> hold the left or right arrow to turn. Release to fly straight. Tap the center button or arena to launch a missile at a locked target.</p>
+      <p><strong>Tilt:</strong> choose Try tilt, then Take off. Allow motion if asked. Hold still to calibrate, then lean gently left and right.</p>
+      <p><strong>On Apple Watch:</strong> open this link from Mail. Webpage support varies. This version needs a viewer that runs the game; tilt is available only if the viewer supplies motion data.</p>
+      <p>The Digital Crown normally scrolls webpages. This web version uses touch or supported tilt input.</p>
+      <p id="capabilityStatus" class="notice">Checking browser capabilities…</p>
+      <p class="small">On a computer: A/D or ←/→ to turn, Space to launch, P to pause.</p>
+      <a class="text-link" href="../">Open full Sketch Wings</a>
+    </section>
+  </main>
+  <script src="boot.js?v=1"></script>
+</body>
+</html>
