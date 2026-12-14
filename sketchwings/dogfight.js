@@ -85,9 +85,9 @@
   // Difficulty only changes rival decisions. Drawn aircraft keep their stats.
   // Teammates always use the middle profile.
   const skill = {
-    rookie: {think:1.35, playerBias:120, drift:1.16, scatter:1.18, rest:1.25, dodge:.16},
-    normal: {think:1,    playerBias:55,  drift:1,    scatter:1,    rest:1,    dodge:.21},
-    ace:    {think:.72,  playerBias:-33, drift:.80,  scatter:.65,  rest:.60,  dodge:.29}
+    rookie: {think:1.35, playerBias:120, drift:1.16, scatter:1.18, rest:1.25, dodge:.16, flareError:.40},
+    normal: {think:1,    playerBias:55,  drift:1,    scatter:1,    rest:1,    dodge:.21, flareError:.20},
+    ace:    {think:.72,  playerBias:-33, drift:.80,  scatter:.65,  rest:.60,  dodge:.29, flareError:.06}
   };
 
   // Shared by a new flight and an in-flight redraw.
@@ -211,7 +211,7 @@
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
         hp:p.maxHp, hpRounding:0, dead:false, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
-        charges:3,flareReady:0,refill:0,flare:null,reactAt:0,
+        charges:3,flareReady:0,refill:0,flare:null,
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
         think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
         escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
@@ -221,8 +221,12 @@
     }
 
     // Arcade rule: test each current lock only once, at the instant of the tap.
+    lockedOn(p,b) {
+      return !!b.missile&&b.team!==p.team&&b.lock===p.id&&b.targetLife===p.life&&b.life>0
+    }
+
     inWindow(p,b) {
-      if(!b.missile||b.team===p.team||b.lock!==p.id||b.targetLife!==p.life||b.life<=0)return false;
+      if(!this.lockedOn(p,b))return false;
       const d=Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z);
       return d>=80&&d<=300
     }
@@ -243,9 +247,26 @@
         p.charges++;p.refill=p.charges===3?0:p.refill+15
       }
       if(p.human||!p.charges||this.time<p.flareReady)return;
-      if(!this.bullets.some(b=>this.inWindow(p,b))){p.reactAt=0;return}
-      if(!p.reactAt)p.reactAt=this.time+(.12+.17*Math.random())*p.skill.think;
-      if(this.time>=p.reactAt){p.reactAt=0;this.deploy(p.id)}
+      // Decide once per lock, so extra frames never increase the mistake rate.
+      // Only the simulation host runs bot logic. The burst itself uses deploy().
+      for(const b of this.bullets){
+        if(!this.lockedOn(p,b))continue;
+        const d=Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z);
+        if(d>420)continue;
+        if(!b.flareTiming){
+          const roll=Math.random(),error=p.skill.flareError;
+          b.flareTiming=roll<error/2?'late':roll<error&&d>300?'early':'normal';
+        }
+        if(b.flareTiming==='late'){
+          if(d>65)continue;
+        }else if(b.flareTiming==='normal'){
+          if(d>300||d<80)continue;
+          b.reactAt??=this.time+(.12+.17*Math.random())*p.skill.think;
+          if(this.time<b.reactAt)continue;
+        }
+        this.deploy(p.id);
+        return
+      }
     }
 
     choose(p) {
