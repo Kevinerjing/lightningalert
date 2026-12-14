@@ -33,3 +33,11 @@ CREATE TABLE IF NOT EXISTS live_pilots (
  host INTEGER NOT NULL, seen INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS live_seen ON live_pilots(seen);
+
+CREATE TABLE IF NOT EXISTS pilot_visits (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, tab TEXT UNIQUE,
+ pilot TEXT REFERENCES pilots(id) ON DELETE CASCADE, nickname TEXT NOT NULL,
+ started INTEGER NOT NULL, seen INTEGER NOT NULL, activity TEXT NOT NULL,
+ timeline TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS visits_seen ON pilot_visits(seen);

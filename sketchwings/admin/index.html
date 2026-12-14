@@ -30,17 +30,41 @@ article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;alig
 article span{font-size:13px;color:#aff0db}
 article small{display:block}
 @media(max-width:500px){#stats div{padding:10px;font-size:13px}article{gap:6px}nav{font-size:14px}button{font-size:14px}}
+.tabs,#pages{display:flex;gap:8px;margin:16px 0}
+.tabs button,#pages button{background:#20424e;color:#cee4ec;font-size:14px}
+.tabs button[aria-pressed=true]{color:#10252e;background:#92ead0}
+#pages[hidden]{display:none}
+#pages{justify-content:space-between}
+details{padding:12px 0;border-top:1px solid #365661}
+details:first-child{border:0}
+summary{cursor:pointer;align-items:start;overflow-wrap:anywhere}
+summary strong:before{content:'▸ ';color:#ffdc7e}
+details[open] summary strong:before{content:'▾ '}
+summary small{display:block}
+summary>span:last-child{text-align:right;color:#92ead0;flex-shrink:0}
+details ol{padding-left:22px;font-size:14px;margin-bottom:0;color:#cee4ec}
+details li{padding:4px 0;overflow-wrap:anywhere}
+#filter{width:100%;background:#15333e;border:1px solid #547885;color:white;border-radius:8px;font:inherit;padding:10px}
+#filter::placeholder{color:#b7cdd2}
+@media(max-width:540px){
+ summary{display:grid;gap:6px}
+ summary>span:last-child{text-align:left}
+ .tabs button{padding:10px}
+}
 </style>
 </head>
 <body>
 <main>
 <nav><strong><img src="../mark.svg" alt="">Sketch Wings</strong><a href="../">Back to game</a></nav>
 <header><h1>Online players</h1><button id="refresh">Refresh</button></header>
+<div class="tabs"><button id="live" aria-pressed="true">Online players</button><button id="history" aria-pressed="false">Visit history</button></div>
+<input type="search" id="filter" aria-label="Filter this page by pilot or room" placeholder="Filter this page by pilot or room" hidden>
 <div id="stats"></div>
 <p id="status" role="status">Checking admin access…</p>
 <div id="groups"></div>
+<div id="pages" hidden><button id="newer">← Newer</button><button id="older">Older →</button></div>
 <p id="note" hidden>Each active game tab counts once. AI pilots are excluded. Room assignments are reported by the game. Entries expire after 65 seconds without an update.</p>
 </main>
-<script src="roster.js"></script>
+<script src="roster.js?v=visits01"></script>
 </body>
 </html>

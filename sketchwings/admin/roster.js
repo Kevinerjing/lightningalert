@@ -3,7 +3,7 @@
  const by=id=>document.getElementById(id);
  const groups=by('groups'),stats=by('stats'),status=by('status'),button=by('refresh');
  const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
- function clear(){groups.replaceChildren();stats.replaceChildren();by('note').hidden=true}
+ function clear(){filter.hidden=true;by("pages").hidden=true;by("note").textContent=liveNote;groups.replaceChildren();stats.replaceChildren();by('note').hidden=true}
  function render({players,now,more}){
    clear();
    const rooms=new Map(),other=new Map();
@@ -37,26 +37,78 @@
      'Updated '+new Date(now).toLocaleTimeString()+' · Refreshes every 10 seconds';
    by('note').hidden=false;
  }
- let request;
+ const liveNote=by('note').textContent,filter=by('filter');
+ let historyMode=false,request,next=null;
+ const cursors=[null];
+ const date=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
+ const locationName=p=>p.mode==='friends'?'With Friends · '+p.room:p.mode==='quick'?'Quick Match #'+p.room:
+   ({training:'Training',battle:'Solo battle',hangar:'Hangar'})[p.mode];
+ function narrow(){
+   const term=filter.value.trim().toLowerCase();
+   let count=0;
+   groups.querySelectorAll('details').forEach(row=>{
+     row.hidden=!row.textContent.toLowerCase().includes(term);
+     if(!row.hidden)count++;
+   });
+   status.textContent=count+' visits on page '+cursors.length+' · Last 30 days · Local time';
+ }
+ filter.oninput=narrow;
+ function renderVisits({visits,next:cursor}){
+   clear();next=cursor;
+   const section=el('section','');
+   for(const v of visits){
+     const row=el('details',''),summary=el('summary',''),who=el('span',''),when=el('span','');
+     const rooms=[...new Set(v.timeline.filter(p=>p.room).map(locationName))];
+     who.append(el('strong',v.nickname),el('small',v.account?'Account · '+v.account:'Guest'),
+       el('small',rooms.join(', ')||locationName(v.timeline.at(-1))));
+     const seconds=Math.floor((v.seen-v.started)/1000);
+     when.append(el('small',date.format(v.started)),el('small','Last seen '+date.format(v.seen)),
+       el('span',(v.active?'Online · ':'')+(seconds?Math.floor(seconds/60)+'m '+seconds%60+'s':'One update')));
+     summary.append(who,when);
+     const list=el('ol','');
+     for(const p of v.timeline)list.append(el('li',date.format(p.time)+' · '+locationName(p)+(p.host?' · Host':'')+(p.nickname?' · '+p.nickname:'')));
+     row.append(summary,list);section.append(row);
+   }
+   if(visits.length)groups.append(section);
+   else groups.append(el('p','No visits recorded yet.'));
+   filter.hidden=false;by('pages').hidden=!cursor&&cursors.length===1;
+   by('newer').disabled=cursors.length===1;by('older').disabled=!cursor;
+   by('note').hidden=false;
+   by('note').textContent='Expand a visit to see up to 100 recent activity changes. Duration runs from first to last update. Each game tab, change of account or return after 65 seconds of inactivity starts a new visit.';
+   narrow();
+ }
+ function switchPage(history){
+   request?.abort();request=null;historyMode=history;clear();
+   by('live').setAttribute('aria-pressed',!history);by('history').setAttribute('aria-pressed',history);
+   document.querySelector('h1').textContent=history?'Visit history':'Online players';
+   filter.value='';status.textContent='Loading…';refresh()
+ }
+ by('live').onclick=()=>switchPage(false);
+ by('history').onclick=()=>{cursors.length=1;switchPage(true)};
+ by('older').onclick=()=>{if(next){cursors.push(next);switchPage(true)}};
+ by('newer').onclick=()=>{if(cursors.length>1){cursors.pop();switchPage(true)}};
  async function refresh(){
    if(request||document.hidden)return;
    const controller=request=new AbortController();
    const timer=setTimeout(()=>controller.abort(),8000);
    button.disabled=true;
    try{
-     const response=await fetch('/sketchwings/api/admin/online',{cache:'no-store',signal:controller.signal});
+     const cursor=cursors.at(-1);
+     const route=historyMode?'visits'+(cursor?'?before='+cursor:''):'online';
+     const response=await fetch('/sketchwings/api/admin/'+route,{cache:'no-store',signal:controller.signal});
+     if(controller!==request)return;
      if(!response.ok){
-       clear();status.textContent=response.status===403?'Admin access required. Sign in with your administrator account in the game, then return here.':'Player list unavailable. Retrying shortly.';
+       clear();status.textContent=response.status===403?'Admin access required. Sign in with your administrator account in the game, then return here.':'Player list unavailable. Try Refresh.';
        return
      }
      const data=await response.json();
-     if(!controller.signal.aborted)render(data);
-   }catch{clear();status.textContent='Could not load players. Retrying shortly.'}
-   finally{clearTimeout(timer);request=null;button.disabled=false}
+     if(controller===request&&!controller.signal.aborted)(historyMode?renderVisits:render)(data);
+   }catch{if(controller!==request)return;clear();status.textContent='Could not load players. Try Refresh.'}
+   finally{clearTimeout(timer);if(request===controller){request=null;button.disabled=false}}
  }
  button.onclick=refresh;
  document.addEventListener('visibilitychange',()=>{if(document.hidden){request?.abort();clear()}else refresh()});
  window.addEventListener('pagehide',()=>{request?.abort();clear()});
  window.addEventListener('pageshow',refresh);
- setInterval(refresh,10000);refresh()
+ setInterval(()=>{if(!historyMode)refresh()},10000);refresh()
 })();

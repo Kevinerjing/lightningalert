@@ -36,11 +36,19 @@ async function ensurePresence(db){
  host INTEGER NOT NULL, seen INTEGER NOT NULL
 )`).run();
  await db.prepare('CREATE INDEX IF NOT EXISTS live_seen ON live_pilots(seen)').run();
+ await db.prepare(`CREATE TABLE IF NOT EXISTS pilot_visits (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, tab TEXT UNIQUE,
+ pilot TEXT REFERENCES pilots(id) ON DELETE CASCADE, nickname TEXT NOT NULL,
+ started INTEGER NOT NULL, seen INTEGER NOT NULL, activity TEXT NOT NULL,
+ timeline TEXT NOT NULL
+)`).run();
+ await db.prepare('CREATE INDEX IF NOT EXISTS visits_seen ON pilot_visits(seen)').run();
  readyPresence.add(db);
 }
 function isAdmin(env,pilot){
  if(!pilot)return false;
- // An explicit ID overrides the original account. Re-registering its name grants nothing.
+ // Limit named grants to the original accounts, even after deletion and re-registration.
+ if(pilot.name.toLowerCase()==='kevinj'&&pilot.created<=1797207672722)return true;
  if(env.SKETCHWINGS_ADMIN_ID)return pilot.id===env.SKETCHWINGS_ADMIN_ID;
  return pilot.name.toLowerCase()==='ericj'&&pilot.created<=1797205708949;
 }
@@ -74,6 +82,19 @@ export async function onRequest({request,env}){
   const raw=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Secure-sw_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token=raw?await digest(raw):null;
   const pilot=token?await q('SELECT p.* FROM sessions s JOIN pilots p ON p.id=s.pilot WHERE s.token=? AND s.expires>?',token,now).first():null;
+  if(method==='GET'&&route==='admin/visits'){
+   if(!isAdmin(env,pilot))return fail('Administrator access required.',403);
+   const before=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);
+   if(!Number.isSafeInteger(before)||before<1)return fail('Invalid page.');
+   await ensurePresence(db);
+   await q('DELETE FROM pilot_visits WHERE seen<=?',now-30*day).run();
+   const {results}=await q(`SELECT v.id,v.nickname,p.name AS account,v.started,v.seen,v.timeline,
+     (v.tab IS NOT NULL AND v.seen>?) AS active
+     FROM pilot_visits v LEFT JOIN pilots p ON p.id=v.pilot
+     WHERE v.id<? AND v.seen>? ORDER BY v.id DESC LIMIT 51`,now-65000,before,now-30*day).all();
+   const visits=results.slice(0,50).map(v=>({...v,timeline:JSON.parse(v.timeline)}));
+   return json({now,visits,next:results.length>50?visits.at(-1).id:null});
+  }
   if(method==='GET'&&route==='admin/online'){
    if(!isAdmin(env,pilot))return fail('Administrator access required.',403);
    await ensurePresence(db);
@@ -95,6 +116,10 @@ export async function onRequest({request,env}){
    if(!await limit(db,ip,1200,600000,now))return fail('Try again later.',429);
    await ensurePresence(db);
    await q('DELETE FROM live_pilots WHERE seen<=?',now-65000).run();
+   // Each tab has one open visit. End it on sign-out, account changes or timeout.
+   await q('DELETE FROM pilot_visits WHERE seen<=?',now-30*day).run();
+   await q('UPDATE pilot_visits SET tab=NULL WHERE tab=? AND (pilot IS NOT ? OR seen<=? OR ?=1)',
+     tab,pilot?.id??null,now-65000,mode==='leave'?1:0).run();
    if(mode==='leave'){
      await q('DELETE FROM live_pilots WHERE tab=?',tab).run();
    }else{
@@ -102,6 +127,17 @@ export async function onRequest({request,env}){
        ON CONFLICT(tab) DO UPDATE SET pilot=excluded.pilot,nickname=excluded.nickname,mode=excluded.mode,
        room=excluded.room,host=excluded.host,seen=excluded.seen WHERE excluded.seen>=live_pilots.seen`,
        tab,pilot?.id??null,nickname||pilot?.name||'Guest',mode,room,host?1:0,now).run();
+     const activity=JSON.stringify([mode,room,host]);
+     const entry=JSON.stringify({time:now,mode,room,host,nickname:nickname||null});
+     await q(`INSERT INTO pilot_visits(tab,pilot,nickname,started,seen,activity,timeline)
+       VALUES(?,?,?,?,?,?,json_array(json(?)))
+       ON CONFLICT(tab) DO UPDATE SET seen=excluded.seen,
+       nickname=CASE WHEN ? THEN excluded.nickname ELSE pilot_visits.nickname END,
+       timeline=CASE WHEN activity=excluded.activity THEN timeline
+         ELSE json_insert(CASE WHEN json_array_length(timeline)>=100 THEN json_remove(timeline,'$[0]') ELSE timeline END,
+           '$[#]',json(?)) END,
+       activity=excluded.activity WHERE excluded.seen>=pilot_visits.seen AND pilot_visits.pilot IS excluded.pilot`,
+       tab,pilot?.id??null,nickname||pilot?.name||'Guest',now,now,activity,entry,group?1:0,entry).run();
    }
    return json({ok:true});
   }

@@ -82,7 +82,7 @@ globalThis.OnlineUI=(()=>{
        <p id="onlineMessage" role="status" aria-live="polite"></p>
        <button type="submit" class="action" id="onlineJoin">Join match</button>
        <button type="button" class="secondary" id="onlineCancel" hidden>Cancel</button>
-       <p class="onlinePrivacy">Game admins can see your pilot name and room. PeerJS helps players connect. A direct connection can reveal your IP address to other players.</p>
+       <p class="onlinePrivacy">Admins can view 30 days of visits, pilot names and rooms. PeerJS helps players connect. A direct connection can reveal your IP address to other players.</p>
      </form>`,close);
    form=$('#onlineLobby');connecting=false;
    $('.modalContent .close').onclick=$('#onlineCancel').onclick=close;
