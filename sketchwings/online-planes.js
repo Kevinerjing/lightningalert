@@ -33,7 +33,7 @@ globalThis.OnlinePlanes=(()=>{
      }
      paint.push(colors)
    }
-   return {lines,paint,col:Hull.last(visibleActions())?.col??visibleActions().find(a=>a.t==='body')?.col??model.col,
+   return {lines,paint,flightScale:model.flightScale??1,col:Hull.last(visibleActions())?.col??visibleActions().find(a=>a.t==='body')?.col??model.col,
      engines:model.pipes.slice(0,6).map(p=>n(p[0]))}
  }
  function decode(skin,id){
@@ -43,6 +43,8 @@ globalThis.OnlinePlanes=(()=>{
      !Number.isInteger(skin.col)||skin.col<0||skin.col>5||
      !Array.isArray(skin.engines)||skin.engines.length>6||!skin.engines.every(valid))return null;
    if(skin.paint!==undefined&&(!Array.isArray(skin.paint)||skin.paint.length!==skin.lines.length||!skin.paint.every(r=>Array.isArray(r)&&r.length===columns&&r.every(c=>Number.isInteger(c)&&c>=-1&&c<=0xffffff))))return null;
+   const flightScale=skin.flightScale??1;
+   if(!Number.isFinite(flightScale)||flightScale<.3||flightScale>1.5)return null;
    const v=[],faces=[],c=parseInt(metalPalette[skin.col].slice(1),16);
    const shade=(t,color=c)=>'rgb('+[16,8,0].map(b=>Math.round(limit((color>>b&255)*t+12,0,255))).join(',')+')';
    const panel=(a,b,d,e,t,color=c)=>faces.push({ix:[a,b,d,e],color:shade(t,color),bottom:shade(.64*t,color)});
@@ -66,7 +68,7 @@ globalThis.OnlinePlanes=(()=>{
      prev=cur
    }
    const mesh={v,faces,xy:new Float32Array(v.length)};
-   return {id,style:'Player',normalizer:1,engines:skin.engines.map(x=>x*.1),full:mesh,small:mesh}
+   return {id,flightScale,style:'Player',normalizer:1,engines:skin.engines.map(x=>x*.1),full:mesh,small:mesh}
  }
  return {pack,decode}
 })();

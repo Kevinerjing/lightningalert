@@ -32,7 +32,11 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint)
  const h=Math.max(8,y1-y0),w=Math.max(8,x1-x0),span=Math.max(h,w);
  const mx=(x0+x1)/2,my=(y0+y1)/2;
  const k=24/span, convert=([x,y])=>[(x-mx)*k,(my-y)*k];
- const model={pixels,ports:[[0,Math.min(10,h*k*.45)],...bp.guns.map(convert)],pipes:[],jet,classic,col};
+ // Keep the mesh normalized for detail and hangar zoom. The longest
+ // drawn dimension sets world size, with a 420-unit sketch at standard size.
+ const flightScale=.30+Math.min(720,span)/600;
+ const ports=[[0,Math.min(10,h*k*.45)],...bp.guns.map(convert)].map(pair=>pair.map(v=>v*flightScale));
+ const model={pixels,flightScale,ports,pipes:[],jet,classic,col};
  // Build the upper skin, belly, and exposed edges of the actual drawn silhouette.
  const vs=[],tri=[];
  function v(x,y,z,s=1,u=0,l=0){vs.push(x,y,z,s,u,l);return vs.length/6-1}

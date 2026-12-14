@@ -606,6 +606,10 @@ function shadowBox(x,y,w,h,r,fill,edge){
  if(edge){g.strokeStyle=edge;g.lineWidth=1;g.stroke()}
 }
 const teams=['#84cfec','#fc7765'];
+function flightSpan(p,depth){
+ const design=p.recordedDesign||sim.flightModel(p);
+ return Math.min(H*.72,24*(design?.flightScale??1)*cam.f/depth)
+}
 function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
@@ -622,7 +626,7 @@ function aircraft(p,q,span,time=sim.time,ctx=g){
  }
 }
 function ribbons(){
- FlightAir.wake(g,trail,sim.planes,cam,project,sim.time,cockpit&&!behind,model,W,H)
+ FlightAir.wake(g,trail,sim.planes,cam,project,sim.time,cockpit&&!behind,model,W,H,sim.flightModel)
 }
 // Reconstruct short, curling trails from one shared burst origin.
 function drawFlares(){
@@ -910,7 +914,7 @@ function draw(){
    const actors=clip.planes.filter(p=>!p.dead).map(p=>({p,q:projected(p)})).sort((a,b)=>b.q.d-a.q.d);
    for(const {p,q} of actors){
      if(q.d<4||q.x<-150||q.y<-150||q.x>W+150||q.y>H+150)continue;
-     const span=Math.min(H*.72,24*cam.f/q.d);
+     const span=flightSpan(p,q.d);
      if(p.id===clip.target)KillCam.outline(g,q,span,label,
        (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),clip.winning?sim.planes[p.id].name:'YOU');
      else aircraft(p,q,span,clip.time)
@@ -926,7 +930,7 @@ function draw(){
    if(old){
      const q=projected(old);
      if(q.d>32&&q.d<1100&&q.x>0&&q.x<W&&q.y>0&&q.y<H&&Math.hypot(old.x-sim.player.x,old.y-sim.player.y,old.z-sim.player.z)>38){
-       const span=24*cam.f/q.d;
+       const span=flightSpan(sim.player,q.d);
        g.save();g.globalAlpha=.38;
        ghostRenderer.render(g,model,q.x,q.y,span,viewMatrix(view,basis(old.yaw,old.pitch,old.roll)),sim.time,false,false,{view,map:Math.min(flyMap,1)});
        g.restore();label('Best',q.x,q.y+span*.28+11,'#a1f6ff',12)
@@ -937,7 +941,7 @@ function draw(){
  let visible=[];
  for(let {p,q} of order){
   if(q.d<14||q.x<-110||q.y<-100||q.x>W+110||q.y>H+120)continue;
-  const sz=Math.min(H*.72,24*cam.f/q.d);
+  const sz=flightSpan(p,q.d);
   aircraft(p,q,sz);
   if(p.id&&q.x>10&&q.x<W-10&&q.y>18&&q.y<H-14)visible.push({p,q,sz})
  }

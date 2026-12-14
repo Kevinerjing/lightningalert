@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v3',now=()=>performance.now();
+ const protocol='sketchwings-v4',now=()=>performance.now();
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
  const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
  const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;
@@ -30,7 +30,7 @@ globalThis.Online=(()=>{
  function build(data){
    if(!data||!Array.isArray(data.ports)||!data.ports.length||data.ports.length>7||
      !data.ports.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return;
-   const ports=data.ports.map(p=>p.map(x=>number(x,-13,13)));
+   const ports=data.ports.map(p=>p.map(x=>number(x,-19.5,19.5)));
    const hp=Math.round(number(data.hp,26,200,95));
    const speed=number(data.speed,23,110,65);
    const rate=number(data.rate,.5,10.2-.45*(ports.length-1),4.5);
@@ -97,7 +97,7 @@ globalThis.Online=(()=>{
    if(!model)return false;
    model.missile=Missiles.decode(shape.missile);
    s.models[id]=model;
-   s.shapes[id]={missile:model.missile.code,lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint,badgeCode:PilotLog.badgeCode(shape.badgeCode),
+   s.shapes[id]={flightScale:model.flightScale,missile:model.missile.code,lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint,badgeCode:PilotLog.badgeCode(shape.badgeCode),
      pilotRank:PilotLog.rankName(shape.pilotRank)?shape.pilotRank:null};
    return true
  }

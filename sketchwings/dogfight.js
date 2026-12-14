@@ -48,7 +48,9 @@
     }else for(const {ix} of faces)for(let i=2;i<ix.length;i++)panel(ix[0],ix[i-1],ix[i]);
     const boxes=[core];
     for(const [l,r,b,t,a,f] of cells.values())boxes.push([l-.75,r+.75,b-1,t+1,a-.75,f+.75]);
-    hulls.set(model,boxes.length>1?boxes:standard);
+    // Scale the entire cached hull, including the core and edge tolerance.
+    const size=model.flightScale??1,shape=boxes.length>1?boxes:standard;
+    hulls.set(model,size===1?shape:shape.map(box=>box.map(v=>v*size)));
     return hulls.get(model);
   }
 
@@ -463,7 +465,7 @@
       for (const q of this.planes) {
         if (q.dead || q.team===b.team || q.shield>0) continue;
         const x=b.x-q.x,y=b.y-q.y,z=b.z-q.z;
-        if (Math.abs(x)>27+Math.abs(dx)||Math.abs(y)>27+Math.abs(dy)||Math.abs(z)>27+Math.abs(dz)) continue;
+        if (Math.abs(x)>41+Math.abs(dx)||Math.abs(y)>41+Math.abs(dy)||Math.abs(z)>41+Math.abs(dz)) continue;
         const boxes=hitHull(this.flightModel?.(q)??q.design);
         const hit=impact(boxes,basis(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
         if(hit<first){first=hit;target=q}

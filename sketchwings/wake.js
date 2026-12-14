@@ -28,11 +28,12 @@ const FlightAir=(()=>{
    const dx=Math.sin(angle)*r*.27,dy=Math.cos(angle*1.23)*r*.26;
    g.drawImage(grey?soot:haze,x-r+dx,y-r+dy,2*r,2*r)
  }
- function wake(g,history,planes,cam,project,t,inside,model,W,H){
+ function wake(g,history,planes,cam,project,t,inside,model,W,H,flightModel){
    g.save();g.lineCap='round';g.lineJoin='round';
    for(const p of planes){
      const past=history[p.id];
      if(!past?.length||(!p.id&&inside))continue;
+     const scale=flightModel?.(p)?.flightScale??1;
      let lastA,lastB;
      for(let i=0;i<past.length;i++){
        const a=past[i],life=Math.max(0,a.t),age=1-life;
@@ -50,7 +51,7 @@ const FlightAir=(()=>{
        const pos=(side)=>{
          const tip=!p.id?model.beacons?.[side===1?1:0]:null;
          const width=p.design?p.design.width*p.design.normalizer*.45:9;
-         const x=tip?.[0]??side*width,y=tip?.[1]??.35,z=(tip?.[2]??-3)+5;
+         const x=(tip?.[0]??side*width)*scale,y=(tip?.[1]??.35)*scale,z=(tip?.[2]??-3)*scale+5;
          return project(a.x+m[0]*x+m[3]*y+m[6]*z,a.y+m[1]*x+m[4]*y+m[7]*z+age*age*4,a.z+m[2]*x+m[5]*y+m[8]*z)
        };
        const left=pos(-1),right=pos(1);
