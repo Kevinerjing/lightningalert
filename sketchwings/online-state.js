@@ -41,7 +41,9 @@ globalThis.OnlineState = (() => {
         milli(p.hurt), milli(p.shield), milli(p.respawn),
         (p.human ? 1 : 0) | (p.boosting ? 2 : 0) | (p.braking ? 4 : 0) |
         (p.returning ? 8 : 0) | (p.returnDir < 0 ? 16 : 0),
-        callsign(p.name,p.id), milli(p.missileWait||0)
+        callsign(p.name,p.id), milli(p.missileWait||0),
+        p.charges,milli(p.flareReady),milli(p.refill),
+        p.flare?[milli(p.flare.start),...position(p.flare),Math.round(angle(p.flare.yaw)*10000)]:null
       ]),
       bullets:sim.bullets.slice(-maxBullets).map(b => [...motion(b), b.owner, b.lock ?? -1, milli(b.life),b.missile?1:0]),
       events:sim.events.slice(-maxEvents).map(e => [types.indexOf(e.type), e.actor, e.target, ...position(e)])
@@ -52,7 +54,9 @@ globalThis.OnlineState = (() => {
     && Math.hypot(x,z) <= 11801;
   const velocity = (r,n) => int(r[3],-n,n) && int(r[4],-n,n) && int(r[5],-n,n);
   function validPlane(r) {
-    return array(r,23) && int(r[22],0,11000) && inArena(r[0],r[1],r[2]) && velocity(r,3000)
+    return array(r,27) && int(r[23],0,3) && int(r[24],0,1e7) && int(r[25],0,1e7)
+      && (r[26]===null || (array(r[26],5) && int(r[26][0],0,1e7)
+        && inArena(r[26][1],r[26][2],r[26][3]) && int(r[26][4],-31416,31416))) && int(r[22],0,11000) && inArena(r[0],r[1],r[2]) && velocity(r,3000)
       && int(r[6],-31416,31416) && int(r[7],-700,700) && int(r[8],-1120,1120) && int(r[9],-3000,3000)
       && int(r[10],0,3000) && int(r[11],450,1000) && int(r[13],1,200) && int(r[12],0,r[13])
       && int(r[14],0,1000) && int(r[15],0,1000) && int(r[16],1,1001)
@@ -109,7 +113,9 @@ globalThis.OnlineState = (() => {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],
         kills:r[14], deaths:r[15], life:r[16], dead:!r[12], hurt:r[17]/1000, shield:r[18]/1000,
         respawn:r[19]/1000, human:!!(flags&1), boosting:!!(flags&2), braking:!!(flags&4),
-        returning:!!(flags&8), returnDir:flags&16 ? -1 : 1, name:r[21], missileWait:r[22]/1000
+        returning:!!(flags&8), returnDir:flags&16 ? -1 : 1, name:r[21], missileWait:r[22]/1000,
+        charges:r[23],flareReady:r[24]/1000,refill:r[25]/1000,
+        flare:r[26]?{start:r[26][0]/1000,...coords(r[26],1),yaw:r[26][4]/10000}:null
       });
     }
     sim.bullets = packet.bullets.map(r => ({

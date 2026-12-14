@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v2',now=()=>performance.now();
+ const protocol='sketchwings-v3',now=()=>performance.now();
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
  const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
  const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;
@@ -150,6 +150,10 @@ globalThis.Online=(()=>{
      if(!msg||msg.type==='leave'){drop();return}
      if(!seat(c.slot)){
        if(msg.type==='join')enter(s,c,msg);else drop();
+       return
+     }
+     if(msg.type==='flare'){
+       if(msg.life===s.world.planes[c.slot].life)s.world.deploy(c.slot);
        return
      }
      if(msg.type!=='input')return;
@@ -377,6 +381,13 @@ globalThis.Online=(()=>{
      OnlineUI.status(room?'Joining room '+room+'…':'Finding an open 5 v 5 match…');find(s)
    }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}
  }
+ // Reliable one-shot input, independent of the held control stream.
+ function flare(){
+   const s=session;
+   if(!s?.world||s.recover)return;
+   if(s.self===0)s.world.deploy(0);
+   else send(s.link,{type:'flare',life:s.world.player.life})
+ }
  function update(cmd,dt){
    const s=session;if(!s?.world||s.recover)return;
    s.cmd={...cmd,fire:!!cmd.fire};s.lastCmd=now();
@@ -389,7 +400,7 @@ globalThis.Online=(()=>{
    return s.ai?.[id]||p.design||s.world.bots[p.id].design
  }
  window.addEventListener('pagehide',()=>stop());
- return {setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
+ return {flare,setup:h=>{hooks=h},get active(){return !!session?.world},get hosting(){return session?.self===0},
    get presence(){
      const s=session;
      if(!s?.world||s.offline||s.recover)return null;

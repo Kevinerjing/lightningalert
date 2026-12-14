@@ -26,7 +26,7 @@ html:not([data-desktop]) .pcOnly,[data-portable] #getGame{display:none}
  }
  [data-desktop] #arena #flightBtns button::after{grid-column:1/-1;justify-self:center;min-width:32px}
  [data-desktop] #arena #flightBtns button i{width:19px;height:19px}
- [data-desktop] #arena #flightBtns #fire[aria-pressed=true]::after{content:"F"}
+ [data-desktop] #arena #flightBtns #fire[aria-pressed=true]::after{content:"V"}
  [data-desktop] #arena #flightBtns button.active::after{background:#fff7d8;color:#17303c}
  [data-desktop] #arena .hudControls :is(#pause,#cam){width:67px;gap:5px}
  [data-desktop] #arena .hudControls{gap:7px}

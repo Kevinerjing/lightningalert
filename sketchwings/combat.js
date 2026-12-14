@@ -29,6 +29,22 @@ function switchMode(){
  message(missileMode?sim.player.missile.style+' missile · '+sim.player.missile.damage+' damage':'Gun · Regular fire',1.35)
 }
 modeBtn.onclick=switchMode;
+const flareBtn=$('#flares');
+function useFlares(){
+ if(state!=='fly'||course||modal.open||sim.player.dead)return;
+ if(online())Online.flare();
+ else sim.deploy(0)
+}
+flareBtn.onclick=useFlares;
+function flareHud(p){
+ const wait=Math.max(0,(p.charges?p.flareReady:p.refill)-sim.time);
+ const label=wait>.001?Math.ceil(wait)+'s':'Flares';
+ text(flareBtn.lastElementChild,label+' '+p.charges);
+ const busy=p.dead||wait>.001||!p.charges;
+ if(flareBtn.disabled!==busy)flareBtn.disabled=busy;
+ const fill=p.charges===3?100:clamp(1-(p.refill-sim.time)/15,0,1)*100;
+ flareBtn.style.setProperty('--refill',Math.floor(fill)+'%')
+}
 let cockpit=false,braking=false,mousePoint=null,mouseFire=false,launching=false;
 let pixels=1740000,late=0,aimed=false;
 // Only one assist can take control. A mark is a visual cue, never a steering command.
@@ -42,7 +58,7 @@ const paceOptions=[40,60,80,100];
 let pace=read('battlePace',60);
 if(!paceOptions.includes(pace))pace=60;
 function assistTip(enabled){
- if(pc?.enabled)return enabled?'Right-click a rival or press T to mark one. Steer until the ring turns green for Auto fire. Press F to switch to manual.':'Right-click a rival or press T to mark one. Steer with the mouse or keys. Hold left click or Space to fire.';
+ if(pc?.enabled)return enabled?'Right-click a rival or press T to mark one. Steer until the ring turns green for Auto fire. Press V to switch to manual.':'Right-click a rival or press T to mark one. Steer with the mouse or keys. Hold left click or Space to fire.';
  return enabled
    ? 'Mark a rival or tap a red jet. You steer. Keep it centered until the ring turns green for Auto fire.'
    : 'Tap a rival or press T to mark it. Drag to steer and hold Fire to shoot.'
@@ -367,7 +383,7 @@ function setAuto(b){
  clearAim();auto=b;mouseFire=tapFire=false;
  syncTrackButton();
  fireBtn.setAttribute('aria-pressed',b);fireBtn.lastElementChild.textContent=b?'Auto':'Fire';
- fireBtn.title=pc?.enabled?(b?'Auto fire on (F to toggle)':'Hold to fire (left click or Space). F toggles Auto fire.'):b?'Center a rival until the ring fills. Tap to switch to manual.':'Hold to fire (Space). Turn on auto fire in Pause.'
+ fireBtn.title=pc?.enabled?(b?'Auto fire on (V to toggle)':'Hold to fire (left click or Space). V toggles Auto fire.'):b?'Center a rival until the ring fills. Tap to switch to manual.':'Hold to fire (Space). Turn on auto fire in Pause.'
 }
 function text(el,msg){if(el.textContent!==msg)el.textContent=msg}
 function updateHud(){
@@ -378,6 +394,7 @@ function updateHud(){
    text($('#ringsHud span'),sim.time.toFixed(1)+'s');
    hud.msg.hidden=sim.time>noticeEnd;return;
  }
+ flareHud(p);
  text(modeBtn.lastElementChild,missileMode?(p.missileWait>0?p.missileWait.toFixed(1)+'s':'Missile'):'Gun');
  modeBtn.style.setProperty('--charged',missileMode?100*(1-p.missileWait/p.missile.reload)+'%':'0%');
  $('#incoming').hidden=p.dead||!sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
@@ -603,6 +620,44 @@ function aircraft(p,q,span){
 }
 function ribbons(){
  FlightAir.wake(g,trail,sim.planes,cam,project,sim.time,cockpit&&!behind,model,W,H)
+}
+// Reconstruct short, curling trails from one shared burst origin.
+function drawFlares(){
+ for(const p of sim.planes){
+   const burst=p.flare;
+   if(!burst)continue;
+   const age=sim.time-burst.start;
+   if(age<0||age>=2)continue;
+   const sy=Math.sin(burst.yaw),cy=Math.cos(burst.yaw);
+   g.save();g.lineCap='round';
+   for(let j=0;j<8;j++){
+     const side=j%2?1:-1,k=j>>1,t=age-k*.042;
+     if(t<0)continue;
+     const point=u=>{
+       const spread=side*(3+(20+6*k)*(1-Math.exp(-2.4*u))+1.2*Math.sin(11*u+k)*u);
+       const drift=66*u/(1+u*.68)-5;
+       return project(burst.x+cy*spread+sy*drift,burst.y+(k*7-9)*u-11*u*u-1+.7*Math.sin(u*13+j)*u,burst.z-sy*spread+cy*drift)
+     };
+     const head=point(t),fade=Math.min(1,(2-age)*1.3);
+     let prev=head;
+     g.globalCompositeOperation='source-over';
+     for(let i=1;i<=12;i++){
+       const q=point(Math.max(0,t-i*.055));
+       if(prev.d>4&&q.d>4){
+         g.globalAlpha=fade*(1-i/13)*.44;
+         line(prev.x,prev.y,q.x,q.y,i<3?'#ffd895':'#e1e4ed',clamp((.36+i*.15)*cam.f/q.d,1,19))
+       }
+       prev=q;if(t<=i*.055)break
+     }
+     if(head.d<4||head.x< -60||head.x>W+60||head.y< -60||head.y>H+60)continue;
+     const r=clamp(cam.f/head.d*.62,1.3,8)*(.87+.13*Math.sin(42*t+j));
+     g.globalAlpha=fade;g.globalCompositeOperation='lighter';
+     const light=g.createRadialGradient(head.x,head.y,0,head.x,head.y,r*5);
+     light.addColorStop(0,'#ffffff');light.addColorStop(.17,'#ffca65');light.addColorStop(.36,'#ff64199c');light.addColorStop(1,'#ff421200');
+     circle(head.x,head.y,r*5,light);circle(head.x,head.y,r*.74,'#fffde2')
+   }
+   g.restore()
+ }
 }
 function shots(){
  g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
@@ -843,7 +898,7 @@ function draw(){
  if(flyMap===2)Harbour.render(sky,cam,W,H,sim.time);
  else {drawVista(sky,cam,W,H,sim.time,false,flyMap);drawAir(sky,cam,W,H,sim.time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
- labels=[];ribbons();shots();
+ labels=[];ribbons();drawFlares();shots();
  if(course){
    course.draw(g,project,cam,W,H);
    const old=ghostOn&&course.ghost();
@@ -1055,7 +1110,8 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyR'&&!e.repeat&&!sim.player.dead)rear(true);
  if(e.code==='KeyT'&&!e.repeat)toggleTracking();
  if(!course&&e.code==='KeyQ'&&!e.repeat){e.preventDefault();switchMode();return}
- if(!course&&e.code==='KeyF'&&!e.repeat){setAuto(!auto);save('autoMode',auto);message(auto?'Auto fire · Steer to aim':'Manual fire',1.5)}
+ if(!course&&e.code==='KeyF'&&!e.repeat){e.preventDefault();useFlares();return}
+ if(!course&&e.code==='KeyV'&&!e.repeat){setAuto(!auto);save('autoMode',auto);message(auto?'Auto fire · Steer to aim':'Manual fire',1.5)}
  if(e.code==='KeyC'&&!e.repeat)swapCamera();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')boostBtn.classList.add('active');
  if(e.code==='KeyB'){brakeBtn.classList.add('active');keys.add(e.code)}

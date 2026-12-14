@@ -211,12 +211,41 @@
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
         hp:p.maxHp, hpRounding:0, dead:false, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
+        charges:3,flareReady:0,refill:0,flare:null,reactAt:0,
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
         think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
         escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
         style:random(.85,1.15), lastHit:-10, pursuit:0, avoid:-1, avoidFor:0
       });
       if (!first) this.emit('spawn', p.id, p.id, p);
+    }
+
+    // Arcade rule: test each current lock only once, at the instant of the tap.
+    inWindow(p,b) {
+      if(!b.missile||b.team===p.team||b.lock!==p.id||b.targetLife!==p.life||b.life<=0)return false;
+      const d=Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z);
+      return d>=80&&d<=300
+    }
+
+    deploy(id) {
+      const p=this.planes[id],t=this.time;
+      if(!p||this.training||this.winner!==null||p.dead||!p.charges||t+1e-8<p.flareReady)return false;
+      if(p.charges===3)p.refill=t+15;
+      p.charges--;p.flareReady=t+5;
+      p.flare={start:t,x:p.x,y:p.y,z:p.z,yaw:p.yaw};
+      this.bullets=this.bullets.filter(b=>!this.inWindow(p,b)||Math.random()>=.5);
+      return true
+    }
+
+    tickFlares(p) {
+      if(p.flare&&this.time>=p.flare.start+2-1e-8)p.flare=null;
+      if(p.charges<3&&this.time+1e-8>=p.refill){
+        p.charges++;p.refill=p.charges===3?0:p.refill+15
+      }
+      if(p.human||!p.charges||this.time<p.flareReady)return;
+      if(!this.bullets.some(b=>this.inWindow(p,b))){p.reactAt=0;return}
+      if(!p.reactAt)p.reactAt=this.time+(.12+.17*Math.random())*p.skill.think;
+      if(this.time>=p.reactAt){p.reactAt=0;this.deploy(p.id)}
     }
 
     choose(p) {
@@ -474,6 +503,7 @@
           if (p.respawn<1e-7) this.place(p,false);
           continue;
         }
+        this.tickFlares(p);
         p.shield=Math.max(0,p.shield-dt);
         this.fly(p,dt,p.human?(commands[p.id]??idle):this.pilot(p,dt));
       }
