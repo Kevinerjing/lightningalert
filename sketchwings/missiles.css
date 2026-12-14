@@ -30,7 +30,7 @@
 .mlTools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #missileLab .mlTools button{justify-content:flex-start;gap:10px;padding:12px}
 .mlTools button:before{content:"";width:14px;height:14px;border-radius:50%;background:linear-gradient(110deg,#87a2ad,white,#627785)}
-.mlTools [data-ink="2"]:before{background:linear-gradient(110deg,#ab591d,#ffcf6d,#f2903f)}
+.mlTools [data-ink="2"]:before{border-radius:1px;clip-path:polygon(0 0,100% 55%,100% 100%,0 85%);background:linear-gradient(90deg,#73869d,#e3edf3 34%,#8196aa 74%,#ffd178 75% 88%,#32455a 89%)}
 .mlTools [data-ink="3"]:before{background:linear-gradient(110deg,#685791,#cebbff,#857aaa)}
 .mlTools [data-ink="0"]:before{border:1px dashed #dae6e7;background:none;box-sizing:border-box}
 #missileLab p{font:.95em/1.4 round,sans-serif;color:#bad4da;margin:0}

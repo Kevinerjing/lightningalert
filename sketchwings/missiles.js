@@ -187,6 +187,10 @@ globalThis.Missiles=(()=>{
        ['#0f1c2b','#44566b','#95a8bc','#768b9d','#45576e'];
      [0,.09,.33,.73,1].forEach((t,i)=>metal.addColorStop(t,palette[i]));
      g.fillStyle=metal;g.fillRect(0,0,w,h);
+     const sky=g.createLinearGradient(0,0,w*.32,h);
+     sky.addColorStop(0,'#faf8ef86');sky.addColorStop(.43,'#cedff23a');
+     sky.addColorStop(.66,'#26354926');sky.addColorStop(1,'#0c1a3390');
+     g.fillStyle=sky;g.fillRect(0,0,w,h);
      if(w>=2&&h>=2){
        // Two differently lit faces meet at the longest visible crease.
        const tip=ring.filter(([x])=>x===root+side*w);
@@ -198,9 +202,16 @@ globalThis.Missiles=(()=>{
        g.lineWidth=.065;g.strokeStyle='#e6f6ff9b';g.stroke();
        g.fillStyle='#0b192b7a';g.fillRect(w*.13,0,.07,h);
        g.fillStyle='#fffce884';g.fillRect(w*.13+.07,0,.047,h);
-       g.fillStyle='#162539';g.fillRect(w*.78,0,w*.22,h);
-       g.fillStyle='#ecb347';g.fillRect(w*.78,0,w*.074,h);
-       g.fillStyle='#fff1bd';g.fillRect(w*.78,0,.045,h);
+       const edge=g.createLinearGradient(0,0,w,0);
+       for(const [p,c] of [[0,'#08121fc9'],[.095,'#0c182b63'],[.24,'#10233800'],[.88,'#09192e00'],[1,'#15273e77']])edge.addColorStop(p,c);
+       g.fillStyle=edge;g.fillRect(0,0,w,h);
+       g.fillStyle='#172738b5';g.fillRect(w*.89,0,w*.11,h);
+       g.fillStyle='#caa256';g.fillRect(w*.85,0,w*.04,h);
+       g.fillStyle='#fff1bd';g.fillRect(w*.85,0,.036,h);
+       for(let i=0;i<64;i++){
+         g.fillStyle=i%2?'#08122d22':'#f2f5e931';
+         g.fillRect(w*((i*41)%67)/67,h*((i*29)%71)/71,.024,h*.21)
+       }
        for(let y=.46;y<h;y+=.88){
          g.fillStyle='#152030bd';g.fillRect(w*.13+.17,y,.105,.105);
          g.fillStyle='#f6ffffa0';g.fillRect(w*.13+.17,y+.085,.105,.044)
@@ -208,17 +219,76 @@ globalThis.Missiles=(()=>{
      }
      g.restore();
      g.save();g.clip(panel,'evenodd');
-     g.lineWidth=.31;g.strokeStyle='#f5fcffb5';g.stroke(panel);
+     const bevel=g.createLinearGradient(left,top,left,end);
+     bevel.addColorStop(0,'#fffaf1');bevel.addColorStop(.68,'#dae6f5');bevel.addColorStop(1,'#203149');
+     g.lineWidth=.36;g.strokeStyle=bevel;g.stroke(panel);
      g.lineWidth=.085;g.strokeStyle='#273849';g.stroke(panel);
      g.restore()
    }
    g.restore()
  }
+ // A wide brush can join both painted sides over the middle. Fit a
+ // separate pair of panels to each such island, preserving the source tile.
+ function separatePanels(m){
+   const code=m.code;
+   if(!code.includes('2')||!code.includes('1'))return {code};
+   const centers=[];
+   for(let y=0;y<H;y++){
+     const row=code.slice(y*W,y*W+W),x=row.indexOf('1');
+     if(x>=0)centers.push((x+row.lastIndexOf('1')+1)/2)
+   }
+   const axis=Math.round(centers.sort((a,b)=>a-b)[centers.length>>1]);
+   const seen=new Uint8Array(N),panels=[],display=code.split('');
+   for(let i=0;i<N;i++){
+     if(code[i]!=='2'||seen[i])continue;
+     const cells=[i];seen[i]=1;
+     let l=W,r=0,t=H,b=0;
+     for(let j=0;j<cells.length;j++){
+       const k=cells[j],x=k%W,y=Math.floor(k/W);
+       l=Math.min(l,x);r=Math.max(r,x+1);t=Math.min(t,y);b=Math.max(b,y+1);
+       for(const a of [k-W,k+W,k-1,k+1]){
+         if(code[a]==='2'&&!seen[a]&&Math.abs(x-a%W)<=1){cells.push(a);seen[a]=1}
+       }
+     }
+     const span=Math.min(axis-l,r-axis);
+     if(span<3||b-t<4||cells.length<16)continue;
+     const core=Math.min(3,Math.max(1,Math.floor(span*.46)));
+     for(const k of cells)display[k]=Math.abs(k%W+.5-axis)<core?'1':'0';
+     for(const side of [-1,1]){
+       const lo=side<0?l:axis+core,hi=side<0?axis-core:r;
+       let top=b,end=t;
+       for(const k of cells)if(k%W>=lo&&k%W<hi){
+         const y=Math.floor(k/W);top=Math.min(top,y);end=Math.max(end,y+1)
+       }
+       const root=axis+side*(core-.42),tip=side<0?lo:hi;
+       const h=end-top,w=Math.abs(tip-root);
+       const ring=[[root,top],[tip,top+h*.62],[tip,end-h*.04],
+         [tip-side*w*.19,end],[root,end-h*.13]];
+       const panel=new Path2D();panel.moveTo(...ring[0]);
+       for(const p of ring.slice(1))panel.lineTo(...p);
+       panel.closePath();
+       panels.push({path:panel,facets:[{panel,ring,side,top,end,left:Math.min(root,tip),right:Math.max(root,tip)}]})
+     }
+   }
+   return {code:panels.length?display.join(''):code,panels}
+ }
  function finish(g,m){
-   const fins=outline(m.code,'2'),shell=outline(m.code,'shell');
+   const {code,panels}=separatePanels(m);
+   const fins=outline(code,'2'),shell=outline(code,'shell');
+   // Bridge subpixel gaps where the hard facets meet a rounded body.
+   if(shell&&fins){
+     g.save();g.fillStyle='#36495b';
+     for(let i=0;i<N;i++)if(code[i]==='2'){
+       const x=i%W,y=Math.floor(i/W);
+       if(x>0&&'13'.includes(code[i-1]))g.fillRect(x-.42,y,.84,1);
+       if(x<W-1&&'13'.includes(code[i+1]))g.fillRect(x+.58,y,.84,1)
+     }
+     g.restore()
+   }
+   if(panels)for(const panel of panels)paintFins(g,panel);
    paintFins(g,fins);if(!shell)return;
    const hull=shell,{path,l,r,t,b}=hull;
-   const body=outline(m.code,'1')||hull;
+   const body=outline(code,'1')||hull;
    function gradient(x0,x1,colors){
      const grad=g.createLinearGradient(x0,0,x1,0);
      colors.forEach(([at,color])=>grad.addColorStop(at,color));return grad
@@ -261,7 +331,18 @@ globalThis.Missiles=(()=>{
      g.fillStyle='#294251a6';
      for(let j=0;j<5;j++)g.fillRect(u,body.t+h*.45+j*.36,.53,.15)
    }
-   const part=outline(m.code,'3');
+   if(panels)for(const {facets:[f]} of panels){
+     const root=f.side<0?f.right:f.left,span=f.end-f.top;
+     g.save();g.translate(root,f.top);g.scale(-f.side,1);
+     g.fillStyle=gradient(-.6,.95,[[0,'#071022bb'],[.32,'#27364caa'],[1,'#11243900']]);
+     g.fillRect(-.6,0,1.55,span*.88);
+     g.fillStyle=gradient(-.36,.34,[[0,'#142536'],[.38,'#dbe6e9'],[.65,'#748696'],[1,'#263540']]);
+     g.fillRect(-.36,.24,.7,span*.84);
+     g.fillStyle='#182535';
+     for(let y=.56;y<span*.84;y+=1.55)g.fillRect(-.11,y,.16,.16);
+     g.restore()
+   }
+   const part=outline(code,'3');
    if(part){
      const {path:p,l:a,r:d,t:top,b:end}=part;
      g.save();g.clip(p,'evenodd');
@@ -335,7 +416,7 @@ globalThis.Missiles=(()=>{
      $('#mlTip').textContent=[
        'Erase ink to reshape your sketch. Keep all the pieces connected.',
        'Bigger hits harder but reloads slower. Long adds range at the cost of tracking. Wide trades speed for blast.',
-       'Draw metallic fins with gold tips. More gold ink improves tracking but slows the missile.',
+       'Sketch silver fins. Joined strokes split into panels automatically. More fin ink improves tracking but reduces speed.',
        'Draw violet engine marks. More violet adds speed but cuts range and slows reload.'
      ][n]
    }
