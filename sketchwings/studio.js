@@ -12,7 +12,7 @@ globalThis.Studio=(()=>{
    tail:'Outline the tail from the body and back. Use Body for the upright fin.',
    engine:'Draw each engine where you want it. The exhaust sits at the back.',
    paint:'Pick a chalk color. Draw stripes or close a loop to fill it.',
-   gun:'Draw an extra gun on the plane.',
+   gun:'Draw a Gun/Missile on your plane.',
    armor:'Draw the shape of an armor plate.',
    rapid:'Draw a rapid fire upgrade on your plane.'
  };
