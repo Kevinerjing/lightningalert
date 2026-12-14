@@ -4,7 +4,7 @@
 
 ## Watch Lite
 
-[Try Watch Lite](https://www.kevin-apps.com/sketchwings/watch/) for a separate 45-second browser dogfight with automatic flight and firing, touch steering, homing missiles and optional tilt controls where motion data is available. Three aircraft trade HP against speed; settings offer 30, 45 or 60 seconds. Scores stay in the current browser. It is designed for small viewports, but Apple Watch's website viewer still needs real-device validation; it is not a native watchOS app and does not map the Digital Crown to steering. See [Watch Lite details](watch/README.md).
+[Try Watch Lite](https://www.kevin-apps.com/sketchwings/watch/) for a separate 45-second browser dogfight with automatic flight and firing, touch steering and homing missiles. A clear sky, compact HUD and at most two slower enemies leave room to react on small screens. Three aircraft trade HP against speed; settings offer 30, 45 or 60 seconds. Scores stay in the current browser. Touch play has been confirmed on the user's physical Watch. Watch-sized viewers use Touch only after a reported tilt-mode exit; optional tilt remains available on compatible larger phones. Touch takeoff requests fullscreen where supported, but page code cannot hide the Watch viewer's system navigation bar. It is not a native watchOS app and does not map the Digital Crown to steering. See [Watch Lite details](watch/README.md).
 
 The main game's **How to play** menu also links to Watch Lite.
 

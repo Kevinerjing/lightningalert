@@ -32,6 +32,7 @@
     <p>The cyan boundary is the actual, unscaled game viewport. This checks layout only; it does not emulate watchOS, Digital Crown input, or motion sensors.</p>
     <nav class="sizes" aria-label="Game viewport size">
       <button type="button" data-width="162" data-height="197" aria-pressed="true">Watch 162 × 197</button>
+      <button type="button" data-width="162" data-height="160" aria-pressed="false">Watch 162 × 160</button>
       <button type="button" data-width="184" data-height="224" aria-pressed="false">Watch 184 × 224</button>
       <button type="button" data-width="205" data-height="251" aria-pressed="false">Watch 205 × 251</button>
       <button type="button" data-width="390" data-height="844" aria-pressed="false">Phone 390 × 844</button>
@@ -44,7 +45,7 @@
     </div>
     <section class="stage" aria-label="Game preview">
       <div class="frame-boundary">
-        <iframe id="game-frame" title="Sketch Wings game viewport" src="../index.html?v=1" width="162" height="197" allow="accelerometer; gyroscope; fullscreen"></iframe>
+        <iframe id="game-frame" title="Sketch Wings game viewport" src="../index.html?v=1" width="162" height="197" allow="accelerometer; gyroscope; fullscreen 'none'"></iframe>
       </div>
     </section>
     <output id="layout-report" aria-live="polite">Loading 162 × 197 viewport…</output>

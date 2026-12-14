@@ -1,13 +1,18 @@
-import { FlightGame, PLANES } from './flight-core.js?v=461f6ce6e1';
+import { FlightGame, PLANES } from './flight-core.js?v=e1bc4ea189';
 import { WebTiltController } from './motion-steering.js?v=a6a7f858b8';
-import { drawFlight, drawHangar } from './renderer.js?v=c4880605e6';
+import { drawFlight, drawHangar } from './renderer.js?v=557937ca54';
 
 const $ = id => document.getElementById(id);
 const app = $('app');
 const sky = $('sky');
 const context = sky.getContext('2d', { alpha: false });
 const game = new FlightGame();
-const tilt = new WebTiltController();
+// Some Watch viewers expose motion APIs but close when they are used. Treat
+// wrist-sized screens as touch-only before reading or constructing a sensor API.
+const touchOnly = /Watch|watchOS/i.test(window.navigator?.userAgent || '') ||
+  [window.innerWidth, window.screen?.width].some(width => Number.isFinite(width) && width > 0 && width <= 320);
+const tiltPossible = !touchOnly && WebTiltController.isSupported();
+let tilt = null;
 const storageKey = 'sw.watchLite.v1';
 const panels = ['boot','menu','hud','preflight','pausePanel','results','settingsPanel','helpPanel'];
 const activePhases = new Set(['calibrating','countdown','playing']);
@@ -20,7 +25,7 @@ try {
   if (saved && typeof saved === 'object') {
     if (Object.prototype.hasOwnProperty.call(PLANES,saved.plane)) settings.plane=saved.plane;
     if ([30,45,60].includes(saved.duration)) settings.duration=saved.duration;
-    if (saved.mode === 'tilt') settings.mode='tilt';
+    if (saved.mode === 'tilt' && tiltPossible) settings.mode='tilt';
     settings.invert=saved.invert===true;
     if(saved.best&&typeof saved.best==='object')for(const [key,value] of Object.entries(saved.best)){
       if(/^(light|balanced|heavy):(30|45|60)$/.test(key)&&Number.isFinite(value)&&value>=0)settings.best[key]=value;
@@ -32,7 +37,8 @@ let phase='boot',mode=settings.mode,frameID=0,lastFrame=0,previousTick=0;
 let countdown=2.4,steering=0,runToken=0,messageUntil=0,lastMissileAt=-Infinity,permissionToken=0;
 let viewSize={width:184,height:224},paintedEvents={playerHits:0,enemiesDestroyed:0};
 let resizeTimer=0;
-const tiltPossible=WebTiltController.isSupported();
+app.dataset.touchOnly=String(touchOnly);
+if(!tiltPossible)persist();
 
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(settings));}catch{}}
 function bestKey(){return `${settings.plane}:${settings.duration}`;}
@@ -72,6 +78,8 @@ function drawMenu(){
   text('planeStats',`HP ${spec.maxHP}\nSPD ${spec.speed}`);text('roundLabel',`${settings.duration}s`);text('bestScore',`BEST ${bestValue()}`);
   $('touchMode').setAttribute('aria-pressed',String(settings.mode==='touch'));
   $('tiltMode').setAttribute('aria-pressed',String(settings.mode==='tilt'));
+  $('tiltMode').hidden=!tiltPossible;$('tiltMode').disabled=!tiltPossible;
+  for(const id of ['invertTiltRow','tiltSettingsHint','tiltHelp'])$(id).hidden=!tiltPossible;
   text('menuHint',settings.mode==='tilt'?'Hold still to calibrate. Lean to turn.':'Auto fire. Hold arrows to turn. Tap to launch.');
   const canvas=$('hangarPlane'),rect=canvas.getBoundingClientRect();
   if(rect.width&&rect.height){
@@ -167,9 +175,27 @@ function beginCountdown(hint){
   startLoop();
 }
 
+function requestGameFullscreen(){
+  const root=document.documentElement;
+  if(!root||document.fullscreenElement||document.webkitFullscreenElement)return;
+  const request=root.requestFullscreen || root.webkitRequestFullscreen;
+  if(typeof request!=='function')return;
+  try{
+    // A request is not proof of entry. CSS :fullscreen only activates after the
+    // browser grants it. Unsupported viewers keep their ordinary usable viewport.
+    const pending=request===root.requestFullscreen?request.call(root,{navigationUI:'hide'}):request.call(root);
+    if(pending&&typeof pending.catch==='function')pending.catch(()=>{});
+  }catch{ /* Fullscreen denial must never stop a flight. */ }
+}
+
 async function prepareFlight(resuming=false){
   if(activePhases.has(phase))return;
-  const token=++runToken;clearControls();tilt.stop();
+  if(!tiltPossible){settings.mode='touch';mode='touch';}
+  // Fullscreen and motion permission can compete for user activation. Touch
+  // takeoff requests fullscreen synchronously; phone tilt keeps that gesture for
+  // its permission prompt. Watch viewers currently have no fullscreen API.
+  if((resuming?mode:settings.mode)==='touch')requestGameFullscreen();
+  const token=++runToken;clearControls();tilt?.stop();
   if(!resuming){
     mode=settings.mode;
     const seed=new Uint32Array(1);
@@ -180,6 +206,7 @@ async function prepareFlight(resuming=false){
   game.setPaused(true);$('useTouch').hidden=true;messageUntil=0;text('combatMessage','');
   updateHUD();paint();
   if(mode==='tilt'){
+    if(!tilt)tilt=new WebTiltController();
     showPhase('calibrating');text('preflightTitle','SET YOUR CENTER');text('countdown','…');text('preflightHint','Hold your wrist comfortably and still.');$('calibration').hidden=false;$('calibration').value=0;
     try{
       // Keep this call in the button's user-activation stack for iOS motion permission.
@@ -199,15 +226,15 @@ async function prepareFlight(resuming=false){
   }else beginCountdown('Auto fire. Hold arrows to turn. Tap to launch.');
 }
 
-function pauseFlight(reason='Your timer is paused. Resume will reset the tilt center.'){
+function pauseFlight(reason='Your timer is paused. Resume when you are ready.'){
   if(!activePhases.has(phase))return;
-  runToken++;game.setPaused(true);tilt.stop();clearControls();text('pauseReason',reason);showPhase('paused');updateHUD();paint();
+  runToken++;game.setPaused(true);tilt?.stop();clearControls();text('pauseReason',reason);showPhase('paused');updateHUD();paint();
 }
 function goMenu(){
-  runToken++;game.setPaused(true);tilt.stop();clearControls();mode=settings.mode;showPhase('menu');resize();
+  runToken++;game.setPaused(true);tilt?.stop();clearControls();mode=settings.mode;showPhase('menu');resize();
 }
 function finishFlight(){
-  runToken++;tilt.stop();clearControls();game.setPaused(true);
+  runToken++;tilt?.stop();clearControls();game.setPaused(true);
   const oldBest=bestValue();settings.best[bestKey()]=Math.max(oldBest,game.score);persist();
   text('resultEyebrow',game.health>0?'MISSION COMPLETE':'AIRCRAFT DOWN');text('resultScore',game.score);
   text('resultDetails',`${game.kills} ${game.kills===1?'kill':'kills'} · ${Math.round(game.elapsedTime)}s flown`);
@@ -262,7 +289,7 @@ $('plane').addEventListener('change',event=>{settings.plane=event.target.value;p
 $('duration').addEventListener('change',event=>{settings.duration=Number(event.target.value);persist();});
 $('invertTilt').addEventListener('change',event=>{settings.invert=event.target.checked;persist();});
 $('touchMode').addEventListener('click',()=>{settings.mode='touch';mode='touch';persist();drawMenu();});
-$('tiltMode').addEventListener('click',()=>{settings.mode='tilt';mode='tilt';persist();drawMenu();if(!tiltPossible)text('menuHint','Motion may be unavailable here. Touch fallback is ready.');});
+$('tiltMode').addEventListener('click',()=>{if(!tiltPossible)return;settings.mode='tilt';mode='tilt';persist();drawMenu();});
 $('openSettings').addEventListener('click',()=>showPhase('settings'));$('closeSettings').addEventListener('click',goMenu);
 $('openHelp').addEventListener('click',()=>showPhase('help'));$('closeHelp').addEventListener('click',goMenu);
 
@@ -275,10 +302,11 @@ window.addEventListener('keydown',event=>{
 });
 window.addEventListener('keyup',event=>keys.delete(event.code));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFlight('The page was hidden. Your timer is paused.');});
-window.addEventListener('pagehide',()=>{pauseFlight('The page was closed. Resume when you are ready.');tilt.stop();});
+window.addEventListener('pagehide',()=>{pauseFlight('The page was closed. Resume when you are ready.');tilt?.stop();});
 window.addEventListener('blur',()=>{clearControls();if(activePhases.has(phase)&&!(phase==='calibrating'&&permissionToken===runToken))pauseFlight('Return to the game when you are ready.');});
 window.addEventListener('resize',resizeSoon);window.visualViewport?.addEventListener('resize',resizeSoon);
+document.addEventListener('fullscreenchange',resizeSoon);document.addEventListener('webkitfullscreenchange',resizeSoon);
 window.addEventListener('orientationchange',()=>{if(activePhases.has(phase))pauseFlight('The screen rotated. Resume to reset the center.');resizeSoon();});
 
-text('capabilityStatus',`Game loaded · Canvas ready · ${tiltPossible?'Motion API detected; sensor access still needs a test.':'No motion API detected. Use touch controls.'} Apple Watch execution has not been verified on a real watch.`);
+text('capabilityStatus',touchOnly?'Touch controls are ready. Tilt is switched off on wrist-sized screens for stability.':tiltPossible?'Touch controls are ready. Optional tilt is available on compatible phones.':'Touch controls are ready. Tilt is unavailable in this viewer.');
 showPhase('menu');resize();

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="disabled-adaptations" content="watch">
   <meta name="theme-color" content="#081923">
-  <meta name="description" content="A tiny Sketch Wings dogfight. Auto flight, auto fire, quick rounds and touch controls. Try tilt steering where your browser supports it.">
+  <meta name="description" content="Relaxed Sketch Wings sky dogfights for small screens. Auto flight, auto fire, fewer enemies and touch controls. Optional tilt on compatible phones.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Wings Lite">
   <title>Sketch Wings · Watch Lite</title>
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=71f8f02194">
+  <link rel="stylesheet" href="style.css?v=369205afc3">
 </head>
 <body>
   <main id="app" data-phase="boot">
@@ -61,22 +61,24 @@
     <section id="settingsPanel" class="overlay panel settings-panel" hidden aria-labelledby="settingsTitle">
       <div class="sheet-heading"><h2 id="settingsTitle">Flight settings</h2><button id="closeSettings" type="button" aria-label="Close settings">×</button></div>
       <label class="setting">Round length<select id="duration" aria-label="Round length"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option></select></label>
-      <label class="setting check"><span>Reverse tilt direction</span><input id="invertTilt" type="checkbox"></label>
-      <p class="small">Start each tilt flight in a comfortable position. Hold still briefly to set the center.</p>
+      <label id="invertTiltRow" class="setting check"><span>Reverse tilt direction</span><input id="invertTilt" type="checkbox"></label>
+      <p id="tiltSettingsHint" class="small">Start each tilt flight in a comfortable position. Hold still briefly to set the center.</p>
+      <p class="small">Touch flights enter fullscreen where supported. Apple Watch's webpage viewer keeps its system navigation bar.</p>
       <p class="small">Scores stay in this browser. The full game's account and leaderboard are separate.</p>
     </section>
 
     <section id="helpPanel" class="overlay panel help-panel" hidden aria-labelledby="helpTitle">
       <div class="sheet-heading"><h2 id="helpTitle">Watch help</h2><button id="closeHelp" type="button" aria-label="Close help">×</button></div>
       <p><strong>Touch:</strong> hold the left or right arrow to turn. Release to fly straight. Tap the center button or arena to launch a missile at a locked target.</p>
-      <p><strong>Tilt:</strong> choose Try tilt, then Take off. Allow motion if asked. Hold still to calibrate, then lean gently left and right.</p>
-      <p><strong>On Apple Watch:</strong> open this link from Messages or Mail. Webpage support varies. This version needs a viewer that runs the game; tilt is available only if the viewer supplies motion data.</p>
-      <p>The Digital Crown normally scrolls webpages. This web version uses touch or supported tilt input.</p>
+      <p id="tiltHelp"><strong>Phone tilt:</strong> choose Try tilt, then Take off. Allow motion if asked. Hold still to calibrate, then lean gently left and right.</p>
+      <p><strong>On Apple Watch:</strong> open this link from Messages or Mail. Use touch controls. Tilt is switched off on wrist-sized screens to avoid closing the webpage viewer.</p>
+      <p><strong>Fullscreen:</strong> Touch takeoff requests fullscreen where supported. The game fills the available space on Apple Watch, but cannot hide the viewer's system navigation bar.</p>
+      <p>The Digital Crown normally scrolls webpages. Use the on-screen arrows to steer.</p>
       <p id="capabilityStatus" class="notice">Checking browser capabilities…</p>
       <p class="small">On a computer: A/D or ←/→ to turn, Space to launch, P to pause.</p>
       <a class="text-link" href="../">Open full Sketch Wings</a>
     </section>
   </main>
-  <script src="boot.js?v=623e068012"></script>
+  <script src="boot.js?v=c8804740ed"></script>
 </body>
 </html>

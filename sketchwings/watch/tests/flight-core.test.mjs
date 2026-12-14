@@ -17,7 +17,8 @@ function quietScene(game) {
 function enemyAt(game, position, health = 36) {
   return { id: 9000, position: { ...position }, heading: 0, health, maxHealth: health,
     radius: 8, fireCharge: 0, isTelegraphing: false, speed: 0, fireTimer: 1000,
-    warningRemaining: 0, pendingShotHeading: 0, strafePhase: 0 };
+    warningRemaining: 0, pendingShotHeading: 0, strafePhase: 0,
+    breakawayRemaining: 0, breakawayHeading: 0 };
 }
 
 test('ready and finished states cannot advance or fire; only an explicit start begins a round', () => {
@@ -113,6 +114,94 @@ test('plane presets have deliberate HP/speed tradeoffs and supported round durat
   assert.equal(new FlightGame().start({ duration: 1000 }).roundDuration, 60);
   assert.equal(new FlightGame().start({ duration: NaN }).roundDuration, 45);
   assert.equal(new FlightGame().start({ plane: '__proto__' }).planeID, 'balanced');
+});
+
+test('takeoff has one opponent and no reinforcement arrives during the first six seconds', () => {
+  for (const seed of [1, 42, 99]) {
+    const game = new FlightGame().start({ seed });
+    // Keep the opening opponent alive so this observes the real spawn cadence.
+    game._shotTimer = 1000;
+    game.playerInvulnerability = 1000;
+    assert.equal(game.enemies.length, 1);
+    const firstID = game.enemies[0].id;
+    advance(game, 5.95);
+    assert.deepEqual(game.enemies.map(enemy => enemy.id), [firstID]);
+    advance(game, 0.1);
+    assert.equal(game.enemies.length, 2);
+    assert.ok(game.enemies.some(enemy => enemy.id === firstID));
+  }
+});
+
+test('the two-opponent cap holds over a full round and empty slots refill five seconds apart', () => {
+  for (const seed of [0, 7, 42]) {
+    const game = new FlightGame().start({ seed, duration: 60 });
+    game._shotTimer = 1000;
+    game.playerInvulnerability = 1000;
+    const seen = new Set(game.enemies.map(enemy => enemy.id));
+    const arrivals = [];
+    let maximum = 1;
+    for (let frame = 0; frame < 3600; frame += 1) {
+      if (frame === 24 * 60) {
+        // Clear a full arena after it has skipped several reinforcement slots.
+        // Destroying opponents must not release a banked wave.
+        while (game.enemies.length) game._damageEnemy(0, 1000);
+      }
+      game.update(step, Math.sin(frame / 90) * 0.7);
+      maximum = Math.max(maximum, game.enemies.length);
+      assert.ok(game.enemies.length <= 2, 'A tiny screen never receives a crowd');
+      for (const enemy of game.enemies) if (!seen.has(enemy.id)) {
+        seen.add(enemy.id);
+        arrivals.push(game.elapsedTime);
+      }
+    }
+    assert.equal(game.phase, 'finished');
+    assert.equal(maximum, 2);
+    assert.ok(arrivals[0] >= 6 - 1e-7);
+    assert.ok(arrivals.filter(time => time > 24).length >= 2, 'Both vacant slots eventually refill');
+    for (let i = 1; i < arrivals.length; i += 1) {
+      assert.ok(arrivals[i] - arrivals[i - 1] >= 5 - 1e-7, 'No rapid back-to-back replacements');
+    }
+  }
+});
+
+test('reinforcements keep space from the aircraft already in their approach corridor', () => {
+  for (let seed = 0; seed < 20; seed += 1) {
+    const game = new FlightGame().start({ seed });
+    const existing = enemyAt(game, { x: 0, y: -215 });
+    game.enemies = [existing];
+    game._spawnEnemy(false);
+    assert.equal(game.enemies.length, 2);
+    const newcomer = game.enemies[1];
+    assert.ok(Math.hypot(newcomer.position.x - existing.position.x,
+      newcomer.position.y - existing.position.y) >= 70);
+    assert.ok(newcomer.speed >= 14 && newcomer.speed <= 20);
+  }
+});
+
+test('head-on opponents break away before overlap, including against the fast Dart', () => {
+  for (const plane of ['light', 'balanced', 'heavy']) for (const seed of [0, 1, 9, 42, 66]) {
+    const game = new FlightGame().start({ plane, seed, duration: 30 });
+    game._shotTimer = 1000;
+    game._spawnTimer = 1000;
+    const enemy = game.enemies[0];
+    enemy.fireTimer = 1000;
+    let closest = Infinity;
+    let breakawayStarted = false;
+    for (let frame = 0; frame < 12 * 60; frame += 1) {
+      game.update(step, 0);
+      if (!game.enemies.includes(enemy)) break;
+      const distance = Math.hypot(enemy.position.x - game.playerPosition.x,
+        enemy.position.y - game.playerPosition.y);
+      closest = Math.min(closest, distance);
+      if (enemy.breakawayRemaining > 0) breakawayStarted = true;
+    }
+    assert.equal(breakawayStarted, true);
+    assert.ok(closest > game.playerRadius + enemy.radius,
+      `${plane}, seed ${seed}: closest separation ${closest}`);
+    assert.equal(game.health, game.plane.maxHP, 'An unsteered fly-by does not become a ram');
+    assert.ok(!game.enemies.includes(enemy) || Math.hypot(enemy.position.x - game.playerPosition.x,
+      enemy.position.y - game.playerPosition.y) > 220, 'A slow opponent cannot stick to a departing pilot');
+  }
 });
 
 test('missile requires a forward lock, consumes cooldown once, and homes into a target', () => {
@@ -213,9 +302,9 @@ test('enemy shooting has a visible warning and captures aim before the bullet is
   assert.ok(enemy.fireCharge > 0);
   assert.equal(game.projectiles.length, 0);
   const aim = enemy.pendingShotHeading;
-  advance(game, 0.3, 1);
+  advance(game, 0.6, 1);
   assert.equal(game.projectiles.length, 0);
-  advance(game, 0.3, 1);
+  advance(game, 0.35, 1);
   const bullet = game.projectiles.find(projectile => projectile.kind === 'enemyBullet');
   assert.ok(bullet);
   assert.equal(bullet.heading, aim);

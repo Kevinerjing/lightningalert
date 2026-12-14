@@ -49,21 +49,34 @@ class ElementStub {
   setPointerCapture() { throw new Error('This embedded viewer rejects pointer capture.'); }
 }
 
-function createApp({ sensor = 'denied', storage = new Map(), seed = 42 } = {}) {
+function createApp({ sensor = 'denied', storage = new Map(), seed = 42,
+  width = 162, height = 197, userAgent = '', fullscreen = 'unsupported' } = {}) {
   const elements = Object.fromEntries(elementIDs.map(id => [id, new ElementStub(id)]));
   const document = new ElementStub();
   document.getElementById = id => elements[id];
   document.hidden = false;
+  document.documentElement = {};
+  let fullscreenRequests = 0;
+  const requestFullscreen = () => {
+    fullscreenRequests += 1;
+    if (fullscreen === 'throw') throw new Error('Fullscreen is unavailable');
+    if (fullscreen === 'reject') return Promise.reject(new Error('Fullscreen is denied'));
+    return Promise.resolve();
+  };
+  if (fullscreen === 'prefixed') document.documentElement.webkitRequestFullscreen = requestFullscreen;
+  else if (fullscreen !== 'unsupported') document.documentElement.requestFullscreen = requestFullscreen;
   const window = new ElementStub();
   Object.assign(window, {
-    innerHeight: 197,
+    innerWidth: width,
+    innerHeight: height,
+    navigator: { userAgent },
     devicePixelRatio: 2,
     PointerEvent: class {},
     matchMedia: () => ({ matches: false }),
     clearTimeout() {},
     setTimeout() { return 1; },
     crypto: { getRandomValues: array => array.fill(seed) },
-    screen: { orientation: Object.assign(new ElementStub(), { angle: 0 }) }
+    screen: { width, height, orientation: Object.assign(new ElementStub(), { angle: 0 }) }
   });
 
   let clock = 0;
@@ -71,12 +84,15 @@ function createApp({ sensor = 'denied', storage = new Map(), seed = 42 } = {}) {
   let maximumQueuedFrames = 0;
   let sensorInstance;
   let stopCount = 0;
+  let motionApiReads = 0;
+  let motionConstructions = 0;
   const frames = new Map();
   const permissions = [];
 
   class MotionStub {
-    static isSupported() { return true; }
+    static isSupported() { motionApiReads += 1; return true; }
     constructor() {
+      motionConstructions += 1;
       sensorInstance = this;
       this.status = 'idle';
       this.reason = 'No motion data.';
@@ -141,6 +157,9 @@ function createApp({ sensor = 'denied', storage = new Map(), seed = 42 } = {}) {
     get maximumQueuedFrames() { return maximumQueuedFrames; },
     get sensor() { return sensorInstance; },
     get stopCount() { return stopCount; },
+    get motionApiReads() { return motionApiReads; },
+    get motionConstructions() { return motionConstructions; },
+    get fullscreenRequests() { return fullscreenRequests; },
     click(id) { elements[id].dispatch('click'); },
     frame,
     advance(seconds, fps = 30) {
@@ -250,18 +269,19 @@ test('capture failure still releases an arrow when the pointer ends outside its 
 
 test('denied tilt falls back to touch and ready tilt uses one animation chain', async () => {
   for (const sensor of ['denied', 'ready']) {
-    const app = createApp({ sensor });
+    const app = createApp({ sensor, width: 390, height: 844, fullscreen: 'resolve' });
     app.click('tiltMode'); app.click('start');
     await settlePermission();
     app.untilPhase('playing');
     assert.equal(app.elements.flightMode.textContent, sensor === 'ready' ? 'TILT' : 'TOUCH');
     assert.equal(app.maximumQueuedFrames, 1);
     assert.equal(app.queuedFrames, 1);
+    assert.equal(app.fullscreenRequests, 0, 'Motion permission retains the takeoff gesture');
   }
 });
 
 test('a stale permission result cannot stop or overwrite the next calibration', async () => {
-  const app = createApp({ sensor: 'deferred' });
+  const app = createApp({ sensor: 'deferred', width: 390, height: 844 });
   app.click('tiltMode'); app.click('start');
   assert.equal(app.phase, 'calibrating');
   app.click('cancelFlight'); app.click('start');
@@ -276,6 +296,60 @@ test('a stale permission result cannot stop or overwrite the next calibration', 
   app.untilPhase('playing');
   assert.equal(app.elements.flightMode.textContent, 'TILT');
   assert.equal(app.maximumQueuedFrames, 1);
+});
+
+test('watch-sized viewers recover saved tilt to touch without touching the motion API', () => {
+  const storage = new Map([['sw.watchLite.v1', JSON.stringify({ mode: 'tilt', best: { 'balanced:45': 800 } })]]);
+  const app = createApp({ sensor: 'ready', storage });
+  assert.equal(app.elements.app.dataset.touchOnly, 'true');
+  assert.equal(app.elements.tiltMode.hidden, true);
+  assert.equal(app.elements.tiltMode.disabled, true);
+  assert.equal(app.elements.invertTiltRow.hidden, true);
+  assert.equal(JSON.parse(storage.get('sw.watchLite.v1')).mode, 'touch');
+  assert.equal(JSON.parse(storage.get('sw.watchLite.v1')).best['balanced:45'], 800);
+  app.click('tiltMode'); // A stale/synthetic button event cannot bypass the guard.
+  app.click('start');
+  app.untilPhase('playing');
+  assert.equal(app.elements.flightMode.textContent, 'TOUCH');
+  app.click('pause'); app.click('resume'); app.untilPhase('playing');
+  assert.equal(app.motionApiReads, 0);
+  assert.equal(app.motionConstructions, 0);
+  assert.equal(app.permissions.length, 0);
+});
+
+test('a Watch user agent stays touch-only even with an expanded layout viewport', () => {
+  const app = createApp({ width: 980, height: 600, userAgent: 'Apple Watch watchOS', sensor: 'ready' });
+  assert.equal(app.elements.tiltMode.hidden, true);
+  app.click('start'); app.untilPhase('playing');
+  assert.equal(app.elements.flightMode.textContent, 'TOUCH');
+  assert.equal(app.motionApiReads, 0);
+  assert.equal(app.motionConstructions, 0);
+});
+
+test('touch takeoff requests supported fullscreen from the gesture without claiming entry', async () => {
+  for (const fullscreen of ['resolve', 'prefixed']) {
+    const app = createApp({ fullscreen });
+    assert.equal(app.fullscreenRequests, 0, 'Never requests fullscreen on page load');
+    app.click('start');
+    assert.equal(app.fullscreenRequests, 1, 'Requests before the gesture returns');
+    assert.equal(app.document.fullscreenElement, undefined, 'A request alone is not a grant');
+    app.click('start');
+    assert.equal(app.fullscreenRequests, 1, 'Duplicate takeoff cannot request again');
+    await settlePermission();
+    app.untilPhase('playing');
+  }
+});
+
+test('unsupported or rejected fullscreen never prevents touch play', async () => {
+  for (const fullscreen of ['unsupported', 'throw', 'reject']) {
+    const app = createApp({ fullscreen });
+    app.click('start');
+    await settlePermission();
+    app.untilPhase('playing');
+    app.advance(1);
+    assert.ok(app.game.elapsedTime > 0);
+    assert.equal(app.elements.flightMode.textContent, 'TOUCH');
+  }
 });
 
 test('normal slow frames catch up, but a frame gap over two seconds pauses', () => {

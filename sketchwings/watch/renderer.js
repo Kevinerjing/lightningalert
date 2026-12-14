@@ -52,43 +52,28 @@ export function drawHangar(ctx, size, plane = 'balanced') {
   drawJet(ctx,w*.53,h*.46,-.25,Math.min(h*.27,w*.15),CYAN,plane,-.25);
 }
 
-function drawCity(ctx, player, radius) {
-  const grid = 58;
-  const startX = Math.floor((player.x-radius)/grid);
-  const endX = Math.ceil((player.x+radius)/grid);
-  const startY = Math.floor((player.y-radius)/grid);
-  const endY = Math.ceil((player.y+radius)/grid);
-  for (let row=startY;row<=endY;row++) {
-    for (let col=startX;col<=endX;col++) {
-      const hash = Math.abs((col*73856093)^(row*19349663));
-      const x=col*grid,y=row*grid;
-      if (hash%7===0) {
-        ctx.fillStyle='#0f3339';
-        ctx.fillRect(x+9,y+9,38,38);
-        continue;
-      }
-      ctx.fillStyle='#071923';
-      ctx.fillRect(x+12,y+14,34,35);
-      ctx.fillStyle=hash%3 ? '#17333f' : '#1b3b45';
-      ctx.fillRect(x+7,y+6,34,35);
-      ctx.fillStyle='#26454e';
-      ctx.fillRect(x+7,y+6,34,2);
-      ctx.fillStyle=hash%2 ? 'rgba(104,181,190,.20)' : 'rgba(222,170,104,.17)';
-      ctx.fillRect(x+13,y+15,5,2);
-      ctx.fillRect(x+27,y+15,5,2);
-      ctx.fillRect(x+13,y+28,5,2);
-      ctx.fillRect(x+27,y+28,5,2);
-    }
+function drawSky(ctx, width, height, elapsed, reducedMotion) {
+  const sky=ctx.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,'#0b243b');sky.addColorStop(1,'#17485d');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+  // A few faint, distant clouds keep the view open. They do not rotate with
+  // steering, and reduced-motion mode leaves this decorative layer still.
+  const drift=reducedMotion?0:elapsed*3;
+  const span=height+140;
+  for(let i=0;i<3;i++) {
+    const x=width*[.12,.88,.43][i];
+    const y=((height*[.08,.42,.78][i]+drift+70)%span)-70;
+    const size=Math.min(62,width*.22)*(i===1?1.12:1);
+    ctx.fillStyle='rgba(174,218,235,.045)';
+    ctx.beginPath();ctx.ellipse(x,y,size,size*.23,-.12,0,TAU);ctx.fill();
+    ctx.fillStyle='rgba(174,218,235,.035)';
+    ctx.beginPath();ctx.ellipse(x-size*.18,y-size*.1,size*.6,size*.22,.08,0,TAU);ctx.fill();
   }
-  ctx.strokeStyle='rgba(132,194,207,.09)';ctx.lineWidth=.6;ctx.beginPath();
-  for(let col=startX;col<=endX;col++){const x=col*grid-5;ctx.moveTo(x,startY*grid);ctx.lineTo(x,(endY+1)*grid);}
-  for(let row=startY;row<=endY;row++){const y=row*grid-5;ctx.moveTo(startX*grid,y);ctx.lineTo((endX+1)*grid,y);}
-  ctx.stroke();
 }
 
-function drawTarget(ctx, enemy) {
+function drawTarget(ctx, enemy, scale) {
   const x=enemy.position.x,y=enemy.position.y,r=14,s=5;
-  ctx.strokeStyle='#ffbd75';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.strokeStyle='#ffbd75';ctx.lineWidth=Math.max(1.2,1/scale);ctx.beginPath();
   for(const sx of [-1,1]) for(const sy of [-1,1]) {
     ctx.moveTo(x+sx*(r-s),y+sy*r);ctx.lineTo(x+sx*r,y+sy*r);ctx.lineTo(x+sx*r,y+sy*(r-s));
   }
@@ -98,28 +83,31 @@ function drawTarget(ctx, enemy) {
 export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={}) {
   const w=size.width,h=size.height;
   ctx.clearRect(0,0,w,h);
-  ctx.fillStyle='#102b35';ctx.fillRect(0,0,w,h);
-  // A fixed field of view keeps the smallest watch viewport playable.
-  const scale = Math.min(w/215,Math.max(100,h-64)/255);
-  const center={x:w*.5,y:Math.min(h-70,h*.64)};
-  const radius=Math.min(370,Math.hypot(w,h)/scale*.6);
+  drawSky(ctx,w,h,game.elapsedTime,reducedMotion);
+  const compact=w<=280||h<=300;
+  const scale=Math.min(w/215,Math.max(80,h-64)/255);
+  const playerSize=Math.max(7,11*scale);
+  // On a watch, use the space down to the controls to show more sky ahead.
+  // Keep entity sizes tied to the same world scale rather than enlarging their
+  // visible bodies independently of the collision geometry.
+  const playerY=compact?Math.min(h*.76,h-46-playerSize*1.7-6):Math.min(h-70,h*.64);
+  const center={x:w*.5,y:Math.max(45,playerY)};
   ctx.save();ctx.translate(center.x,center.y);ctx.scale(scale,scale);ctx.rotate(-game.playerHeading);ctx.translate(-game.playerPosition.x,-game.playerPosition.y);
-  drawCity(ctx,game.playerPosition,radius);
   for (const enemy of game.enemies) {
     if (enemy.isTelegraphing) {
       const a=enemy.pendingShotHeading ?? enemy.heading;
-      ctx.save();ctx.strokeStyle=`rgba(255,146,99,${.16+enemy.fireCharge*.35})`;ctx.lineWidth=1;ctx.setLineDash([3,5]);
+      ctx.save();ctx.strokeStyle=`rgba(255,146,99,${.24+enemy.fireCharge*.35})`;ctx.lineWidth=Math.max(1,.8/scale);ctx.setLineDash([3,5]);
       ctx.beginPath();ctx.moveTo(enemy.position.x,enemy.position.y);ctx.lineTo(enemy.position.x+Math.sin(a)*85,enemy.position.y-Math.cos(a)*85);ctx.stroke();ctx.restore();
     }
     drawJet(ctx,enemy.position.x,enemy.position.y,enemy.heading,8.4,CORAL,'light');
-    if(enemy.id===game.lockedTargetID)drawTarget(ctx,enemy);
+    if(enemy.id===game.lockedTargetID)drawTarget(ctx,enemy,scale);
   }
   for (const projectile of game.projectiles) {
     const missile=projectile.kind==='missile',enemy=projectile.kind==='enemyBullet';
     const tail=missile?10:enemy?5:7;
     ctx.beginPath();ctx.moveTo(projectile.position.x,projectile.position.y);
     ctx.lineTo(projectile.position.x-Math.sin(projectile.heading)*tail,projectile.position.y+Math.cos(projectile.heading)*tail);
-    ctx.strokeStyle=missile?'#ffcc8c':enemy?'#ff856d':'#b0fff1';ctx.lineWidth=missile?2.2:enemy?2:1.4;ctx.lineCap='round';ctx.stroke();
+    ctx.strokeStyle=missile?'#ffcc8c':enemy?'#ff856d':'#b0fff1';ctx.lineWidth=Math.max(missile?2.2:enemy?2:1.4,(enemy?1.3:1)/scale);ctx.lineCap='round';ctx.stroke();
   }
   for (const effect of game.effects) {
     const p=effect.progress;
@@ -127,7 +115,7 @@ export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={})
     if(effect.kind==='explosion') {
       ctx.strokeStyle='#ffc27e';ctx.lineWidth=2*(1-p);ctx.beginPath();ctx.arc(effect.position.x,effect.position.y,5+p*17,0,TAU);ctx.stroke();
       ctx.fillStyle='#ffe9be';ctx.beginPath();ctx.arc(effect.position.x,effect.position.y,Math.max(.2,5*(1-p)),0,TAU);ctx.fill();
-      if(!reducedMotion)for(let i=0;i<6;i++){const a=i*TAU/6;ctx.beginPath();ctx.moveTo(effect.position.x+Math.sin(a)*(4+p*16),effect.position.y+Math.cos(a)*(4+p*16));ctx.lineTo(effect.position.x+Math.sin(a)*(8+p*20),effect.position.y+Math.cos(a)*(8+p*20));ctx.stroke();}
+      if(!compact&&!reducedMotion)for(let i=0;i<6;i++){const a=i*TAU/6;ctx.beginPath();ctx.moveTo(effect.position.x+Math.sin(a)*(4+p*16),effect.position.y+Math.cos(a)*(4+p*16));ctx.lineTo(effect.position.x+Math.sin(a)*(8+p*20),effect.position.y+Math.cos(a)*(8+p*20));ctx.stroke();}
     }else if(effect.kind==='missileTrail') {
       ctx.fillStyle='rgba(235,215,186,.3)';ctx.beginPath();ctx.arc(effect.position.x,effect.position.y,1+p*3,0,TAU);ctx.fill();
     }else {
@@ -136,7 +124,6 @@ export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={})
     ctx.restore();
   }
   ctx.restore();
-  const playerSize=Math.max(7,11*scale);
   ctx.save();
   if(game.playerInvulnerability>0&&!reducedMotion)ctx.globalAlpha=.5+Math.sin(game.elapsedTime*30)*.25;
   if(game.health>0)drawJet(ctx,center.x,center.y,steering*.10,playerSize,CYAN,game.planeID,steering);
@@ -144,6 +131,5 @@ export function drawFlight(ctx, game, size, {steering=0,reducedMotion=false}={})
   // Leading sight line is intentionally small; automatic fire stays visually obvious.
   ctx.strokeStyle='rgba(121,242,213,.25)';ctx.lineWidth=1;ctx.beginPath();
   ctx.moveTo(center.x-4,center.y-33);ctx.lineTo(center.x+4,center.y-33);ctx.moveTo(center.x,center.y-37);ctx.lineTo(center.x,center.y-29);ctx.stroke();
-  const vignette=ctx.createLinearGradient(0,0,0,h);vignette.addColorStop(0,'rgba(4,16,24,.86)');vignette.addColorStop(.22,'rgba(4,16,24,0)');vignette.addColorStop(.75,'rgba(4,16,24,0)');vignette.addColorStop(1,'rgba(4,16,24,.8)');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
   if(game.health<game.plane.maxHP*.25){ctx.strokeStyle='rgba(255,133,109,.55)';ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,w-3,h-3);}
 }

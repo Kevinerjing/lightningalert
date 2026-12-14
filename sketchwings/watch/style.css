@@ -12,3 +12,49 @@
 @media(max-height:300px){.scrim.panel,.boot{justify-content:flex-start;padding-top:12px}}
 @media(max-height:220px){.hangar-art{display:none}.menu{gap:5px}.menu-hint{display:none}.brand p{font-size:5.8px}.aircraft-row select{height:29px}.menu-footer{height:16px}.boot h1{font-size:21px}.boot{gap:7px}.boot .small{font-size:9px}.pause-panel .secondary{padding:7px 9px;font-size:10px}.pause-panel .primary{min-height:32px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* A watch needs the view ahead more than decorative labels and scenery. */
+@media(max-width:280px),(max-height:300px){
+  .menu{gap:4px}.menu>*{flex-shrink:0}
+  .brand h1{font-size:16px}.brand p,.hangar-art{display:none}
+  .brand svg{width:20px;height:20px}
+  .aircraft-row select{height:32px;font-size:12px;padding:0 5px}
+  .plane-stats{font-size:9px;line-height:1.4}
+  .mode-row button{height:34px;font-size:12px}
+  .mode-row .settings-icon{flex-basis:34px}
+  .primary{min-height:40px;font-size:12px}
+  .menu-hint{font-size:10px;line-height:1.3}
+  .menu-footer{min-height:24px;height:auto}
+  .menu-footer .text-link{font-size:10px;min-height:24px;padding:4px 0}
+  #hud{padding:3px 6px}
+  .top-hud{height:28px;gap:4px}
+  .clock span{font-size:20px}.clock small,.score small{font-size:7.5px;letter-spacing:0}
+  .score{gap:3px}.score strong{font-size:15px}
+  .top-hud button{width:32px;height:32px}
+  .hp-row{position:absolute;top:30px;left:6px;right:44px;height:4px;margin:0;gap:0}
+  .hp-row>span,.hp-row b{display:none}.hp-track{width:100%;height:4px}
+  /* The status still announces to assistive technology without covering jets. */
+  .combat-message{width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .controls{left:5px;right:5px;bottom:4px;gap:4px}
+  .controls button{height:42px;border-radius:9px}
+  .turn{width:44px}.turn svg{width:20px;height:20px}
+  #missile{font-size:9px;letter-spacing:.2px;gap:0}
+  #missile svg{display:none}
+  .help-panel>p,.settings-panel>.small,.notice{font-size:12px;line-height:1.4}
+  .setting{font-size:12px}.setting select{font-size:12px;height:34px}
+}
+@media(max-height:190px){
+  .menu{justify-content:flex-start;padding:6px;gap:4px}
+  .brand h1{font-size:14px}.brand svg{display:none}
+  .aircraft-row select{height:30px}.mode-row button{height:30px}
+  .mode-row .settings-icon{flex-basis:30px}.primary{min-height:36px}
+  .menu-footer{min-height:22px}.menu-footer .text-link{min-height:22px}
+  .preflight{padding:8px;gap:4px}.preflight>strong{font-size:36px}
+  .scrim.panel{padding:8px;gap:5px}.results h2{font-size:34px}
+  .pause-panel h2{font-size:17px}
+}
+/* These rules apply only when the browser actually grants fullscreen. */
+#app:fullscreen{width:100%;max-width:none;height:100%;margin:0;border:0;box-shadow:none}
+:fullscreen #app{width:100%;max-width:none;height:var(--app-height,100vh);margin:0;border:0;box-shadow:none}
+#app:-webkit-full-screen{width:100%;max-width:none;height:100%;margin:0;border:0;box-shadow:none}
+:-webkit-full-screen #app{width:100%;max-width:none;height:var(--app-height,100vh);margin:0;border:0;box-shadow:none}

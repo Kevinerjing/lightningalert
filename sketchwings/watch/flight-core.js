@@ -9,14 +9,19 @@ export const PLANES = Object.freeze({
   heavy: Object.freeze({ id: 'heavy', title: 'Heavy', maxHP: 140, speed: 44, turnRate: 1.9 })
 });
 
-export const LIMITS = Object.freeze({ enemies: 6, projectiles: 64, effects: 40 });
+export const LIMITS = Object.freeze({ enemies: 2, projectiles: 64, effects: 40 });
 export const ROUND_DURATIONS = Object.freeze([30, 45, 60]);
 const STEP = 1 / 60;
 const EPSILON = 1e-9;
 const TAU = Math.PI * 2;
 const MAX_DELTA = 0.1;
 const MISSILE_RELOAD = 4.5;
-const TELEGRAPH_TIME = 0.55;
+const TELEGRAPH_TIME = 0.9;
+const FIRST_REINFORCEMENT_DELAY = 6;
+const REINFORCEMENT_INTERVAL = 5;
+const SPAWN_SEPARATION = 70;
+const BREAKAWAY_DISTANCE = 110;
+const BREAKAWAY_DURATION = 3.2;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const forward = heading => ({ x: Math.sin(heading), y: -Math.cos(heading) });
 const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -59,7 +64,7 @@ export class FlightGame {
     this.events = { playerHits: 0, enemiesDestroyed: 0, missileLaunches: 0, roundEnds: 0 };
     this._accumulator = 0;
     this._shotTimer = 0.12;
-    this._spawnTimer = 1.8;
+    this._spawnTimer = FIRST_REINFORCEMENT_DELAY;
     this._rngState = 42;
     this._nextID = 1;
   }
@@ -83,7 +88,6 @@ export class FlightGame {
       Math.abs(value - requested) < Math.abs(best - requested) ? value : best, 45);
     this._rngState = Number.isFinite(seed) ? seed >>> 0 : 42;
     this._spawnEnemy(true);
-    this._spawnEnemy(false);
     this._refreshLock();
     return this;
   }
@@ -151,7 +155,9 @@ export class FlightGame {
     this._spawnTimer -= dt;
     if (this._spawnTimer <= 0) {
       if (this.enemies.length < LIMITS.enemies) this._spawnEnemy(false);
-      this._spawnTimer += Math.max(1.2, 1.9 - this.elapsedTime / 100);
+      // Consume each slot even when the arena is full. Vacancies must not
+      // release a queued wave or shorten the gap between new opponents.
+      this._spawnTimer += REINFORCEMENT_INTERVAL;
     }
     this._updateEnemies(dt);
     this._refreshLock();
@@ -167,32 +173,47 @@ export class FlightGame {
   }
 
   _spawnEnemy(centered) {
-    if (this.enemies.length >= LIMITS.enemies) return;
-    const angle = this.playerHeading + (centered ? 0 : (this._random() - 0.5) * 1.1);
-    const direction = forward(angle);
-    const range = centered ? 180 : 155 + this._random() * 85;
-    const position = { x: this.playerPosition.x + direction.x * range, y: this.playerPosition.y + direction.y * range };
+    if (this.enemies.length >= LIMITS.enemies) return false;
+    let position;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const angle = this.playerHeading + (centered ? 0 : (this._random() - 0.5) * 1.4);
+      const direction = forward(angle);
+      const range = centered ? 180 : 190 + this._random() * 65;
+      const candidate = { x: this.playerPosition.x + direction.x * range, y: this.playerPosition.y + direction.y * range };
+      if (this.enemies.every(enemy => distanceSquared(enemy.position, candidate) >= SPAWN_SEPARATION ** 2)) {
+        position = candidate;
+        break;
+      }
+    }
+    // If the approach corridor is occupied, wait for the next normal slot.
+    if (!position) return false;
     const maxHealth = 32 + Math.floor(this._random() * 13);
     this.enemies.push({
       id: this._nextID++, position, heading: headingTo(position, this.playerPosition),
       health: maxHealth, maxHealth, radius: 8, fireCharge: 0, isTelegraphing: false,
-      speed: 26 + this._random() * 10, fireTimer: 1.3 + this._random() * 1.1,
-      warningRemaining: 0, pendingShotHeading: 0, strafePhase: this._random() * TAU
+      speed: 14 + this._random() * 6, fireTimer: 1.8 + this._random() * 0.8,
+      warningRemaining: 0, pendingShotHeading: 0, strafePhase: this._random() * TAU,
+      breakawayRemaining: 0, breakawayHeading: 0
     });
+    return true;
   }
 
   _updateEnemies(dt) {
     for (const enemy of this.enemies) {
       const distance = Math.sqrt(distanceSquared(enemy.position, this.playerPosition));
-      let target = this.playerPosition;
-      if (distance < 48) {
-        const ahead = forward(this.playerHeading);
+      let breakingAway = enemy.breakawayRemaining > 0;
+      if (!breakingAway && distance < BREAKAWAY_DISTANCE) {
         const side = enemy.id % 2 === 0 ? 1 : -1;
-        target = { x: this.playerPosition.x + ahead.x * 55 + Math.cos(this.playerHeading) * side * 42,
-          y: this.playerPosition.y + ahead.y * 55 + Math.sin(this.playerHeading) * side * 42 };
+        // Commit to a fly-by early, while there is room to turn. Holding this
+        // heading prevents a close opponent from continually aiming at the pilot.
+        enemy.breakawayHeading = headingTo(this.playerPosition, enemy.position) + side * Math.PI / 3;
+        enemy.breakawayRemaining = BREAKAWAY_DURATION;
+        breakingAway = true;
       }
-      const desired = headingTo(enemy.position, target) + Math.sin(this.elapsedTime * 1.3 + enemy.strafePhase) * 0.07;
-      enemy.heading = turnToward(enemy.heading, desired, 1.7 * dt);
+      const desired = breakingAway ? enemy.breakawayHeading
+        : headingTo(enemy.position, this.playerPosition) + Math.sin(this.elapsedTime * 1.3 + enemy.strafePhase) * 0.07;
+      if (breakingAway) enemy.breakawayRemaining = Math.max(0, enemy.breakawayRemaining - dt);
+      enemy.heading = turnToward(enemy.heading, desired, (breakingAway ? 2.8 : 1.3) * dt);
       const direction = forward(enemy.heading);
       enemy.position.x += direction.x * enemy.speed * dt;
       enemy.position.y += direction.y * enemy.speed * dt;
@@ -202,13 +223,13 @@ export class FlightGame {
         enemy.isTelegraphing = true;
         if (enemy.warningRemaining <= EPSILON) {
           this._addProjectile({ position: { ...enemy.position }, heading: enemy.pendingShotHeading,
-            kind: 'enemyBullet', speed: 125, damage: 10, remainingLifetime: 2.5 });
+            kind: 'enemyBullet', speed: 90, damage: 10, remainingLifetime: 2.5 });
           this._effect(enemy.position, 'muzzle', 0.1, 4);
-          enemy.fireTimer = 2.2 + this._random() * 1.2;
+          enemy.fireTimer = 3.8 + this._random() * 1.4;
           enemy.fireCharge = 0;
           enemy.isTelegraphing = false;
         }
-      } else {
+      } else if (!breakingAway) {
         enemy.fireTimer -= dt;
         const aim = headingTo(enemy.position, this.playerPosition);
         if (enemy.fireTimer <= 0 && distance < 265 && Math.abs(wrapAngle(aim - enemy.heading)) < 0.8) {
