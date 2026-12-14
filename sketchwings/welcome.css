@@ -13,11 +13,11 @@
 #swWelcome .swWelcomeActions{display:flex;flex-direction:column;gap:12px;width:min(350px,100%)}
 #swWelcome .swWelcomeActions button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:54px;margin:0;padding:12px 20px;border:1px solid transparent;border-radius:10px;font:750 15px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.035em;cursor:pointer;touch-action:manipulation;transform:none;text-transform:none;-webkit-text-stroke:0;box-shadow:none}
 #swWelcome #swWelcomeEnter{background:#ffcd79;border-color:#ffd995;color:#14222b;box-shadow:0 5px 25px #ffc36c16;letter-spacing:.12em}
-#swWelcome #swWelcomeEnter span{font-size:24px;line-height:1;margin-left:9px}
+#swWelcome #swWelcomeEnter .swWelcomeArrow{width:22px;height:22px;flex-shrink:0;margin-left:9px}
 #swWelcome #swWelcomeEnter:hover{background:#ffdc9e}
 #swWelcome #swWelcomeWatch{background:#102b3e88;border-color:#60899e66;color:#e8f4fb;font-weight:600;letter-spacing:0}
 #swWelcome #swWelcomeWatch:hover{background:#193d52;border-color:#8dc4db}
-#swWelcome .swWelcomePlayIcon{font-size:12px;color:#8de3f2}
+#swWelcome .swWelcomePlayIcon{width:14px;height:14px;flex-shrink:0;color:#8de3f2}
 #swWelcome .swWelcomeDuration{margin-left:auto;padding-left:14px;font-size:12px;font-weight:500;color:#97b3c5}
 #swWelcome .swWelcomeNote{margin:1px 0 0;text-align:center;color:#819eaf;font-size:12px;line-height:1.4}
 #swWelcome .swWelcomeVisual{justify-self:center;width:min(440px,calc((100dvh - 132px)*.5625),100%);min-width:0}
@@ -80,5 +80,7 @@
  #swWelcome .swWelcomeActions{gap:8px}
  #swWelcome .swWelcomeActions button{min-height:42px;padding:9px 16px;font-size:13px}
  #swWelcome .swWelcomeVisual{width:min(100%,calc((100dvh - 86px)*.5625))}
+ #swWelcome .swWelcomePreviewControls{justify-content:center}
+ #swWelcome #swWelcomePreviewStatus{display:none}
 }
 @media(prefers-reduced-motion:reduce){#swWelcome *,#swTrailer *{scroll-behavior:auto;transition:none!important;animation:none!important}}

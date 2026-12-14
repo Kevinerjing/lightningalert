@@ -23,11 +23,11 @@
     <div class="swWelcomeMessage">
      <p class="swWelcomeBrand">SKETCH <span>WINGS</span></p>
      <h1 id="swWelcomeTitle">Your design.<br>Your sky.</h1>
-     <p class="swWelcomeLead">Draw a plane. Shape its stats.<br>Take it into battle.</p>
+     <p class="swWelcomeLead">Draw a plane. Shape its stats. <br>Take it into battle.</p>
     </div>
     <div class="swWelcomeActions">
-     <button id="swWelcomeEnter" class="swWelcomePrimary" type="button" autofocus>PLAY NOW <span aria-hidden="true">↗</span></button>
-     <button id="swWelcomeWatch" class="swWelcomeSecondary" type="button"><span class="swWelcomePlayIcon" aria-hidden="true">▶</span> Watch trailer <span class="swWelcomeDuration">44 sec</span></button>
+     <button id="swWelcomeEnter" class="swWelcomePrimary" type="button" autofocus>PLAY NOW <svg class="swWelcomeArrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></button>
+     <button id="swWelcomeWatch" class="swWelcomeSecondary" type="button"><svg class="swWelcomePlayIcon" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="m4 2 10 6-10 6Z"/></svg> Watch trailer <span class="swWelcomeDuration">44 sec</span></button>
      <p class="swWelcomeNote">Enter your hangar anytime.</p>
     </div>
    </div>
