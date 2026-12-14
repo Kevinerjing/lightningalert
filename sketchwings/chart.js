@@ -23,6 +23,7 @@ globalThis.FlightChart=(()=>{
  // Bake small shaded-relief charts only once. Average the flight mesh's
  // elevation samples. A two-pass shore distance gives water depth bands.
  function bake(id){
+   if(id===2)return Harbour.chart();
    const data=globalThis.drawCoast?.chart?.();
    if(!data)return null;
    const {size,height:H,unit,lights}=data,n=size>>1,step=unit*2;

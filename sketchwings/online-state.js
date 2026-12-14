@@ -4,7 +4,7 @@ globalThis.OnlineState = (() => {
   'use strict';
   const views = new WeakMap();
   const count = 10, side = 5, maxBullets = 512, maxEvents = 128;
-  const types = ['shot', 'hit', 'kill', 'spawn'];
+  const types = ['shot', 'hit', 'kill', 'spawn', 'burst'];
   const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
   const slot = id => int(id, 0, count-1);
   const team = id => Math.floor(id/side);
@@ -41,9 +41,9 @@ globalThis.OnlineState = (() => {
         milli(p.hurt), milli(p.shield), milli(p.respawn),
         (p.human ? 1 : 0) | (p.boosting ? 2 : 0) | (p.braking ? 4 : 0) |
         (p.returning ? 8 : 0) | (p.returnDir < 0 ? 16 : 0),
-        callsign(p.name,p.id)
+        callsign(p.name,p.id), milli(p.missileWait||0)
       ]),
-      bullets:sim.bullets.slice(-maxBullets).map(b => [...motion(b), b.owner, b.lock ?? -1, milli(b.life)]),
+      bullets:sim.bullets.slice(-maxBullets).map(b => [...motion(b), b.owner, b.lock ?? -1, milli(b.life),b.missile?1:0]),
       events:sim.events.slice(-maxEvents).map(e => [types.indexOf(e.type), e.actor, e.target, ...position(e)])
     };
   }
@@ -52,7 +52,7 @@ globalThis.OnlineState = (() => {
     && Math.hypot(x,z) <= 11801;
   const velocity = (r,n) => int(r[3],-n,n) && int(r[4],-n,n) && int(r[5],-n,n);
   function validPlane(r) {
-    return array(r,22) && inArena(r[0],r[1],r[2]) && velocity(r,3000)
+    return array(r,23) && int(r[22],0,11000) && inArena(r[0],r[1],r[2]) && velocity(r,3000)
       && int(r[6],-31416,31416) && int(r[7],-700,700) && int(r[8],-1120,1120) && int(r[9],-3000,3000)
       && int(r[10],0,3000) && int(r[11],450,1000) && int(r[13],1,200) && int(r[12],0,r[13])
       && int(r[14],0,1000) && int(r[15],0,1000) && int(r[16],1,1001)
@@ -60,9 +60,9 @@ globalThis.OnlineState = (() => {
       && typeof r[21] === 'string' && r[21].length <= 32 && r[21] === callsign(r[21],0);
   }
   function validBullet(r) {
-    return array(r,9) && int(r[0],-22000,22000) && int(r[1],0,16000) && int(r[2],-22000,22000)
+    return array(r,10) && int(r[9],0,1) && int(r[0],-22000,22000) && int(r[1],0,16000) && int(r[2],-22000,22000)
       && velocity(r,7800) && slot(r[6]) && (r[7] === -1 || slot(r[7]) && team(r[7]) !== team(r[6]))
-      && int(r[8],0,1150);
+      && int(r[8],0,r[9]?3200:1150);
   }
   function validEvent(r) {
     if (!array(r,6) || !int(r[0],0,types.length-1) || !slot(r[1]) || !inArena(r[3],r[4],r[5])) return false;
@@ -106,11 +106,11 @@ globalThis.OnlineState = (() => {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],
         kills:r[14], deaths:r[15], life:r[16], dead:!r[12], hurt:r[17]/1000, shield:r[18]/1000,
         respawn:r[19]/1000, human:!!(flags&1), boosting:!!(flags&2), braking:!!(flags&4),
-        returning:!!(flags&8), returnDir:flags&16 ? -1 : 1, name:r[21]
+        returning:!!(flags&8), returnDir:flags&16 ? -1 : 1, name:r[21], missileWait:r[22]/1000
       });
     }
     sim.bullets = packet.bullets.map(r => ({
-      ...coords(r), ...speed(r), owner:id(r[6]), team:team(id(r[6])), lock:id(r[7]), life:r[8]/1000
+      ...coords(r), ...speed(r), owner:id(r[6]), team:team(id(r[6])), lock:id(r[7]), life:r[8]/1000, missile:r[9]?(sim.planes[id(r[6])].missile||Missiles.decode(null)):null
     }));
     for (const r of packet.events) {
       sim.events.push({type:types[r[0]], actor:id(r[1]), target:id(r[2]), ...coords(r,3)});

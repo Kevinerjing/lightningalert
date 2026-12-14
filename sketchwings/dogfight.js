@@ -209,7 +209,7 @@
         x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
         hp:p.maxHp, hpRounding:0, dead:false, respawn:0, hurt:0, shield:first ? 0 : 1.25,
-        returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0,
+        returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
         think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
         escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
         style:random(.85,1.15), lastHit:-10, pursuit:0, avoid:-1, avoidFor:0
@@ -327,12 +327,16 @@
       const radius=Math.hypot(p.x,p.z);
       if (radius>1180) { p.x*=1180/radius; p.z*=1180/radius; }
       p.cooldown=p.cooldown<=dt+1e-9 ? 0 : p.cooldown-dt;
-      if (!this.training && cmd.fire && !p.cooldown) this.volley(p,cmd.lock);
+      p.missileWait=Math.max(0,p.missileWait-dt);
+      if (!this.training && cmd.fire) {
+        const m=cmd.missile&&p.human?p.missile:null;
+        if(m?!p.missileWait:!p.cooldown)this.volley(p,cmd.lock,m);
+      }
     }
 
-    volley(p,q) {
+    volley(p,q,m=null) {
       const human = p.human;
-      const speed=human?780:610;
+      const speed=m?m.speed:human?780:610;
       const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),sp=Math.sin(p.pitch),cp=Math.cos(p.pitch);
       const sr=Math.sin(p.roll),cr=Math.cos(p.roll);
       const fx=sy*cp, fy=sp, fz=cy*cp;
@@ -340,7 +344,7 @@
       let assist=false, dx=fx*1000, dy=fy*1000, dz=fz*1000;
       if (q && this.planes[q.id]===q && !q.dead && q.team!==p.team) {
         const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,d=Math.hypot(x,y,z);
-        assist = (fx*x+fy*y+fz*z)>Math.cos(human?.24:.37)*d;
+        assist = (!m||(d<m.range&&!q.shield))&&(fx*x+fy*y+fz*z)>Math.cos(m?m.angle:human?.24:.37)*d;
         if (assist) {
           let t=d/speed;
           if (human) t=Math.hypot(x+q.vx*t,y+q.vy*t,z+q.vz*t)/speed;
@@ -351,19 +355,20 @@
           dz=z+q.vz*t+random(-scatter,scatter)*d;
         }
       }
-      for (let i=0; i<p.ports.length; i++) {
-        const [side,along]=p.ports[i];
+      // A single custom sprite per launch, cycling through the drawn mounts.
+      for (let i=0; i<(m?1:p.ports.length); i++) {
+        const [side,along]=p.ports[m?p.mount++%p.ports.length:i];
         const ox=rx*side+fx*along, oy=ry*side+fy*along, oz=rz*side+fz*along;
         const ax=dx-(assist?ox:0),ay=dy-(assist?oy:0),az=dz-(assist?oz:0);
         const scale=speed/Math.max(1,Math.hypot(ax,ay,az));
         this.bullets.push({
           x:p.x+ox, y:p.y+oy, z:p.z+oz, vx:ax*scale, vy:ay*scale, vz:az*scale,
-          owner:p.id, team:p.team, life:human?.86:1.15,
-          damage:human?2+(i===0?Math.max(0,4-p.ports.length):0):4,
+          owner:p.id, team:p.team, missile:m, life:m?m.range/m.speed:human?.86:1.15,
+          damage:m?m.damage:human?2+(i===0?Math.max(0,4-p.ports.length):0):4,
           lock:human&&assist?q.id:-1, targetLife:q?.life
         });
       }
-      p.cooldown=1/p.rate;
+      if(m)p.missileWait=m.reload;else p.cooldown=1/p.rate;
       if (human) this.emit('shot',p.id,assist?q.id:-1,p);
       else {
         if (p.burst<=0) p.burst=Math.floor(random(3,7));
@@ -372,17 +377,21 @@
     }
 
     collide(b,dt) {
-      const aim=this.planes[b.lock];
+      const aim=this.planes[b.lock],m=b.missile;
+      if(m){
+        dt=Math.min(dt,b.life);
+        if(!aim||aim.dead||aim.life!==b.targetLife||aim.shield>0)b.lock=-1;
+      }
       // A gentle bend keeps assisted shots on course against banking opponents.
-      if (aim && !aim.dead && aim.life===b.targetLife) {
+      if (b.lock>=0 && aim && !aim.dead && aim.life===b.targetLife) {
         const x=aim.x-b.x, y=aim.y-b.y, z=aim.z-b.z;
         if (x*b.vx+y*b.vy+z*b.vz>0) {
-          const seconds=Math.max(.025,Math.hypot(x,y,z)/780);
-          const follow=1-Math.exp(-dt*2.8);
+          const speed=m?m.speed:780,seconds=Math.max(.025,Math.hypot(x,y,z)/speed);
+          const follow=1-Math.exp(-dt*(m?1.5+m.tracking*.075:2.8));
           b.vx=approach(b.vx,x/seconds+aim.vx,follow);
           b.vy=approach(b.vy,y/seconds+aim.vy,follow);
           b.vz=approach(b.vz,z/seconds+aim.vz,follow);
-          const change=780/Math.max(1,Math.hypot(b.vx,b.vy,b.vz));
+          const change=speed/Math.max(1,Math.hypot(b.vx,b.vy,b.vz));
           b.vx*=change;b.vy*=change;b.vz*=change;
         }
       }
@@ -397,9 +406,23 @@
         if(hit<first){first=hit;target=q}
       }
       if(target){
-        const q=target;
         const p=this.planes[b.owner];
-        q.hp=Math.max(0,q.hp-b.damage);
+        if(m)this.emit('burst',p.id,target.id,target);
+        this.damage(p,target,b.damage);
+        if(m)for(const q of this.planes){
+          if(this.winner!==null)break;
+          if(q===target||q.dead||q.shield>0||q.team===p.team)continue;
+          const d=Math.hypot(q.x-target.x,q.y-target.y,q.z-target.z);
+          if(d<m.radius)this.damage(p,q,Math.max(1,Math.round(m.damage*.6*(1-d/m.radius))));
+        }
+        return false;
+      }
+      b.x+=dx;b.y+=dy;b.z+=dz;b.life-=dt;
+      return b.life>0 && b.y>0;
+    }
+
+    damage(p,q,amount){
+        q.hp=Math.max(0,q.hp-amount);
         q.hurt=1; q.lastHit=this.time;
         this.emit('hit',p.id,q.id,q);
         if (!q.hp) {
@@ -412,10 +435,6 @@
           q.breakPitch=clamp((236-q.y)/200+random(-.61,.61));
           q.escape=random(.43,.94);q.dodge=random(2.7,4);
         }
-        return false;
-      }
-      b.x+=dx;b.y+=dy;b.z+=dz;b.life-=dt;
-      return b.life>0 && b.y>0;
     }
 
     step(dt,input={}) {

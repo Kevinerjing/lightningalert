@@ -1,0 +1,69 @@
+#drawMissile{position:absolute;z-index:2;top:12px;right:12px;padding:9px 12px;border:1px solid #e3c77585;color:#ffdc80;background:#112a32ed;border-radius:9px;font:1rem round,sans-serif}
+.designing #drawMissile,#arena.training #weaponMode,#arena.training #incoming{display:none!important}
+#arena #flightBtns #weaponMode[aria-pressed=true]{background:linear-gradient(90deg,#986237 var(--charged),#293849 var(--charged));border-color:#ffcb71;color:#fff5ce;font-variant-numeric:tabular-nums}
+#incoming{position:absolute;pointer-events:none;top:26%;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:7px;background:#7d2927ed;color:#ffe3b9;font:bold 1rem round,sans-serif;white-space:nowrap}
+#modal:has(#missileLab){width:min(740px,96vw);border-radius:18px}
+#modal:has(#missileLab) .modalContent{padding:clamp(12px,2.6vw,23px)}
+#missileLab{text-align:left;font:1rem round,sans-serif}
+#missileLab header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 0 8px}
+#missileLab h2{font:2rem block,sans-serif;color:#ffda76;margin:0}
+#missileLab button{padding:8px 12px;min-height:36px;border-radius:8px;border:1px solid #9bbcc64a;background:#294650;color:#fff;font:inherit;justify-content:center}
+#missileLab button:enabled:hover{border-color:#ffd770}
+#missileLab button:disabled{opacity:.48}
+#missileLab button[aria-pressed=true]{background:#476673;border-color:#cce9ef}
+#missileLab #mlSave{background:#ffda76;color:#112c35;font-weight:bold;margin-left:auto}
+.mlGrid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}
+.mlPad{position:relative;width:min(100%,45vh);justify-self:center}
+.mlPad canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;background-color:#0d222c;background-image:linear-gradient(#6ec9bd18 1px,transparent 1px),linear-gradient(90deg,#6ec9bd18 1px,transparent 1px);background-size:3.125% 2.5%;border-radius:11px;outline:1px solid #7ebcb672}
+.mlPad small{pointer-events:none;position:absolute;left:7px;top:6px;font-size:.65rem;letter-spacing:.1em;color:#9dc2c6}
+.mlSide{display:grid;gap:10px;min-width:0}
+.mlTools,.mlActions{display:flex;gap:6px;flex-wrap:wrap}
+.mlActions{margin:14px 0 10px}
+#missileLab .mlTools button{flex:1;padding:6px 4px;font-size:.93em}
+#missileLab button[data-ink="1"]{color:#92ead3}
+#missileLab button[data-ink="2"]{color:#ffca66}
+#missileLab button[data-ink="3"]{color:#cebaff}
+#missileLab p{font: .91em/1.3 round,sans-serif;color:#c5dce2}
+#mlTip{min-height:3.9em}
+#mlStats{display:grid;gap:7px}
+#mlStats label{display:grid;grid-template-columns:1fr auto;font-size:.94em}
+#mlStats b{color:#a2f4dc;font-variant-numeric:tabular-nums}
+#mlStats meter{grid-column:1/-1;width:100%;height:10px;border:0;background:none}
+#mlStats meter::-webkit-meter-bar{background:#0d262d;border:none}
+#mlStats meter::-webkit-meter-optimum-value{background:#7de4cd}
+#mlEffect{color:#ffda76}
+#mlStatus{min-height:2.6em}
+@media(max-width:650px){
+ #arena #flightBtns{gap:3px}
+ #arena #flightBtns button{width:min(16vw,59px);font-size:clamp(.64rem,2.7vw,.79rem)}
+ #drawMissile{font-size:.79rem;padding:7px;top:6px;right:6px}
+ #missileLab{font-size:.86rem}
+ #missileLab button{padding:6px 8px}
+ .mlGrid{gap:10px}
+ .mlTools{display:grid;grid-template-columns:1fr 1fr}
+ .mlSide,#mlStats{gap:5px}
+}
+@media(max-width:510px) and (orientation:portrait){
+ .mlGrid{grid-template-columns:1fr}
+ .mlPad{width:min(62vw,31vh)}
+ .mlTools{grid-template-columns:repeat(4,1fr)}
+ #mlStats{grid-template-columns:1fr 1fr;gap:3px 12px}
+ #mlTip,#mlStatus{min-height:0}
+ .mlActions{gap:4px;margin:8px 0}
+ #missileLab button{font-size:.9em;padding:5px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #modal:has(#missileLab) .modalContent{padding:8px 14px}
+ #missileLab header{margin:0 0 5px;padding:0}
+ #missileLab h2{font-size:1.35rem}
+ .mlGrid{grid-template-columns: min(38%,53vh) 1fr;gap:12px}
+ .mlPad{width:min(100%,52vh)}
+ .mlSide{gap:4px;font-size:.84rem}
+ #mlStats{grid-template-columns:1fr 1fr;gap:2px 12px}
+ #mlStatus,#mlTip{min-height:0}
+ .mlActions{margin:5px 0}
+ #missileLab button{min-height:30px;padding:4px 8px}
+ #missileLab>p{display:none}
+}
+#modal .arenaPick>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modal .arenaPick span{background-position:center;text-align:center;font-size:clamp(.8rem,3.2vw,1rem);padding:6px 3px}

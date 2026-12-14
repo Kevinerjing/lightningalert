@@ -20,7 +20,15 @@ function skyLayer(){
 let state='edit',model=null,g,W,H,dpr,frame,last=0,sim,view,cam,focus,auto=false,tracking=false,
  pointer=null,keys=new Set(),boost=false,labels=[],manual=null,fading=0,chain=0,flash=0,
  effects=[],trail=[],feeds=[],watch=0,noticeEnd=0,dragging=null,pinch=null,displayTime=0;
-let behind=false;
+let behind=false,missileMode=false;
+const modeBtn=$('#weaponMode');
+function switchMode(){
+ if(state!=='fly'||course)return;
+ missileMode=!missileMode;clearAim();tapFire=false;
+ modeBtn.setAttribute('aria-pressed',missileMode);
+ message(missileMode?sim.player.missile.style+' missile · '+sim.player.missile.damage+' damage':'Gun · Regular fire',1.35)
+}
+modeBtn.onclick=switchMode;
 let cockpit=false,braking=false,mousePoint=null,mouseFire=false,launching=false,trigger=false;
 let pixels=1740000,late=0,aimed=false;
 // Only one assist can take control. A mark is a visual cue, never a steering command.
@@ -107,7 +115,7 @@ $('#see3d').onclick=viewPlane;$('#edit').onclick=()=>{change('edit');globalThis.
 $('#compareFinish').onclick=()=>{
  if(state!=='view'||modal.open)return;
  const pose=rotating?basis(.62,-1.045):basis(spin,tilt);
- const card=comparisonCard(model,polished,pose,place);
+ const card=comparisonCard(model,polished,pose,Math.min(place,1));
  const close=()=>{modal.close();$('.modalContent').replaceChildren()};
  showModal('<img id="comparison" alt="Original finish on the left and polished finish on the right">'+
   '<div class="pairBtn"><button class="secondary done">Back to preview</button>'+
@@ -203,15 +211,18 @@ function display(dt){
    yaw:yaw+spin,pitch:inclination,roll:motion?-.049+.046*Math.sin(theta*2):0,
    f:Math.max(H*.95,W*.65),cx:W*.5,cy:H*y};
  const eye=basis(v.yaw,v.pitch,v.roll);
+ if(place===2)Harbour.render(g,v,W,H,displayTime);
+ else {
  drawVista(g,v,W,H,displayTime,true,place);
  drawAir(g,v,W,H,displayTime,(x,y,z)=>{
    x-=v.x;y-=v.y;z-=v.z;
    const d=x*eye[6]+y*eye[7]+z*eye[8],k=v.f/Math.max(.1,d);
    return {d,x:v.cx+k*(x*eye[0]+y*eye[1]+z*eye[2]),y:v.cy-k*(x*eye[3]+y*eye[4]+z*eye[5])}
  },place);
+ }
  const bank=motion?-.104+.045*Math.sin(theta*2):0;
  const pose=motion?viewMatrix(basis(v.yaw,tilt,v.roll),basis(yaw,0,bank)):basis(spin,tilt);
- const settings={map:place,view:eye,dpr,moving:motion||!!dragging};
+ const settings={map:Math.min(1,place),view:eye,dpr,moving:motion||!!dragging};
  if(launching&&displayTime<1.47){
     const t=clamp(displayTime/.78,0,1),f=clamp((displayTime-.78)/.69,0,1),lift=f*f*(3-2*f);
     g.save();
@@ -221,8 +232,9 @@ function display(dt){
  }else renderer.render(g,model,W*.5,H*y,span,pose,displayTime,false,true,settings);
  lensLight(v,place)
 }
-const maps=['Sunset Isles','Aurora Fjord'];
-let place=read('map',0)===1?1:0;
+const maps=['Sunset Isles','Aurora Fjord','Neon Harbour'];
+const savedMap=read('map',0);
+let place=[0,1,2].includes(savedMap)?savedMap:0;
 let difficulty=read('difficulty','normal');
 if(!['rookie','normal','ace'].includes(difficulty))difficulty='normal';
 let goal=read('goal',12)===6?6:12;
@@ -243,6 +255,7 @@ function optionsMenu(){
  '<div class="switches">'+toggle('assist','Auto fire',read('autoMode',false))+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+'</div>'+
  '<p class="shorthelp">'+assistTip(read('autoMode',false))+'</p>'+
  '<button class="action apply">Save settings</button>',()=>modal.close());
+ $('.arenaPick label:nth-child(3) span').style.backgroundImage=Harbour.thumbnail();
  $('#assist').onchange=e=>{$('.shorthelp').textContent=assistTip(e.target.checked)};
  $('.close').onclick=()=>modal.close();
  $('.apply').onclick=()=>{
@@ -279,6 +292,7 @@ function flightSchool(){
 window.startTraining=flightSchool;$('#training').onclick=flightSchool;
 const online=()=>!!globalThis.Online?.active;
 globalThis.Online?.setup({
+ map:()=>place,
  prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
@@ -295,6 +309,8 @@ function start(which=-1,world=null,map=0){
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
  // Resolve the current drawing after refits and multiplayer seat changes.
  sim.flightModel=p=>p.id===0?model:online()?Online.aircraft(p):p.design;
+ missileMode=false;modeBtn.setAttribute('aria-pressed','false');
+ sim.player.missile=Missiles.current;
  course=sim.training?new Course(which,sim.player):null;
  if(!world)globalThis.PilotAccount?.presence?.(sim.training?'training':'battle');
  if(!sim.training)globalThis.PilotAccount?.begin();
@@ -371,6 +387,9 @@ function updateHud(){
    text($('#ringsHud span'),sim.time.toFixed(1)+'s');
    hud.msg.hidden=sim.time>noticeEnd;return;
  }
+ text(modeBtn.lastElementChild,missileMode?(p.missileWait>0?p.missileWait.toFixed(1)+'s':'Missile'):'Gun');
+ modeBtn.style.setProperty('--charged',missileMode?100*(1-p.missileWait/p.missile.reload)+'%':'0%');
+ $('#incoming').hidden=p.dead||!sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
  text(hud.hp,p.hp+' / '+p.maxHp);let progress=(p.hp/p.maxHp*100).toFixed(1)+'%';
  if(hud.bar.style.width!==progress){hud.bar.style.width=progress;hud.bar.style.background=p.hp>p.maxHp*.30?'#95d5c2':'#ff724e'}
  text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
@@ -456,11 +475,12 @@ function input(){
      turn=bound(v.bearing*2.65);climb=bound(v.pitch/.67)
    }
  }
- let lock=null,err=auto?.11:.24;
+ const m=missileMode?p.missile:null;
+ let lock=null,err=m?m.angle*(auto?.72:1):auto?.11:.24;
  if(!behind&&!p.returning)for(const enemy of sim.planes){
    if(!enemy.team||enemy.dead||enemy.shield>0||(tracking&&enemy!==focus))continue;
    const v=vec(p,enemy);
-   if(v.distance<(auto?510:642)&&v.error<err){lock=enemy;err=v.error}
+   if(v.distance<(m?m.range:auto?510:642)&&v.error<err){lock=enemy;err=v.error}
  }
  if(lock&&!tracking)focus=lock;
  // Measure continuous aim on the same rival in game time, independent of FPS.
@@ -470,7 +490,7 @@ function input(){
  }else clearAim();
  aimed=!!lock&&(!auto||holdProgress>=1);
  trigger=(auto&&aimed)||firing;
- return {...motion,turn,climb,lock,fire:trigger}
+ return {...motion,turn,climb,lock,fire:trigger,missile:missileMode}
 }
 function rivalAt(e){
  return labels.filter(o=>o.p.team&&Math.hypot(o.x-e.clientX,o.y-e.clientY)<Math.max(45,o.r+26))
@@ -587,8 +607,8 @@ const teams=['#84cfec','#fc7765'];
 function aircraft(p,q,span){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){g.save();g.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
- if(p.id===0)renderer.render(g,model,q.x,q.y,span,m,sim.time,p.boosting,false,{view,map:flyMap,damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
- else ChalkPilots.fly(g,online()?Online.aircraft(p):p.design,q.x,q.y,span,m,sim.time,p.boosting,{map:flyMap,view});
+ if(p.id===0)renderer.render(g,model,q.x,q.y,span,m,sim.time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
+ else ChalkPilots.fly(g,online()?Online.aircraft(p):p.design,q.x,q.y,span,m,sim.time,p.boosting,{map:Math.min(flyMap,1),view});
  if(p.id>0)g.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
@@ -607,6 +627,13 @@ function shots(){
  for(const b of sim.bullets){
   const q=projected(b);if(q.d<3||q.x< -160||q.x>W+160||q.y< -160||q.y>H+160)continue;
   const a=project(b.x-b.vx*.023,b.y-b.vy*.023,b.z-b.vz*.023);if(a.d<2)continue;
+  if(b.missile){
+    const size=clamp(13*cam.f/q.d,9,42);
+    line(a.x,a.y,q.x,q.y,b.team?'#ff493588':'#7cf9e59a',size*.4);
+    line(a.x,a.y,q.x,q.y,'#fff2bc',size*.13);
+    Missiles.draw(g,b.missile,q.x,q.y,Math.atan2(q.y-a.y,q.x-a.x)+Math.PI/2,size);
+    continue
+  }
   const r=clamp(120/q.d,.9,3.2);
   line(a.x,a.y,q.x,q.y,b.team?'#ff3d1869':'#ffc65656',r*3.7);
   line(a.x,a.y,q.x,q.y,b.team?'#ff6741':'#ffe696',r*1.35);
@@ -623,6 +650,11 @@ function processEvents(dt){
  for(const a of sim.events){
   if(a.type==='spawn'){arrivals[a.actor]=sim.time;trail[a.actor]=[];if(!a.actor){focus=null;message('Back in the air',1.15);SFX.play('wave')}}
   if(a.type==='shot'&&!a.actor)SFX.play('shoot');
+  if(a.type==='burst'){
+    const m=sim.planes[a.actor].missile||Missiles.current;
+    effects.push({...a,t:.62,duration:.62,size:m.radius,pattern:m.style});
+    if(vec(sim.player,a).distance<480)SFX.play('boom')
+  }
   if(a.type==='hit'){
     if(!a.target){SFX.play('hurt');flash=.23}
     if(!a.actor){SFX.play('hit');fading=.17;lastTag[a.target]=sim.time}
@@ -652,6 +684,18 @@ function burst(){
   const q=projected(a);if(q.d<4)continue;
   const elapsed=1-a.t/a.duration,r=clamp(a.size*cam.f/q.d,3,W*.28)*(.34+Math.sqrt(elapsed));
   g.save();g.globalAlpha=(1-elapsed)**.6;
+  if(a.pattern){
+    g.lineWidth=Math.max(1,r*.027);
+    g.strokeStyle=a.pattern==='Ripple'?'#7affed':a.pattern==='Starburst'?'#c3a4ff':'#ffce69';
+    const waves=a.pattern==='Ripple'?3:1;
+    for(let i=0;i<waves;i++){
+      g.beginPath();g.arc(q.x,q.y,r*(1-i*.23),0,T);g.stroke()
+    }
+    if(a.pattern==='Starburst')for(let i=0;i<12;i++){
+      const angle=T*i/12+elapsed,dx=r*Math.sin(angle),dy=r*Math.cos(angle);
+      line(q.x+.45*dx,q.y+.45*dy,q.x+dx*1.4,q.y+dy*1.4,'#ceaaff',2)
+    }
+  }
   if(a.size>5){
     FlightAir.burst(g,q.x,q.y,r,elapsed,a.target);
     g.globalAlpha*=Math.max(0,1-elapsed*1.74)
@@ -808,7 +852,8 @@ function instruments(){
 function draw(){
  frameCamera();
  const sky=skyLayer();
- drawVista(sky,cam,W,H,sim.time,false,flyMap);drawAir(sky,cam,W,H,sim.time,project,flyMap);
+ if(flyMap===2)Harbour.render(sky,cam,W,H,sim.time);
+ else {drawVista(sky,cam,W,H,sim.time,false,flyMap);drawAir(sky,cam,W,H,sim.time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
  labels=[];ribbons();shots();
  if(course){
@@ -819,7 +864,7 @@ function draw(){
      if(q.d>32&&q.d<1100&&q.x>0&&q.x<W&&q.y>0&&q.y<H&&Math.hypot(old.x-sim.player.x,old.y-sim.player.y,old.z-sim.player.z)>38){
        const span=24*cam.f/q.d;
        g.save();g.globalAlpha=.38;
-       ghostRenderer.render(g,model,q.x,q.y,span,viewMatrix(view,basis(old.yaw,old.pitch,old.roll)),sim.time,false,false,{view,map:flyMap});
+       ghostRenderer.render(g,model,q.x,q.y,span,viewMatrix(view,basis(old.yaw,old.pitch,old.roll)),sim.time,false,false,{view,map:Math.min(flyMap,1)});
        g.restore();label('Best',q.x,q.y+span*.28+11,'#a1f6ff',12)
      }
    }
@@ -835,7 +880,7 @@ function draw(){
  burst();
  lensLight(cam,flyMap);
  if(cockpit&&!behind&&!sim.player.dead){
-   drawCockpit(g,W,H,sim.player,sim.time,flyMap,cam);
+   drawCockpit(g,W,H,sim.player,sim.time,Math.min(flyMap,1),cam);
    visible=visible.filter(a=>a.q.y<H*.76);
  }
  nameAreas.length=0;
@@ -905,6 +950,7 @@ function endDraft(apply){
  if(!draft||cur||modal.open)return;
  if(apply){
     if(!createModel())return;
+    sim.player.missile=Missiles.current;
     sim.refit({...blueprint,ports:model.ports});
     initialCustom=initialCustom||visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
     arrivals[0]=sim.time;
@@ -1020,6 +1066,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyN'&&!e.repeat){message(FlightChart.toggle()?'Full map':'Local map',.95);mousePoint=null}
  if(e.code==='KeyR'&&!e.repeat&&!sim.player.dead)rear(true);
  if(e.code==='KeyT'&&!e.repeat)toggleChase();
+ if(!course&&e.code==='KeyQ'&&!e.repeat){e.preventDefault();switchMode();return}
  if(!course&&e.code==='KeyF'&&!e.repeat){setAuto(!auto);save('autoMode',auto);message(auto?'Auto fire · Steer to aim':'Manual fire · Chase available',1.5)}
  if(e.code==='KeyC'&&!e.repeat)swapCamera();
  if(e.code==='ShiftLeft'||e.code==='ShiftRight')boostBtn.classList.add('active');

@@ -12,7 +12,7 @@ globalThis.Studio=(()=>{
    tail:'Outline the tail from the body and back. Use Body for the upright fin.',
    engine:'Draw each engine where you want it. The exhaust sits at the back.',
    paint:'Pick a chalk color. Draw stripes or close a loop to fill it.',
-   gun:'Draw a Gun/Missile on your plane.',
+   gun:'Draw a shared mount. Choose More → Draw missile to change its design.',
    armor:'Draw the shape of an armor plate.',
    rapid:'Draw a rapid fire upgrade on your plane.'
  };
@@ -26,7 +26,12 @@ globalThis.Studio=(()=>{
    if(announce)tip(hints[part])
  }
  $$('[data-part]').forEach(b=>b.onclick=()=>selectPart(b.dataset.part));
- extras.onchange=()=>selectPart(extras.value);
+ extras.onchange=()=>{
+   if(extras.value!=='missile')return selectPart(extras.value);
+   extras.value=['armor','rapid','gun'].includes(part)?part:'';
+   if(!nose&&!cur)Missiles.open()
+ };
+ $('#drawMissile').onclick=()=>Missiles.open();
  $('#startBody').onpointerdown=e=>e.stopPropagation();
  $('#startBody').onclick=()=>editProfile(true);
  // Draw the close-up at screen resolution, independent of the stored canvas.
