@@ -1,20 +1,20 @@
 {
-  "boardDate": "2026-12-14",
-  "generatedAt": "2026-12-14T02:36:52.546Z",
+  "boardDate": "2026-12-15",
+  "generatedAt": "2026-12-15T08:52:29.662Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 5,
-      "maxC": 5,
-      "minC": -3,
+      "temperatureC": 8,
+      "maxC": 10,
+      "minC": 1,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
     {
       "title": "Death Valley gleams as an ancient lake reappears after record rainfall",
-      "whatHappened": "A historical deluge has restored Lake Manly and transformed the dry and cracked salt flats into a silvery mirror Death Valley national park, famed for its...",
+      "whatHappened": "Historic deluge has restored Lake Manly and transformed the dry and cracked salt flats into a silvery mirror Death Valley national park, famed for its dramatic...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
       "source": "The Guardian Environment",
@@ -22,16 +22,34 @@
       "publishedAt": "2026-12-12T15:00:37.000Z"
     },
     {
-      "title": "Back-to-back Australia-wide heatwaves prompt warnings of ‘dangerous and life-threatening’ conditions",
-      "whatHappened": "Severe heat warnings in place for every mainland state and territory as 2026 predicted to be in the top two hottest years on record for the...",
+      "title": "El Niño threatens more than 2 million children in Burundi",
+      "whatHappened": "In Burundi, more than two million children face growing threats from El Niño-driven flooding, displacement and disease.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "heat wave: a long period of unusually hot weather",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/australia-news/2026/dec/13/back-to-back-australia-wide-heatwaves-prompt-warnings-of-dangerous-and-life-threatening-conditions",
-      "publishedAt": "2026-12-13T01:13:28.000Z"
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168996",
+      "publishedAt": "2026-12-14T12:00:00.000Z"
     }
   ],
   "climate": [
+    {
+      "title": "Burnham urged to hold Covid-style briefing on scale of climate crisis",
+      "whatHappened": "Seventy-five MPs tell PM that expert-led briefing is best way to explain threat and encourage public to act The government must “level with people” about the...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/15/calls-for-burnham-covid-style-briefing-climate-crisis",
+      "publishedAt": "2026-12-15T06:00:14.000Z"
+    },
+    {
+      "title": "New environment minister appointed to tackle climate change challenge",
+      "whatHappened": "Sera Evans, MS for Afan Ogwr Rhondda, will lead the work in adapting to climate change.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/c6grev7d0qn0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-14T19:30:30.000Z"
+    },
     {
       "title": "Elon Musk’s Tennessee datacenter producing plume of air pollution detectable from space",
       "whatHappened": "SpaceXSI has been able to sidestep regulations by claiming gas turbines are ‘mobile sources’ of pollution Elon Musk ’s huge artificial intelligence datacenter in Tennessee is...",
@@ -40,6 +58,24 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/technology/2026/dec/11/elon-musk-space-xsi-datacenter-tennessee-pollution",
       "publishedAt": "2026-12-11T16:07:57.000Z"
+    },
+    {
+      "title": "Testing finds microplastics in every water sample from Chesapeake Bay",
+      "whatHappened": "Research team conducted tests and found microplastic pollution throughout bay and its rivers and streams New testing has found microplastics in every water sample pulled from...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/14/microplastics-chesapeake-bay",
+      "publishedAt": "2026-12-14T13:00:52.000Z"
+    },
+    {
+      "title": "Trump’s Baaja law will fast-track controversial gas pipeline projects",
+      "whatHappened": "Climate advocates say the Bipartisan American Affordability and Jobs Act will make it easier to build US pipelines and potentially resurrect Keystone XL A new permitting...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/14/baaja-law-gas-pipeline-permits",
+      "publishedAt": "2026-12-14T11:00:19.000Z"
     },
     {
       "title": "Rare species of spider found in Wales for the first time",
@@ -49,45 +85,18 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/c6g7l4l5r3p7o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-13T12:50:20.000Z"
-    },
-    {
-      "title": "Rare bats get £260,000 home renovation to protect species",
-      "whatHappened": "A stone building and an old cottage are being renovated to make them better homes for rare bats.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c6y80dn9xkdyo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-12T07:12:44.000Z"
-    },
-    {
-      "title": "El Niño brings rare sea creatures to the surface in California: ‘The ocean is reorganizing itself’",
-      "whatHappened": "Exotic fish, turtles and cephalopods are the visible signs of a warming ocean ecosystem that adapting in ways both fascinating and worrying Matt Wilbur has known...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/11/el-nino-rare-creatures-surface-california",
-      "publishedAt": "2026-12-11T17:16:48.000Z"
-    },
-    {
-      "title": "Why Met office scientists 'truly shocked' by record 2027 heat forecast",
-      "whatHappened": "El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to new levels.",
-      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cmp3v6yr055no?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-10T11:22:42.000Z"
-    },
-    {
-      "title": "Baby, it’s warm outside: El Niño brings weird weather to the US east coast",
-      "whatHappened": "Experts say the climate crisis is fueling an unexpectedly strong weather pattern – and there’s little chance of a white Christmas New Yorkers and others on...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/08/el-nino-brings-warm-weather-us-east-coast",
-      "publishedAt": "2026-12-08T11:00:46.000Z"
     }
   ],
   "weatherTech": [
+    {
+      "title": "State AGs sue to block federal rule governing sports betting on prediction markets",
+      "whatHappened": "A group of 24 state attorneys general is suing to block a federal rule that would allow prediction markets, like Kalshi and Polymarket, to offer sports...",
+      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
+      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
+      "source": "The Verge",
+      "url": "https://www.theverge.com/policy/1056094/states-sue-cftc-block-federal-rule",
+      "publishedAt": "2026-12-15T00:09:40.000Z"
+    },
     {
       "title": "Elon Musk’s Tennessee datacenter producing plume of air pollution detectable from space",
       "whatHappened": "SpaceXSI has been able to sidestep regulations by claiming gas turbines are ‘mobile sources’ of pollution Elon Musk ’s huge artificial intelligence datacenter in Tennessee is...",
@@ -96,15 +105,6 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/technology/2026/dec/11/elon-musk-space-xsi-datacenter-tennessee-pollution",
       "publishedAt": "2026-12-11T16:07:57.000Z"
-    },
-    {
-      "title": "Why Met office scientists 'truly shocked' by record 2027 heat forecast",
-      "whatHappened": "El Niño stacked on top of human-induced climate change is forecast to raise global temperatures to new levels.",
-      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
-      "keyWord": "forecast: a prediction about future weather conditions",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cmp3v6yr055no?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-10T11:22:42.000Z"
     }
   ],
   "universityNews": [
