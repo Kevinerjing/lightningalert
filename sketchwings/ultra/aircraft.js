@@ -9,7 +9,7 @@ const Livery=(()=>{
  ];
  const item=([name,base,trim,flash,style])=>({base,trim,flash,style,number:'07'});
  const valid=a=>a&&['base','trim','flash'].every(k=>/^#[0-9a-f]{6}$/i.test(a[k]))&&sets.some(s=>s[4]===a.style)&&/^\d{0,2}$/.test(a.number);
- let saved=read('livery1',null),draft=null;
+ let saved=read(document.getElementById('fxDemo')?'ultra.livery1':'livery1',null),draft=null;
  if(!valid(saved))saved=null;
  const current=()=>draft||saved;
  function coat(g,s,jet){
@@ -85,7 +85,7 @@ const Livery=(()=>{
    function done(keep){
      if(panel.hidden)return;
      if(keep){
-       if(!save('livery1',draft)){el('paintError').textContent='Storage unavailable. Cancel or try again.';return}
+       if(!save(document.getElementById('fxDemo')?'ultra.livery1':'livery1',draft)){el('paintError').textContent='Storage unavailable. Cancel or try again.';return}
        saved={...draft}
      }
      draft=null;panel.hidden=true;el('showroom').classList.remove('painting');update();el('paintOpen').focus()
@@ -797,6 +797,15 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
        }
      }
    }
+ }
+ model.lightPanels=[];
+ for(const sign of [-1,1]){
+   let best=Infinity,anchor;
+   for(const i of vert.values()){
+     const x=vs[i*6],z=vs[i*6+2],d=(x-sign*3.6)**2+(z+1.9)**2;
+     if(d<best&&x*sign>.55){best=d;anchor=[x,vs[i*6+1]+.04,z]}
+   }
+   if(anchor&&best<20)model.lightPanels.push(anchor)
  }
  model.v=new Float32Array(vs);model.tri=new Int32Array(tri);
  return model;
