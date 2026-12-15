@@ -94,45 +94,21 @@ function change(mode){
 }
 // A visual preference only. The same choice is used for all flights, including
 // redraws and borrowed sketches. Never replace a saved drawing or its stats.
-let polished=read('ultraEnabled',true)!==false;
-const compactGPU=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4;
-const detailFor=(ultra,preview)=>ultra?(preview?(compactGPU?218:268):(compactGPU?152:188)):(preview?188:128);
-function buildFinish(ultra,preview){
- const plane=makePlane(detailFor(ultra,preview),true,visibleActions(),blueprint,ultra);
- return plane
-}
-function finishCard(pose){
- const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1000;
- const ctx=canvas.getContext('2d'),id=Math.min(1,place);
- const v={x:80,y:275,z:0,yaw:.59,pitch:-.153,roll:0,f:1210,cx:960,cy:500};
- drawVista(ctx,v,1920,1000,0,true,id);
- const other=buildFinish(!polished,true),painter=new PlaneRenderer();
- ctx.fillStyle='#06192440';ctx.fillRect(0,0,1920,1000);
- for(const i of [0,1]){
-   const x=480+960*i;
-   painter.render(ctx,i===+polished?model:other,x,530,840,pose,0,false,true,{map:id,view:basis(v.yaw,v.pitch)});
-   ctx.fillStyle=i?'#ffda72':'#102434';ctx.beginPath();ctx.roundRect(x-138,38,276,70,12);ctx.fill();
-   ctx.fillStyle=i?'#112439':'white';ctx.font='bold 34px sans-serif';ctx.textAlign='center';
-   ctx.fillText(i?'ULTRA':'STANDARD',x,86)
- }
- return canvas.toDataURL('image/jpeg',.96)
-}
+let polished=read('polished',true)!==false;
 function reflectFinish(){
  $$('[data-finish]').forEach(b=>b.setAttribute('aria-pressed',polished===(b.dataset.finish==='polished')))
 }
 $$('[data-finish]').forEach(b=>b.onclick=()=>{
  const on=b.dataset.finish==='polished';
  if(state!=='view'||polished===on)return;
- polished=on;save('ultraEnabled',on);launching=false;
+ polished=on;launching=false;
  // Freeze the exact pose for a fair comparison. Orbit restarts rotation.
  if(rotating)setView('');
- createModel(188);reflectFinish();SFX.play('tap');display(0)
+ createModel(188);reflectFinish();save('polished',on);SFX.play('tap');display(0)
 });
 function createModel(detail){
  if(!blueprint||cur)return false;
- model=buildFinish(polished,!!detail);
- $('#ultraMode').textContent=polished?'ULTRA':'STANDARD';
- return true
+ model=makePlane(detail,polished);return true
 }
 let clearView=false,hideHint,tapStart=null,orbitPhase=0;
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,23 +125,17 @@ function viewPlane(){
  hideControls(false);
  if(!createModel(188))return;
  reflectFinish();$('#planeName').textContent=currentPlaneName();
- demoAt=-10;displayTime=orbitPhase=0;zoom=1.10;setView('');spin=-2.46;tilt=-.43;launching=false;change('view');SFX.play('launch')
+ displayTime=orbitPhase=0;zoom=1;setView('orbit');launching=!lowMotion.matches;change('view');SFX.play('launch')
 }
-Livery.setup(()=>{
- if(state!=='view')return;
- polished=true;launching=false;
- if(rotating)setView('');
- createModel(188);reflectFinish();display(0)
-});
 $('#see3d').onclick=viewPlane;$('#edit').onclick=()=>{change('edit');globalThis.Studio?.open()};
 $('#compareFinish').onclick=()=>{
  if(state!=='view'||modal.open)return;
- const pose=basis(spin,tilt);
- const card=finishCard(pose);
+ const pose=rotating?basis(.62,-1.045):basis(spin,tilt);
+ const card=comparisonCard(model,polished,pose,Math.min(place,1));
  const close=()=>{modal.close();$('.modalContent').replaceChildren()};
- showModal('<img id="comparison" alt="Standard on the left and Ultra on the right">'+
+ showModal('<img id="comparison" alt="Original finish on the left and polished finish on the right">'+
   '<div class="pairBtn"><button class="secondary done">Back to preview</button>'+
-  '<a class="saveCard" download="Sketch-Wings-Ultra.jpg">Save image</a></div>',close);
+  '<a class="saveCard" download="Sketch-Wings.jpg">Save image</a></div>',close);
  $('#comparison').src=card;$('.saveCard').href=card;$('.done').onclick=close;
  SFX.play('tap')
 };
@@ -179,7 +149,7 @@ function openPreviewLink(){
  if(link==='#compare')$('#compareFinish').click()
 }
 window.addEventListener('load',()=>document.fonts.ready.then(openPreviewLink));
-window.addEventListener('hashchange',()=>{if(location.hash)openPreviewLink()});
+window.addEventListener('hashchange',openPreviewLink);
 function setView(which){
  launching=false;
  rotating=which==='orbit';selected=which;
@@ -235,78 +205,12 @@ function lensLight(v,id){
  veil.addColorStop(.38,'#ffe2ac19');veil.addColorStop(1,'#ffcb8500');
  g.fillStyle=veil;g.fillRect(x-size,y-size,2*size,2*size);g.restore()
 }
-// Cosmetic effects only. All animation uses the replay or preview clock.
-let demoAt=-10, flashAt=-10, lastWait=0, fxWorld=null;
-const wisps=[];
-$('#fxDemo').onclick=()=>{demoAt=displayTime;display(0)};
-function panels(ctx,x,y,span,m,age,demo){
- if(age<0||age>1.65||span<55||m[7]>.03)return;
- const dz=demo?78:67;
- function point(a,b,c){
-   const s=span/24*dz/Math.max(12,dz+m[6]*a+m[7]*b+m[8]*c);
-   return [x+(m[0]*a+m[1]*b+m[2]*c)*s,y-(m[3]*a+m[4]*b+m[5]*c)*s]
- }
- ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
- for(const [X,Y,Z] of model.lightPanels||[]){
-   const t=clamp(Math.min(age/.32,(1.24-age)/.45),0,1),open=t*t*(3-2*t);
-   function quad(a,b,h,k,color){
-     ctx.beginPath();
-     for(const [u,v,w] of [[a,h,-1],[b,k,-1],[b,k,1],[a,h,1]])ctx.lineTo(...point(X+u,Y+v,Z+w));
-     ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=Math.max(.5,span/950);ctx.strokeStyle='#b4dbefae';ctx.stroke()
-   }
-   if(open>0){
-     ctx.globalAlpha=open;
-     quad(-.48,.48,0,0,'#091320');
-     quad(-.14,.14,.03,.03,'#5effff');
-     for(const sign of [-1,1])quad(sign*.5,sign*(.46*open),.02,.53*open,sign>0?'#537289':'#25374a');
-   }
-   if(age>.3){
-     const f=(age-.3)/1.35;
-     ctx.globalAlpha=Math.min(1,(1-f)*2);
-     const z=Z+(demo?f*f*35:0),p=point(X,Y+.23+f,z),r=span*.048*(1-.6*f);
-     if(demo){
-       const a=point(X,Y+.2,Z+Math.max(0,f-.48)**2*35);
-       const grad=ctx.createLinearGradient(...a,...p);
-       grad.addColorStop(0,'#ffffff00');grad.addColorStop(.76,'#d5faffaa');grad.addColorStop(1,'#fff4cc');
-       ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...p);ctx.strokeStyle=grad;ctx.lineWidth=span*.009;ctx.stroke()
-     }
-     ctx.globalCompositeOperation='lighter';
-     const glow=ctx.createRadialGradient(...p,0,...p,r);
-     glow.addColorStop(0,'white');glow.addColorStop(.23,'#ffb355dd');glow.addColorStop(1,'#ff630000');
-     ctx.fillStyle=glow;ctx.fillRect(p[0]-r,p[1]-r,2*r,2*r);ctx.globalCompositeOperation='source-over'
-   }
- }
- ctx.restore()
-}
-function sampleFX(){
- if(fxWorld!==sim){fxWorld=sim;wisps.length=0;flashAt=-10;lastWait=0}
- const now=sim.time,wait=sim.player.missileWait||0;
- if(wait>lastWait+.04&&!sim.player.dead)flashAt=now;
- lastWait=wait;
- while(wisps.length&&(now-wisps[0].t>.92||wisps.length>320))wisps.shift();
- if(wisps.length&&now-wisps.at(-1).t<.033)return;
- for(const b of sim.bullets)if(b.missile)wisps.push({x:b.x,y:b.y,z:b.z,t:now})
-}
-function drawWisps(){
- g.save();
- for(const w of wisps){
-   const f=(sim.time-w.t)/.92,q=project(w.x,w.y+f*3,w.z);
-   if(q.d<6||q.x< -40||q.x>W+40||q.y< -40||q.y>H+40)continue;
-   const r=clamp((2.8+f*7)*cam.f/q.d,1,35);
-   g.globalAlpha=.46*(1-f)**2;
-   const halo=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
-   halo.addColorStop(0,'#fff8ea');halo.addColorStop(1,'#aec7dd00');
-   g.fillStyle=halo;g.fillRect(q.x-r,q.y-r,2*r,2*r)
- }
- g.restore()
-}
-
 function display(dt){
  displayTime+=dt;if(rotating&&!lowMotion.matches){spin+=dt*.151;orbitPhase+=dt*.088}
  // Keep inspection responsive but don't redraw a stationary high-resolution
  // mesh at the display refresh rate just to animate the lights.
  const key=rotating&&!lowMotion.matches||dragging||launching&&displayTime<1.47?'':spin+','+tilt+','+zoom+','+clearView;
- if(displayTime-demoAt>1.78&&dt&&key&&key===stillPose&&displayTime-lastStillFrame<.13)return;
+ if(dt&&key&&key===stillPose&&displayTime-lastStillFrame<.064)return;
  stillPose=key;lastStillFrame=displayTime;
  // The aircraft and the camera travel together over the same world as a
  // match. Its attitude is independent of the changing camera bearing.
@@ -315,11 +219,7 @@ function display(dt){
  const free=Math.max(.45*H,H-top-bottom),y=(H+top-bottom)*.5/H;
  const sideOn=Math.abs(Math.sin(spin)),profile=Math.min(1,Math.abs(tilt)*.9);
  const extra=selected==='top'?0:Math.max(0,1-profile)*(.15+.32*sideOn);
- const painting=preview.classList.contains('painting');
- const compact=painting&&W<=650;
- const dx=painting&&!compact?Math.min(150,.16*W):0;
- const dy=compact?-Math.min(124,H*.16):0;
- const span=Math.min((W-2*dx)*.835,free*(1+extra),H*(compact?.51:.87))*(clearView?.94:1)*zoom;
+ const span=Math.min(W*.835,free*(1+extra),H*.87)*(clearView?.94:1)*zoom;
  const motion=rotating&&!lowMotion.matches;
  const theta=orbitPhase,yaw=-theta-.835;
  const inclination=clamp(tilt*.60,-.62,.21);
@@ -343,10 +243,9 @@ function display(dt){
     const t=clamp(displayTime/.78,0,1),f=clamp((displayTime-.78)/.69,0,1),lift=f*f*(3-2*f);
     g.save();
     if(t<1){g.beginPath();g.rect(0,H*y+(.5-t)*span,W,H);g.clip()}
-    renderer.render(g,model,W*.5+dx,H*y+dy,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
+    renderer.render(g,model,W*.5,H*y,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
     g.restore();if(t<1)chalkLift(g,board,blueprint,W*.5,H*y,span,t)
- }else renderer.render(g,model,W*.5+dx,H*y+dy,span,pose,displayTime,false,true,settings);
- panels(g,W*.5+dx,H*y+dy,span,pose,displayTime-demoAt,true);
+ }else renderer.render(g,model,W*.5,H*y,span,pose,displayTime,false,true,settings);
  lensLight(v,place)
 }
 const maps=['Sunset Isles','Aurora Fjord','Neon Harbour'];
@@ -716,7 +615,6 @@ function aircraft(p,q,span,time=sim.time,ctx=g){
  if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
  if(p.id===0)renderer.render(ctx,model,q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
  else ChalkPilots.fly(ctx,p.recordedDesign||(online()?Online.aircraft(p):p.design),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
- if(!p.id&&ctx===g&&time===sim.time)panels(ctx,q.x,q.y,span,m,time-flashAt,false);
  if(p.id>0)ctx.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
@@ -794,7 +692,6 @@ function shots(bullets=sim.bullets){
  g.restore()
 }
 function processEvents(dt){
- sampleFX();
  for(const p of sim.planes){
   const tail=trail[p.id];for(let f of tail)f.t-=dt;
   while(tail.length&&tail[0].t<=0)tail.shift();
@@ -1026,7 +923,7 @@ function draw(exportFrame){
    return
  }
  frameCamera();scenery(sim.time);
- labels=[];ribbons();drawWisps();drawFlares();shots();
+ labels=[];ribbons();drawFlares();shots();
  if(course){
    course.draw(g,project,cam,W,H);
    const old=ghostOn&&course.ghost();
