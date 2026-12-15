@@ -278,7 +278,7 @@ export async function onRequest({request,env}){
        // Analytics must never block gameplay if storage is unavailable.
        try{
          const stamp=Math.floor(now/day);
-         const source=['challenge','invite','reddit','youtube','instagram','tiktok','itch','discord','github','crazygames','slowden','direct'].includes(g.source)?g.source:'direct';
+         const source=['challenge','invite','reddit','youtube','instagram','tiktok','itch','discord','github','crazygames','slowden','webbrowser','webgamefans','gggames','direct'].includes(g.source)?g.source:'direct';
          await growthTable(db);
          await q('DELETE FROM sw_growth WHERE stamp<?',stamp-29).run();
          await q(`INSERT INTO sw_growth(stamp,browser,source,played) VALUES(?,?,?,?)
