@@ -2,6 +2,8 @@
 
 **Can a flying pizza win a match?** Draw your own plane, preview it in 3D and try it against bots or friends. No download or account required.
 
+[How to draw and fly your plane · Controls and FAQ](https://www.kevin-apps.com/sketchwings/guide/) · [Play solo without chat](https://www.kevin-apps.com/sketchwings/arcade)
+
 [Take the daily challenge](https://www.kevin-apps.com/sketchwings/challenge/?utm_source=github) · [Watch 12 seconds of gameplay](https://www.kevin-apps.com/sketchwings/media/welcome-loop-v1.mp4)
 
 
