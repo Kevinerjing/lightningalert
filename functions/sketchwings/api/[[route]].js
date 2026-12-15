@@ -139,6 +139,11 @@ function isAdmin(env,pilot){
  if(env.SKETCHWINGS_ADMIN_ID)return pilot.id===env.SKETCHWINGS_ADMIN_ID;
  return pilot.name.toLowerCase()==='ericj'&&pilot.created<=1797205708949;
 }
+async function growthTable(db){
+ await db.prepare(`CREATE TABLE IF NOT EXISTS sw_growth (
+ stamp INTEGER NOT NULL, browser TEXT NOT NULL, source TEXT NOT NULL, played INTEGER NOT NULL,
+ PRIMARY KEY(stamp,browser)) WITHOUT ROWID`).run();
+}
 export async function onRequest({request,env}){
  const db=env.SKETCHWINGS_DB,pepper=env.SKETCHWINGS_AUTH_PEPPER;
  if(!db||typeof pepper!=='string'||pepper.length<32)return fail('Accounts are not configured yet. Guest play is available.',503);
@@ -193,6 +198,14 @@ export async function onRequest({request,env}){
    await q('DELETE FROM lobby_chat WHERE sent<=?',now-300000).run();
    await q('INSERT INTO lobby_chat(pilot,message,sent) VALUES(?,?,?)',pilot.id,message,now).run();
    return json({ok:true});
+  }
+  if(method==='GET'&&route==='admin/growth'){
+   if(!isAdmin(env,pilot))return fail('Administrator access required.',403);
+   await growthTable(db);
+   const today=Math.floor(now/day);
+   const {results}=await q(`SELECT stamp,source,count(*) AS visits,sum(played) AS plays
+     FROM sw_growth WHERE stamp>=? GROUP BY stamp,source ORDER BY stamp DESC,plays DESC`,today-6).all();
+   return json({today,rows:results});
   }
   if(method==='GET'&&route==='admin/visits'){
    if(!isAdmin(env,pilot))return fail('Administrator access required.',403);
@@ -259,6 +272,20 @@ export async function onRequest({request,env}){
            '$[#]',json(?)) END,
        activity=excluded.activity WHERE excluded.seen>=pilot_visits.seen AND pilot_visits.pilot IS excluded.pilot`,
        tab,pilot?.id??null,nickname||pilot?.name||'Guest',now,now,activity,entry,address,group?1:0,entry).run();
+     const g=body.growth;
+     if(g && typeof g.id==='string' && /^[a-f0-9]{32}$/.test(g.id) && !isAdmin(env,pilot)
+        && !/bot|crawler|spider|headless/i.test(request.headers.get('User-Agent')||'')){
+       // Analytics must never block gameplay if storage is unavailable.
+       try{
+         const stamp=Math.floor(now/day);
+         const source=['challenge','invite','reddit','youtube','instagram','tiktok','itch','discord','github','crazygames','direct'].includes(g.source)?g.source:'direct';
+         await growthTable(db);
+         await q('DELETE FROM sw_growth WHERE stamp<?',stamp-29).run();
+         await q(`INSERT INTO sw_growth(stamp,browser,source,played) VALUES(?,?,?,?)
+           ON CONFLICT(stamp,browser) DO UPDATE SET played=max(played,excluded.played)`,
+           stamp,await digest(pepper+':daily:'+stamp+':'+g.id),source,g.play===true?1:0).run();
+       }catch{console.warn('Growth update unavailable')}
+     }
    }
    return json({ok:true});
   }

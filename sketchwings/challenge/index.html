@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketch Wings | Daily drawing challenge</title>
+<meta name="description" content="Draw a plane, preview it in 3D and fly against bots or friends. Play Sketch Wings free in your browser, with no download or account required.">
+<link rel="canonical" href="https://www.kevin-apps.com/sketchwings/challenge/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sketch Wings | Can you beat my score?">
+<meta property="og:description" content="How well can your sketch fly? Build a plane and try a free 3D battle in your browser.">
+<meta property="og:url" content="https://www.kevin-apps.com/sketchwings/challenge/">
+<meta property="og:image" content="https://www.kevin-apps.com/sketchwings/media/welcome-poster-v1.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 20%,#214958,#07131e 70%);color:#f5faf9;font:18px/1.45 system-ui}main{min-height:100svh;display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:5vw;max-width:1080px;padding:5vw;margin:auto}strong{color:#89ecdb;letter-spacing:.16em;font-size:.82rem}h1{font-size:clamp(38px,5vw,74px);line-height:1.02;letter-spacing:-.05em;margin:.4em 0}p{color:#c8dce3}a{display:inline-block;font-weight:800;text-decoration:none;background:#ffda72;padding:15px 26px;border-radius:13px;color:#122632}small{display:block;margin-top:14px;color:#afc6d0;font-size:14px}video{width:100%;max-height:81svh;border-radius:20px;background:#08131c}button{cursor:pointer;background:none;color:#a4ebdf;font:inherit;border:0;padding:16px 0;text-decoration:underline}@media(max-width:680px){main{grid-template-columns:1fr;padding:32px 7vw;gap:12px}video{height:48svh}}
+</style></head><body><main><section><strong>SKETCH WINGS &nbsp; / &nbsp; DAILY CHALLENGE</strong>
+<h1 id="title">Draw it. Fly it.</h1><p id="prompt"></p>
+<p>Sketch your plane or use the starter. Tap <b>Battle!</b> and see how many points you can score in one match.</p>
+<a id="play" href="../?utm_source=challenge">Play free →</a>
+<small>No download or account needed. Scores are shared on the honor system.</small>
+<button id="copy">Copy challenge link</button></section>
+<video muted playsinline controls loop preload="metadata" poster="../media/welcome-poster-v1.jpg" src="../media/welcome-loop-v1.mp4" aria-label="Sketch Wings gameplay preview"></video></main>
+<script>
+const params=new URLSearchParams(location.search), score=params.get('beat');
+const game=new URL('../',location.href);
+game.searchParams.set('utm_source',params.get('utm_source')||'challenge');
+const invite=new URL('./',location.href);invite.searchParams.set('utm_source','challenge');
+if(/^\d{1,6}$/.test(score||'')){
+ document.querySelector('h1').textContent='Can you beat '+Number(score)+' points?';
+ game.searchParams.set('beat',score);invite.searchParams.set('beat',score);
+}
+const ideas=['a flying pizza slice','the smallest plane you can draw','a plane with butterfly wings','a flying banana','a plane shaped like a star','the widest wings you can fit','a paper airplane'];
+document.querySelector('#prompt').textContent="Today’s optional theme · Draw "+ideas[new Date().getUTCDay()]+'.';
+document.querySelector('#play').href=game;
+document.querySelector('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(invite.href);e.target.textContent='Link copied!'}catch{prompt('Copy this link',invite.href)}};
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData)document.querySelector('video').play().catch(()=>{});
+</script></body></html>

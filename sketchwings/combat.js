@@ -340,7 +340,7 @@ function start(which=-1,world=null,map=0){
  power.value='100';setCamera(false);
  effects=[];trail=sim.planes.map(()=>[]);feeds=[];labels=[];focus=null;watch=0;tracking=false;
  flash=0;fading=0;chain=0;auto=read('autoMode',false);aimed=false;
- setTracking(false);setAuto(auto);change('fly');
+ setTracking(false);setAuto(auto);change('fly');window.dispatchEvent(new Event('sw-takeoff'));
  SFX.engine(.38);SFX.play('launch');updateHud();
  const steer=pc?.enabled?(pc.mouse?'Mouse or WASD':'WASD or arrows'):'Drag to steer';
  const fire=auto?'Auto fire when centered':pc?.enabled?'Click or Space to fire':'Hold Fire to shoot';
@@ -1115,6 +1115,7 @@ function finish(){
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
  '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ globalThis.SWChallenge?.result(score,$('.again'));
  globalThis.HighlightShare?.prepare(KillCam.exportClip(),renderHighlight,$('.again'));
  globalThis.PilotAccount?.finish(sim,$('#rankSave'),assists,initialCustom,currentPlaneName());
  $('.again').onclick=()=>{if(shared){back();OnlineUI.open()}else start()};$('.edit').onclick=back

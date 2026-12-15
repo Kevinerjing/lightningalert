@@ -20,6 +20,18 @@ globalThis.PilotAccount=(()=>{
  // A random per-page handle separates concurrent players and never appears in the roster.
  const tab=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
  let mode='hangar',hidden=false,previous='',lastSent=0;
+ let sent='',playedDay=-1;
+ const params=new URLSearchParams(location.search);
+ const source=params.has('room')?'invite':params.get('utm_source')||'direct';
+ function dailyID(day){
+   try{
+     const key='sw.day', value=localStorage.getItem(key)||'';
+     if(value.startsWith(day+'.'))return value.slice(value.indexOf('.')+1);
+     localStorage.setItem(key,day+'.'+tab);
+   }catch{}
+   return tab
+ }
+ window.addEventListener('sw-takeoff',()=>{playedDay=Math.floor(Date.now()/86400000);lastSent=0;presence()});
  function presence(next){
    if(next)mode=next;
    if(portable||!available)return;
@@ -27,7 +39,10 @@ globalThis.PilotAccount=(()=>{
    const key=JSON.stringify([profile?.name,data]);
    if(key===previous&&Date.now()-lastSent<20000)return;
    previous=key;lastSent=Date.now();
-   api('presence',{tab,...data}).catch(()=>{});
+   const day=Math.floor(Date.now()/86400000), play=playedDay===day, token=day+'.'+play;
+   const growth=!hidden&&!document.hidden&&!navigator.webdriver&&!profile?.admin&&sent!==token?
+      {id:dailyID(day),source,play}:undefined;
+   api('presence',{tab,...data,growth}).then(()=>{if(growth)sent=token}).catch(()=>{});
  }
  if(!portable){
    setInterval(()=>{if(!hidden)presence()},5000);

@@ -52,7 +52,7 @@ details li{padding:4px 0;overflow-wrap:anywhere}
 @media(max-width:540px){
  summary{display:grid;gap:6px}
  summary>span:last-child{text-align:left}
- .tabs button{padding:10px}
+ .tabs{flex-wrap:wrap}.tabs button{padding:8px}
 }
 </style>
 </head>
@@ -60,7 +60,7 @@ details li{padding:4px 0;overflow-wrap:anywhere}
 <main>
 <nav><strong><img src="../mark.svg" alt="">Sketch Wings</strong><a href="../">Back to game</a></nav>
 <header><h1>Online players</h1><button id="refresh">Refresh</button></header>
-<div class="tabs"><button id="live" aria-pressed="true">Online players</button><button id="history" aria-pressed="false">Visit history</button></div>
+<div class="tabs"><button id="live" aria-pressed="true">Online players</button><button id="history" aria-pressed="false">Visit history</button><button id="growth" aria-pressed="false">Growth</button></div>
 <input type="search" id="filter" aria-label="Filter this page by pilot, room or IP" placeholder="Filter this page by pilot, room or IP" hidden>
 <div id="stats"></div>
 <p id="status" role="status">Checking admin access…</p>
@@ -68,6 +68,6 @@ details li{padding:4px 0;overflow-wrap:anywhere}
 <div id="pages" hidden><button id="newer">← Newer</button><button id="older">Older →</button></div>
 <p id="note" hidden>Each active game tab counts once. AI pilots are excluded. Room assignments are reported by the game. Entries expire after 65 seconds without an update.</p>
 </main>
-<script src="roster.js?v=address01"></script>
+<script src="roster.js?v=launch1"></script>
 </body>
 </html>

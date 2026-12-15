@@ -82,12 +82,25 @@
    by('note').textContent='Expand a visit to see up to 100 recent activity changes. Duration runs from first to last update. Each game tab, change of account or return after 65 seconds of inactivity starts a new visit.';
    narrow();
  }
+ function renderGrowth({today,rows}){
+   clear();status.textContent='UTC · First source per browser per day · Includes training and multiplayer. Counts start at rollout. A dash means no data.';
+   for(let i=0;i<7;i++){
+     const list=rows.filter(r=>r.stamp===today-i);
+     const total=list.reduce((n,r)=>n+r.visits,0), active=list.reduce((n,r)=>n+r.plays,0);
+     const section=el('section','');
+     section.append(el('h2',new Date((today-i)*86400000).toISOString().slice(0,10)+' · '+(total?active+' active / '+total+' visitors · '+Math.round(100*active/total)+'%':'—')));
+     for(const row of list)section.append(el('p',row.source+' · '+row.plays+' took off / '+row.visits+' visited'));
+     groups.append(section);
+   }
+ }
  function switchPage(history){
+   by('growth').setAttribute('aria-pressed',history==='growth');
    request?.abort();request=null;historyMode=history;clear();
-   by('live').setAttribute('aria-pressed',!history);by('history').setAttribute('aria-pressed',history);
-   document.querySelector('h1').textContent=history?'Visit history':'Online players';
+   by('live').setAttribute('aria-pressed',!history);by('history').setAttribute('aria-pressed',history===true);
+   document.querySelector('h1').textContent=history==='growth'?'Growth · 7 days':history?'Visit history':'Online players';
    filter.value='';status.textContent='Loading…';refresh()
  }
+ by('growth').onclick=()=>switchPage('growth');
  by('live').onclick=()=>switchPage(false);
  by('history').onclick=()=>{cursors.length=1;switchPage(true)};
  by('older').onclick=()=>{if(next){cursors.push(next);switchPage(true)}};
@@ -99,7 +112,7 @@
    button.disabled=true;
    try{
      const cursor=cursors.at(-1);
-     const route=historyMode?'visits'+(cursor?'?before='+cursor:''):'online';
+     const route=historyMode==='growth'?'growth':historyMode?'visits'+(cursor?'?before='+cursor:''):'online';
      const response=await fetch('/sketchwings/api/admin/'+route,{cache:'no-store',signal:controller.signal});
      if(controller!==request)return;
      if(!response.ok){
@@ -107,7 +120,7 @@
        return
      }
      const data=await response.json();
-     if(controller===request&&!controller.signal.aborted)(historyMode?renderVisits:render)(data);
+     if(controller===request&&!controller.signal.aborted)(historyMode==='growth'?renderGrowth:historyMode?renderVisits:render)(data);
    }catch{if(controller!==request)return;clear();status.textContent='Could not load players. Try Refresh.'}
    finally{clearTimeout(timer);if(request===controller){request=null;button.disabled=false}}
  }
