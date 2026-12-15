@@ -28,7 +28,7 @@
     <div class="swWelcomeActions">
      <button id="swWelcomeEnter" class="swWelcomePrimary" type="button" autofocus>PLAY NOW <svg class="swWelcomeArrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></button>
      <button id="swWelcomeWatch" class="swWelcomeSecondary" type="button"><svg class="swWelcomePlayIcon" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="m4 2 10 6-10 6Z"/></svg> Watch trailer <span class="swWelcomeDuration">44 sec</span></button>
-     <p class="swWelcomeNote"><a href="challenge/?utm_source=challenge" style="color:inherit;text-decoration:underline">Try today’s drawing challenge →</a></p>
+     <p class="swWelcomeNote"><a href="challenge/?utm_source=challenge" style="color:inherit;text-decoration:underline">Daily challenge</a> · <a href="guide/" style="color:inherit;text-decoration:underline">How to play &amp; FAQ</a></p>
     </div>
    </div>
    <div class="swWelcomeVisual">

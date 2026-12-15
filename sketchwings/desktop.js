@@ -7,8 +7,6 @@ globalThis.Computer=(()=>{
  function detect(){
    enabled=fine.matches||location.hash==='#desktop'||offline;
    root.toggleAttribute('data-desktop',enabled);
-   if(enabled)document.title='Sketch Wings • Desktop';
-   else document.title='Sketch Wings • Chalk Squadron'
  }
  detect();fine.addEventListener?.('change',detect);window.addEventListener('hashchange',detect);
  const svg=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" fill="none">'+path+'</svg>';
