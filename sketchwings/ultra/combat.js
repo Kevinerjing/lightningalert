@@ -151,6 +151,12 @@ function viewPlane(){
  reflectFinish();$('#planeName').textContent=currentPlaneName();
  displayTime=orbitPhase=0;zoom=1.10;setView('');spin=-2.46;tilt=-.43;launching=false;change('view');SFX.play('launch')
 }
+Livery.setup(()=>{
+ if(state!=='view')return;
+ polished=true;launching=false;
+ if(rotating)setView('');
+ createModel(188);reflectFinish();display(0)
+});
 $('#see3d').onclick=viewPlane;$('#edit').onclick=()=>{change('edit');globalThis.Studio?.open()};
 $('#compareFinish').onclick=()=>{
  if(state!=='view'||modal.open)return;
@@ -243,7 +249,11 @@ function display(dt){
  const free=Math.max(.45*H,H-top-bottom),y=(H+top-bottom)*.5/H;
  const sideOn=Math.abs(Math.sin(spin)),profile=Math.min(1,Math.abs(tilt)*.9);
  const extra=selected==='top'?0:Math.max(0,1-profile)*(.15+.32*sideOn);
- const span=Math.min(W*.835,free*(1+extra),H*.87)*(clearView?.94:1)*zoom;
+ const painting=preview.classList.contains('painting');
+ const compact=painting&&W<=650;
+ const dx=painting&&!compact?Math.min(150,.16*W):0;
+ const dy=compact?-Math.min(124,H*.16):0;
+ const span=Math.min((W-2*dx)*.835,free*(1+extra),H*(compact?.51:.87))*(clearView?.94:1)*zoom;
  const motion=rotating&&!lowMotion.matches;
  const theta=orbitPhase,yaw=-theta-.835;
  const inclination=clamp(tilt*.60,-.62,.21);
@@ -267,9 +277,9 @@ function display(dt){
     const t=clamp(displayTime/.78,0,1),f=clamp((displayTime-.78)/.69,0,1),lift=f*f*(3-2*f);
     g.save();
     if(t<1){g.beginPath();g.rect(0,H*y+(.5-t)*span,W,H);g.clip()}
-    renderer.render(g,model,W*.5,H*y,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
+    renderer.render(g,model,W*.5+dx,H*y+dy,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
     g.restore();if(t<1)chalkLift(g,board,blueprint,W*.5,H*y,span,t)
- }else renderer.render(g,model,W*.5,H*y,span,pose,displayTime,false,true,settings);
+ }else renderer.render(g,model,W*.5+dx,H*y+dy,span,pose,displayTime,false,true,settings);
  lensLight(v,place)
 }
 const maps=['Sunset Isles','Aurora Fjord','Neon Harbour'];

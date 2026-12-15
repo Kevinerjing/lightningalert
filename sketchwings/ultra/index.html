@@ -33,6 +33,24 @@
 #showroom #finishes button[aria-pressed=true]{background:#ffda72;color:#0e2531}
 #showroom #finishes button{min-width:88px}
 @media(max-width:740px){#showroom #finishes button{min-width:0;padding:0 10px}}
+#showroom #paintOpen,#paintPanel{position:absolute;z-index:8;left:max(14px,3vw);top:84px;color:#f4f9ff;background:#0b1e2df5;border:1px solid #a5cef35c;box-shadow:0 5px 22px #00132347;border-radius:12px}
+#showroom #paintOpen{background:#102c3e;color:#9bf6de;padding:12px 18px;cursor:pointer;font:bold 16px system-ui}
+#showroom.noUI #paintOpen,#showroom.painting :is(.previewTop,.previewBottom,#paintOpen,#previewHelp),#paintPanel[hidden]{display:none!important}
+#paintPanel{width:284px;top:50%;transform:translateY(-50%);max-height:94%;overflow:auto;padding:16px;font:15px/1.25 system-ui;display:grid;gap:15px;box-sizing:border-box;text-align:left}
+#paintPanel :is(button,select,input){border-radius:6px;cursor:pointer;border:1px solid #416079;background:#19354a;color:white;font:inherit;min-width:0;box-sizing:border-box;padding:5px}
+#paintPanel .paintHead,#swatches,.paintCols,.paintRow{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#paintPanel strong{font-size:21px;color:#fff}
+#paintPanel #paintCancel{background:transparent;border:0;font-size:20px;padding:1px 4px}
+#swatches button{flex:1;height:34px}
+#swatches button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#paintPanel label{display:grid;gap:5px;flex:1;min-width:0;font-size:13px;color:#c4dce9}
+#paintPanel .paintRow label:first-child{flex:2.5}
+#paintPanel :is(input,select){width:100%;height:36px;font-size:16px}
+#paintPanel input[type=color]{padding:1px}
+#paintPanel #paintSave{color:#0a2332;background:#ffda72;font-weight:750;padding:10px}
+#paintError:empty{display:none}
+@media(max-width:650px){#paintPanel{width:min(96%,370px);top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:9px;padding:12px}#showroom #paintOpen{top:68px;padding:8px 12px}}
+@media(max-height:520px){#paintPanel{gap:6px;padding:10px;width:250px}#showroom #paintOpen{top:62px;padding:7px 12px}}
 </style></head>
 <body>
 <main id="hangar">
@@ -152,6 +170,15 @@
    <button class="utility sound" aria-label="Mute sound"></button>
   </div>
  </div>
+ <button type="button" id="paintOpen">◩ &nbsp; Paint</button>
+ <aside id="paintPanel" hidden aria-label="Livery studio">
+  <div class="paintHead"><strong>Paint studio</strong><button id="paintCancel" aria-label="Cancel paint changes">✕</button></div>
+  <div id="swatches" aria-label="Color presets"></div>
+  <div class="paintCols"><label>Base<input id="coat-base" type="color"></label><label>Trim<input id="coat-trim" type="color"></label><label>Accent<input id="coat-flash" type="color"></label></div>
+  <div class="paintRow"><label>Pattern<select id="coat-style"><option value="sweep">Velocity</option><option value="bolt">Lightning</option><option value="racer">Racing</option><option value="shard">Prism</option><option value="ink">Original paint</option></select></label><label>No.<input type="text" inputmode="numeric" maxlength="2" id="coat-number" aria-label="Plane number"></label></div>
+  <div id="paintError" role="status"></div>
+  <button id="paintSave">Save livery</button>
+ </aside>
  <div id="cleanHint" hidden>Tap to show controls</div>
  <div id="previewHelp"><i data-icon="rotate"></i>Drag to rotate</div>
  <div class="previewBottom">
@@ -203,12 +230,13 @@
 <script src="chalk.js?v=3b1cc305a1"></script>
 <script src="hull.js?v=139dd4e9d3"></script>
 <script src="hull-detail.js?v=a7c2cffaa3"></script>
-<script src="ultra/builder.js?v=u01"></script>
+<script src="ultra/builder.js?v=u02"></script>
 <script src="transfer.js?v=5253041d15"></script>
 <script src="desktop.js?v=seo01"></script>
 <script src="finish.js?v=7ad38f3fa5"></script>
-<script src="ultra/alloy.js?v=u01"></script>
-<script src="ultra/aircraft.js?v=u01"></script>
+<script src="ultra/alloy.js?v=u02"></script>
+<script src="ultra/livery.js?v=u02"></script>
+<script src="ultra/aircraft.js?v=u02"></script>
 <script src="terrain.js?v=e1c04f9484"></script>
 <script src="dogfight.js?v=size01"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
@@ -217,7 +245,7 @@
 <script src="harbour.js?v=ae9f989398"></script>
 <script src="chart.js?v=ee682f574f"></script>
 <script src="vista.js?v=24d8b01131"></script>
-<script src="ultra/logbook.js?v=u01"></script>
+<script src="ultra/logbook.js?v=u02"></script>
 <script src="chalkfx.js?v=702733c020"></script>
 <script src="courses.js?v=fbabb9ee5e"></script>
 <script src="wake.js?v=size01"></script>
@@ -227,5 +255,5 @@
 <script src="missiles.js?v=005b2108c5"></script>
 <script src="studio.js?v=243ff99420"></script>
 <script src="killcam.js?v=share01"></script>
-<script src="ultra/combat.js?v=u01"></script>
+<script src="ultra/combat.js?v=u02"></script>
 </body></html>

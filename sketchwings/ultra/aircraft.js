@@ -133,22 +133,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    if(ultra){
      // Lacquer under the engraved lines and player decals. Preserve alpha.
      t.save();t.globalCompositeOperation='source-atop';
-     if(jet){
-       const body=t.createLinearGradient(307,0,413,0);
-       for(const [p,c] of [[0,'#0b363379'],[.18,'#0664589c'],[.48,'#29ac82a0'],[.67,'#14836694'],[1,'#022d30a1']])body.addColorStop(p,c);
-       t.fillStyle=body;t.fillRect(0,0,720,500);
-       for(const s of [-1,1]){
-         t.save();t.translate(360,0);t.scale(s,1);
-         // Satin aluminium leading edges with a narrow gold pinstripe.
-         for(const [x,w,col] of [[149,19,'#e2ebedec'],[143,3,'#ffc457'],[169,2,'#0e2938']]){
-           t.fillStyle=col;t.fillRect(x,110,w,280)
-         }
-         t.beginPath();t.moveTo(12,87);t.bezierCurveTo(24,171,23,200,75,340);
-         t.lineTo(49,295);t.quadraticCurveTo(20,224,12,87);t.fillStyle='#e0eeeecc';t.fill();
-         t.strokeStyle='#eca934';t.lineWidth=1.25;t.stroke();
-         t.restore()
-       }
-     }
+     Livery.coat(t,finish,jet);
      const bubble=glazing||hoodForPaint();
      function hoodForPaint(){return jet?{x:360,y:147,rx:18.8,ry:57}:finish.seat}
      if(bubble&&bubble.rx>0&&bubble.ry>0){
@@ -355,7 +340,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    const shade=clamp(1.025+slope*.33+Math.min(0,dd-1.7)*.09,.52,1.26);
    let a=v(X,Y,Z,shade,x*2,y*2);v(X,-.22-Y*.51,Z,.61,x*2,y*2);vert.set(id,a);return a
  }
- const sideColor=custom?0x293941:jet&&col===2?0x1c3529:parseInt(palettes[jet||classic?col:(list.find(a=>a.t==='body')?.col??3)][1].slice(1),16);
+ const sideColor=finish?.hasCoat?finish.finColors[0]:custom?0x293941:jet&&col===2?0x1c3529:parseInt(palettes[jet||classic?col:(list.find(a=>a.t==='body')?.col??3)][1].slice(1),16);
  const rim=new Map();
  function side(a,b){
    for(const [o,t] of [[a,b],[b,a]]){if(!rim.has(o))rim.set(o,[]);rim.get(o).push(t)}
@@ -491,7 +476,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
  };
  function vane(x,z,dir,scale,top,base){
    const [deep,paint,accent,cream]=finish.finColors;
-   const side=jet&&col===2?top:tint(paint,.59,18);
+   const side=finish.hasCoat?paint:jet&&col===2?top:tint(paint,.59,18);
    const sign=dir||1;
    // Sample the actual mesh, including the trailing fairings, to seat the
    // blade. An asymmetric stroke may place one of the two higher than usual.
@@ -542,6 +527,23 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    }
    q(panel(1,0,1),panel(1,1,1),panel(1,1,-1),panel(1,0,-1),0x9aa3a4);
  }
+ // Decorative sci-fi light pods. Anchor to the actual wing surface and omit erased areas.
+ if(ultra&&jet&&finish){
+   const stripe=finish.finColors[2],trim=finish.finColors[0];
+   for(const x of [236,277,443,484]){
+     const y=x===236||x===484?262:236;
+     const id=vert.get(Math.round((y-oy)/gap)*nx+Math.round((x-ox)/gap));
+     if(id==null||!opaque(x,y)||!opaque(x,y+11)||!opaque(x,y-9))continue;
+     const [X,Z]=convert([x,y]),Y=vs[id*6+1]-.12;
+     const shell=[[.82,.04,.08,trim],[.66,.26,.17,0x405065],[.50,.32,.23,0x93a9b9],[.445,.33,.24,0x152337],[.38,.34,.245,stripe],[.31,.35,.25,0x263348],[-.03,.42,.29,trim],[-.15,.42,.29,0x101a28],[-.20,.42,.29,0xa8bcc9],[-.64,.34,.19,0x3f5369],[-.95,.18,.09,0x1e2838],[-1.04,.01,.01,trim]];
+     let last=null;
+     for(const [z,rx,ry,col] of shell){
+       const loop=Array.from({length:24},(_,i)=>{const t=i*Math.PI/12;return v(X+rx*Math.cos(t),Y+ry*Math.sin(t)-.13*z*z,Z+z)});
+       if(last)for(let i=0;i<24;i++)q(last[i],loop[i],loop[(i+1)%24],last[(i+1)%24],col);
+       last=loop
+     }
+   }
+ }
  // Rectangular, softly chamfered inlets tucked beneath the two chine lines.
  // Scale their width from the pilot's drawing. Skip open and narrow bodies.
  if(sculpt&&finish&&!profile&&h>span*.61){
@@ -549,7 +551,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    const row=rows.find(r=>r.room*k>1.43&&rows.every(p=>p.t<r.t||p.room>r.room*.73));
    if(row)for(const sign of [-1,1]){
      const [X,Z]=convert([center,row.y]);
-     const sz=Math.min(1,row.room*k/2.15),tone=jet&&col===2?0x385744:tint(finish.finColors[1],.51,16);
+     const sz=Math.min(1,row.room*k/2.15),tone=!finish.hasCoat&&jet&&col===2?0x385744:tint(finish.finColors[1],.51,16);
      const shape=[[-.6,.38],[-.37,.67],[.49,.66],[.72,.46],[.47,-.48],[.29,-.58],[-.57,-.5],[-.65,-.29]];
      const ring=(d,r,move,up)=>shape.map(([u,w])=>v(X+sign*sz*(1.89+u*r+move),sz*(-.752+w*r+up),Z+sz*(.47-.36*u+.16*w-d)));
      const rows=[ring(5.13,.53,-.49,.53),ring(3.49,.95,-.22,.12),ring(1.22,1,-.083,.042),ring(1.18,1,-.082,.041),
