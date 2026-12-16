@@ -4,6 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {EventEmitter}=require('node:events');
 // Aircraft pose math is a browser global used by collision checks.
 globalThis.basis=require('node:vm').runInThisContext(require('node:fs').readFileSync(require.resolve('../aircraft.js'),'utf8')+'\nbasis');
+require('../naval.js');
 require('../dogfight.js');
 require('../chalkpilots.js');
 require('../online-state.js');
@@ -80,7 +81,7 @@ async function pilot(name,room,BroadcastChannel,options={},expected){
   });
   source.runInContext(tab);
   const game=tab.Online;
-  game.setup({map:()=>0,prepare:()=>({ports:[[0,8]]}),note:noop,start:noop});
+  game.setup({map:()=>0,fleetEnabled:()=>options.fleetEnabled===true,prepare:()=>({ports:[[0,8]]}),note:noop,start:(world,map)=>NavalFleet.configure(world,map,world.fleetEnabled)});
   await game.join(name,room,options);advance();if(!game.active&&BroadcastChannel)advance(350);
   if(expected){assert.match(failure,expected);assert(!game.active);return}
   assert(!failure,failure);assert(game.active);return game
@@ -168,5 +169,21 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
     h.stop();g.stop();friends.stop();visitor.stop();advance(1000);
   }
   assert.equal(peers.size,0);assert.equal(jobs.size,0);
-  console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow and host recovery.')
+  // Host setting always wins, including after transfer of authority.
+  for(const enabled of [false,true]){
+    const room=enabled?'FLEETON':'FLEETOFF';
+    const host=await pilot('Fleet host',room,null,{teamSize:1,fleetEnabled:enabled});
+    const guest=await pilot('Fleet guest',room,null,{teamSize:1,fleetEnabled:!enabled});
+    assert.equal(!!host.world.fleet,enabled);
+    assert.equal(!!guest.world.fleet,enabled);
+    assert.equal(guest.world.fleetEnabled,enabled);
+    if(enabled)assert(guest.world.fleet.readyAt>guest.world.time);
+    else assert(guest.world.player.y>100);
+    host.stop();advance(1600);
+    assert(guest.hosting);assert.equal(!!guest.world.fleet,enabled);
+    guest.stop();advance(1000);
+  }
+  assert.equal(peers.size,0);assert.equal(jobs.size,0);
+  console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow, host fleet setting precedence and host recovery.')
 })().catch(err=>{console.error(err);process.exitCode=1});
+

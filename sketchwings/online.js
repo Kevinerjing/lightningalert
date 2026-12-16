@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v12',now=()=>performance.now();
+ const protocol='sketchwings-v13',now=()=>performance.now();
  const validSize=n=>Number.isInteger(n)&&n>=1&&n<=5;
  const quickKey=s=>s.teamSize===5?String(s.index):s.teamSize+'-'+s.index;
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
@@ -108,6 +108,7 @@ globalThis.Online=(()=>{
  function beginWorld(s){
    const pilots=ChalkPilots.squad(s.seed);
    const world=new Dogfight({...s.build,pilots,botArt:Missiles.bot,teamSize:s.teamSize,goal:s.teamSize<=2?6:12,duration:s.teamSize<=2?90:180,difficulty:'normal'});
+   world.fleetEnabled=s.fleetEnabled;
    return world
  }
  function skin(s,id,shape){
@@ -309,6 +310,9 @@ globalThis.Online=(()=>{
        s.locked=!!msg.locked;s.resume=typeof msg.resume==='string'?msg.resume.slice(0,18):'';
        if(!validSize(msg.teamSize)||msg.id%5>=msg.teamSize||(!s.room&&msg.teamSize!==s.teamSize)){fail(s,'Incompatible team size.');return}
         s.entry='';s.self=msg.id;s.seed=msg.seed;s.map=msg.map;s.teamSize=msg.teamSize;
+       // The actual host snapshot decides whether this match has fleets.
+       // An off guest must never create their own fleet, nor vice versa.
+       s.fleetEnabled=msg.state?.fleet!==undefined;
        const world=beginWorld(s);
        s.ai=world.planes.map(p=>p.design);
        if(!OnlineState.receive(world,msg.state,s.self)||!world.player.human){
@@ -408,7 +412,7 @@ globalThis.Online=(()=>{
  async function join(name,room='',options={}){
    if(session||!safeName(name)||room&&!/^[A-Z0-9]{3,12}$/.test(room))return OnlineUI.error('Check the pilot name and room code.');
    const teamSize=validSize(options.teamSize)?options.teamSize:validSize(hooks.teamSize?.())?hooks.teamSize():5;
-   const s=session={name,room,teamSize,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),retries:0,models:[],shapes:[]};
+   const s=session={name,room,teamSize,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),fleetEnabled:hooks.fleetEnabled?.()!==false,retries:0,models:[],shapes:[]};
    s.timeout=setTimeout(()=>fail(s,'The match didn’t respond. Try again or choose a different room.'),16000);
    try{
      await library();if(session!==s)return;
