@@ -765,6 +765,16 @@ function frameCamera(){
      z:(flying?c.z:c.wz)-Math.cos(yaw)*d,yaw,pitch,roll:0,cx:W/2,cy:H*(flying?.495:.46),f};
    view=basis(yaw,pitch,0);return
  }
+ if(p.dead&&p.down?.crash){
+   const hit=effects.find(a=>a.crash&&a.target===p.id);
+   if(hit){
+     const t=3-hit.t,yaw=p.yaw+.24+(steady||lowMotion.matches?0:t*.09),d=72+Math.min(45,t*9);
+     const lift=32+Math.min(24,t*5);
+     cam={x:hit.x-Math.sin(yaw)*d,y:hit.y+lift,z:hit.z-Math.cos(yaw)*d,
+       yaw,pitch:-Math.atan2(lift-8,d),roll:0,cx:W*.5,cy:H*.60,f};
+     view=basis(yaw,cam.pitch,0);return
+   }
+ }
  if(behind&&!p.dead){
    const d=24*f/sz,u=.21*d;
    cam={x:p.x+forward[6]*d+forward[3]*u,y:Math.max(3,p.y+forward[7]*d+forward[4]*u),z:p.z+forward[8]*d+forward[5]*u,
@@ -925,7 +935,7 @@ function processEvents(dt){
     lastTag[a.target]=undefined;
     if(!a.target){chain=0;setTracking(false);rear(false)}
     if(vec(sim.player,a).distance<480)SFX.play('boom');
-    effects.push({...a,water:sim.planes[a.target].down?.cause==='Water',t:1.72,duration:1.72,size:27});
+    effects.push(crashEffect(a,sim.planes[a.target]));
   }
   if(a.type==='kill'){
     if(tracking&&focus?.id===a.target)setTracking(false);
@@ -946,22 +956,113 @@ function processEvents(dt){
  feeds=feeds.filter(f=>f.t>0);effects=effects.filter(d=>d.t>0);
  flash-=dt;fading-=dt;
 }
+// Analytic world-space crash particles: no per-frame random numbers or physics bodies.
+function crashEffect(a,p){
+ const cause=p.down?.cause || sim.surface?.(a.x,a.y,a.z,4) || 'Ground';
+ const water=cause==='Water',scale=clamp(sim.flightModel?.(p)?.flightScale??1,.65,1.5);
+ const speed=clamp(Math.hypot(p.vx||0,p.vy||0,p.vz||0)/150,.55,2);
+ const energy=clamp(Math.sqrt(speed)*scale,.65,1.8);
+ const yaw=p.yaw||0,dirX=Math.sin(yaw),dirZ=Math.cos(yaw);
+ const plunge=clamp(Math.abs(p.vy||0)/Math.max(1,p.speed||150),.12,1);
+ let y=water?.12:Math.max(.15,a.y-2.5*scale);
+ if(cause==='Ground'&&flyMap!==2){
+   const c=drawCoast.chart(),ix=Math.floor(c.size/2+a.x/c.unit),iz=Math.floor(c.size/2+a.z/c.unit);
+   if(ix>=0&&iz>=0&&ix<c.size&&iz<c.size)y=c.height[iz*c.size+ix]+.3;
+ }
+ if(cause==='Ground'&&flyMap===2)y=.25;
+ let seed=(Math.imul(Math.round(a.x*10),73856093)^Math.imul(Math.round(a.z*10),19349663)^p.id)>>>0;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const particles=[],simple=lowMotion.matches,far=vec(sim.player,a).distance>350;
+ const add=(kind,count)=>{
+   for(let i=0;i<count;i++){
+     const th=rand()*T, radial=(5+rand()*17)*energy;
+     const drift=kind==='mist'||kind==='smoke'?4:12+16*(1-plunge);
+     particles.push({kind,x:Math.cos(th)*radial+dirX*drift*energy,z:Math.sin(th)*radial+dirZ*drift*energy,
+       vy:(kind==='smoke'||kind==='mist'||kind==='dust'?3+rand()*9:8+rand()*29)*energy*(water?.75+plunge*.6:1),
+       size:(.55+rand()*1.1)*energy,delay:rand()*(kind==='smoke'||kind==='mist'?.45:.11),
+       spin:rand()*T,life:1.15+rand()*1.55,color:rand()});
+   }
+ };
+ const n=(far||simple) ? .48 : 1;
+ if(water){add('spray',Math.ceil(44*n));add('mist',Math.ceil(11*n));add('debris',Math.ceil(6*n))}
+ else{add('dust',Math.ceil(15*n));add('smoke',Math.ceil(13*n));add('ember',Math.ceil(23*n));add('debris',Math.ceil(13*n))}
+ return {...a,y,water,cause,energy,dirX,dirZ,plunge,particles,t:3,duration:3,size:27,crash:true};
+}
+function drawCrash(a){
+ const age=clamp(a.duration-a.t,0,a.duration),fade=clamp(a.t/.55,0,1),e=a.energy;
+ const q=projected(a),px=cam.f/Math.max(4,q.d);
+ if(q.d<4||q.x< -W*1.5||q.x>W*2.5||q.y< -H*1.5||q.y>H*2.5)return;
+ g.save();g.lineCap='round';g.lineJoin='round';
+ // Rings and broken foam follow the horizontal water plane, including camera bank.
+ if(a.water){
+   for(let k=0;k<3;k++){
+     const t=age-k*.16;if(t<0)continue;
+     const r=(2+t*(17-k*3))*e;
+     g.globalAlpha=fade*Math.max(0,1-t/3)*(.68-k*.11);
+     g.strokeStyle=k===0?'#e7fcff':'#b2e4e9';g.lineWidth=clamp(px*(.34+k*.1),.6,5);
+     g.beginPath();let open=false;
+     for(let i=0;i<=48;i++){
+       const th=i*T/48,noise=1+.045*Math.sin(th*9+k*2);
+       const x=a.x+a.dirX*t*3+r*Math.cos(th)*noise,z=a.z+a.dirZ*t*3+r*Math.sin(th)*noise;
+       const b=project(x,.22,z);
+       if(b.d<4||i%11===10){open=false;continue}
+       if(!open)g.moveTo(b.x,b.y);else g.lineTo(b.x,b.y);open=true;
+     }
+     g.stroke();
+   }
+ }else if(age<1.25){
+   const r=clamp((4+age*13)*e*px,2,W*.26);
+   g.globalAlpha=(1-age/1.25)*.75;
+   const glow=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
+   glow.addColorStop(0,'#fff5b6');glow.addColorStop(.22,'#ffba58');glow.addColorStop(.52,'#ed5928b0');glow.addColorStop(1,'#7b220000');
+   circle(q.x,q.y,r,glow);
+ }
+ const drawList=[];
+ for(const p of a.particles){
+   const t=age-p.delay;if(t<0||t>p.life)continue;
+   const cloud=p.kind==='smoke'||p.kind==='mist'||p.kind==='dust';
+   const drag=cloud?1.65:1.05,dist=(1-Math.exp(-t*drag))/drag;
+   const x=a.x+p.x*dist,z=a.z+p.z*dist;
+   const height=cloud?(p.vy*dist+(p.kind==='smoke'?t*3:0)):(p.vy*t-(a.water?17:20)*t*t);
+   // Do not let ballistic debris and spray sink below the original surface.
+   if(!cloud&&height<0)continue;
+   const b=project(x,a.y+Math.max(0,height),z);
+   if(b.d<4||b.x< -160||b.x>W+160||b.y< -160||b.y>H+160)continue;
+   drawList.push({p,b,t,cloud});
+ }
+ drawList.sort((u,v)=>v.b.d-u.b.d);
+ for(const {p,b,t,cloud} of drawList){
+   const alpha=fade*Math.min(1,(p.life-t)*1.5);
+   const s=cam.f/b.d*p.size;
+   if(cloud){
+     const r=clamp(s*(2.2+t*4.5),1.2,Math.min(W,H)*.23);
+     g.globalAlpha=alpha*(p.kind==='mist'?.40:p.kind==='smoke'?.62:.46);
+     const col=p.kind==='mist'?'211,241,244':p.kind==='smoke'?(p.color>.5?'37,38,40':'69,65,62'):'154,124,89';
+     const cloudPaint=g.createRadialGradient(b.x-r*.22,b.y-r*.28,0,b.x,b.y,r);
+     cloudPaint.addColorStop(0,'rgba('+col+',.95)');cloudPaint.addColorStop(.5,'rgba('+col+',.63)');cloudPaint.addColorStop(1,'rgba('+col+',0)');
+     circle(b.x,b.y,r,cloudPaint);
+   }else if(p.kind==='spray'||p.kind==='ember'){
+     const r=clamp(s*(p.kind==='spray'?.29:.17),.65,5);
+     g.globalAlpha=alpha*.86;
+     const tailX=clamp(p.x*cam.f/b.d*.026,-16,16),tailY=clamp((p.vy-36*t)*cam.f/b.d*.026,-20,20);
+     line(b.x-tailX,b.y+tailY,b.x,b.y,p.kind==='spray'?'#e3faff':'#ffb14f',r);
+     circle(b.x,b.y,r*.78,p.kind==='spray'?'#f5ffff':'#fff2af');
+   }else{
+     const r=clamp(s*.7,.8,12);
+     g.globalAlpha=alpha;g.save();g.translate(b.x,b.y);g.rotate(p.spin+t*(3+p.color*6));
+     g.fillStyle=p.color>.55?'#a5a7a3':'#373a3c';
+     g.beginPath();g.moveTo(-r,-r*.36);g.lineTo(r*.8,-r*.57);g.lineTo(r*.55,r*.6);g.lineTo(-r*.46,r*.34);g.closePath();g.fill();
+     g.strokeStyle='#d9dbd5';g.lineWidth=Math.max(.5,r*.11);g.stroke();g.restore();
+   }
+ }
+ g.restore();
+}
 function burst(items=effects){
  for(const a of items){
+  if(a.crash){drawCrash(a);continue}
   const q=projected(a);if(q.d<4)continue;
   const elapsed=1-a.t/a.duration,r=clamp(a.size*cam.f/q.d,3,W*.28)*(.34+Math.sqrt(elapsed));
   g.save();g.globalAlpha=(1-elapsed)**.6;
-  if(a.water){
-    g.strokeStyle='#c9f6ff';g.lineWidth=Math.max(1,r*.024);
-    for(const k of [.65,1]){
-      g.beginPath();g.ellipse(q.x,q.y,r*k,r*k*.29,0,0,T);g.stroke()
-    }
-    for(let i=0;i<28;i++){
-      const u=Math.sin(i*15.7+i*.34),rise=(.42+.58*Math.cos(i*12.1)**2)*4*elapsed*(1-elapsed);
-      circle(q.x+r*u*.85,q.y-r*rise,r*(.018+.038*(1-elapsed)),'#dcfaff')
-    }
-    g.restore();continue
-  }
   if(a.pattern){
     g.lineWidth=Math.max(1,r*.027);
     g.strokeStyle=a.pattern==='Ripple'?'#7affed':a.pattern==='Starburst'?'#c3a4ff':'#ffce69';
@@ -1136,9 +1237,10 @@ function instruments(){
    circle(pointer.x+pointer.dx,pointer.y+pointer.dy,21,'#e1f5ff85','#fff',2)
  }
  if(p.dead){
-   shadowBox(W*.5-126,H*.43-39,252,75,14,'#08172bdc','#ffffff6e');
-   label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,H*.43-9,'white',21,'center','block');
-   label(p.down?.crash?'CRASH · '+p.down.cause.toUpperCase():'Your team is still flying',W*.5,H*.43+17,'#bee9ff',14)
+   const downY=p.down?.crash?H*.82:H*.43;
+   shadowBox(W*.5-126,downY-39,252,75,14,'#08172bdc','#ffffff6e');
+   label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,downY-9,'white',21,'center','block');
+   label(p.down?.crash?'CRASH · '+p.down.cause.toUpperCase():'Your team is still flying',W*.5,downY+17,'#bee9ff',14)
  }else if(!course&&p.y<85&&p.vy< -4)label('PULL UP',W*.5,H*.25,'#ffb078',compact?15:21,'center','block');
  else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
  if(flash>0){
