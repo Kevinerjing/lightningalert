@@ -76,7 +76,7 @@ globalThis.OnlineUI=(()=>{
      <button class="close" type="button" aria-label="Close multiplayer">${icon('close')}</button>
      <h2 id="onlineTitle"><span>Multiplayer</span></h2>
      <form id="onlineLobby" aria-labelledby="onlineTitle" novalidate>
-       <p class="onlineIntro">Fly 5 v 5. AI pilots fill open spots. Rooms start public.</p>
+       <p class="onlineIntro">Choose 1v1 to 5v5. AI pilots fill open spots. Rooms start public.</p>
        <fieldset id="onlineFields">
          <div class="onlineLabel"><label for="onlineName">Pilot name</label><small>No account needed</small></div>
          <input id="onlineName" autocomplete="off" spellcheck="false" maxlength="16" dir="auto" placeholder="Enter a nickname" required>
@@ -85,6 +85,7 @@ globalThis.OnlineUI=(()=>{
            <label><input type="radio" name="match" id="onlineFriends"><span>With friends</span></label>
            <label><input type="radio" name="match" id="onlineBrowse"><span>Browse rooms</span></label>
          </div>
+         <label id="teamSizeLabel"><small>Team size · Host sets size for an existing room</small><select id="onlineTeamSize" aria-label="Team size"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option><option value="5">5v5</option></select></label>
          <div id="directory" hidden>
            <div class="onlineLabel"><small>Live rooms · Updates every 5s</small><button id="refreshRooms" type="button">Refresh</button></div>
            <div id="roomRows"></div>
@@ -126,6 +127,7 @@ globalThis.OnlineUI=(()=>{
    if(globalThis.PilotAccount?.name){name.value=PilotAccount.name;name.readOnly=true;$('.onlineLabel small').textContent='Registered pilot'}
    const browse=$('#onlineBrowse'),rows=$('#roomRows'),pin=$('#roomPin');
    let selected=null,pending=false,previous='';
+   const size=$('#onlineTeamSize');size.value=String(read('onlineTeamSize',read('teamSize',5)));if(!size.value)size.value='5';
    const lines=$('#chatLines'),input=$('#chatInput'),send=$('#chatSend'),chatStatus=$('#chatStatus');
    const mute=$('#muteChat'),chatBody=$('#chatBody');
    let lastChat='';
@@ -188,10 +190,11 @@ globalThis.OnlineUI=(()=>{
        for(const r of rooms){
          const row=document.createElement('div'),label=document.createElement('div');
          const title=document.createElement('strong'),info=document.createElement('small'),button=document.createElement('button');
-         title.textContent=(r.mode==='quick'?'Quick ':'Room ')+r.room+' · '+r.name;
-         info.textContent=r.players+'/10 pilots · '+(r.players>=10?'Full':r.locked?'Locked':'Open');
+         const n=[1,2,3,4,5].includes(r.teamSize)?r.teamSize:5,capacity=n*2;
+         title.textContent=(r.mode==='quick'?'Quick ':'Room ')+r.room+' · '+n+'v'+n+' · '+r.name;
+         info.textContent=r.players+'/'+capacity+' pilots · '+(r.players>=capacity?'Full':r.locked?'Locked':'Open');
          label.append(title,info);row.append(label,button);rows.append(row);
-         button.type='button';button.disabled=r.players>=10;
+         button.type='button';button.disabled=r.players>=capacity;
          button.textContent=button.disabled?'Full':r.locked?'Enter code':'Join';
          button.onclick=()=>{
            if(r.locked&&!pin.value.trim()){note('Enter the host’s invite code below, then select this room again.');pin.focus();return}
@@ -206,7 +209,7 @@ globalThis.OnlineUI=(()=>{
    $('#refreshRooms').onclick=refresh;
    const mode=()=>{
      stopPolling();
-     $('#directory').hidden=!browse.checked;
+     $('#directory').hidden=!browse.checked;$('#teamSizeLabel').hidden=browse.checked;
      $('#pinLabel').hidden=!(friends.checked||browse.checked);
      if(browse.checked){if(!rows.childNodes.length)rows.textContent='Looking for rooms…';refresh();poll=setInterval(refresh,5000)}
      $('#onlineJoin').hidden=browse.checked;
@@ -259,9 +262,10 @@ globalThis.OnlineUI=(()=>{
      const target=selected;
      if(browse.checked&&!target){note('Choose a room from the list.');return}
      const id=target?(target.mode==='friends'?target.room:''):readRoom();if(id===null)return;
-     const options={target:target?.seed,index:target?.mode==='quick'?Number(target.room):1,
+     const options={target:target?.seed,index:target?.mode==='quick'?Number(String(target.room).split('-').at(-1)):1,
+       teamSize:target?.teamSize??Number(size.value),
        pin:friends.checked||target?.locked?pin.value.trim().toUpperCase():''};
-     name.value=player;save('nickname',player);
+     name.value=player;save('nickname',player);save('onlineTeamSize',Number(size.value));
      const request=++attempt;
      busy(true);status('Connecting…');$('#onlineCancel').focus();
      try{await globalThis.Online.join(player,id,options)}
@@ -269,11 +273,11 @@ globalThis.OnlineUI=(()=>{
    };
    name.focus({preventScroll:true});name.select()
  }
- function count(n,offline=false){
+ function count(n,offline=false,capacity=10){
    badge.classList.toggle('offline',offline);
    if(offline)badge.lastChild.textContent='Offline';
-   const people=clamp(Math.round(Number(n)||1),1,10);
-   const value=people+' pilot'+(people===1?'':'s')+' · '+(10-people)+' AI';
+   const people=clamp(Math.round(Number(n)||1),1,capacity);
+   const value=people+' pilot'+(people===1?'':'s')+' · '+(capacity-people)+' AI';
    if(badge.firstChild.textContent!==value)badge.firstChild.textContent=value
  }
  function playing(name,room){

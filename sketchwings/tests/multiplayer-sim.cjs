@@ -95,9 +95,12 @@ try{
   arena.setHuman(6,'Sky',drawing);
   const graze=()=>arena.collide({x:target.x+11,y:target.y,z:target.z-3,
     vx:0,vy:0,vz:600,owner:3,team:0,life:.5,damage:4,lock:-1},tick);
-  target.shield=0;
+  // Actual mesh, not the human/bot flag, controls the projectile hull.
+  const narrow={v:[-1,0,-9,1,0,-9,0,0,9],faces:[{ix:[0,1,2]}]};
+  arena.flightModel=p=>p.human?narrow:null;
+  target.yaw=0;target.shield=0;
   assert.ok(graze());assert.equal(target.hp,drawing.hp);
-  arena.setBot(6);assert.ok(graze());
+  arena.setBot(6);target.yaw=0;assert.ok(graze());
   target.shield=0;assert.equal(graze(),false);assert.equal(target.hp,target.maxHp-4);
   console.log('Multiplayer simulation passed for all ten seats, both teams, replacements and bot control.')
 } finally {Math.random=random}

@@ -94,13 +94,17 @@
       for(const x of [b[0],b[1]])for(const z of [b[4],b[5]])result.probes.push([x,(b[2]+b[3])/2,z]);
     collisionHulls.set(boxes,result);return result;
   }
+  function pose(yaw,pitch=0,roll=0){
+    const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch),e=Math.cos(roll),f=Math.sin(roll);
+    return [a*e+b*d*f,-c*f,-b*e+a*d*f,a*f-b*d*e,c*e,-b*f-a*d*e,b*c,d,a*c];
+  }
   function contact(a,b,pa,pb,ma,mb,dt){
     const ax=a.x-pa.x,ay=a.y-pa.y,az=a.z-pa.z,bx=b.x-pb.x,by=b.y-pb.y,bz=b.z-pb.z;
     const x=pa.x-pb.x,y=pa.y-pb.y,z=pa.z-pb.z,dx=ax-bx,dy=ay-by,dz=az-bz;
     const u=clamp(-(x*dx+y*dy+z*dz)/Math.max(1e-8,dx*dx+dy*dy+dz*dz),0,1);
     const radius=24*((ma?.flightScale??1)+(mb?.flightScale??1));
     if(Math.hypot(x+dx*u,y+dy*u,z+dz*u)>radius)return Infinity;
-    const ha=contactHull(ma),hb=contactHull(mb),A=basis(a.yaw,a.pitch,a.roll),B=basis(b.yaw,b.pitch,b.roll);
+    const ha=contactHull(ma),hb=contactHull(mb),A=pose(a.yaw,a.pitch,a.roll),B=pose(b.yaw,b.pitch,b.roll);
     let first=Infinity;
     function sweep(h,other,m,n,x,y,z,dx,dy,dz){
       for(const [i,j,k] of h.probes){
@@ -143,8 +147,9 @@
 
   globalThis.Dogfight = class Dogfight {
     constructor({hp, speed, rate, ports, pilots = [], agility, botArt=globalThis.Missiles?.bot,
-      goal = 12, duration = 180, difficulty = 'normal', training = false} = {}) {
+      goal = 12, duration = 180, difficulty = 'normal', training = false, teamSize = 5} = {}) {
       this.training = !!training;
+      this.teamSize=this.training?1:Number.isInteger(teamSize)&&teamSize>=1&&teamSize<=5?teamSize:5;
       this.goal = this.training ? Infinity : Number.isInteger(goal) && goal>0 ? goal : 12;
       this.duration = this.training ? Infinity : Number.isFinite(duration) && duration>0 ? duration : 180;
       this.difficulty = Object.hasOwn(skill, difficulty) ? difficulty : 'normal';
@@ -167,12 +172,12 @@
         };
         const build = id ? this.bots[id] : {name,design:null,...playerStats({hp,speed,rate,ports,agility})};
         return {
-          id, team:Math.floor(id/5), human:id===0, kills:0, deaths:0, life:0,
+          id, team:Math.floor(id/5), active:id%5<this.teamSize, human:id===0, kills:0, deaths:0, life:0,
           ...build, skill:id>=5 ? skill[this.difficulty] : skill.normal
         };
       });
       this.player = this.planes[0];
-      for (const p of this.planes) this.place(p, true);
+      for (const p of this.planes){this.place(p,true);if(!p.active)Object.assign(p,{dead:true,hp:0,respawn:0,human:false,target:-1});}
     }
 
     setHuman(id,name,drawing={}) {
@@ -185,7 +190,7 @@
 
     replacePilot(id,human,build) {
       const p=this.planes[id];
-      if (!Number.isInteger(id)||!p||this.training||this.winner!==null) return false;
+      if (!Number.isInteger(id)||!p||!p.active||this.training||this.winner!==null) return false;
       if (!human&&!p.human) return true;
       // Do not award the new occupant hits or kills from a previous flight.
       // Reuse the plane object so references held by the camera stay valid.
@@ -250,7 +255,7 @@
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
         charges:3,flareReady:0,refill:0,flare:null,
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
-        think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
+        think:first ? .55 : 0, target:first && !this.training && p.active ? (p.id+5)%10 : -1, burst:0,
         escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
         style:random(.85,1.15), lastHit:-10, contactUntil:0, pursuit:0, avoid:-1, avoidFor:0
       });
@@ -367,8 +372,14 @@
       for (const other of this.planes) {
         if (p===other || other.dead) continue;
         const dx=other.x-p.x, dy=other.y-p.y, dz=other.z-p.z;
-        if (dx*dx+dy*dy+dz*dz<69*69) {
-          climb+=(1-Math.hypot(dx,dy,dz)/69)*(p.y>other.y?1:-1)*.97;
+        if (dx*dx+dy*dy+dz*dz<190*190) {
+          const vx=other.vx-p.vx,vy=other.vy-p.vy,vz=other.vz-p.vz;
+          const eta=clamp(-(dx*vx+dy*vy+dz*vz)/Math.max(1,vx*vx+vy*vy+vz*vz),0,.85);
+          const gap=Math.hypot(dx+vx*eta,dy+vy*eta,dz+vz*eta);
+          if(gap<33&&eta<.85){
+            const up=Math.abs(dy)>3?dy<0:p.id<other.id;
+            climb+=(up?1:-1)*(1-gap/33)*1.3;
+          }else if(Math.hypot(dx,dy,dz)<69)climb+=(1-Math.hypot(dx,dy,dz)/69)*(p.y>other.y?1:-1)*.97;
         }
       }
       const fire = d<651 && Math.abs(aim)<.20 && Math.abs(vertical-p.pitch)<.22;
@@ -526,7 +537,7 @@
         if (Math.abs(x)>41+Math.abs(dx)||Math.abs(y)>41+Math.abs(dy)||Math.abs(z)>41+Math.abs(dz)) continue;
         const design=this.flightModel?.(q)??q.design;
         const boxes=hitHull(this.climate?Dynamics.damaged(design,q.parts):design);
-        const hit=impact(boxes,basis(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
+        const hit=impact(boxes,pose(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
         if(hit<first){first=hit;target=q}
       }
       if(this.rescueEnabled){
@@ -626,6 +637,7 @@
       }
       const before=this.planes.map(p=>p.dead?null:{x:p.x,y:p.y,z:p.z});
       for (const p of this.planes) {
+        if(!p.active)continue;
         p.hurt=Math.max(0,p.hurt-dt*4.4);
         if (p.dead) {
           if(p.rescue)Rescue.tick(this,p,commands[p.id]??idle,dt);

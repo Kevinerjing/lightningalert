@@ -168,19 +168,28 @@ export async function onRequest({request,env}){
    const {results}=await q(`WITH rooms AS (
      SELECT mode, room, nickname AS name, json_extract(listing,'$.players') AS players,
        json_extract(listing,'$.locked') AS locked, json_extract(listing,'$.seed') AS seed,
+       COALESCE(json_extract(listing,'$.teamSize'),5) AS teamSize,
        row_number() OVER (PARTITION BY mode,room ORDER BY seen DESC) AS priority
      FROM live_pilots WHERE host=1 AND listing IS NOT NULL AND seen>?
-   ) SELECT mode,room,name,players,locked,seed FROM rooms WHERE priority=1
-     ORDER BY (players>=10),locked,players DESC,name LIMIT 100`,now-35000).all();
+   ) SELECT mode,room,name,players,locked,seed,teamSize FROM rooms WHERE priority=1
+     ORDER BY (players>=teamSize*2),locked,players DESC,name LIMIT 100`,now-35000).all();
    const {results:messages}=await q(`SELECT p.name,c.message,c.id FROM lobby_chat c JOIN pilots p ON p.id=c.pilot
      WHERE c.sent>? ORDER BY c.id DESC LIMIT 30`,now-300000).all();
    return json({rooms:results,messages:messages.reverse()});
   }
   if(method==='GET'&&route==='leaderboard'){
    await ensureXP(db);
-   const {results}=await q(`SELECT s.name,s.points,RANK() OVER (ORDER BY s.points DESC) AS rank,
+   const size=url.searchParams.get('teamSize');
+   if(size!==null&&!/^[1-5]$/.test(size))return fail('Invalid team size.');
+   const {results}=size===null?await q(`SELECT s.name,s.points,RANK() OVER (ORDER BY s.points DESC) AS rank,
      ${accountXP} AS xp FROM standings s
-     WHERE s.matches>0 ORDER BY s.points DESC,s.name COLLATE NOCASE LIMIT 100`).all();
+     WHERE s.matches>0 ORDER BY s.points DESC,s.name COLLATE NOCASE LIMIT 100`).all():
+     await q(`WITH mode_scores AS (
+       SELECT m.pilot AS id,SUM(m.points) AS points FROM matches m
+       LEFT JOIN flight_details d ON d.pilot=m.pilot AND d.flight=m.id
+       WHERE m.finished IS NOT NULL AND COALESCE(json_extract(d.detail,'$.teamSize'),5)=? GROUP BY m.pilot
+     ) SELECT s.name,m.points,RANK() OVER (ORDER BY m.points DESC) AS rank,${accountXP} AS xp
+     FROM mode_scores m JOIN pilots s ON s.id=m.id ORDER BY m.points DESC,s.name COLLATE NOCASE LIMIT 100`,Number(size)).all();
    for(const row of results){row.pilotRank=levelFor(row.xp);delete row.xp}
    return json({players:results,verified:false});
   }
@@ -237,13 +246,14 @@ export async function onRequest({request,env}){
    if(!['leave','hangar','training','battle','quick','friends'].includes(mode)||
      typeof room!=='string'||typeof host!=='boolean'||typeof nickname!=='string'||
      (group?!/^[\p{L}\p{N} _-]{1,16}$/u.test(nickname):!!room||!!nickname||host)||
-     (mode==='quick'&&!/^[1-8]$/.test(room))||(mode==='friends'&&!/^[A-Z0-9]{3,12}$/.test(room)))return fail('Invalid presence.');
+     (mode==='quick'&&!/^(?:[1-4]-)?[1-8]$/.test(room))||(mode==='friends'&&!/^[A-Z0-9]{3,12}$/.test(room)))return fail('Invalid presence.');
    let listing=null;
    if(host&&body.listing){
-     const {players,locked,seed}=body.listing;
-     if(!Number.isInteger(players)||players<1||players>10||typeof locked!=='boolean'||
+     const {players,locked,seed,teamSize=5}=body.listing;
+     if(!Number.isInteger(teamSize)||teamSize<1||teamSize>5||mode==='quick'&&(room.includes('-')?Number(room[0]):5)!==teamSize)return fail('Invalid team size.');
+     if(!Number.isInteger(players)||players<1||players>teamSize*2||typeof locked!=='boolean'||
        !Number.isInteger(seed)||seed<0||seed>4294967295)return fail('Invalid listing.');
-     listing=JSON.stringify({players,locked,seed});
+     listing=JSON.stringify({players,locked,seed,teamSize});
    }
    const address=request.headers.get('CF-Connecting-IP')||null;
    const ip=await digest(pepper+':presence:'+(address||'local'));
@@ -395,7 +405,8 @@ export async function onRequest({request,env}){
    const {id,kills,assists=0,outcome}=body;
    if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isInteger(kills)||kills<0||!Number.isInteger(assists)||assists<0||kills+assists>12||![-1,0,1].includes(outcome))return fail('Invalid match result.');
    const points=kills*100+assists*50+(outcome===1?250:0);
-   const {goal=6,difficulty='normal'}=body;
+   const {goal=6,difficulty='normal',teamSize=5}=body;
+   if(!Number.isInteger(teamSize)||teamSize<1||teamSize>5)return fail('Invalid team size.');
    if(![6,12].includes(goal)||!['rookie','normal','ace'].includes(difficulty))return fail('Invalid match settings.');
    const gain=(goal===6?25:40)+points/10+(difficulty==='ace'?15:0)+(body.rescue===true?10:0);
    await ensureXP(db);
@@ -405,7 +416,7 @@ export async function onRequest({request,env}){
    const [,,result]=await db.batch([
     q(`INSERT INTO flight_details SELECT pilot,id,?,?,?,? FROM matches WHERE ${eligible}`,
       now,body.custom===true?1:0,difficulty==='ace'&&outcome===1?1:0,
-      detail(body,{training:false,difficulty,goal,score:points,result:outcome===1?'W':outcome===0?'D':'L',xp:gain}),...args),
+      detail(body,{training:false,difficulty,goal,teamSize,score:points,result:outcome===1?'W':outcome===0?'D':'L',xp:gain}),...args),
     q(`INSERT INTO flight_xp(pilot,flight,xp) SELECT pilot,id,? FROM matches WHERE ${eligible}`,gain,...args),
     q(`UPDATE matches SET finished=?,kills=?,outcome=?,points=? WHERE ${eligible}`,now,kills,outcome,points,...args)
    ]);

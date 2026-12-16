@@ -167,3 +167,17 @@ for (const self of ids) {
   assert.equal(guest.player.name,'Pilot 8');
 }
 console.log('Online state passed for all seats, team scores, events, malformed data, smoothing and ten active pilots.');
+
+// Each team size uses fixed packet seats while inactive seats stay dead forever.
+for(let n=1;n<=5;n++){
+  const host=new Dogfight({teamSize:n}),guest=new Dogfight({teamSize:n});
+  assert.equal(host.planes.filter(p=>p.active).length,n*2);
+  if(n<5)assert.equal(host.setHuman(n,'Spectator'),false);
+  for(let i=0;i<240;i++)host.step(1/60,{});
+  assert(host.planes.filter(p=>!p.active).every(p=>p.dead&&p.hp===0&&p.respawn===0));
+  assert(receive(guest,wire(host),5+n-1));
+  assert.equal(guest.planes.filter(p=>p.active).length,2*n);
+  assert(guest.planes.filter(p=>!p.active).every(p=>p.dead));
+  if(n<5){const fake=wire(host);fake.planes[n][12]=9;assert(!receive(new Dogfight({teamSize:n}),fake,5));}
+}
+console.log('All five team sizes replicate, reject inactive seats and never respawn inactive aircraft.');

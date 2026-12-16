@@ -357,6 +357,7 @@ let place=[0,1,2].includes(savedMap)?savedMap:0;
 let difficulty=read('difficulty','normal');
 if(!['rookie','normal','ace'].includes(difficulty))difficulty='normal';
 let goal=read('goal',12)===6?6:12;
+let teamSize=read('teamSize',5);if(![1,2,3,4,5].includes(teamSize))teamSize=5;
 let assists=0,lastTag=[],course=null,trainingId=-1,flyMap=0,arrivals=[],draft=null,initialCustom=false;
 let ghostOn=!!read('ghost',true),gentle=!!read('gentle',false),steady=!!read('steady',matchMedia('(prefers-reduced-motion: reduce)').matches);
 const closeX='<button class="close" aria-label="Close">'+icon('close')+'</button>';
@@ -373,7 +374,8 @@ function optionsMenu(){
  field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
  '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
  field('Red team','skillLevel','skill',[['rookie','Rookie'],['normal','Normal'],['ace','Ace']],difficulty)+
- field('5 vs 5','matchLength','goal',[[6,'First to 6 · 1:30'],[12,'First to 12 · 3:00']],goal)+pacePicker()+
+ field('Team size','teamSizePick','teamSize',[1,2,3,4,5].map(n=>[n,n+'v'+n]),teamSize)+
+ field('Match length','matchLength','goal',[[6,'First to 6 · 1:30'],[12,'First to 12 · 3:00']],goal)+pacePicker()+
  '<div class="switches">'+toggle('assist','Auto fire',read('autoMode',false))+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+'</div>'+
  '<p class="shorthelp">'+assistTip(read('autoMode',false))+'</p>'+
  '<button class="action apply">Save settings</button>',()=>modal.close());
@@ -383,9 +385,9 @@ function optionsMenu(){
  $('.apply').onclick=()=>{
    const which=k=>$('input[name="'+k+'"]:checked').value;
    crazy=which('physics')==='1';weatherMode=+which('weather');
-   place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
+   teamSize=+which('teamSize');place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
    gentle=$('#easy').checked;steady=$('#steady').checked;
-   for(const [k,v] of Object.entries({crazy,weatherMode,map:place,difficulty,goal,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
+   for(const [k,v] of Object.entries({crazy,weatherMode,map:place,difficulty,goal,teamSize,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
    displayLocation();modal.close();SFX.play('tap')
  }
 }
@@ -393,7 +395,7 @@ function toggle(id,label,value){
  return '<label class="autos"><input type="checkbox" id="'+id+'"'+(value?' checked':'')+'>'+label+'</label>'
 }
 function displayLocation(){
- $('#battleName span').textContent=maps[place];
+ $('#battleName span').textContent=maps[place]+' · '+teamSize+'v'+teamSize;
  $('#battleName').title='Match settings · '+maps[place]+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
 }
 displayLocation();$('#battleName').onclick=optionsMenu;
@@ -416,6 +418,7 @@ window.startTraining=flightSchool;$('#training').onclick=flightSchool;
 const online=()=>!!globalThis.Online?.active;
 globalThis.Online?.setup({
  map:()=>place,
+ teamSize:()=>teamSize,
  prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
@@ -431,7 +434,7 @@ function start(which=-1,world=null,map=0){
  KillCam.newMatch();
  late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
- sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
+ sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,teamSize,goal,duration:goal===6?90:180,difficulty});
  // Resolve the current drawing after refits and multiplayer seat changes.
  ejectLife=skipLife=0;sim.rescueEnabled=!sim.training;
  sim.flightModel=p=>p.id===0?model:online()?Online.aircraft(p):p.design;
@@ -446,6 +449,7 @@ function start(which=-1,world=null,map=0){
  sim.surface=flyMap===2?Harbour.impact:drawCoast.impact;
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
+ $('#scores .time small').textContent=sim.teamSize+' v '+sim.teamSize;
  $('.scoreGoal').textContent='First to '+sim.goal;
  trackBtn.firstElementChild.innerHTML=icon(course?'rings':'aim');
  battle.setAttribute('aria-label',pc?.enabled?'Steer with WASD or the arrow keys. Press K for controls.':course?'Fly through each ring. Drag to steer or use the arrow keys.':'Drag or use WASD to steer. Press T or tap a red plane to mark it.');
@@ -1375,7 +1379,7 @@ function resume(){
 }
 function standings(shared=online()){
  const label=p=>(shared&&p.human?PilotLog.badgeLabel(p.badgeCode):'')+String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?'<small class="pilotTitle">'+(PilotLog.rankName(p.pilotRank)||'Pilot')+'</small>':' · AI'):'');
- return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
+ return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.active&&p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
 }
 function beginDraft(){
  if(state!=='pause'||course||cur||online())return;
@@ -1477,7 +1481,7 @@ function finish(){
  updateBest(score);SFX.play(won?'win':tie?'wave':'lose');
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
- '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+sim.teamSize+'v'+sim.teamSize+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
  globalThis.SWChallenge?.result(score,$('.again'));
  globalThis.HighlightShare?.prepare(KillCam.exportClip(),renderHighlight,$('.again'));
  globalThis.PilotAccount?.finish(sim,$('#rankSave'),assists,initialCustom,currentPlaneName());
