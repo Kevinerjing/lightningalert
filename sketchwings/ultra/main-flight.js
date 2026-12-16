@@ -680,19 +680,33 @@ function rescueHud(p){
  if(escapeBar.hidden){pilotClose=false;ejectLife=skipLife=0;return}
  ejectBtn.hidden=!pending;
  skipDrop.hidden=!active||!!c.land||skipLife===p.life;
- const seconds=(p.respawn/(online()?1:pace/100)).toFixed(1);
+ const rate=online()?1:pace/100;
+ const seconds=(Math.ceil(p.respawn/rate*10)/10).toFixed(1);
  if(pending){
    text(ejectBtn,'EJECT  ·  E  /  '+((2-c.age)/(online()?1:pace/100)).toFixed(1)+'s');
    text($('#dropInfo'),'Aircraft down · Tap to escape');
  }else{
    const status=c.land?(c.land===2?'Raft deployed':c.land===3?'Rooftop landing':'Safe landing')+(c.bonus?'  +10 XP':''):
      c.t<.45?'Seat launched':c.holes?'Canopy hit  ·  '+c.holes+'/3  ·  Faster descent':pilotClose?'C · Wide view':'Drag to steer · C for pilot view';
-   text($('#dropInfo'),status+'  ·  '+seconds+'s');
+   const countdown=online()&&p.respawn<=0?'Syncing with host…':'Respawn in '+seconds+'s';
+   text($('#dropInfo'),status+'  ·  '+countdown);
  }
 }
+// A single damaged visual must not interrupt input, physics or the next frame.
+const failedRescueLife=new WeakMap();
 function drawEscape(p){
+ if(failedRescueLife.get(p)===p.life)return;
+ g.save();
+ try{paintEscape(p)}
+ catch(error){
+   failedRescueLife.set(p,p.life);
+   if(!p.id)skipLife=p.life;
+   console.warn('Skipping rescue artwork for this life',error)
+ }finally{g.restore()}
+}
+function paintEscape(p){
  const c=p.rescue;
- if(!c)return;
+ if(!c||(!p.id&&skipLife===p.life))return;
  if(!c.ended){
    const q=project(c.wx,c.wy,c.wz);
    if(q.d>12){
@@ -717,9 +731,21 @@ function frameCamera(){
  const p=sim.player,forward=basis(p.yaw,p.pitch,0),f=Math.max(Math.min(.88*H,1.33*W),W*.562),sz=Math.min(.48*W,.452*H);
  const c=p.rescue;
  if(c&&(!c.ended||c.t>=0)&&skipLife!==p.life){
-   if(c.t>=0&&(pilotClose||c.land)){
-     const yaw=p.yaw+PI-.26+(steady?0:.09*Math.sin(c.t*2)),pitch=c.land?-.153:.055;
-     const d=13,focusY=c.land===2?1.02:1.46;
+   const landed=c.land&&c.t>=0;
+   if(landed&&p.respawn>1.05){
+     // A very low ejection can land before the normal minimum cooldown.
+     // Follow a live teammate while that minimum is still running.
+     const ally=sim.planes.find(q=>q.team===p.team&&!q.dead);
+     if(ally){
+       cam={x:ally.x-54*Math.sin(ally.yaw),y:ally.y+17,z:ally.z-54*Math.cos(ally.yaw),
+         yaw:ally.yaw,pitch:-.24,roll:0,cx:W/2,cy:H*.48,f};
+       view=basis(cam.yaw,cam.pitch,0);return
+     }
+   }
+   if(c.t>=0&&(pilotClose||landed)){
+     const drift=landed&&!steady&&!lowMotion.matches?Math.min(1,p.respawn/(online()?1:pace/100)):0;
+     const yaw=p.yaw+PI-.26+(steady?0:.09*Math.sin(c.t*2))+.32*drift,pitch=c.land?-.153:.055;
+     const d=13+1.7*drift,focusY=c.land===2?1.02:1.46;
      cam={x:c.x-Math.sin(yaw)*d,y:c.y+focusY-Math.tan(pitch)*d,z:c.z-Math.cos(yaw)*d,
        yaw,pitch,roll:0,cx:W*.5,cy:H*.46,f:Math.min(H*(c.land===2?1.88:2.35),W*(c.land===2?2.2:3.4))};
      view=basis(yaw,pitch,0);return
@@ -1156,6 +1182,9 @@ function draw(exportFrame){
  if(course&&!behind)course.pointer(g,project,cam,W,H,sim.player,label)
 }
 function loop(now){
+ // Queue the next frame before drawing. suspend() and change() cancel it.
+ if(state!=='fly'&&state!=='victory'&&state!=='view')return;
+ frame=requestAnimationFrame(loop);
  const span=(now-last)/1000;
  let dt=clamp(span,0,.135);last=now;
  if(state==='fly'&&sim.time>.4&&pixels>750000){
@@ -1171,7 +1200,7 @@ function loop(now){
   // One clock for both teams and their effects. Input still runs every frame.
   const elapsed=online()?dt:dt*pace/100;
   if(online())Online.update(input(),elapsed);
-  else sim.step(elapsed,input());
+  else {sim.rescuePace=pace/100;sim.step(elapsed,input())}
   if(!course)KillCam.update(sim,()=>{clearControls();manualDown=false});
   processEvents(elapsed);
   if(course&&course.tick(sim.player,sim.time)){
@@ -1188,7 +1217,6 @@ function loop(now){
     state='victory';SFX.engine(0)
   }
  }else return;
- frame=requestAnimationFrame(loop);
 }
 function back(){
  KillCam.reset();

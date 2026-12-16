@@ -40,3 +40,16 @@ function setup(){
  Rescue.tick(w,p,{},.02);assert(c.kick<0);
 }
 console.log('Ejection, seat remap, canopy-only hits, wake, timeout, respawn and reward cap passed');
+for(const rate of [.4,.6,.8,1]){
+ const {p,w}=setup(),cmd=[];
+ w.rescuePace=rate;
+ cmd[5]={eject:p.life};
+ w.step(.7,cmd);
+ for(let i=0;i<3;i++)Rescue.hit(p.rescue);
+ while(p.dead&&!p.rescue.land)w.step(1/60,cmd);
+ assert(p.dead&&p.rescue.land);
+ assert(p.respawn<=Math.max(3-w.time,.95*rate)+.02);
+ while(p.dead&&w.time<5)w.step(1/60,cmd);
+ assert(w.time>=3-1e-6&&p.life===2&&!p.dead&&!p.rescue&&p.hp===p.maxHp);
+}
+console.log('Respawn at all four solo speeds passed');

@@ -31,6 +31,8 @@ globalThis.drawRescueRig=function(g,p,project,cam,W,H,night,steady){
    const grad=g.createLinearGradient(v.x,v.y,w.x,w.y);
    colors.forEach((s,i)=>grad.addColorStop(i/(colors.length-1),s));return grad
  }
+ const team=p.team;
+ const ink='#111c29',web='#25333a',silver='#dce7e8',accent=team?'#ff6738':'#31c6ef';
  g.save();g.lineJoin=g.lineCap='round';
  // Avoid stitching, buckles and individual gores at subpixel sizes.
  if(unit<3.5){
@@ -49,7 +51,7 @@ globalThis.drawRescueRig=function(g,p,project,cam,W,H,night,steady){
    if(c.land===2)oval(at(0,.15,0),2.3,.42,'#ed9316');
    g.restore();return
  }
- const total=near?24:12,step=2*PI/total,team=p.team;
+ const total=near?24:12,step=2*PI/total;
  const radius=6.35*open*(1+.035*sin(9*t)*Math.exp(-t));
  function cloth(i,h){
    const theta=i*step,s=h*1.47+.1;
@@ -57,7 +59,6 @@ globalThis.drawRescueRig=function(g,p,project,cam,W,H,night,steady){
    const r=radius*sin(s)*(1+.029*billow+.012*sin(t*3+theta*3));
    return at(r*cos(theta),2.45+lift*(5.25+5.6*cos(s)+wave+.13*billow*h),r*sin(theta))
  }
- const ink='#111c29',web='#25333a',silver='#dce7e8',accent=team?'#ff6738':'#31c6ef';
  const riser=s=>at(.55*s,2.62+.065*s*sin(t*5),.13);
  const airborne=!c.land&&open>.01;
  if(airborne){

@@ -53,6 +53,11 @@ globalThis.Rescue=(()=>{
      const ground=surface?.(c.x,c.y,c.z,1)||(c.y<=1?'Ground':null);
      if(ground){
        c.land=surfaces.indexOf(ground);
+       // Keep the original three match-second minimum after a defeat.
+       // A fast descent should not leave a motionless portrait for the rest
+       // of the flight. Only the host (or solo simulation) sets this timer.
+       const rate=world.rescuePace??1;
+       p.respawn=min(p.respawn,max(3-c.age,.95*rate)+dt);
        c.bonus=!p.rescued;p.rescued=true;
        break;
      }
