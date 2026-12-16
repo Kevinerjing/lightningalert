@@ -195,6 +195,7 @@
       // Do not award the new occupant hits or kills from a previous flight.
       // Reuse the plane object so references held by the camera stay valid.
       this.bullets=this.bullets.filter(b=>b.owner!==id);
+      if(!human&&this.fleet)globalThis.SeaRoles?.release(this,id);
       const deckLaunch=p.deckLaunch;
       Object.assign(p,build,{human,kills:0,deaths:0,rescued:false});
       this.place(p,false);
@@ -469,7 +470,7 @@
 
     volley(p,q,m=null) {
       if(this.fleet&&NavalFleet.warmup(this)>0)return;
-      const human = p.human;
+      const human = p.human&&!globalThis.SeaRoles?.vessel(this,p.id);
       const speed=m?m.speed:human?780:610;
       const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),sp=Math.sin(p.pitch),cp=Math.cos(p.pitch);
       const sr=Math.sin(p.roll),cr=Math.cos(p.roll);
@@ -663,7 +664,7 @@
         if(p.deckLaunch!=null&&this.fleet&&NavalFleet.launchPose(this,p))continue;
         this.tickFlares(p);
         p.shield=Math.max(0,p.shield-dt);
-        this.fly(p,dt,p.human?(commands[p.id]??idle):this.pilot(p,dt));
+        this.fly(p,dt,p.human&&!globalThis.SeaRoles?.vessel(this,p.id)?(commands[p.id]??idle):this.pilot(p,dt));
       }
       if(!this.fleet||NavalFleet.warmup(this)<=0)this.collidePlanes(before,dt);
       let count=0;
@@ -672,7 +673,7 @@
         if (this.winner!==null) break;
       }
       this.bullets.length=count;
-      if(this.fleet)NavalFleet.step(this);
+      if(this.fleet){globalThis.SeaRoles?.step(this,dt,commands);NavalFleet.step(this)}
       if (this.time>=this.duration && this.winner===null) {
         this.winner=this.score[0]===this.score[1]?2:this.score[0]>this.score[1]?0:1;
       }
