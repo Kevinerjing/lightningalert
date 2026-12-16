@@ -4,7 +4,7 @@ globalThis.OnlineState = (() => {
   'use strict';
   const views = new WeakMap();
   const count = 10, side = 5, maxBullets = 512, maxEvents = 128;
-  const types = ['shot', 'hit', 'kill', 'spawn', 'burst'];
+  const types = ['shot', 'hit', 'kill', 'spawn', 'burst', 'crash'];
   const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
   const slot = id => int(id, 0, count-1);
   const team = id => Math.floor(id/side);
@@ -52,7 +52,7 @@ globalThis.OnlineState = (() => {
     };
   }
 
-  const inArena = (x,y,z) => int(x,-11800,11800) && int(y,900,5600) && int(z,-11800,11800)
+  const inArena = (x,y,z) => int(x,-11800,11800) && int(y,0,5600) && int(z,-11800,11800)
     && Math.hypot(x,z) <= 11801;
   const velocity = (r,n) => int(r[3],-n,n) && int(r[4],-n,n) && int(r[5],-n,n);
   function validPlane(r) {
@@ -72,7 +72,7 @@ globalThis.OnlineState = (() => {
   }
   function validEvent(r) {
     if (!array(r,6) || !int(r[0],0,types.length-1) || !slot(r[1]) || !inArena(r[3],r[4],r[5])) return false;
-    if (types[r[0]] === 'spawn') return r[1] === r[2];
+    if (['spawn','crash'].includes(types[r[0]])) return r[1] === r[2];
     if (types[r[0]] === 'shot' && r[2] === -1) return true;
     return slot(r[2]) && team(r[1]) !== team(r[2]);
   }
@@ -114,6 +114,8 @@ globalThis.OnlineState = (() => {
       const down=packet.downs?.[i];
       p.down=!r[12]&&Array.isArray(down)&&slot(down[0])&&team(down[0])!==team(i)
         &&['Gun','Missile','Missile blast'].includes(down[1])?{actor:id(down[0]),cause:down[1]}:null;
+      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge'].includes(down[1]))
+        p.down={actor:id(i),cause:down[1],crash:true};
       Object.assign(p, speed(r), {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],
         kills:r[14], deaths:r[15], life:r[16], dead:!r[12], hurt:r[17]/1000, shield:r[18]/1000,
@@ -156,7 +158,7 @@ globalThis.OnlineState = (() => {
       p.yaw += angle(a.yaw+p.yawRate*age-p.yaw)*blend;
       p.pitch += (a.pitch-p.pitch)*blend;
       p.roll += (a.roll-p.roll)*blend;
-      p.y = Math.min(560, Math.max(90,p.y));
+      p.y = Math.min(560, Math.max(0,p.y));
       const radius = Math.hypot(p.x,p.z);
       if (radius>1180) { p.x *= 1180/radius; p.z *= 1180/radius; }
     }

@@ -1,5 +1,5 @@
 // Neon Harbour. All landmarks use the same world coordinates as the HUD chart.
-// Playable airspace starts at 90. Tall skyline details live beyond the rim.
+// Tall skyline details live beyond the rim.
 globalThis.Harbour=(()=>{
  'use strict';
  const {sin,cos,min,max,hypot,abs,PI}=Math,tau=2*PI;
@@ -252,5 +252,18 @@ globalThis.Harbour=(()=>{
    render(c.getContext('2d'),{x:0,y:122,z:-530,yaw:-.36,pitch:-.16,roll:0,cx:160,cy:101,f:228},320,204,0);
    return thumb='linear-gradient(transparent 35%,#07152fe6),url('+c.toDataURL()+')'
  }
- return {render,chart,thumbnail}
+ // Share the rendered block dimensions with the simulation.
+ const nearby=blocks.filter(b=>hypot(b.x,b.z)<1280);
+ function impact(x,y,z,r){
+   for(const b of nearby){
+     if(y<=b.h+r && abs(x-b.x)<=b.w/2+r && abs(z-b.z)<=b.d/2+r)return 'Building';
+   }
+   for(const center of bridges){
+     const dz=abs(z-center);
+     if(abs(x)<=226+r && dz<=12+r && abs(y-17)<=1+r)return 'Bridge';
+     if(abs(abs(x)-112)<=2.5+r && abs(dz-12)<=2.5+r && y<=69+r)return 'Bridge';
+   }
+   return y<=r?(abs(x)<210?'Water':'Ground'):null
+ }
+ return {render,chart,thumbnail,impact}
 })();

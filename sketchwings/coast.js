@@ -1,6 +1,6 @@
 // The inner sound is a continuous height field. Camera coordinates and
 // distances are the same as in flight. All of the visible land lies below
-// the 90 m flight floor, including the light stations and the treetops.
+// the training flight floor, including the light stations and the treetops.
 var drawCoast=(()=>{
  'use strict';
  const N=1024,mid=N/2,unit=3.25,step=4,len=N*N;
@@ -555,6 +555,14 @@ var drawCoast=(()=>{
   crossing();
   g.restore()
  }
+ render.impact=(x,y,z,r)=>{
+   const {height,bridge:[[west,channel],[east]]}=render.chart();
+   const dz=abs(z-channel);
+   if(x>=west-r&&x<=east+r&&dz<=6+r&&abs(y-13.2)<=1+r)return 'Bridge';
+   if(dz<=7+r&&min(abs(x+66),abs(x-96))<=2+r&&y<=56+r)return 'Bridge';
+   const land=height[floor(mid+z/unit)*N+floor(mid+x/unit)];
+   return y<=land+r?(land?'Ground':'Water'):null
+ };
  render.chart=()=>{if(!chart)build();return chart};
  if(typeof window!=='undefined'){
   if(window.requestIdleCallback)window.requestIdleCallback(build,{timeout:1100});

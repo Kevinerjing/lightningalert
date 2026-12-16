@@ -376,16 +376,32 @@
       p.yawRate=approach(p.yawRate,p.turnRate*(p.roll/1.115),response(.046));
       p.yaw+=p.yawRate*dt;
       const limit=.67*clamp(ratio/.61,.70,1), edge=1/Math.max(65,p.speed*.58);
-      const desired=clamp(limit*climb,Math.max(-limit,(90-p.y)*edge),Math.min(limit,(560-p.y)*edge));
+      const desired=clamp(limit*climb,this.training?Math.max(-limit,(90-p.y)*edge):-limit,Math.min(limit,(560-p.y)*edge));
       p.pitch=approach(p.pitch,desired,response(.226));
       const power=brake?.46:p.boosting?1.41:.29+.71*throttle;
       const goal=clamp(power-.11*p.roll*p.roll-.34*Math.sin(p.pitch),.41,1.60);
       p.speed=approach(p.speed,p.cruise*goal,response(brake?.48:p.boosting?.81:1.04));
       const horizontal=p.speed*Math.cos(p.pitch);
       p.vx=horizontal*Math.sin(p.yaw); p.vy=p.speed*Math.sin(p.pitch); p.vz=horizontal*Math.cos(p.yaw);
-      p.x+=p.vx*dt; p.y=clamp(p.y+p.vy*dt,90,560); p.z+=p.vz*dt;
+      const x0=p.x,y0=p.y,z0=p.z;
+      p.x+=p.vx*dt; p.y=clamp(p.y+p.vy*dt,this.training?90:0,560); p.z+=p.vz*dt;
       const radius=Math.hypot(p.x,p.z);
       if (radius>1180) { p.x*=1180/radius; p.z*=1180/radius; }
+      if(!this.training && Math.min(y0,p.y)<90 && this.surface){
+        // Sample the full move so fast dives cannot skip a thin deck.
+        const r=2.5*(this.flightModel?.(p)?.flightScale??1);
+        const steps=Math.max(1,Math.ceil(p.speed*dt/1.5));
+        for(let i=1;i<=steps;i++){
+          const t=i/steps,x=x0+(p.x-x0)*t,y=y0+(p.y-y0)*t,z=z0+(p.z-z0)*t;
+          const cause=this.surface(x,y,z,r);
+          if(!cause)continue;
+          Object.assign(p,{x,y,z,hp:0,dead:true,down:{actor:p.id,cause,crash:true},
+            respawn:3,boosting:false,returning:false,hurt:1});
+          p.deaths++;
+          this.emit('crash',p.id,p.id,p);
+          return;
+        }
+      }
       p.cooldown=p.cooldown<=dt+1e-9 ? 0 : p.cooldown-dt;
       p.missileWait=Math.max(0,p.missileWait-dt);
       if (!this.training && cmd.fire) {

@@ -69,7 +69,7 @@ const KillCam=(()=>{
    if(handled)return;
    handled=true;
    if(!enabled)return;
-   if(!p.down||!frames.length||p.respawn<=0)return;
+   if(!p.down||p.down.crash||!frames.length||p.respawn<=0)return;
    record(world);
    const actor=p.down.actor,pilot=world.planes[actor];
    const start=Math.max(frames[0].time,world.time-5);

@@ -413,7 +413,7 @@ globalThis.Online?.setup({
  prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
-   sim=world;flyMap=map;trail=sim.planes.map(()=>[]);focus=null;tracking=false;
+   sim=world;flyMap=map;sim.surface=map===2?Harbour.impact:drawCoast.impact;trail=sim.planes.map(()=>[]);focus=null;tracking=false;
    clearAim();setTracking(false);updateHud();message('Match reconnected',1.5)
  },
  note:message
@@ -433,6 +433,7 @@ function start(which=-1,world=null,map=0){
  if(!world)globalThis.PilotAccount?.presence?.(sim.training?'training':'battle');
  if(!sim.training)globalThis.PilotAccount?.begin();
  flyMap=world?map:course?course.route.sky:place;
+ sim.surface=flyMap===2?Harbour.impact:drawCoast.impact;
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
  $('.scoreGoal').textContent='First to '+sim.goal;
@@ -661,7 +662,7 @@ function frameCamera(){
  const p=sim.player,forward=basis(p.yaw,p.pitch,0),f=Math.max(Math.min(.88*H,1.33*W),W*.562),sz=Math.min(.48*W,.452*H);
  if(behind&&!p.dead){
    const d=24*f/sz,u=.21*d;
-   cam={x:p.x+forward[6]*d+forward[3]*u,y:p.y+forward[7]*d+forward[4]*u,z:p.z+forward[8]*d+forward[5]*u,
+   cam={x:p.x+forward[6]*d+forward[3]*u,y:Math.max(3,p.y+forward[7]*d+forward[4]*u),z:p.z+forward[8]*d+forward[5]*u,
      yaw:p.yaw+PI,pitch:-p.pitch-.08,roll:steady?0:-p.roll*.12,cx:W*.5,cy:H*.5,f};
    view=basis(cam.yaw,cam.pitch,cam.roll);return
  }
@@ -688,7 +689,7 @@ function frameCamera(){
  const yaw=p.yaw-r.turn*.059+sway, pitch=p.pitch-.139+clamp(r.pitch-p.pitch,-.093,.093)*.72+sway*.66;
  const roll=steady?0:r.bank*.255+sway*2;
  const slip=-r.turn*.064*d;
- cam={x:p.x-forward[6]*d+forward[3]*dy+forward[0]*slip,y:p.y-forward[7]*d+forward[4]*dy,
+ cam={x:p.x-forward[6]*d+forward[3]*dy+forward[0]*slip,y:Math.max(3,p.y-forward[7]*d+forward[4]*dy),
    z:p.z-forward[8]*d+forward[5]*dy+forward[2]*slip,yaw,pitch,roll,cx:W*.5,cy:H*.50,f};
  view=basis(yaw,pitch,roll)
 }
@@ -813,6 +814,14 @@ function processEvents(dt){
     if(!a.actor){SFX.play('hit');fading=.17;lastTag[a.target]=sim.time}
     if(!a.actor||Math.random()<.25)effects.push({...a,t:.24,duration:.24,size:3.7});
   }
+  if(a.type==='crash'){
+    if(focus?.id===a.target)setTracking(false);
+    if(centered?.id===a.target||!a.target)clearAim();
+    lastTag[a.target]=undefined;
+    if(!a.target){chain=0;setTracking(false);rear(false)}
+    if(vec(sim.player,a).distance<480)SFX.play('boom');
+    effects.push({...a,water:sim.planes[a.target].down?.cause==='Water',t:1.72,duration:1.72,size:27});
+  }
   if(a.type==='kill'){
     if(tracking&&focus?.id===a.target)setTracking(false);
     if(centered?.id===a.target||!a.target)clearAim();
@@ -837,6 +846,17 @@ function burst(items=effects){
   const q=projected(a);if(q.d<4)continue;
   const elapsed=1-a.t/a.duration,r=clamp(a.size*cam.f/q.d,3,W*.28)*(.34+Math.sqrt(elapsed));
   g.save();g.globalAlpha=(1-elapsed)**.6;
+  if(a.water){
+    g.strokeStyle='#c9f6ff';g.lineWidth=Math.max(1,r*.024);
+    for(const k of [.65,1]){
+      g.beginPath();g.ellipse(q.x,q.y,r*k,r*k*.29,0,0,T);g.stroke()
+    }
+    for(let i=0;i<28;i++){
+      const u=Math.sin(i*15.7+i*.34),rise=(.42+.58*Math.cos(i*12.1)**2)*4*elapsed*(1-elapsed);
+      circle(q.x+r*u*.85,q.y-r*rise,r*(.018+.038*(1-elapsed)),'#dcfaff')
+    }
+    g.restore();continue
+  }
   if(a.pattern){
     g.lineWidth=Math.max(1,r*.027);
     g.strokeStyle=a.pattern==='Ripple'?'#7affed':a.pattern==='Starburst'?'#c3a4ff':'#ffce69';
@@ -994,8 +1014,9 @@ function instruments(){
  if(p.dead){
    shadowBox(W*.5-126,H*.43-39,252,75,14,'#08172bdc','#ffffff6e');
    label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,H*.43-9,'white',21,'center','block');
-   label('Your team is still flying',W*.5,H*.43+17,'#bee9ff',14)
- }else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
+   label(p.down?.crash?'CRASH · '+p.down.cause.toUpperCase():'Your team is still flying',W*.5,H*.43+17,'#bee9ff',14)
+ }else if(!course&&p.y<85&&p.vy< -4)label('PULL UP',W*.5,H*.25,'#ffb078',compact?15:21,'center','block');
+ else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
  if(flash>0){
    const grd=g.createRadialGradient(W*.5,H*.5,H*.17,W*.5,H*.5,Math.hypot(W,H)*.56);
    grd.addColorStop(0,'#ff532000');grd.addColorStop(1,'rgba(255,44,18,'+flash*2.25+')');
