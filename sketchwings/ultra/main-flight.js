@@ -935,7 +935,8 @@ function processEvents(dt){
     lastTag[a.target]=undefined;
     if(!a.target){chain=0;setTracking(false);rear(false)}
     if(vec(sim.player,a).distance<480)SFX.play('boom');
-    effects.push(crashEffect(a,sim.planes[a.target]));
+    if(sim.planes[a.target].down?.cause==='Collision')effects.push({...a,t:1.72,duration:1.72,size:27});
+    else effects.push(crashEffect(a,sim.planes[a.target]));
   }
   if(a.type==='kill'){
     if(tracking&&focus?.id===a.target)setTracking(false);
