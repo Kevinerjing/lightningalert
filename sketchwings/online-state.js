@@ -36,7 +36,7 @@ globalThis.OnlineState = (() => {
     return {
       dynamics:sim.climate?Dynamics.pack(sim):undefined,
       rescues:sim.planes.map(p=>p.rescue?Rescue.pack(p):null),saved:sim.planes.map(p=>+!!p.rescued),
-      v:1, t:sim.time, score:sim.score.slice(), winner:sim.winner,
+      v:1, teamSize:sim.teamSize, t:sim.time, score:sim.score.slice(), winner:sim.winner,
       planes:sim.planes.map(p => [
         ...motion(p), Math.round(angle(p.yaw)*10000), milli(p.pitch), milli(p.roll), milli(p.yawRate),
         dm(p.speed), milli(p.throttle), p.hp, p.maxHp, p.kills, p.deaths, p.life,
@@ -85,20 +85,21 @@ globalThis.OnlineState = (() => {
     return true;
   }
   function valid(sim, s) {
-    return s?.v === 1 && Number.isFinite(s.t) && s.t >= 0 && s.t <= sim.duration
+    return s?.v === 1 && (s.teamSize??5)===sim.teamSize && Number.isFinite(s.t) && s.t >= 0 && s.t <= sim.duration
       && (s.dynamics===undefined||Dynamics.valid(s.dynamics))
       && (!s.rescues || array(s.rescues,count)&&validList(s.rescues,count,r=>r===null||Rescue.valid(r)))
       && (!s.saved || array(s.saved,count)&&validList(s.saved,count,n=>int(n,0,1)))
       && array(s.score,2) && int(s.score[0],0,sim.goal) && int(s.score[1],0,sim.goal)
       && (s.winner === null || int(s.winner,0,2))
       && array(s.planes,count) && validList(s.planes,count,validPlane)
+       && s.planes.every((r,i)=>i%5<sim.teamSize||r[12]===0&&!(r[20]&1)&&r[19]===0)
       && validList(s.bullets,maxBullets,validBullet) && validList(s.events,maxEvents,validEvent);
   }
   const coords = (r,i=0) => ({x:r[i]/10, y:r[i+1]/10, z:r[i+2]/10});
   const speed = r => ({vx:r[3]/10, vy:r[4]/10, vz:r[5]/10});
   function receive(sim, packet, selfId) {
     const prev = views.get(sim);
-    if (!slot(selfId) || !array(sim?.planes,count) || sim.winner !== null || !valid(sim,packet)
+    if (!slot(selfId) || selfId%5>=sim?.teamSize || !array(sim?.planes,count) || sim.winner !== null || !valid(sim,packet)
         || prev && (packet.t <= prev.t || selfId !== prev.selfId)) return false;
     const swap = team(selfId), id = i => local(i,selfId);
     sim.score[0] = packet.score[swap];
@@ -128,7 +129,7 @@ globalThis.OnlineState = (() => {
       const down=packet.downs?.[i];
       p.down=!r[12]&&Array.isArray(down)&&slot(down[0])&&team(down[0])!==team(i)
         &&['Gun','Missile','Missile blast'].includes(down[1])?{actor:id(down[0]),cause:down[1]}:null;
-      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge'].includes(down[1]))
+      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge','Collision'].includes(down[1]))
         p.down={actor:id(i),cause:down[1],crash:true};
       Object.assign(p, speed(r), {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],

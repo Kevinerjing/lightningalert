@@ -155,5 +155,18 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
   assert.equal(humans(second),2);
   exact.stop();second.stop();first.stop();advance(1000);
   assert.equal(peers.size,0);assert.equal(jobs.size,0);
+  // Team sizes separate quick queues, and private room guests inherit host size.
+  for(let n=1;n<=5;n++){
+    const h=await pilot('Host '+n,'',null,{teamSize:n});
+    assert.equal(h.world.teamSize,n);assert.equal(h.world.planes.filter(p=>p.active&&!p.dead).length,2*n);
+    const g=await pilot('Guest '+n,'',null,{teamSize:n});
+    assert(!g.hosting);assert.equal(g.world.teamSize,n);
+    const friends=await pilot('Friend '+n,'SIZE'+n,null,{teamSize:n});
+    const visitor=await pilot('Visitor '+n,'SIZE'+n,null,{teamSize:5});
+    assert.equal(visitor.world.teamSize,n);
+    if(n===1){await pilot('Full','SIZE1',null,{},/full/);const extra=await pilot('Overflow','',null,{teamSize:n});assert(extra.hosting);assert.equal(extra.presence.room,'1-2');extra.stop()}
+    h.stop();g.stop();friends.stop();visitor.stop();advance(1000);
+  }
+  assert.equal(peers.size,0);assert.equal(jobs.size,0);
   console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow and host recovery.')
 })().catch(err=>{console.error(err);process.exitCode=1});

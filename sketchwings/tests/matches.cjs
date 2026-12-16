@@ -188,12 +188,13 @@ function play(i,mode,difficulty){
   }
   const input=controls(mode);
   const dt=[.01,.04,1/60,.064][i%4];
-  let score=0;
+  let score=0,crashes=[0,0];
   for(let n=0;n<=Math.ceil(sim.duration/dt)&&sim.winner===null;n++){
     sim.step(dt,input(sim));
     if(n%11===0)sim.planes.forEach(validate);
     for(const e of sim.events){
       if(e.type==='kill')score++;
+      if(e.type==='crash')crashes[sim.planes[e.target].team]++;
       if(e.type==='kill'||e.type==='hit') assert.notEqual(sim.planes[e.actor].team,sim.planes[e.target].team);
     }
     sim.events.length=0;
@@ -202,7 +203,7 @@ function play(i,mode,difficulty){
   for(let team=0;team<2;team++){
     const roster=sim.planes.filter(p=>p.team===team);
     assert.equal(roster.reduce((n,p)=>n+p.kills,0),sim.score[team]);
-    assert.equal(roster.reduce((n,p)=>n+p.deaths,0),sim.score[1-team]);
+    assert.equal(roster.reduce((n,p)=>n+p.deaths,0),sim.score[1-team]+crashes[team]);
   }
   assert(sim.time<=sim.duration);
   assert(sim.time===sim.duration||Math.max(...sim.score)===sim.goal);

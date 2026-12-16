@@ -131,13 +131,18 @@ globalThis.PilotAccount=(()=>{
    target.replaceChildren(t);
  }
  async function leaderboard(){
-   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 50 per assist + 250 per win. Ties share a place. Pilot rank comes from account XP.</p><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
-   const target=by('pilotRanking');by('leaderClose').onclick=close;
-   try{
-     await saving;await ready;const d=await api('leaderboard');if(!target.isConnected)return;
-     if(!d.players.length){target.textContent='No completed matches yet. Be the first pilot!';return}
-     table(target,['Place','Pilot','Pilot rank','Points'],d.players.map(p=>[p.rank,p.name,PilotLog.rankName(p.pilotRank)||'Cadet',p.points]));
-   }catch(e){if(target.isConnected)target.textContent=e.message}
+   if(!show('Global leaderboard','<p>Battle, Quick Match and With Friends · 100 points per kill + 50 per assist + 250 per win. Ties share a place. Pilot rank comes from account XP.</p><label>Team size <select id="rankingMode"><option value="">All modes</option><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option><option value="5">5v5</option></select></label><div id="pilotRanking" class="accountTable">Loading…</div><button type="button" class="secondary" id="leaderClose">Close</button>'))return;
+   const target=by('pilotRanking'),filter=by('rankingMode');by('leaderClose').onclick=close;
+   let request=0;
+   const update=async()=>{
+     const n=++request,value=filter.value;target.textContent='Loading…';
+     try{
+       await saving;await ready;const d=await api('leaderboard'+(value?'?teamSize='+value:''));if(!target.isConnected||n!==request)return;
+       if(!d.players.length){target.textContent='No completed matches in this mode yet.';return}
+       table(target,['Place','Pilot','Pilot rank','Points'],d.players.map(p=>[p.rank,p.name,PilotLog.rankName(p.pilotRank)||'Cadet',p.points]));
+     }catch(e){if(target.isConnected&&n===request)target.textContent=e.message}
+   };
+   filter.onchange=update;await update();
  }
  function account(){
    if(!profile){auth(false);return}
@@ -205,7 +210,7 @@ globalThis.PilotAccount=(()=>{
  function finish(sim,status,assists=0,custom=false,plane){
    const ticket=match;match=null;
    if(!ticket)return;
-   const result={rescue:!!sim.player.rescued,custom,plane,time:Math.round(sim.time*10),kills:sim.player.kills,assists,goal:sim.goal,difficulty:sim.difficulty,outcome:sim.winner===0?1:sim.winner===2?0:-1};
+   const result={rescue:!!sim.player.rescued,custom,plane,time:Math.round(sim.time*10),kills:sim.player.kills,assists,goal:sim.goal,teamSize:sim.teamSize??5,difficulty:sim.difficulty,outcome:sim.winner===0?1:sim.winner===2?0:-1};
    status.textContent='Saving points and XP…';
    saving=(async()=>{
      const entry=await ticket;

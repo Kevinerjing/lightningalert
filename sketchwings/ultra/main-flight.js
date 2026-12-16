@@ -357,6 +357,7 @@ let place=[0,1,2].includes(savedMap)?savedMap:0;
 let difficulty=read('difficulty','normal');
 if(!['rookie','normal','ace'].includes(difficulty))difficulty='normal';
 let goal=read('goal',12)===6?6:12;
+let teamSize=read('teamSize',5);if(![1,2,3,4,5].includes(teamSize))teamSize=5;
 let assists=0,lastTag=[],course=null,trainingId=-1,flyMap=0,arrivals=[],draft=null,initialCustom=false;
 let ghostOn=!!read('ghost',true),gentle=!!read('gentle',false),steady=!!read('steady',matchMedia('(prefers-reduced-motion: reduce)').matches);
 const closeX='<button class="close" aria-label="Close">'+icon('close')+'</button>';
@@ -373,7 +374,8 @@ function optionsMenu(){
  field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
  '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
  field('Red team','skillLevel','skill',[['rookie','Rookie'],['normal','Normal'],['ace','Ace']],difficulty)+
- field('5 vs 5','matchLength','goal',[[6,'First to 6 · 1:30'],[12,'First to 12 · 3:00']],goal)+pacePicker()+
+ field('Team size','teamSizePick','teamSize',[1,2,3,4,5].map(n=>[n,n+'v'+n]),teamSize)+
+ field('Match length','matchLength','goal',[[6,'First to 6 · 1:30'],[12,'First to 12 · 3:00']],goal)+pacePicker()+
  '<div class="switches">'+toggle('assist','Auto fire',read('autoMode',false))+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+'</div>'+
  '<p class="shorthelp">'+assistTip(read('autoMode',false))+'</p>'+
  '<button class="action apply">Save settings</button>',()=>modal.close());
@@ -383,9 +385,9 @@ function optionsMenu(){
  $('.apply').onclick=()=>{
    const which=k=>$('input[name="'+k+'"]:checked').value;
    crazy=which('physics')==='1';weatherMode=+which('weather');
-   place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
+   teamSize=+which('teamSize');place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
    gentle=$('#easy').checked;steady=$('#steady').checked;
-   for(const [k,v] of Object.entries({crazy,weatherMode,map:place,difficulty,goal,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
+   for(const [k,v] of Object.entries({crazy,weatherMode,map:place,difficulty,goal,teamSize,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
    displayLocation();modal.close();SFX.play('tap')
  }
 }
@@ -393,7 +395,7 @@ function toggle(id,label,value){
  return '<label class="autos"><input type="checkbox" id="'+id+'"'+(value?' checked':'')+'>'+label+'</label>'
 }
 function displayLocation(){
- $('#battleName span').textContent=maps[place];
+ $('#battleName span').textContent=maps[place]+' · '+teamSize+'v'+teamSize;
  $('#battleName').title='Match settings · '+maps[place]+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
 }
 displayLocation();$('#battleName').onclick=optionsMenu;
@@ -416,6 +418,7 @@ window.startTraining=flightSchool;$('#training').onclick=flightSchool;
 const online=()=>!!globalThis.Online?.active;
 globalThis.Online?.setup({
  map:()=>place,
+ teamSize:()=>teamSize,
  prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
@@ -431,7 +434,7 @@ function start(which=-1,world=null,map=0){
  KillCam.newMatch();
  late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
- sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,goal,duration:goal===6?90:180,difficulty});
+ sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,teamSize,goal,duration:goal===6?90:180,difficulty});
  // Resolve the current drawing after refits and multiplayer seat changes.
  ejectLife=skipLife=0;sim.rescueEnabled=!sim.training;
  sim.flightModel=p=>p.id===0?model:online()?Online.aircraft(p):p.design;
@@ -446,6 +449,7 @@ function start(which=-1,world=null,map=0){
  sim.surface=flyMap===2?Harbour.impact:drawCoast.impact;
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
+ $('#scores .time small').textContent=sim.teamSize+' v '+sim.teamSize;
  $('.scoreGoal').textContent='First to '+sim.goal;
  trackBtn.firstElementChild.innerHTML=icon(course?'rings':'aim');
  battle.setAttribute('aria-label',pc?.enabled?'Steer with WASD or the arrow keys. Press K for controls.':course?'Fly through each ring. Drag to steer or use the arrow keys.':'Drag or use WASD to steer. Press T or tap a red plane to mark it.');
@@ -765,6 +769,16 @@ function frameCamera(){
      z:(flying?c.z:c.wz)-Math.cos(yaw)*d,yaw,pitch,roll:0,cx:W/2,cy:H*(flying?.495:.46),f};
    view=basis(yaw,pitch,0);return
  }
+ if(p.dead&&p.down?.crash){
+   const hit=effects.find(a=>a.crash&&a.target===p.id);
+   if(hit){
+     const t=3-hit.t,yaw=p.yaw+.24+(steady||lowMotion.matches?0:t*.09),d=72+Math.min(45,t*9);
+     const lift=32+Math.min(24,t*5);
+     cam={x:hit.x-Math.sin(yaw)*d,y:hit.y+lift,z:hit.z-Math.cos(yaw)*d,
+       yaw,pitch:-Math.atan2(lift-8,d),roll:0,cx:W*.5,cy:H*.60,f};
+     view=basis(yaw,cam.pitch,0);return
+   }
+ }
  if(behind&&!p.dead){
    const d=24*f/sz,u=.21*d;
    cam={x:p.x+forward[6]*d+forward[3]*u,y:Math.max(3,p.y+forward[7]*d+forward[4]*u),z:p.z+forward[8]*d+forward[5]*u,
@@ -925,7 +939,8 @@ function processEvents(dt){
     lastTag[a.target]=undefined;
     if(!a.target){chain=0;setTracking(false);rear(false)}
     if(vec(sim.player,a).distance<480)SFX.play('boom');
-    effects.push({...a,water:sim.planes[a.target].down?.cause==='Water',t:1.72,duration:1.72,size:27});
+    if(sim.planes[a.target].down?.cause==='Collision')effects.push({...a,t:1.72,duration:1.72,size:27});
+    else effects.push(crashEffect(a,sim.planes[a.target]));
   }
   if(a.type==='kill'){
     if(tracking&&focus?.id===a.target)setTracking(false);
@@ -946,22 +961,113 @@ function processEvents(dt){
  feeds=feeds.filter(f=>f.t>0);effects=effects.filter(d=>d.t>0);
  flash-=dt;fading-=dt;
 }
+// Analytic world-space crash particles: no per-frame random numbers or physics bodies.
+function crashEffect(a,p){
+ const cause=p.down?.cause || sim.surface?.(a.x,a.y,a.z,4) || 'Ground';
+ const water=cause==='Water',scale=clamp(sim.flightModel?.(p)?.flightScale??1,.65,1.5);
+ const speed=clamp(Math.hypot(p.vx||0,p.vy||0,p.vz||0)/150,.55,2);
+ const energy=clamp(Math.sqrt(speed)*scale,.65,1.8);
+ const yaw=p.yaw||0,dirX=Math.sin(yaw),dirZ=Math.cos(yaw);
+ const plunge=clamp(Math.abs(p.vy||0)/Math.max(1,p.speed||150),.12,1);
+ let y=water?.12:Math.max(.15,a.y-2.5*scale);
+ if(cause==='Ground'&&flyMap!==2){
+   const c=drawCoast.chart(),ix=Math.floor(c.size/2+a.x/c.unit),iz=Math.floor(c.size/2+a.z/c.unit);
+   if(ix>=0&&iz>=0&&ix<c.size&&iz<c.size)y=c.height[iz*c.size+ix]+.3;
+ }
+ if(cause==='Ground'&&flyMap===2)y=.25;
+ let seed=(Math.imul(Math.round(a.x*10),73856093)^Math.imul(Math.round(a.z*10),19349663)^p.id)>>>0;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const particles=[],simple=lowMotion.matches,far=vec(sim.player,a).distance>350;
+ const add=(kind,count)=>{
+   for(let i=0;i<count;i++){
+     const th=rand()*T, radial=(5+rand()*17)*energy;
+     const drift=kind==='mist'||kind==='smoke'?4:12+16*(1-plunge);
+     particles.push({kind,x:Math.cos(th)*radial+dirX*drift*energy,z:Math.sin(th)*radial+dirZ*drift*energy,
+       vy:(kind==='smoke'||kind==='mist'||kind==='dust'?3+rand()*9:8+rand()*29)*energy*(water?.75+plunge*.6:1),
+       size:(.55+rand()*1.1)*energy,delay:rand()*(kind==='smoke'||kind==='mist'?.45:.11),
+       spin:rand()*T,life:1.15+rand()*1.55,color:rand()});
+   }
+ };
+ const n=(far||simple) ? .48 : 1;
+ if(water){add('spray',Math.ceil(44*n));add('mist',Math.ceil(11*n));add('debris',Math.ceil(6*n))}
+ else{add('dust',Math.ceil(15*n));add('smoke',Math.ceil(13*n));add('ember',Math.ceil(23*n));add('debris',Math.ceil(13*n))}
+ return {...a,y,water,cause,energy,dirX,dirZ,plunge,particles,t:3,duration:3,size:27,crash:true};
+}
+function drawCrash(a){
+ const age=clamp(a.duration-a.t,0,a.duration),fade=clamp(a.t/.55,0,1),e=a.energy;
+ const q=projected(a),px=cam.f/Math.max(4,q.d);
+ if(q.d<4||q.x< -W*1.5||q.x>W*2.5||q.y< -H*1.5||q.y>H*2.5)return;
+ g.save();g.lineCap='round';g.lineJoin='round';
+ // Rings and broken foam follow the horizontal water plane, including camera bank.
+ if(a.water){
+   for(let k=0;k<3;k++){
+     const t=age-k*.16;if(t<0)continue;
+     const r=(2+t*(17-k*3))*e;
+     g.globalAlpha=fade*Math.max(0,1-t/3)*(.68-k*.11);
+     g.strokeStyle=k===0?'#e7fcff':'#b2e4e9';g.lineWidth=clamp(px*(.34+k*.1),.6,5);
+     g.beginPath();let open=false;
+     for(let i=0;i<=48;i++){
+       const th=i*T/48,noise=1+.045*Math.sin(th*9+k*2);
+       const x=a.x+a.dirX*t*3+r*Math.cos(th)*noise,z=a.z+a.dirZ*t*3+r*Math.sin(th)*noise;
+       const b=project(x,.22,z);
+       if(b.d<4||i%11===10){open=false;continue}
+       if(!open)g.moveTo(b.x,b.y);else g.lineTo(b.x,b.y);open=true;
+     }
+     g.stroke();
+   }
+ }else if(age<1.25){
+   const r=clamp((4+age*13)*e*px,2,W*.26);
+   g.globalAlpha=(1-age/1.25)*.75;
+   const glow=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
+   glow.addColorStop(0,'#fff5b6');glow.addColorStop(.22,'#ffba58');glow.addColorStop(.52,'#ed5928b0');glow.addColorStop(1,'#7b220000');
+   circle(q.x,q.y,r,glow);
+ }
+ const drawList=[];
+ for(const p of a.particles){
+   const t=age-p.delay;if(t<0||t>p.life)continue;
+   const cloud=p.kind==='smoke'||p.kind==='mist'||p.kind==='dust';
+   const drag=cloud?1.65:1.05,dist=(1-Math.exp(-t*drag))/drag;
+   const x=a.x+p.x*dist,z=a.z+p.z*dist;
+   const height=cloud?(p.vy*dist+(p.kind==='smoke'?t*3:0)):(p.vy*t-(a.water?17:20)*t*t);
+   // Do not let ballistic debris and spray sink below the original surface.
+   if(!cloud&&height<0)continue;
+   const b=project(x,a.y+Math.max(0,height),z);
+   if(b.d<4||b.x< -160||b.x>W+160||b.y< -160||b.y>H+160)continue;
+   drawList.push({p,b,t,cloud});
+ }
+ drawList.sort((u,v)=>v.b.d-u.b.d);
+ for(const {p,b,t,cloud} of drawList){
+   const alpha=fade*Math.min(1,(p.life-t)*1.5);
+   const s=cam.f/b.d*p.size;
+   if(cloud){
+     const r=clamp(s*(2.2+t*4.5),1.2,Math.min(W,H)*.23);
+     g.globalAlpha=alpha*(p.kind==='mist'?.40:p.kind==='smoke'?.62:.46);
+     const col=p.kind==='mist'?'211,241,244':p.kind==='smoke'?(p.color>.5?'37,38,40':'69,65,62'):'154,124,89';
+     const cloudPaint=g.createRadialGradient(b.x-r*.22,b.y-r*.28,0,b.x,b.y,r);
+     cloudPaint.addColorStop(0,'rgba('+col+',.95)');cloudPaint.addColorStop(.5,'rgba('+col+',.63)');cloudPaint.addColorStop(1,'rgba('+col+',0)');
+     circle(b.x,b.y,r,cloudPaint);
+   }else if(p.kind==='spray'||p.kind==='ember'){
+     const r=clamp(s*(p.kind==='spray'?.29:.17),.65,5);
+     g.globalAlpha=alpha*.86;
+     const tailX=clamp(p.x*cam.f/b.d*.026,-16,16),tailY=clamp((p.vy-36*t)*cam.f/b.d*.026,-20,20);
+     line(b.x-tailX,b.y+tailY,b.x,b.y,p.kind==='spray'?'#e3faff':'#ffb14f',r);
+     circle(b.x,b.y,r*.78,p.kind==='spray'?'#f5ffff':'#fff2af');
+   }else{
+     const r=clamp(s*.7,.8,12);
+     g.globalAlpha=alpha;g.save();g.translate(b.x,b.y);g.rotate(p.spin+t*(3+p.color*6));
+     g.fillStyle=p.color>.55?'#a5a7a3':'#373a3c';
+     g.beginPath();g.moveTo(-r,-r*.36);g.lineTo(r*.8,-r*.57);g.lineTo(r*.55,r*.6);g.lineTo(-r*.46,r*.34);g.closePath();g.fill();
+     g.strokeStyle='#d9dbd5';g.lineWidth=Math.max(.5,r*.11);g.stroke();g.restore();
+   }
+ }
+ g.restore();
+}
 function burst(items=effects){
  for(const a of items){
+  if(a.crash){drawCrash(a);continue}
   const q=projected(a);if(q.d<4)continue;
   const elapsed=1-a.t/a.duration,r=clamp(a.size*cam.f/q.d,3,W*.28)*(.34+Math.sqrt(elapsed));
   g.save();g.globalAlpha=(1-elapsed)**.6;
-  if(a.water){
-    g.strokeStyle='#c9f6ff';g.lineWidth=Math.max(1,r*.024);
-    for(const k of [.65,1]){
-      g.beginPath();g.ellipse(q.x,q.y,r*k,r*k*.29,0,0,T);g.stroke()
-    }
-    for(let i=0;i<28;i++){
-      const u=Math.sin(i*15.7+i*.34),rise=(.42+.58*Math.cos(i*12.1)**2)*4*elapsed*(1-elapsed);
-      circle(q.x+r*u*.85,q.y-r*rise,r*(.018+.038*(1-elapsed)),'#dcfaff')
-    }
-    g.restore();continue
-  }
   if(a.pattern){
     g.lineWidth=Math.max(1,r*.027);
     g.strokeStyle=a.pattern==='Ripple'?'#7affed':a.pattern==='Starburst'?'#c3a4ff':'#ffce69';
@@ -1136,9 +1242,10 @@ function instruments(){
    circle(pointer.x+pointer.dx,pointer.y+pointer.dy,21,'#e1f5ff85','#fff',2)
  }
  if(p.dead){
-   shadowBox(W*.5-126,H*.43-39,252,75,14,'#08172bdc','#ffffff6e');
-   label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,H*.43-9,'white',21,'center','block');
-   label(p.down?.crash?'CRASH · '+p.down.cause.toUpperCase():'Your team is still flying',W*.5,H*.43+17,'#bee9ff',14)
+   const downY=p.down?.crash?H*.82:H*.43;
+   shadowBox(W*.5-126,downY-39,252,75,14,'#08172bdc','#ffffff6e');
+   label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,downY-9,'white',21,'center','block');
+   label(p.down?.crash?'CRASH · '+p.down.cause.toUpperCase():'Your team is still flying',W*.5,downY+17,'#bee9ff',14)
  }else if(!course&&p.y<85&&p.vy< -4)label('PULL UP',W*.5,H*.25,'#ffb078',compact?15:21,'center','block');
  else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
  if(flash>0){
@@ -1272,7 +1379,7 @@ function resume(){
 }
 function standings(shared=online()){
  const label=p=>(shared&&p.human?PilotLog.badgeLabel(p.badgeCode):'')+String(p.name).replace(/[&<>"']/g,'')+(shared?(p.human?'<small class="pilotTitle">'+(PilotLog.rankName(p.pilotRank)||'Pilot')+'</small>':' · AI'):'');
- return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
+ return '<div id="boardTable">'+[0,1].map(t=>'<div><b><span>'+(t?'Red':'Blue')+' · '+sim.score[t]+'</span><span>K / D</span></b>'+sim.planes.filter(p=>p.active&&p.team===t).sort((a,b)=>b.kills-a.kills).map(p=>'<div class="pilotLine '+(p.id?'':'myLine')+'"><span>'+label(p)+'</span><span>'+p.kills+' / '+p.deaths+'</span></div>').join('')+'</div>').join('')+'</div>'
 }
 function beginDraft(){
  if(state!=='pause'||course||cur||online())return;
@@ -1374,7 +1481,7 @@ function finish(){
  updateBest(score);SFX.play(won?'win':tie?'wave':'lose');
  const reward=PilotLog.finish({sim,score,custom:initialCustom,planeName:currentPlaneName(),training:false,stars:0,elapsed:sim.time,assists});
  showModal('<h2><span>'+(won?'Blue victory!':tie?'Match drawn':'Red victory')+'</span></h2><div class="miniStats">'+score+' points'+(record?' · New best!':'')+'</div>'+
- '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
+ '<div class="recordStrip">'+sim.player.kills+' down · '+assists+' assist'+(assists===1?'':'s')+' · '+sim.teamSize+'v'+sim.teamSize+' · '+maps[flyMap]+'</div><div id="rankSave" role="status"></div>'+reward+standings(shared)+'<button class="action again">'+(shared?'Multiplayer':'Fly again')+'</button><button class="secondary edit">Hangar</button>',back);
  globalThis.SWChallenge?.result(score,$('.again'));
  globalThis.HighlightShare?.prepare(KillCam.exportClip(),renderHighlight,$('.again'));
  globalThis.PilotAccount?.finish(sim,$('#rankSave'),assists,initialCustom,currentPlaneName());

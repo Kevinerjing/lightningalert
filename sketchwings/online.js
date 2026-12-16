@@ -2,7 +2,9 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v8',now=()=>performance.now();
+ const protocol='sketchwings-v9',now=()=>performance.now();
+ const validSize=n=>Number.isInteger(n)&&n>=1&&n<=5;
+ const quickKey=s=>s.teamSize===5?String(s.index):s.teamSize+'-'+s.index;
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
  const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
  const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;
@@ -77,7 +79,7 @@ globalThis.Online=(()=>{
  }
  function badge(s){
    const count=s.world.planes.filter(p=>p.human).length;
-   OnlineUI.count(count,s.offline);
+   OnlineUI.count(count,s.offline,s.teamSize*2);
    if(s.self===0&&s.count!==count){
      s.count=count;globalThis.PilotAccount?.presence?.()
    }
@@ -101,11 +103,11 @@ globalThis.Online=(()=>{
    const n=[0,0];
    for(const p of sim.planes)if(p.human)n[p.team]++;
    const team=n[0]<=n[1]?0:1;
-   return sim.planes.find(p=>!p.human&&p.team===team)?.id
+   return sim.planes.find(p=>p.active&&!p.human&&p.team===team)?.id
  }
  function beginWorld(s){
    const pilots=ChalkPilots.squad(s.seed);
-   const world=new Dogfight({...s.build,pilots,botArt:Missiles.bot,goal:12,duration:180,difficulty:'normal'});
+   const world=new Dogfight({...s.build,pilots,botArt:Missiles.bot,teamSize:s.teamSize,goal:s.teamSize<=2?6:12,duration:s.teamSize<=2?90:180,difficulty:'normal'});
    return world
  }
  function skin(s,id,shape){
@@ -139,7 +141,7 @@ globalThis.Online=(()=>{
    sim.planes[id].pilotRank=s.shapes[id].pilotRank;
    s.inputs[id]={};s.heard[id]=now();
    c.slot=id;s.links.set(id,c);
-   send(c,{type:'welcome',id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,state:OnlineState.pack(sim)});
+   send(c,{type:'welcome',id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,teamSize:s.teamSize,state:OnlineState.pack(sim)});
    for(const [idx,conn] of s.links){
      if(idx!==id)send(conn,{type:'skin',id,skin:s.shapes[id]});
      else for(let k=0;k<10;k++)if(k!==id&&s.shapes[k])send(c,{type:'skin',id:k,skin:s.shapes[k]})
@@ -305,7 +307,8 @@ globalThis.Online=(()=>{
        }
        if(msg.type!=='welcome'||!seat(msg.id)||!msg.id||!Number.isInteger(msg.seed)||![0,1,2].includes(msg.map))return;
        s.locked=!!msg.locked;s.resume=typeof msg.resume==='string'?msg.resume.slice(0,18):'';
-       s.entry='';s.self=msg.id;s.seed=msg.seed;s.map=msg.map;
+       if(!validSize(msg.teamSize)||msg.id%5>=msg.teamSize||(!s.room&&msg.teamSize!==s.teamSize)){fail(s,'Incompatible team size.');return}
+        s.entry='';s.self=msg.id;s.seed=msg.seed;s.map=msg.map;s.teamSize=msg.teamSize;
        const world=beginWorld(s);
        s.ai=world.planes.map(p=>p.design);
        if(!OnlineState.receive(world,msg.state,s.self)||!world.player.human){
@@ -336,7 +339,7 @@ globalThis.Online=(()=>{
    clearTimeout(s.probe);
    s.cancelScan?.();
    if(s.link?.local){const prior=s.link;s.link=null;prior.close()}
-   const roomId=protocol+(s.room?'-room-'+s.room:'-quick-'+s.index);
+   const roomId=protocol+(s.room?'-room-'+s.room:'-quick-'+quickKey(s));
    const old=s.peer;s.peer=null;old?.destroy();
    const id=guest?protocol+'-pilot-'+seed().toString(36)+'-'+seed().toString(36):roomId;
    const peer=s.peer=new Peer(id,globalThis.SWPeerOptions||{secure:true});
@@ -404,7 +407,8 @@ globalThis.Online=(()=>{
  }
  async function join(name,room='',options={}){
    if(session||!safeName(name)||room&&!/^[A-Z0-9]{3,12}$/.test(room))return OnlineUI.error('Check the pilot name and room code.');
-   const s=session={name,room,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),retries:0,models:[],shapes:[]};
+   const teamSize=validSize(options.teamSize)?options.teamSize:validSize(hooks.teamSize?.())?hooks.teamSize():5;
+   const s=session={name,room,teamSize,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),retries:0,models:[],shapes:[]};
    s.timeout=setTimeout(()=>fail(s,'The match didn’t respond. Try again or choose a different room.'),16000);
    try{
      await library();if(session!==s)return;
@@ -414,7 +418,7 @@ globalThis.Online=(()=>{
      s.skin=OnlinePlanes.pack(model);
      if(s.skin){s.skin.missile=Missiles.current.code;s.skin.badgeCode=PilotLog.equipped;s.skin.pilotRank=globalThis.PilotAccount?.level??PilotLog.level}
      if(!s.build||!OnlinePlanes.decode(s.skin,0)){fail(s,'Check your plane before joining.');return}
-     OnlineUI.status(room?'Joining room '+room+'…':'Finding an open 5 v 5 match…');find(s,s.target!=null)
+     OnlineUI.status(room?'Joining room '+room+'…':'Finding an open '+s.teamSize+'v'+s.teamSize+' match…');find(s,s.target!=null)
    }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}
  }
  // Reliable one-shot input, independent of the held control stream.
@@ -440,9 +444,9 @@ globalThis.Online=(()=>{
    get presence(){
      const s=session;
      if(!s?.world||s.offline||s.recover)return null;
-     return {mode:s.room?'friends':'quick',room:s.room||String(s.index),nickname:s.name,host:s.self===0,
+     return {mode:s.room?'friends':'quick',room:s.room||quickKey(s),nickname:s.name,host:s.self===0,
        listing:s.self===0&&s.world.winner===null&&s.world.time<=s.world.duration-4?
-         {seed:s.seed,locked:!!s.pin,players:1+s.links.size}:null}
+         {seed:s.seed,locked:!!s.pin,players:1+s.links.size,teamSize:s.teamSize}:null}
    },
    get room(){return session?.room||''},get world(){return session?.world},join,update,aircraft,stop,cancel:()=>stop()}
 })();
