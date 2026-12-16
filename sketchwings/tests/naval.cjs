@@ -50,3 +50,46 @@ assert.equal(NavalFleet.tracer(straight,.6,0),null,'expired tracer');
 const arc=NavalFleet.tracer({...straight,kind:0,from:[0,20,0],to:[650,20,0],end:1},.5,0);
 assert(arc.head[1]>20&&arc.head[1]<34,'surface round arc should be shallow');
 console.log('Short aircraft-style tracers, staggered bursts, straight AA and shallow naval trajectories passed.');
+
+
+for(let n=1;n<=5;n++){
+ const sim=new Dogfight({teamSize:n});sim.fleet=NavalFleet.create();
+ sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||drawCoast.impact(x,y,z,r);
+ NavalFleet.startLaunch(sim);
+ assert.equal(sim.planes.filter(p=>p.deckLaunch!=null).length,n*2);
+ const landed=new Set();
+ for(let i=0;i<Math.ceil((4.4+(n-1)*2.6)*60);i++){
+   const previous=sim.planes.map(p=>p.deckLaunch);
+   sim.step(1/60,{});
+   for(const p of sim.planes)if(previous[p.id]!=null){
+     assert(!p.dead,'launching plane died '+p.id);
+     assert(p.y>=14&&p.speed>=0);
+     if(p.deckLaunch==null){
+       assert(p.y>=65&&p.speed>=90);
+       assert.equal(sim.surface(p.x,p.y,p.z,3),null,'handoff inside surface');
+       landed.add(p.id);
+     }
+   }
+   for(let a=0;a<10;a++)for(let b=a+1;b<10;b++){
+     const p=sim.planes[a],q=sim.planes[b];
+     if(p.deckLaunch!=null&&q.deckLaunch!=null&&p.team===q.team)
+       assert(Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)>=19,'queue overlap');
+   }
+   if(i%30===0){
+     const packet=JSON.parse(JSON.stringify(OnlineState.pack(sim)));
+     const guest=new Dogfight({teamSize:n});
+     assert(OnlineState.receive(guest,packet,5));
+     assert.equal(guest.player.deckLaunch,sim.planes[5].deckLaunch);
+     assert(Math.abs(guest.player.x-sim.planes[5].x)<.051);
+   }
+ }
+ assert.equal(landed.size,n*2,'every active aircraft leaves deck');
+ assert.equal(sim.planes.filter(p=>p.deckLaunch!=null).length,0);
+}
+const takeoff=new Dogfight({teamSize:2});takeoff.fleet=NavalFleet.create();NavalFleet.startLaunch(takeoff);
+assert(!takeoff.deploy(0));takeoff.step(.5,{fire:true,turn:1,climb:-1});
+assert.equal(takeoff.bullets.length,0);assert.equal(takeoff.player.yaw,Math.PI/2);
+assert(takeoff.setHuman(6,'Guest'));assert.equal(takeoff.planes[6].deckLaunch,1);
+const badLaunch=JSON.parse(JSON.stringify(OnlineState.pack(takeoff)));badLaunch.launches[0]=5;
+assert(!OnlineState.receive(new Dogfight({teamSize:2}),badLaunch,0));
+console.log('Carrier launches: 1v1–5v5, both fleets, safe handoff, queue spacing, guest seats, no weapons on deck and launch packet validation passed.');

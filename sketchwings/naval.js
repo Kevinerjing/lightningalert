@@ -27,6 +27,47 @@ globalThis.NavalFleet=(()=>{
    }
    return {ships,rounds:[]};
  }
+ const launchDelay=2.6, launchStart=1.2, rollTime=1.2, liftTime=1.85;
+ const smooth=u=>u*u*(3-2*u);
+ function launchStage(p,t){
+   if(p.deckLaunch==null)return null;
+   const age=t-launchStart-p.deckLaunch*launchDelay;
+   return age<0?'Deck crew · hold / taxi':age<rollTime?'Launch · accelerating':'Climbing · controls shortly';
+ }
+ function launchPose(w,p){
+   if(p.deckLaunch==null||!w.fleet)return false;
+   const s=w.fleet.ships.find(s=>s.team===p.team&&s.type===0);
+   if(!s||s.hp<=0){p.deckLaunch=null;w.place(p,false);return false}
+   const t=w.time,slot=p.deckLaunch,age=t-launchStart-slot*launchDelay,a=pos(s,t);
+   const lane=-7,deck=types[0].deck+3.2;
+   let z=24-slot*22,y=deck,v=0,vy=0,pitch=0;
+   if(age<0){
+     // Follow the previous aircraft through the queue; never stack at one point.
+     for(let j=0;j<slot;j++){
+       const u=clamp((t-launchStart-j*launchDelay-.65)/1.55,0,1);
+       z+=22*smooth(u);v+=22*6*u*(1-u)/1.55;
+     }
+   }else if(age<rollTime){
+     const u=age/rollTime;z=24+52*u*u;v=104*u/rollTime;
+   }else{
+     const u=clamp((age-rollTime)/liftTime,0,1), seconds=u*liftTime;
+     const startV=104/rollTime,endV=Math.max(90,p.cruise*.94);
+     z=76+startV*seconds+(endV-startV)*seconds*u/2;
+     v=startV+(endV-startV)*u;
+     y=deck+52*u*u*(2-u);vy=52*(4*u-3*u*u)/liftTime;
+     pitch=Math.atan2(vy,v);
+   }
+   const c=cos(s.yaw),k=sin(s.yaw);
+   Object.assign(p,{x:a.x+c*lane+k*z,z:a.z-k*lane+c*z,y:y+sin(t*.9+s.id)*.013*lane,
+     yaw:s.yaw,pitch,roll:0,yawRate:0,vx:a.vx+k*v,vz:a.vz+c*v,vy,speed:hypot(v,vy),throttle:age<0?.45:1,
+     boosting:age>=0&&age<rollTime+liftTime,braking:false,returning:false,shield:1.25});
+   if(age>=rollTime+liftTime){p.deckLaunch=null;p.boosting=false}
+   return true
+ }
+ function startLaunch(w){
+   if(!w.fleet||w.training||w.time>.1)return;
+   for(const p of w.planes)if(p.active&&!p.dead){p.deckLaunch=p.id%5;launchPose(w,p)}
+ }
  function target(s,t){const p=pos(s,t),d=types[s.type];return {...p,y:d.deck+2,ship:s,id:s.id,team:s.team,dead:s.hp<=0,shield:0,vx:p.vx,vy:0,vz:p.vz}}
  function hurt(s,amount,t){
    if(s.hp<=0)return;
@@ -272,7 +313,65 @@ globalThis.NavalFleet=(()=>{
    }
    return {head:at(u),tail:at(Math.max(0,u-.023/life))};
  }
- function render(g,f,t,project,cam,W,H,map,chart,viewerTeam=0){
+ // Procedural deck crew: fully world-space figures, with articulated arms,
+ // contrasting helmets, fabric, boots and a deck contact shadow.
+ function deckCrew(t,planes,s){
+   const faces=[],Y=types[0].deck+.32;
+   const add=(pts,c)=>faces.push({pts,c});
+   const limb=(a,b,r,col,side=col)=>{
+     const dx=b[0]-a[0],dz=b[2]-a[2],n=hypot(dx,dz);
+     const ux=n>1e-5?-dz/n:1,uz=n>1e-5?dx/n:0;
+     const q=(p,i)=>[p[0]+r*(i<2?-ux:ux),p[1]+r*(i%2?1:-1)*.55,p[2]+r*(i<2?-uz:uz)];
+     const aa=[0,1,3,2].map(i=>q(a,i)),bb=[0,1,3,2].map(i=>q(b,i));
+     // Vertical segments need horizontal variation too.
+     if(n<1e-5)for(let i=0;i<4;i++){aa[i][1]=a[1];bb[i][1]=b[1];aa[i][2]+=r*(i===0||i===3?-1:1);bb[i][2]+=r*(i===0||i===3?-1:1)}
+     for(let i=0;i<4;i++)add([aa[i],aa[(i+1)%4],bb[(i+1)%4],bb[i]],i%2?col:side);
+     add(bb,col)
+   };
+   // Rounded helmets and tapered vests, rather than a flat sprite.
+   const profile=(p,rings,c,shade)=>{
+     const n=8,ring=([y,rx,rz])=>Array.from({length:n},(_,i)=>p(cos(i*T/n)*rx,y,sin(i*T/n)*rz));
+     const rows=rings.map(ring);
+     for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++)
+       add([rows[j][i],rows[j][(i+1)%n],rows[j+1][(i+1)%n],rows[j+1][i]],i<3||i===7?c:shade);
+     add(rows.at(-1),c)
+   };
+   const active=planes.filter(p=>p.team===s.team&&p.deckLaunch!=null&&!p.dead);
+   const next=active.reduce((a,p)=>Math.min(a,p.deckLaunch),99);
+   const age=t-launchStart-next*launchDelay;
+   for(const [x,z,col,shade,role] of [[7,29,'#f0c749','#b18a29',0],[-19,40,'#75a48b','#456c56',1],[6,47,'#e2e3da','#a4aaa4',2],[-17,-4,'#668db7','#3e5b7e',3]]){
+     const stage=next<99&&age>=-.85&&age<rollTime+.4;
+     const lift=stage&&age<0?1:0,signal=stage&&age>=0?1:0;
+     const sway=.05*sin(t*4+role),facing=x>0?-1:1;
+     const p=(u,y,v)=>[x+facing*v,Y+y,z-facing*u];
+     add([p(-.55,.015,-.45),p(.55,.015,-.45),p(.95,.015,.85),p(-.35,.015,.85)],'#33393b');
+     for(const side of [-1,1]){
+       limb(p(.24*side,.16,.08),p(.16*side,1.04,0),.15,'#293746','#1b2630');
+       limb(p(.24*side,.12,-.20),p(.24*side,.12,.19),.16,'#262a2a','#161b1e');
+     }
+     profile(p,[[1.02,.24,.17],[1.25,.29,.22],[1.72,.34,.24],[1.88,.24,.19]],col,shade);
+     profile(p,[[1.08,.29,.21],[1.18,.30,.22]],'#353b3b','#4d5150');
+     for(const side of [-1,1]){
+       add([p(side*.07,1.24,.23),p(side*.14,1.24,.24),p(side*.24,1.82,.20),p(side*.17,1.86,.20)],'#686b5a');
+       limb(p(side*.29,1.35,.03),p(side*.29,1.16,.03),.075,'#3a4142','#242b2c');
+     }
+     profile(p,[[1.87,.10,.11],[1.97,.15,.14],[2.12,.19,.17]],'#c9ab91','#8f7664');
+     profile(p,[[2.05,.20,.20],[2.15,.27,.24],[2.29,.24,.23],[2.40,.13,.13]],'#e4e5d8','#89999d');
+     add([p(-.19,2.10,.20),p(.19,2.10,.20),p(.19,2.22,.24),p(-.19,2.22,.24)],'#344b5b');
+     add([p(-.18,2.19,.245),p(.15,2.19,.245),p(.15,2.22,.25),p(-.18,2.22,.25)],'#8ba4b2');
+     for(const side of [-1,1])limb(p(side*.22,2.10,0),p(side*.25,2.24,0),.08,'#4e5c61','#354146');
+     for(const side of [-1,1]){
+       const up=role===0?lift:role===1?lift*.7:0;
+       const pointing=role===0&&side===1?signal:0;
+       const elbow=p(side*(.51+.12*up),1.53+.60*up+.23*pointing+sway,.12+.18*pointing);
+       const hand=p(side*(.55+.15*up),1.12+1.48*up+.70*pointing+sway,.20+.70*pointing);
+       limb(p(side*.29,1.82,0),elbow,.12,col,shade);limb(elbow,hand,.10,col,shade);
+       limb(hand,[hand[0],hand[1]+.12,hand[2]],.095,'#d7b092','#8e7567')
+     }
+   }
+   return faces
+ }
+ function render(g,f,t,project,cam,W,H,map,chart,viewerTeam=0,planes=[]){
    if(!f)return;
    const night=map===1,ships=f.ships.map(s=>({s,a:pos(s,t)})).map(o=>({...o,q:project(o.a.x,types[o.s.type].deck/2,o.a.z)})).sort((a,b)=>b.q.d-a.q.d);
    function visible(x,y,z){
@@ -340,7 +439,21 @@ globalThis.NavalFleet=(()=>{
      for(const f of sorted(mesh.hull))poly(f.pts,f.c,1-sink*.35,true);
      if(span>70)for(const f of sorted(mesh.hullDetails))poly(f.pts,f.c,1-sink*.35,false);
      if(cam.y>d.deck*(1-sink))for(const f of mesh.deck)poly(f.pts.map(world),f.c,1-sink*.35,true);
-     for(const f of sorted(span>65?mesh.faces.concat(mesh.details):mesh.faces))poly(f.pts,f.c,1-sink*.35,span>130);
+     const deckActors=s.type===0&&!sink&&span>115?deckCrew(t,planes,s):[];
+     for(const f of sorted((span>65?mesh.faces.concat(mesh.details):mesh.faces).concat(deckActors)))poly(f.pts,f.c,1-sink*.35,span>130);
+     if(s.type===0&&!sink&&span>100){
+       for(const p of planes){
+         if(p.team!==s.team||p.deckLaunch==null||p.dead||p.y>types[0].deck+6)continue;
+         // Small wheel struts and shadow stay attached to the actual aircraft.
+         const cs=cos(p.yaw),sn=sin(p.yaw),q=(x,y,z)=>[p.x+cs*x+sn*z,y,p.z-sn*x+cs*z];
+         const ground=types[0].deck+.44;
+         poly([q(-5,ground,-6),q(5,ground,-6),q(3,ground,7),q(-3,ground,7)],'#373e40',.45);
+         for(const [x,z] of [[-2.5,-3],[2.5,-3],[0,4]]){
+           poly([q(x-.11,ground+.5,z),q(x+.11,ground+.5,z),q(x+.14,p.y-.7,z),q(x-.14,p.y-.7,z)],'#b9c1c0');
+           poly([q(x-.36,ground,z-.48),q(x+.36,ground,z-.48),q(x+.36,ground+.8,z+.48),q(x-.36,ground+.8,z+.48)],'#242a2c')
+         }
+       }
+     }
      if(night)for(const x of [-d.width*.42,d.width*.42]){const p=world([x,d.deck+1,d.length*.3]);light(...p,2.4,x<0?'#ff6050':'#b3ffe1',.9)}
      if(s.hp<d.hp*.72){
        const n=s.hp<d.hp*.25?9:5;
@@ -376,5 +489,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,create,pos,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,create,pos,startLaunch,launchPose,launchStage,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
+
