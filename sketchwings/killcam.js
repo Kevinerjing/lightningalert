@@ -23,7 +23,7 @@ const KillCam=(()=>{
    if(frames.length&&time<=frames.at(-1).time)frames.pop();
    frames.push({time,planes:world.planes.map(p=>({
      id:p.id,life:p.life,x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,roll:p.roll,
-     dead:p.dead,hp:p.hp,maxHp:p.maxHp,boosting:p.boosting,braking:p.braking,throttle:p.throttle,
+     parts:p.parts?.slice(),stall:p.stall,dead:p.dead,hp:p.hp,maxHp:p.maxHp,boosting:p.boosting,braking:p.braking,throttle:p.throttle,
      recordedDesign:p.id?world.flightModel(p):null
    })),bullets:world.bullets.map(({x,y,z,vx,vy,vz,team,missile})=>({x,y,z,vx,vy,vz,team,missile}))});
    while(frames.length>2&&frames[1].time<time-5)frames.shift()

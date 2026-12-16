@@ -270,3 +270,10 @@ dialog .setupIntro{margin:-3px auto 0;line-height:1.35;font-size:.97rem;color:#d
 #escapeBar #ejectBtn{font-size:20px;letter-spacing:1.5px;background:#cf381f;border:2px solid #ffe9a4;padding:12px 22px;box-shadow:0 4px 0 #601809,0 0 25px #ff793799}
 #escapeBar button:active{transform:translateY(2px)}
 @media(max-height:500px){#escapeBar{bottom:8px;gap:4px}#escapeBar b{font-size:12px}}
+
+#modal:has(.arenaPick){max-height:94svh;overflow-y:auto}
+#modal .flightTip{color:#bedce6;line-height:1.32;font-size:.87rem;margin:0}
+#modal .modalContent:has(.arenaPick){gap:10px}
+#modal .arenaPick>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modal .arenaPick span{font-size:clamp(.76rem,3vw,.94rem);height:70px}
+#modal .apply{position:sticky;bottom:0;z-index:3;min-height:44px}

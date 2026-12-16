@@ -51,7 +51,8 @@ const FlightAir=(()=>{
        const pos=(side)=>{
          const tip=!p.id?model.beacons?.[side===1?1:0]:null;
          const width=p.design?p.design.width*p.design.normalizer*.45:9;
-         const x=(tip?.[0]??side*width)*scale,y=(tip?.[1]??.35)*scale,z=(tip?.[2]??-3)*scale+5;
+         const torn=p.parts?.[side<0?0:1]===100;
+         const x=(tip?.[0]??side*width)*scale*(torn?.59:1),y=(tip?.[1]??.35)*scale,z=(tip?.[2]??-3)*scale+5;
          return project(a.x+m[0]*x+m[3]*y+m[6]*z,a.y+m[1]*x+m[4]*y+m[7]*z+age*age*4,a.z+m[2]*x+m[5]*y+m[8]*z)
        };
        const left=pos(-1),right=pos(1);

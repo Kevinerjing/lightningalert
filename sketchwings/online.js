@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v7',now=()=>performance.now();
+ const protocol='sketchwings-v8',now=()=>performance.now();
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
  const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
  const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;

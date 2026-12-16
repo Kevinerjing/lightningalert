@@ -34,6 +34,7 @@ globalThis.OnlineState = (() => {
   const motion = p => [...position(p), dm(p.vx), dm(p.vy), dm(p.vz)];
   function pack(sim) {
     return {
+      dynamics:sim.climate?Dynamics.pack(sim):undefined,
       rescues:sim.planes.map(p=>p.rescue?Rescue.pack(p):null),saved:sim.planes.map(p=>+!!p.rescued),
       v:1, t:sim.time, score:sim.score.slice(), winner:sim.winner,
       planes:sim.planes.map(p => [
@@ -85,6 +86,7 @@ globalThis.OnlineState = (() => {
   }
   function valid(sim, s) {
     return s?.v === 1 && Number.isFinite(s.t) && s.t >= 0 && s.t <= sim.duration
+      && (s.dynamics===undefined||Dynamics.valid(s.dynamics))
       && (!s.rescues || array(s.rescues,count)&&validList(s.rescues,count,r=>r===null||Rescue.valid(r)))
       && (!s.saved || array(s.saved,count)&&validList(s.saved,count,n=>int(n,0,1)))
       && array(s.score,2) && int(s.score[0],0,sim.goal) && int(s.score[1],0,sim.goal)
@@ -104,6 +106,13 @@ globalThis.OnlineState = (() => {
     sim.winner = packet.winner === null || packet.winner === 2 ? packet.winner : packet.winner ^ swap;
     sim.time = sim.winner === null ? Math.max(sim.time,packet.t) : packet.t;
     const poses = [];
+    if(packet.dynamics){
+      const [mode,weather,seed,rows]=packet.dynamics;
+      Dynamics.configure(sim,mode,weather,seed);
+      rows.forEach((row,i)=>{
+        const p=sim.planes[id(i)];p.parts=row.slice(0,5);p.stall=row[5]/100
+      })
+    }
     for (let i=0; i<count; i++) {
       const r = packet.planes[i], p = sim.planes[id(i)], flags = r[20];
       // AI designs use the host seat, even when the guest swaps teams.

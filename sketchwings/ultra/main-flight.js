@@ -350,6 +350,8 @@ function display(dt){
  lensLight(v,place)
 }
 const maps=['Sunset Isles','Aurora Fjord','Neon Harbour'];
+let crazy=!!read('crazy',false),weatherMode=read('weatherMode',1),air=null;
+if(![0,1,2].includes(weatherMode))weatherMode=1;
 const savedMap=read('map',0);
 let place=[0,1,2].includes(savedMap)?savedMap:0;
 let difficulty=read('difficulty','normal');
@@ -367,6 +369,9 @@ function optionsMenu(){
  SFX.play('tap');
  showModal(closeX+'<h2><span>Match settings</span></h2>'+
  field('Battleground','arenaPick','place',maps.map((name,i)=>[i,name]),place)+
+ field('Weather','skillLevel','weather',[[0,'Clear'],[1,'Dynamic'],[2,'Storm']],weatherMode)+
+ field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
+ '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
  field('Red team','skillLevel','skill',[['rookie','Rookie'],['normal','Normal'],['ace','Ace']],difficulty)+
  field('5 vs 5','matchLength','goal',[[6,'First to 6 · 1:30'],[12,'First to 12 · 3:00']],goal)+pacePicker()+
  '<div class="switches">'+toggle('assist','Auto fire',read('autoMode',false))+toggle('easy','Gentle steering',gentle)+toggle('steady','Level horizon',steady)+'</div>'+
@@ -377,9 +382,10 @@ function optionsMenu(){
  $('.close').onclick=()=>modal.close();
  $('.apply').onclick=()=>{
    const which=k=>$('input[name="'+k+'"]:checked').value;
+   crazy=which('physics')==='1';weatherMode=+which('weather');
    place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
    gentle=$('#easy').checked;steady=$('#steady').checked;
-   for(const [k,v] of Object.entries({map:place,difficulty,goal,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
+   for(const [k,v] of Object.entries({crazy,weatherMode,map:place,difficulty,goal,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
    displayLocation();modal.close();SFX.play('tap')
  }
 }
@@ -388,7 +394,7 @@ function toggle(id,label,value){
 }
 function displayLocation(){
  $('#battleName span').textContent=maps[place];
- $('#battleName').title='Match settings · '+maps[place]+' · '+difficulty+' · '+pace+'%';
+ $('#battleName').title='Match settings · '+maps[place]+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
 }
 displayLocation();$('#battleName').onclick=optionsMenu;
 function flightSchool(){
@@ -414,6 +420,7 @@ globalThis.Online?.setup({
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
    sim=world;sim.rescueEnabled=true;flyMap=map;sim.surface=map===2?Harbour.impact:drawCoast.impact;trail=sim.planes.map(()=>[]);focus=null;tracking=false;
+   sim.flightModel=p=>p.id===0?model:Online.aircraft(p);air=null;FlightAtmosphere.reset();
    clearAim();setTracking(false);updateHud();message('Match reconnected',1.5)
  },
  note:message
@@ -428,6 +435,8 @@ function start(which=-1,world=null,map=0){
  // Resolve the current drawing after refits and multiplayer seat changes.
  ejectLife=skipLife=0;sim.rescueEnabled=!sim.training;
  sim.flightModel=p=>p.id===0?model:online()?Online.aircraft(p):p.design;
+ if(!sim.training&&!sim.climate)Dynamics.configure(sim,crazy,weatherMode,Math.floor(Math.random()*4294967296));
+ air=null;FlightAtmosphere.reset();
  missileMode=false;modeBtn.setAttribute('aria-pressed','false');
  sim.player.missile=Missiles.current;
  course=sim.training?new Course(which,sim.player):null;
@@ -811,8 +820,8 @@ function flightSpan(p,depth){
 function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
- if(p.id===0)renderer.render(ctx,model,q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
- else ChalkPilots.fly(ctx,p.recordedDesign||(online()?Online.aircraft(p):p.design),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
+ if(p.id===0)renderer.render(ctx,Dynamics.damaged(model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
+ else ChalkPilots.fly(ctx,Dynamics.damaged(p.recordedDesign||(online()?Online.aircraft(p):p.design),p.parts),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
  if(!p.id&&ctx===g&&time===sim.time)panels(ctx,q.x,q.y,span,m,time-flashAt,false);
  if(p.id>0)ctx.restore();
  // Transient protection is still shown, as small brackets instead of
@@ -1057,6 +1066,24 @@ function instruments(){
  const p=sim.player,compact=W<680||H<495,{x,y,r}=FlightChart.frame(W,H);
  if(!escapeBar.hidden)return;
  FlightChart.draw(g,x,y,r,sim,course,flyMap,focus,tracking);
+ if(air&&!p.dead){
+   const speed=Math.round(Math.hypot(air.wx,air.wz)),wet=air.wet;
+   const cond=wet<.05?'CLEAR':wet<.26?'CLOUD':flyMap===1?'SNOW':wet>.7?'STORM':'RAIN';
+   const text=(sim.climate.mode?'CRAZY  ·  ':'')+cond+(speed?'   '+speed+' m/s':'');
+   const dy=compact?14:17,top=compact?(W<530?151:115):86;
+   const cx=compact?W/2:W-134;
+   const hurt=p.parts.some(Boolean);
+   if(!compact)shadowBox(cx-113,top-12,226,hurt?42:24,5,'#101b24ac');
+   label(text,cx,top,'#d9f1ff',compact?11:13);
+   if(speed){
+     g.save();g.translate(cx-g.measureText(text).width*.5-12,top);
+     g.rotate(Math.atan2(air.wx,air.wz)-p.yaw);
+     g.fillStyle='#b5eaff';g.beginPath();g.moveTo(0,-6);g.lineTo(-4,5);g.lineTo(0,3);g.lineTo(4,5);g.fill();g.restore()
+   }
+   const damage=p.parts.map((v,i)=>v?['L','R','TAIL','ENG','BODY'][i]+' '+v+'%':'').filter(Boolean);
+   if(damage.length)label(damage.join('   '),cx,top+dy,p.parts.includes(100)?'#ff9872':'#ffd889',compact?10:12);
+   if(p.stall>.36)label('STALL  ·  LOWER NOSE',cx,top+2*dy,'#ff9a61',compact?13:16)
+ }
  if(!compact&&(!cockpit||behind)){
    label(Math.round(p.speed*3.6)+' km/h',x+r+18,y-16,'#ffffff',16,'left');
    label(Math.round(p.y)+' m ALT',x+r+18,y+9,'#fff',14,'left');
@@ -1125,6 +1152,7 @@ function scenery(time){
  if(flyMap===2)Harbour.render(sky,cam,W,H,time);
  else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
+ if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
 }
 function draw(exportFrame){
  if(exportFrame||KillCam.active){
@@ -1140,11 +1168,13 @@ function draw(exportFrame){
        (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),exportFrame?'':clip.winning?sim.planes[p.id].name:'YOU');
      else aircraft(p,q,span,clip.time)
    }
+   if(sim.climate)FlightAtmosphere.rain(g,cam,W,H,Dynamics.weather(sim.climate,clip.time,cam.x,cam.y,cam.z),clip.time,flyMap,false,lowMotion.matches);
    if(clip.impact>=0)burst([{...clip.planes[clip.target],target:clip.target,t:1.72-clip.impact,duration:1.72,size:27}]);
    return
  }
  frameCamera();scenery(sim.time);
  labels=[];ribbons();drawWisps();drawFlares();shots();
+ if(air)FlightAtmosphere.debris(g,cam,project,air,sim.time,W,H);
  if(course){
    course.draw(g,project,cam,W,H);
    const old=ghostOn&&course.ghost();
@@ -1168,11 +1198,12 @@ function draw(exportFrame){
  }
  for(const pilot of sim.planes)if(pilot.rescue)drawEscape(pilot);
  burst();
- lensLight(cam,flyMap);
+ if(!air||air.wet<.4)lensLight(cam,flyMap);
  if(cockpit&&!behind&&!sim.player.dead){
    drawCockpit(g,W,H,sim.player,sim.time,Math.min(flyMap,1),cam);
    visible=visible.filter(a=>a.q.y<H*.76);
  }
+ if(air)FlightAtmosphere.rain(g,cam,W,H,air,sim.time,flyMap,cockpit&&!behind,lowMotion.matches);
  nameAreas.length=0;
  const marked=visible.find(a=>a.p===focus);
  if(marked)markTarget(marked.p,marked.q,marked.sz);
@@ -1203,6 +1234,11 @@ function loop(now){
   else {sim.rescuePace=pace/100;sim.step(elapsed,input())}
   if(!course)KillCam.update(sim,()=>{clearControls();manualDown=false});
   processEvents(elapsed);
+  if(sim.climate){
+    const p=sim.player;
+    air=Dynamics.weather(sim.climate,sim.time,p.x,p.y,p.z);
+    FlightAtmosphere.sample(sim,air)
+  }
   if(course&&course.tick(sim.player,sim.time)){
     const split=course.best?.split[course.count-1],delta=course.last-split;
     SFX.play('ring');

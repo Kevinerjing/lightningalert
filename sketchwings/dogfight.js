@@ -211,7 +211,7 @@
       Object.assign(p, {
         x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
-        hp:p.maxHp, hpRounding:0, dead:false, rescue:null, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
+        hp:p.maxHp, hpRounding:0, parts:[0,0,0,0,0],stall:0,dead:false, rescue:null, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
         charges:3,flareReady:0,refill:0,flare:null,
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
@@ -367,22 +367,29 @@
       }
       p.boosting=boost&&!brake; p.braking=brake; p.throttle=throttle;
       const ratio=p.speed/p.cruise;
-      const response=(time)=>1-Math.exp(-dt/(time*p.inertia));
+      const aero=this.climate&&!this.training?Dynamics.loads(this,p,dt,turn,climb):null;
+      if(aero){turn=aero.turn;climb=aero.climb}
+      const response=(time)=>1-Math.exp(-dt/(time*p.inertia*(aero?.response??1)));
       // Roll into a turn before the heading changes. At high speed the
       // aircraft flies a wider arc, with best handling near cruise.
       p.roll=approach(p.roll,turn*1.115,response(.145));
       const handling=clamp(1.025-.57*Math.max(0,ratio-.94)-1.52*Math.max(0,.73-ratio),.56,1.03);
-      p.turnRate=handling*p.agility;
+      p.turnRate=Math.min(2.95,handling*p.agility*(aero?.lift??1));
       p.yawRate=approach(p.yawRate,p.turnRate*(p.roll/1.115),response(.046));
       p.yaw+=p.yawRate*dt;
       const limit=.67*clamp(ratio/.61,.70,1), edge=1/Math.max(65,p.speed*.58);
       const desired=clamp(limit*climb,this.training?Math.max(-limit,(90-p.y)*edge):-limit,Math.min(limit,(560-p.y)*edge));
       p.pitch=approach(p.pitch,desired,response(.226));
       const power=brake?.46:p.boosting?1.41:.29+.71*throttle;
-      const goal=clamp(power-.11*p.roll*p.roll-.34*Math.sin(p.pitch),.41,1.60);
-      p.speed=approach(p.speed,p.cruise*goal,response(brake?.48:p.boosting?.81:1.04));
+      const goal=clamp(power*(aero?.thrust??1)-.11*p.roll*p.roll-.34*Math.sin(p.pitch)-(aero?.drag??0),.41,1.60);
+      p.speed=approach(p.speed,p.cruise*goal,response(brake?.48*(aero?.glide??1):p.boosting?.81:1.04));
       const horizontal=p.speed*Math.cos(p.pitch);
       p.vx=horizontal*Math.sin(p.yaw); p.vy=p.speed*Math.sin(p.pitch); p.vz=horizontal*Math.cos(p.yaw);
+      if(aero){
+        p.vx+=aero.wx.wx;p.vz+=aero.wx.wz;
+        p.vy+=aero.wx.up-p.stall*16/aero.glide;
+        if(this.climate.mode&&brake)p.vy-=4/aero.glide;
+      }
       const x0=p.x,y0=p.y,z0=p.z;
       p.x+=p.vx*dt; p.y=clamp(p.y+p.vy*dt,this.training?90:0,560); p.z+=p.vz*dt;
       const radius=Math.hypot(p.x,p.z);
@@ -482,7 +489,8 @@
         if (q.dead || q.team===b.team || q.shield>0) continue;
         const x=b.x-q.x,y=b.y-q.y,z=b.z-q.z;
         if (Math.abs(x)>41+Math.abs(dx)||Math.abs(y)>41+Math.abs(dy)||Math.abs(z)>41+Math.abs(dz)) continue;
-        const boxes=hitHull(this.flightModel?.(q)??q.design);
+        const design=this.flightModel?.(q)??q.design;
+        const boxes=hitHull(this.climate?Dynamics.damaged(design,q.parts):design);
         const hit=impact(boxes,basis(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
         if(hit<first){first=hit;target=q}
       }
@@ -498,6 +506,7 @@
       if(target){
         const p=this.planes[b.owner];
         if(m)this.emit('burst',p.id,target.id,target);
+        if(this.climate)Dynamics.strike(this,target,b,first,dt,b.damage);
         this.damage(p,target,b.damage,m?'Missile':'Gun');
         if(m)for(const q of this.planes){
           if(this.winner!==null)break;

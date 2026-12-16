@@ -172,6 +172,13 @@
     }
 
     switch (name) {
+      case 'thunder':
+        brush(210,45,1.22,.21,0,.65,.056);
+        brush(124,54,.91,.15,.42,.84,.12);
+        break;
+      case 'tear':
+        brush(1480,180,.36,.19);brush(600,90,.5,.14,.08);
+        break;
       case 'tap':
         tone('sine', 715, 398, .078, .19);
         brush(2800, 970, .043, .13);
