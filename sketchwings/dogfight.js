@@ -195,8 +195,10 @@
       // Do not award the new occupant hits or kills from a previous flight.
       // Reuse the plane object so references held by the camera stay valid.
       this.bullets=this.bullets.filter(b=>b.owner!==id);
+      const deckLaunch=p.deckLaunch;
       Object.assign(p,build,{human,kills:0,deaths:0,rescued:false});
       this.place(p,false);
+      if(deckLaunch!=null&&this.fleet){p.deckLaunch=deckLaunch;NavalFleet.launchPose(this,p)}
       return true;
     }
 
@@ -249,7 +251,7 @@
         yaw = Math.atan2(tx-x, tz-z);
       }
       Object.assign(p, {
-        x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
+        deckLaunch:null,x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
         hp:p.maxHp, hpRounding:0, parts:[0,0,0,0,0],stall:0,dead:false, rescue:null, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
@@ -275,7 +277,7 @@
 
     deploy(id) {
       const p=this.planes[id],t=this.time;
-      if(!p||this.training||this.winner!==null||p.dead||!p.charges||t+1e-8<p.flareReady)return false;
+      if(!p||this.training||this.winner!==null||p.dead||p.deckLaunch!=null||!p.charges||t+1e-8<p.flareReady)return false;
       if(p.charges===3)p.refill=t+15;
       p.charges--;p.flareReady=t+5;
       p.flare={start:t,x:p.x,y:p.y,z:p.z,yaw:p.yaw};
@@ -654,6 +656,7 @@
           if (p.respawn<1e-7) this.place(p,false);
           continue;
         }
+        if(p.deckLaunch!=null&&this.fleet&&NavalFleet.launchPose(this,p))continue;
         this.tickFlares(p);
         p.shield=Math.max(0,p.shield-dt);
         this.fly(p,dt,p.human?(commands[p.id]??idle):this.pilot(p,dt));
@@ -672,3 +675,4 @@
     }
   };
 })();
+

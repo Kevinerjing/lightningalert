@@ -429,7 +429,7 @@ globalThis.Online?.setup({
  note:message
 });
 function setBattleSurface(map){
- if(!sim.training&&map!==2&&!sim.fleet)sim.fleet=NavalFleet.create();
+ if(!sim.training&&map!==2&&!sim.fleet){sim.fleet=NavalFleet.create();NavalFleet.startLaunch(sim)}
  if(sim.training||map===2)sim.fleet=null;
  const terrain=map===2?Harbour.impact:drawCoast.impact;
  sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||terrain(x,y,z,r);
@@ -527,7 +527,7 @@ function updateHud(){
  const navalIncoming=sim.fleet?.rounds.some(r=>r.kind===1&&r.target===0),missileIncoming=sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
  const warning=$('#incoming');warning.hidden=p.dead||(!navalIncoming&&!missileIncoming);if(!warning.hidden)text(warning,missileIncoming?'⚠ Incoming missile':'⚠ Naval AA fire');
  const navy=$('#fleetHud');navy.hidden=!sim.fleet;
- if(sim.fleet){const count=t=>sim.fleet.ships.filter(s=>s.team===t&&s.hp>0).length,aim=!p.dead&&!behind&&NavalFleet.aim(sim,p);text(navy,'Fleet '+count(0)+' · '+count(1)+(aim?' · Target: '+NavalFleet.types[aim.ship.type].name:''))}
+ if(sim.fleet){const count=t=>sim.fleet.ships.filter(s=>s.team===t&&s.hp>0).length,aim=!p.dead&&!behind&&NavalFleet.aim(sim,p);text(navy,NavalFleet.launchStage(p,sim.time)||('Fleet '+count(0)+' · '+count(1)+(aim?' · Target: '+NavalFleet.types[aim.ship.type].name:'')))}
  text(hud.hp,p.hp+' / '+p.maxHp);let progress=(p.hp/p.maxHp*100).toFixed(1)+'%';
  if(hud.bar.style.width!==progress){hud.bar.style.width=progress;hud.bar.style.background=p.hp>p.maxHp*.30?'#95d5c2':'#ff724e'}
  text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
@@ -820,7 +820,12 @@ function frameCamera(){
  const slip=-r.turn*.064*d;
  cam={x:p.x-forward[6]*d+forward[3]*dy+forward[0]*slip,y:Math.max(3,p.y-forward[7]*d+forward[4]*dy),
    z:p.z-forward[8]*d+forward[5]*dy+forward[2]*slip,yaw,pitch,roll,cx:W*.5,cy:H*.50,f};
- view=basis(yaw,pitch,roll)
+ if(p.deckLaunch!=null&&!p.dead){
+   const weight=1-clamp((p.y-18)/32,0,1),deckYaw=p.yaw-.18;
+   const close={x:p.x-Math.sin(deckYaw)*35,y:p.y+10,z:p.z-Math.cos(deckYaw)*35,yaw:deckYaw,pitch:-.23,roll:0,cy:H*.56};
+   for(const k of Object.keys(close))cam[k]+=(close[k]-cam[k])*weight
+ }
+ view=basis(cam.yaw,cam.pitch,cam.roll)
 }
 function circle(x,y,r,fill,edge,line=1.4){
  if(!(r>0))return;
@@ -1256,6 +1261,11 @@ function instruments(){
    shadowBox(W*.5-126,downY-39,252,75,14,'#08172bdc','#ffffff6e');
    label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,downY-9,'white',21,'center','block');
    label(p.down?.crash?'CRASH · '+p.down.cause.toUpperCase():'Your team is still flying',W*.5,downY+17,'#bee9ff',14)
+ }else if(p.deckLaunch!=null){
+   const phase=NavalFleet.launchStage(p,sim.time),ww=Math.min(W-22,310);
+   shadowBox(W*.5-ww/2,H*.20-21,ww,46,8,'#0b2030d9','#abc4cb60');
+   label(phase,W*.5,H*.20,'#ffe5a4',compact?13:16,'center','block');
+   label('Automatic carrier launch',W*.5,H*.20+16,'#cce4ed',11)
  }else if(!course&&p.y<85&&p.vy< -4)label('PULL UP',W*.5,H*.25,'#ffb078',compact?15:21,'center','block');
  else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
  if(flash>0){
@@ -1269,7 +1279,7 @@ function scenery(time){
  if(flyMap===2)Harbour.render(sky,cam,W,H,time);
  else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
- if(sim.fleet)NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team);
+ if(sim.fleet)NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team,time===sim.time?sim.planes:[]);
  if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
 }
 function draw(exportFrame){
@@ -1570,3 +1580,4 @@ function lostFocus(){
 }
 window.addEventListener('blur',lostFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus()});
 })();
+

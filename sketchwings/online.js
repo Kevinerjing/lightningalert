@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v10',now=()=>performance.now();
+ const protocol='sketchwings-v11',now=()=>performance.now();
  const validSize=n=>Number.isInteger(n)&&n>=1&&n<=5;
  const quickKey=s=>s.teamSize===5?String(s.index):s.teamSize+'-'+s.index;
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
@@ -450,3 +450,4 @@ globalThis.Online=(()=>{
    },
    get room(){return session?.room||''},get world(){return session?.world},join,update,aircraft,stop,cancel:()=>stop()}
 })();
+
