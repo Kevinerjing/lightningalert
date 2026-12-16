@@ -1,13 +1,13 @@
 {
-  "boardDate": "2026-12-15",
-  "generatedAt": "2026-12-15T08:52:29.662Z",
+  "boardDate": "2026-12-16",
+  "generatedAt": "2026-12-16T05:10:05.053Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 8,
-      "maxC": 10,
-      "minC": 1,
+      "temperatureC": 1,
+      "maxC": 1,
+      "minC": -5,
       "summary": "Cloudy"
     }
   ],
@@ -22,6 +22,15 @@
       "publishedAt": "2026-12-12T15:00:37.000Z"
     },
     {
+      "title": "Why Europe’s protected areas are increasingly at risk of wildfire",
+      "whatHappened": "Guardian analysis of fire maps and satellite imagery reveals how protected ecosystems across the continent are under threat from larger, more intense wildfires Areas protected for...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/world/2026/dec/16/europe-conservation-protected-areas-wildfire-risk",
+      "publishedAt": "2026-12-16T05:00:30.000Z"
+    },
+    {
       "title": "El Niño threatens more than 2 million children in Burundi",
       "whatHappened": "In Burundi, more than two million children face growing threats from El Niño-driven flooding, displacement and disease.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
@@ -33,17 +42,26 @@
   ],
   "climate": [
     {
-      "title": "Burnham urged to hold Covid-style briefing on scale of climate crisis",
-      "whatHappened": "Seventy-five MPs tell PM that expert-led briefing is best way to explain threat and encourage public to act The government must “level with people” about the...",
+      "title": "Why Europe’s protected areas are increasingly at risk of wildfire",
+      "whatHappened": "Guardian analysis of fire maps and satellite imagery reveals how protected ecosystems across the continent are under threat from larger, more intense wildfires Areas protected for...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/15/calls-for-burnham-covid-style-briefing-climate-crisis",
-      "publishedAt": "2026-12-15T06:00:14.000Z"
+      "url": "https://www.theguardian.com/world/2026/dec/16/europe-conservation-protected-areas-wildfire-risk",
+      "publishedAt": "2026-12-16T05:00:30.000Z"
+    },
+    {
+      "title": "US environment agency shutting down key tool to fight climate crisis and pollution",
+      "whatHappened": "Researchers, historians and activists are calling on EPA to reverse its decision to ‘retire’ huge public archive of records The US Environmental Protection Agency (EPA) is...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/ng-interactive/2026/dec/15/epa-shutting-down-web-archive",
+      "publishedAt": "2026-12-15T16:00:01.000Z"
     },
     {
       "title": "New environment minister appointed to tackle climate change challenge",
-      "whatHappened": "Sera Evans, MS for Afan Ogwr Rhondda, will lead the work in adapting to climate change.",
+      "whatHappened": "Sera Evans, Member of the Senedd for Afan Ogwr Rhondda, will lead the work in adapting to climate change.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "BBC Science & Environment",
@@ -51,13 +69,22 @@
       "publishedAt": "2026-12-14T19:30:30.000Z"
     },
     {
-      "title": "Elon Musk’s Tennessee datacenter producing plume of air pollution detectable from space",
-      "whatHappened": "SpaceXSI has been able to sidestep regulations by claiming gas turbines are ‘mobile sources’ of pollution Elon Musk ’s huge artificial intelligence datacenter in Tennessee is...",
+      "title": "Net zero plan shows 'scale of the challenge' for Wales, says first minister",
+      "whatHappened": "Wales \"cannot deliver net zero emissions\" without \"urgent, co-ordinated action\" and funding, FM says.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "emissions: gases released into the air",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cx62pm6d8ppgo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-15T14:10:23.000Z"
+    },
+    {
+      "title": "Jumbo squid may invade California waters warmed by El Niño",
+      "whatHappened": "Scientists near Monterey Bay have spotted at least one large group of the voracious eaters, which can weigh as much as a small person The last...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/technology/2026/dec/11/elon-musk-space-xsi-datacenter-tennessee-pollution",
-      "publishedAt": "2026-12-11T16:07:57.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/15/jumbo-squid-california-el-nino",
+      "publishedAt": "2026-12-15T13:00:09.000Z"
     },
     {
       "title": "Testing finds microplastics in every water sample from Chesapeake Bay",
@@ -67,44 +94,17 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/us-news/2026/dec/14/microplastics-chesapeake-bay",
       "publishedAt": "2026-12-14T13:00:52.000Z"
-    },
-    {
-      "title": "Trump’s Baaja law will fast-track controversial gas pipeline projects",
-      "whatHappened": "Climate advocates say the Bipartisan American Affordability and Jobs Act will make it easier to build US pipelines and potentially resurrect Keystone XL A new permitting...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/14/baaja-law-gas-pipeline-permits",
-      "publishedAt": "2026-12-14T11:00:19.000Z"
-    },
-    {
-      "title": "Rare species of spider found in Wales for the first time",
-      "whatHappened": "A Rosser's Sac spider has been found for the first time in Wales at Crymlyn Bog wetlands.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c6g7l4l5r3p7o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-13T12:50:20.000Z"
     }
   ],
   "weatherTech": [
     {
-      "title": "State AGs sue to block federal rule governing sports betting on prediction markets",
-      "whatHappened": "A group of 24 state attorneys general is suing to block a federal rule that would allow prediction markets, like Kalshi and Polymarket, to offer sports...",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
-      "source": "The Verge",
-      "url": "https://www.theverge.com/policy/1056094/states-sue-cftc-block-federal-rule",
-      "publishedAt": "2026-12-15T00:09:40.000Z"
-    },
-    {
-      "title": "Elon Musk’s Tennessee datacenter producing plume of air pollution detectable from space",
-      "whatHappened": "SpaceXSI has been able to sidestep regulations by claiming gas turbines are ‘mobile sources’ of pollution Elon Musk ’s huge artificial intelligence datacenter in Tennessee is...",
+      "title": "Why Europe’s protected areas are increasingly at risk of wildfire",
+      "whatHappened": "Guardian analysis of fire maps and satellite imagery reveals how protected ecosystems across the continent are under threat from larger, more intense wildfires Areas protected for...",
       "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
       "keyWord": "satellite: an object in space that collects information and sends it back to Earth",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/technology/2026/dec/11/elon-musk-space-xsi-datacenter-tennessee-pollution",
-      "publishedAt": "2026-12-11T16:07:57.000Z"
+      "url": "https://www.theguardian.com/world/2026/dec/16/europe-conservation-protected-areas-wildfire-risk",
+      "publishedAt": "2026-12-16T05:00:30.000Z"
     }
   ],
   "universityNews": [
@@ -199,13 +199,13 @@
       "publishedAt": "2026-10-30T12:00:00.000Z"
     },
     {
-      "title": "MIT advances leadership at the intersection of energy innovation and public policy",
-      "whatHappened": "The MIT Technology and Policy Program visited GE Vernova in Washington, to advance collaborative research energy policy.",
+      "title": "The era of action for the energy transition",
+      "whatHappened": "At MITEI’s Fall Colloquium, GE Vernova’s Roger Martella shared his optimism about the future of energy innovation and investments, and highlighted MIT’s role in that transition.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "research: careful study used to discover new knowledge",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
       "source": "MIT Climate & Sustainability",
-      "url": "https://news.mit.edu/2026/mit-advances-leadership-intersection-energy-innovation-public-policy-1210",
-      "publishedAt": "2026-12-10T22:10:00.000Z"
+      "url": "https://news.mit.edu/2026/era-action-energy-transition-roger-martella-1215",
+      "publishedAt": "2026-12-15T16:00:00.000Z"
     },
     {
       "title": "How to make holiday giving more sustainable and more joyful, too",
