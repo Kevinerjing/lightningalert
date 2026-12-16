@@ -336,6 +336,7 @@
     }
 
     pilot(p,dt) {
+      if(this.fleet&&NavalFleet.warmup(this)>0){p.target=-1;return NavalFleet.preparationOrder(this,p)}
       p.think -= dt;
       p.dodge -= dt;
       p.escape -= dt;
@@ -467,6 +468,7 @@
     }
 
     volley(p,q,m=null) {
+      if(this.fleet&&NavalFleet.warmup(this)>0)return;
       const human = p.human;
       const speed=m?m.speed:human?780:610;
       const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),sp=Math.sin(p.pitch),cp=Math.cos(p.pitch);
@@ -519,6 +521,7 @@
     }
 
     collide(b,dt) {
+      if(this.fleet&&NavalFleet.warmup(this)>0)return false;
       const aim=this.planes[b.lock],m=b.missile;
       if(m){
         dt=Math.min(dt,b.life);
@@ -578,6 +581,7 @@
     }
 
     damage(p,q,amount,cause='Gun'){
+        if(this.fleet&&NavalFleet.warmup(this)>0)return;
         q.hp=Math.max(0,q.hp-amount);
         q.hurt=1; q.lastHit=this.time;
         this.emit('hit',p.id,q.id,q);
@@ -661,7 +665,7 @@
         p.shield=Math.max(0,p.shield-dt);
         this.fly(p,dt,p.human?(commands[p.id]??idle):this.pilot(p,dt));
       }
-      this.collidePlanes(before,dt);
+      if(!this.fleet||NavalFleet.warmup(this)<=0)this.collidePlanes(before,dt);
       let count=0;
       for (const b of this.bullets) {
         if (this.collide(b,dt)) this.bullets[count++]=b;

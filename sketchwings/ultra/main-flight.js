@@ -527,7 +527,7 @@ function updateHud(){
  const navalIncoming=sim.fleet?.rounds.some(r=>r.kind===1&&r.target===0),missileIncoming=sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
  const warning=$('#incoming');warning.hidden=p.dead||(!navalIncoming&&!missileIncoming);if(!warning.hidden)text(warning,missileIncoming?'⚠ Incoming missile':'⚠ Naval AA fire');
  const navy=$('#fleetHud');navy.hidden=!sim.fleet;
- if(sim.fleet){const count=t=>sim.fleet.ships.filter(s=>s.team===t&&s.hp>0).length,aim=!p.dead&&!behind&&NavalFleet.aim(sim,p);text(navy,NavalFleet.launchStage(p,sim.time)||('Fleet '+count(0)+' · '+count(1)+(aim?' · Target: '+NavalFleet.types[aim.ship.type].name:'')))}
+ if(sim.fleet){const count=t=>sim.fleet.ships.filter(s=>s.team===t&&s.hp>0).length,aim=!p.dead&&!behind&&NavalFleet.aim(sim,p);text(navy,NavalFleet.launchStage(p,sim.time)||(NavalFleet.warmup(sim)>0?'Combat starts in '+Math.ceil(NavalFleet.warmup(sim))+'s':null)||('Fleet '+count(0)+' · '+count(1)+(aim?' · Target: '+NavalFleet.types[aim.ship.type].name:'')))}
  text(hud.hp,p.hp+' / '+p.maxHp);let progress=(p.hp/p.maxHp*100).toFixed(1)+'%';
  if(hud.bar.style.width!==progress){hud.bar.style.width=progress;hud.bar.style.background=p.hp>p.maxHp*.30?'#95d5c2':'#ff724e'}
  text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
@@ -539,6 +539,7 @@ function vec(p,q){
  return {distance,bearing,pitch,error:Math.hypot(bearing*Math.cos(pitch),pitch-p.pitch)}
 }
 function target(reset=false){
+ if(sim.fleet&&NavalFleet.warmup(sim)>0)return null;
  const p=sim.player;
  let result=null,low=Infinity;
  for(const q of sim.planes){
@@ -551,6 +552,7 @@ function target(reset=false){
  return result
 }
 function selectRival(q){
+ if(sim.fleet&&NavalFleet.warmup(sim)>0){message('Weapons safe during launch preparation',1);return}
  if(!q||q.dead||vec(sim.player,q).distance>markRange){message('No rival in range',.95);return}
  focus=q;setTracking(true);
  message('Marked '+q.name+' · Steer to aim',1.45)
@@ -597,6 +599,10 @@ function input(){
  if(p.dead){
    if(tracking)setTracking(false);
    focus=null;tapFire=false;clearAim();return {...motion,turn:pilotClose?-motion.turn:motion.turn,eject:ejectLife,lock:null,fire:false}
+ }
+ if(sim.fleet&&NavalFleet.warmup(sim)>0){
+   if(tracking)setTracking(false);focus=null;tapFire=false;clearAim();
+   return {...motion,turn,climb,lock:null,fire:false,missile:false}
  }
  // Release the selected plane rather than transferring control to another pilot.
  if(tracking&&(!focus||focus.dead||vec(p,focus).distance>markRange))setTracking(false);
@@ -1266,6 +1272,11 @@ function instruments(){
    shadowBox(W*.5-ww/2,H*.20-21,ww,46,8,'#0b2030d9','#abc4cb60');
    label(phase,W*.5,H*.20,'#ffe5a4',compact?13:16,'center','block');
    label('Automatic carrier launch',W*.5,H*.20+16,'#cce4ed',11)
+ }else if(sim.fleet&&NavalFleet.warmup(sim)>0){
+   const ww=Math.min(W-22,330),left=Math.ceil(NavalFleet.warmup(sim));
+   shadowBox(W*.5-ww/2,H*.20-21,ww,46,8,'#0b2030d9','#abc4cb60');
+   label('Combat starts in '+left+'s',W*.5,H*.20,'#ffe5a4',compact?14:17,'center','block');
+   label(p.y<85&&p.vy< -4?'PULL UP · weapons safe':'Free flight · weapons safe',W*.5,H*.20+16,p.y<85&&p.vy< -4?'#ffb078':'#cce4ed',11)
  }else if(!course&&p.y<85&&p.vy< -4)label('PULL UP',W*.5,H*.25,'#ffb078',compact?15:21,'center','block');
  else if(p.returning)label(course?'Turning back to the course':'Turning back into the battle',W*.5,H*.25,'#ffe69e',compact?14:18);
  if(flash>0){
