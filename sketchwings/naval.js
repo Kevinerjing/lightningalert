@@ -44,8 +44,14 @@ globalThis.NavalFleet=(()=>{
  // A small gameplay projectile abstraction, not a real-world weapon model.
  function fire(f,s,kind,q,t){
    if(f.rounds.length>=48)return;
-   const a=target(s,t),d=types[s.type],duration=kind===0?1.6+hypot(q.x-a.x,q.z-a.z)/850:.58;
-   f.rounds.push({source:s.id,kind,target:q.id,from:[a.x+sin(s.yaw)*d.length*.34,a.y+2,a.z+cos(s.yaw)*d.length*.34],to:[q.x+(q.vx||0)*duration,q.y+(q.vy||0)*duration,q.z+(q.vz||0)*duration],start:t,end:t+duration});
+   const a=target(s,t),d=types[s.type];
+   const from=[a.x+sin(s.yaw)*d.length*.34,a.y+2,a.z+cos(s.yaw)*d.length*.34];
+   // Use a similar world-space speed to aircraft cannon shots, with short
+   // visual tracer bursts rather than slow, long glowing lines.
+   const speed=kind===0?650:780;
+   let duration=clamp(hypot(q.x-from[0],q.y-from[1],q.z-from[2])/speed,.13,2.4);
+   duration=clamp(hypot(q.x+(q.vx||0)*duration-from[0],q.y+(q.vy||0)*duration-from[1],q.z+(q.vz||0)*duration-from[2])/speed,.13,2.4);
+   f.rounds.push({source:s.id,kind,target:q.id,from,to:[q.x+(q.vx||0)*duration,q.y+(q.vy||0)*duration,q.z+(q.vz||0)*duration],start:t,end:t+duration});
  }
  function step(w){
    const f=w.fleet;if(!f)return;const t=w.time;
@@ -249,6 +255,23 @@ globalThis.NavalFleet=(()=>{
    }
    return {hull:faces.slice(0,baseN),hullDetails:details.slice(0,detailBase),deck:deckFaces,faces:faces.slice(baseN),details:details.slice(detailBase)};
  }
+ // Each paired burst is drawn as short individual luminous tracer heads.
+ // The underlying authoritative round still applies damage once.
+ function tracer(r,t,i){
+   const age=t-r.start,span=r.end-r.start,delay=i*.034;
+   if(age<delay||age>span)return null;
+   const life=Math.max(.05,span-delay),u=clamp((age-delay)/life,0,1);
+   const dx=r.to[0]-r.from[0],dy=r.to[1]-r.from[1],dz=r.to[2]-r.from[2];
+   const dist=hypot(dx,dz),nx=dist>1e-5?dz/dist:1,nz=dist>1e-5?-dx/dist:0;
+   const offset=(i===0?0:i%2?-.8:.8)*(r.kind===1?1.6:.7);
+   const lift=r.kind===0?Math.min(13,dist*.018):0;
+   function at(v){
+     // A shallow ballistic bend for surface guns; AA rounds stay straight.
+     const spread=offset*sin(PI*v);
+     return [r.from[0]+dx*v+nx*spread,r.from[1]+dy*v+4*lift*v*(1-v),r.from[2]+dz*v+nz*spread];
+   }
+   return {head:at(u),tail:at(Math.max(0,u-.023/life))};
+ }
  function render(g,f,t,project,cam,W,H,map,chart,viewerTeam=0){
    if(!f)return;
    const night=map===1,ships=f.ships.map(s=>({s,a:pos(s,t)})).map(o=>({...o,q:project(o.a.x,types[o.s.type].deck/2,o.a.z)})).sort((a,b)=>b.q.d-a.q.d);
@@ -334,16 +357,24 @@ globalThis.NavalFleet=(()=>{
        }
      }
    }
+   g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
    for(const r of f.rounds){
-     const u=clamp((t-r.start)/(r.end-r.start),0,1);
-     const at=v=>[r.from[0]+(r.to[0]-r.from[0])*v,r.from[1]+(r.to[1]-r.from[1])*v+(r.kind===0?52*sin(PI*v):0),r.from[2]+(r.to[2]-r.from[2])*v];
-     const a=at(u),b=at(Math.max(0,u-.075)),p=project(...a),q=project(...b);
-     if(p.d>5&&q.d>5&&visible(...a)){
-       g.globalAlpha=.88;g.strokeStyle=r.kind===0?'#ffd091':'#ffb956';g.lineWidth=clamp(cam.f/p.d*.55,.8,3);g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();light(...a,1.2,'#fff1b1',.8)
+     const enemy=f.ships[r.source]?.team!==viewerTeam,age=t-r.start;
+     for(let i=0;i<(r.kind===1?4:3);i++){
+       const shot=tracer(r,t,i);if(!shot)continue;
+       const p=project(...shot.head),q=project(...shot.tail);
+       if(p.d<3||q.d<2||p.x< -100||p.x>W+100||p.y< -100||p.y>H+100||!visible(...shot.head))continue;
+       const size=clamp(120/p.d,.85,3.2)*(r.kind===0?1.08:1);
+       g.globalAlpha=.92;
+       g.strokeStyle=enemy?'#ff3d1869':'#ffc65656';g.lineWidth=size*3.7;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();
+       g.strokeStyle=enemy?'#ff6741':'#ffe696';g.lineWidth=size*1.35;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();
+       g.fillStyle='#fff2bd';g.beginPath();g.arc(p.x,p.y,size*.8,0,T);g.fill();
      }
-     if(u<.16)light(...r.from,4*(1-u*4),'#ffdd91',.9)
+     const pulse=age>=0&&age<.14?1-((age%.034)/.034):0;
+     if(pulse>.22&&visible(...r.from))light(...r.from,2.2+pulse*1.8,'#ffdd91',pulse*.9);
    }
    g.restore();
+   g.restore();
  }
- return {types,create,pos,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,render};
+ return {types,create,pos,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();

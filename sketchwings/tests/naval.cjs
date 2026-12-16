@@ -40,3 +40,13 @@ const shotPacket=OnlineState.pack(world),other=new Dogfight({teamSize:1});
 assert(OnlineState.receive(other,shotPacket,5));
 assert.equal(other.fleet.rounds.length,world.fleet.rounds.length);
 console.log('Five team sizes, host simulation, projectile snapshot and guest recovery passed.');
+
+const straight={kind:1,from:[0,20,0],to:[390,80,0],start:0,end:.5};
+const first=NavalFleet.tracer(straight,.25,0);
+assert.deepEqual(first.head,[195,50,0]);
+assert(Math.hypot(...first.head.map((v,i)=>v-first.tail[i]))<20,'tracer too long');
+assert.equal(NavalFleet.tracer(straight,.02,2),null,'staggered tracer emitted too early');
+assert.equal(NavalFleet.tracer(straight,.6,0),null,'expired tracer');
+const arc=NavalFleet.tracer({...straight,kind:0,from:[0,20,0],to:[650,20,0],end:1},.5,0);
+assert(arc.head[1]>20&&arc.head[1]<34,'surface round arc should be shallow');
+console.log('Short aircraft-style tracers, staggered bursts, straight AA and shallow naval trajectories passed.');
