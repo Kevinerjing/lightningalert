@@ -84,6 +84,14 @@ globalThis.NavalFleet=(()=>{
    for(const s of w.fleet.ships){s.next+=w.fleet.readyAt;s.aa+=w.fleet.readyAt}
    for(const p of w.planes)if(p.active&&!p.dead){p.deckLaunch=p.id%5;launchPose(w,p)}
  }
+ // Choose fleets once for the match. An off match keeps normal air spawns
+ // and never creates a launch countdown, fleet projectiles or ship hitboxes.
+ function configure(w,map,enabled=true){
+   w.fleetEnabled=enabled!==false;
+   if(w.training||map===2||!w.fleetEnabled){w.fleet=null;return null}
+   if(!w.fleet){w.fleet=create();startLaunch(w)}
+   return w.fleet
+ }
  function target(s,t){const p=pos(s,t),d=types[s.type];return {...p,y:d.deck+2,ship:s,id:s.id,team:s.team,dead:s.hp<=0,shield:0,vx:p.vx,vy:0,vz:p.vz}}
  function hurt(s,amount,t){
    if(s.hp<=0)return;
@@ -506,6 +514,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,create,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 

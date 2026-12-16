@@ -164,3 +164,25 @@ assert.equal(safe.collide({x:safe.player.x,y:safe.player.y,z:safe.player.z,vx:0,
 assert.equal(safe.pilot(hostile,.1).fire,false);
 NavalFleet.step(safe);assert.equal(safe.fleet.rounds.length,0);
 console.log('Combat prep: 8-second minimum, no shots or damage even at point blank, AI holding, all five sizes, peer sync, weapons and fleet resume passed.');
+
+// Match selection: off leaves the ordinary sky spawn, weapons and terrain.
+for(const map of [0,1,2]){
+ for(const enabled of [true,false]){
+   const sim=new Dogfight({teamSize:2}),was=sim.planes.map(p=>[p.x,p.y,p.z]);
+   NavalFleet.configure(sim,map,enabled);
+   if(enabled&&map!==2){
+     const fleet=sim.fleet,ready=fleet.readyAt;
+     assert.equal(fleet.ships.length,10);assert(NavalFleet.warmup(sim)>0);
+     assert.equal(sim.planes.filter(p=>p.deckLaunch!=null).length,4);
+     NavalFleet.configure(sim,map,enabled);assert.equal(sim.fleet,fleet);assert.equal(fleet.readyAt,ready);
+   }else{
+     assert.equal(sim.fleet,null);assert.equal(NavalFleet.warmup(sim),0);
+     assert.deepEqual(sim.planes.map(p=>[p.x,p.y,p.z]),was);
+     assert.equal(NavalFleet.surface(sim,0,0,0,3),null);
+     sim.step(1/60,{fire:true});assert(sim.bullets.some(b=>b.owner===0));
+     assert.equal(OnlineState.pack(sim).fleet,undefined);
+   }
+ }
+}
+const training=new Dogfight({training:true});NavalFleet.configure(training,0,true);assert.equal(training.fleet,null);
+console.log('Fleet setting on/off, both sea maps, city exclusion, training exclusion, no fleet collision or warmup when off, and ordinary air spawn passed.');

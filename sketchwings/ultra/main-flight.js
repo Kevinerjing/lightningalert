@@ -351,6 +351,7 @@ function display(dt){
 }
 const maps=['Sunset Isles','Aurora Fjord','Neon Harbour'];
 let crazy=!!read('crazy',false),weatherMode=read('weatherMode',1),air=null;
+let fleetEnabled=read('fleetEnabled',true)!==false;
 if(![0,1,2].includes(weatherMode))weatherMode=1;
 const savedMap=read('map',0);
 let place=[0,1,2].includes(savedMap)?savedMap:0;
@@ -370,6 +371,8 @@ function optionsMenu(){
  SFX.play('tap');
  showModal(closeX+'<h2><span>Match settings</span></h2>'+
  field('Battleground','arenaPick','place',maps.map((name,i)=>[i,name]),place)+
+ field('Fleet Combat','matchLength','fleet',[[1,'On'],[0,'Off']],+fleetEnabled)+
+ '<p class="flightTip">Sea maps only. Off starts in the air without naval combat. Multiplayer uses the host setting.</p>'+
  field('Weather','skillLevel','weather',[[0,'Clear'],[1,'Dynamic'],[2,'Storm']],weatherMode)+
  field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
  '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
@@ -384,10 +387,10 @@ function optionsMenu(){
  $('.close').onclick=()=>modal.close();
  $('.apply').onclick=()=>{
    const which=k=>$('input[name="'+k+'"]:checked').value;
-   crazy=which('physics')==='1';weatherMode=+which('weather');
+   crazy=which('physics')==='1';weatherMode=+which('weather');fleetEnabled=which('fleet')==='1';
    teamSize=+which('teamSize');place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
    gentle=$('#easy').checked;steady=$('#steady').checked;
-   for(const [k,v] of Object.entries({crazy,weatherMode,map:place,difficulty,goal,teamSize,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
+   for(const [k,v] of Object.entries({crazy,weatherMode,fleetEnabled,map:place,difficulty,goal,teamSize,battlePace:pace,autoMode:$('#assist').checked,gentle,steady}))save(k,v);
    displayLocation();modal.close();SFX.play('tap')
  }
 }
@@ -396,7 +399,7 @@ function toggle(id,label,value){
 }
 function displayLocation(){
  $('#battleName span').textContent=maps[place]+' · '+teamSize+'v'+teamSize;
- $('#battleName').title='Match settings · '+maps[place]+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
+ $('#battleName').title='Match settings · '+maps[place]+' · Fleet '+(place!==2&&fleetEnabled?'On':'Off')+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
 }
 displayLocation();$('#battleName').onclick=optionsMenu;
 function flightSchool(){
@@ -419,6 +422,7 @@ const online=()=>!!globalThis.Online?.active;
 globalThis.Online?.setup({
  map:()=>place,
  teamSize:()=>teamSize,
+ fleetEnabled:()=>fleetEnabled,
  prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
@@ -429,8 +433,7 @@ globalThis.Online?.setup({
  note:message
 });
 function setBattleSurface(map){
- if(!sim.training&&map!==2&&!sim.fleet){sim.fleet=NavalFleet.create();NavalFleet.startLaunch(sim)}
- if(sim.training||map===2)sim.fleet=null;
+ NavalFleet.configure(sim,map,sim.fleetEnabled??fleetEnabled);
  const terrain=map===2?Harbour.impact:drawCoast.impact;
  sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||terrain(x,y,z,r);
 }
@@ -441,6 +444,7 @@ function start(which=-1,world=null,map=0){
  late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
  sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,teamSize,goal,duration:goal===6?90:180,difficulty});
+ if(!world)sim.fleetEnabled=fleetEnabled;
  // Resolve the current drawing after refits and multiplayer seat changes.
  ejectLife=skipLife=0;sim.rescueEnabled=!sim.training;
  sim.flightModel=p=>p.id===0?model:online()?Online.aircraft(p):p.design;
