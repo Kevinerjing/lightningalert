@@ -1,0 +1,349 @@
+/* Original fictional carrier groups for Sketch Wings. World units match flight coordinates.
+   Host-only simulation, deterministic ship motion and compact guest snapshots. */
+globalThis.NavalFleet=(()=>{
+ 'use strict';
+ const {sin,cos,PI,hypot,atan2}=Math,T=PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const types=[
+  {name:'Fleet carrier',length:160,width:36,deck:12,hp:520},
+  {name:'Escort destroyer',length:76,width:12,deck:6,hp:220},
+  {name:'Missile cruiser',length:92,width:14,deck:7,hp:280},
+  {name:'Multirole frigate',length:76,width:12,deck:6,hp:210},
+  {name:'Replenishment ship',length:83,width:15,deck:7,hp:190}
+ ];
+ const slots=[[0,0],[-72,74],[72,65],[-70,-60],[70,-65]];
+ const finite=Number.isFinite;
+ function pos(s,t){
+   const d=-27+clamp(t,0,180)*.30;
+   return {x:s.x+sin(s.yaw)*d,z:s.z+cos(s.yaw)*d,y:0,vx:sin(s.yaw)*.30,vz:cos(s.yaw)*.30};
+ }
+ function create(){
+   const ships=[];
+   for(let team=0;team<2;team++){
+     const cx=team?650:-250,cz=team?-650:-600,yaw=team?-PI/2:PI/2;
+     for(let type=0;type<5;type++){
+       const [u,v]=slots[type],d=types[type];
+       ships.push({id:team*5+type,team,type,x:cx+cos(yaw)*u+sin(yaw)*v,z:cz-sin(yaw)*u+cos(yaw)*v,yaw,hp:d.hp,lastHit:-100,deadAt:-1,next:2+type*.8+team*.5,aa:1+type*.3});
+     }
+   }
+   return {ships,rounds:[]};
+ }
+ function target(s,t){const p=pos(s,t),d=types[s.type];return {...p,y:d.deck+2,ship:s,id:s.id,team:s.team,dead:s.hp<=0,shield:0,vx:p.vx,vy:0,vz:p.vz}}
+ function hurt(s,amount,t){
+   if(s.hp<=0)return;
+   s.hp=Math.max(0,s.hp-Math.max(0,Math.round(amount)));s.lastHit=t;
+   if(s.hp===0)s.deadAt=t;
+ }
+ function hurtPlane(w,p,amount){
+   if(p.dead||!p.active||p.shield>0)return;
+   p.hp=Math.max(0,p.hp-amount);p.hurt=1;p.lastHit=w.time;
+   if(!p.hp){
+     Object.assign(p,{dead:true,down:{actor:p.id,cause:'Naval fire',crash:true},respawn:3,boosting:false,returning:false});
+     p.deaths++;w.emit('crash',p.id,p.id,p);
+   }
+ }
+ // A small gameplay projectile abstraction, not a real-world weapon model.
+ function fire(f,s,kind,q,t){
+   if(f.rounds.length>=48)return;
+   const a=target(s,t),d=types[s.type],duration=kind===0?1.6+hypot(q.x-a.x,q.z-a.z)/850:.58;
+   f.rounds.push({source:s.id,kind,target:q.id,from:[a.x+sin(s.yaw)*d.length*.34,a.y+2,a.z+cos(s.yaw)*d.length*.34],to:[q.x+(q.vx||0)*duration,q.y+(q.vy||0)*duration,q.z+(q.vz||0)*duration],start:t,end:t+duration});
+ }
+ function step(w){
+   const f=w.fleet;if(!f)return;const t=w.time;
+   for(const s of f.ships){
+     if(s.hp<=0||s.type===4)continue;
+     const a=target(s,t);
+     if(t>=s.next){
+       const enemies=f.ships.filter(q=>q.team!==s.team&&q.hp>0)
+         .map(q=>({q,d:hypot(q.x-a.x,q.z-a.z)+(q.type===0?100:0)})).sort((a,b)=>a.d-b.d);
+       if(enemies.length)fire(f,s,0,target(enemies[0].q,t),t);
+       s.next=t+3.5+s.type*.65+(s.id%3)*.37;
+     }
+     if(t>=s.aa){
+       let foe=null,best=290;
+       for(const p of w.planes){
+         if(!p.active||p.dead||p.shield>0||p.team===s.team)continue;
+         const dist=hypot(a.x-p.x,a.y-p.y,a.z-p.z);
+         if(dist<best){best=dist;foe=p}
+       }
+       if(foe)fire(f,s,1,foe,t);
+       s.aa=t+(foe?1.5+s.type*.25:.45);
+     }
+   }
+   f.rounds=f.rounds.filter(r=>{
+     if(t<r.end)return true;
+     if(r.kind===0){const q=f.ships[r.target];if(q&&q.hp>0)hurt(q,12+(r.source%5)*3,t)}
+     else {
+       const p=w.planes[r.target],a=r.to;
+       if(p&&hypot(p.x-a[0],p.y-a[1],p.z-a[2])<24)hurtPlane(w,p,6);
+     }
+     return false;
+   });
+ }
+ function rayBox(x,y,z,dx,dy,dz,box,limit=1){
+   let lo=0,hi=limit;
+   for(let i=0;i<3;i++){
+     const a=[x,y,z][i],d=[dx,dy,dz][i],b=box[i];
+     if(Math.abs(d)<1e-8){if(a<b[0]||a>b[1])return Infinity;continue}
+     const k=(b[0]-a)/d,l=(b[1]-a)/d;lo=Math.max(lo,Math.min(k,l));hi=Math.min(hi,Math.max(k,l));
+     if(lo>hi)return Infinity;
+   }
+   return lo;
+ }
+ function intercept(w,b,dx,dy,dz,limit=1){
+   if(!w.fleet)return null;
+   let closest=Math.min(1,limit),ship=null;
+   for(const s of w.fleet.ships){
+     if(s.team===b.team||s.hp<=0)continue;
+     const a=pos(s,w.time),d=types[s.type],x=b.x-a.x,z=b.z-a.z,c=cos(s.yaw),k=sin(s.yaw);
+     if(Math.abs(x)>116+Math.abs(dx)||Math.abs(z)>116+Math.abs(dz)||b.y>43+Math.abs(dy))continue;
+     const u=c*x-k*z,v=k*x+c*z,du=c*dx-k*dz,dv=k*dx+c*dz;
+     const f=rayBox(u,b.y,v,du,dy,dv,[[-d.width/2,d.width/2],[0,d.deck+2],[-d.length/2,d.length/2]],closest);
+     const superX=s.type===0?d.width*.28:0,superW=s.type===0?d.width*.17:d.width*.42;
+     const sup=rayBox(u,b.y,v,du,dy,dv,[[superX-superW,superX+superW],[d.deck,d.deck+(s.type===0?19:15)],[-d.length*.23,d.length*.22]],closest);
+     const hit=Math.min(f,sup);
+     if(hit<closest){closest=hit;ship=s}
+   }
+   return ship?{ship,t:closest}:null;
+ }
+ function strike(w,b,hit){hurt(hit.ship,b.missile?Math.max(30,b.damage*3):Math.max(1,b.damage),w.time)}
+ function surface(w,x,y,z,r){
+   if(!w.fleet)return null;
+   for(const s of w.fleet.ships){
+     if(s.hp<=0)continue;
+     const a=pos(s,w.time),d=types[s.type],dx=x-a.x,dz=z-a.z,u=cos(s.yaw)*dx-sin(s.yaw)*dz,v=sin(s.yaw)*dx+cos(s.yaw)*dz;
+     if(Math.abs(u)<=d.width/2+r&&Math.abs(v)<=d.length/2+r&&y<=d.deck+r)return 'Ship';
+     if(Math.abs(u-(s.type===0?d.width*.28:0))<d.width*.2+r&&Math.abs(v)<d.length*.23+r&&y<=d.deck+16+r)return 'Ship';
+   }
+   return null;
+ }
+ function aim(w,p){
+   if(!w.fleet)return null;
+   let best=null,score=.25;
+   for(const s of w.fleet.ships){
+     if(s.team===p.team||s.hp<=0)continue;
+     const a=target(s,w.time),dx=a.x-p.x,dy=a.y-p.y,dz=a.z-p.z,d=hypot(dx,dy,dz);
+     if(d>680||d<20)continue;
+     const dot=(sin(p.yaw)*cos(p.pitch)*dx+sin(p.pitch)*dy+cos(p.yaw)*cos(p.pitch)*dz)/d;
+     const err=Math.acos(clamp(dot,-1,1));
+     if(err<score){score=err;best=a}
+   }
+   return best;
+ }
+ function order(w,p,air){
+   if(!w.fleet||p.id%5>1||air&&!air.dead&&hypot(air.x-p.x,air.y-p.y,air.z-p.z)<510)return null;
+   let q=null,best=580;
+   for(const s of w.fleet.ships)if(s.team!==p.team&&s.hp>0){
+     const a=target(s,w.time),d=hypot(a.x-p.x,a.y-p.y,a.z-p.z);
+     if(d<best){best=d;q=a}
+   }
+   if(!q||best<70)return null;
+   const a=atan2(q.x-p.x,q.z-p.z)-p.yaw,yaw=atan2(sin(a),cos(a)),pitch=atan2(q.y-p.y,hypot(q.x-p.x,q.z-p.z));
+   return {turn:clamp(yaw*2,-1,1),climb:p.y<75?.75:clamp(pitch/.67,-.48,.42),throttle:.86,
+     fire:Math.abs(yaw)<.18&&Math.abs(pitch-p.pitch)<.2,missile:!!p.missile&&p.missileWait<=0&&best>150};
+ }
+ function pack(f){return f?{s:f.ships.map(s=>[s.team,s.type,s.x,s.z,s.yaw,s.hp,s.lastHit,s.deadAt,s.next,s.aa]),
+   r:f.rounds.map(r=>[r.source,r.kind,r.target,...r.from,...r.to,r.start,r.end])}:undefined}
+ function valid(p){
+   if(p===undefined)return true;
+   if(!p||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.r)||p.r.length>48)return false;
+   const ids=new Set();
+   for(const s of p.s){if(!Array.isArray(s)||s.length!==10||!s.every(finite)||![0,1].includes(s[0])||!Number.isInteger(s[1])||!types[s[1]]||hypot(s[2],s[3])>1180||Math.abs(s[4])>PI||s[5]<0||s[5]>types[s[1]].hp||ids.has(s[0]*5+s[1]))return false;ids.add(s[0]*5+s[1]);}
+   return p.r.every(r=>Array.isArray(r)&&r.length===11&&r.every(finite)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<10&&[0,1].includes(r[1])&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<10&&r[10]>=r[9]&&r[10]-r[9]<5&&r.slice(3,9).every(v=>Math.abs(v)<3000));
+ }
+ function unpack(p,swap,id){
+   if(!p)return null;
+   const map=i=>i;
+   return {ships:p.s.map((r,i)=>({id:i,team:r[0]^swap,type:r[1],x:r[2],z:r[3],yaw:r[4],hp:r[5],lastHit:r[6],deadAt:r[7],next:r[8],aa:r[9]})),
+    rounds:p.r.map(r=>({source:map(r[0]),kind:r[1],target:r[1]===1?id(r[2]):map(r[2]),from:r.slice(3,6),to:r.slice(6,9),start:r[9],end:r[10]}))};
+ }
+ // Polygonal original ship meshes, hull plating, machinery and deck markings.
+ const meshes=types.map((d,i)=>build(d,i));
+ function build(d,type){
+   const faces=[],details=[],deckFaces=[],L=d.length/2,W=d.width/2,Y=d.deck;
+   const add=(pts,c,detail=false,base=false)=>(base?deckFaces:detail?details:faces).push({pts,c});
+   const box=(x,z,y,w,l,h,col='#7c858b',top='#a4adb1',detail=false)=>{
+     let a=x-w/2,b=x+w/2,c=z-l/2,e=z+l/2,t=y+h;
+     add([[a,y,c],[a,t,c],[a,t,e],[a,y,e]],'#505c63',detail);add([[b,y,c],[b,y,e],[b,t,e],[b,t,c]],col,detail);
+     add([[a,y,c],[b,y,c],[b,t,c],[a,t,c]],'#626f76',detail);add([[a,y,e],[a,t,e],[b,t,e],[b,y,e]],'#859197',detail);
+     add([[a,t,c],[b,t,c],[b,t,e],[a,t,e]],top,detail);
+   };
+   const tower=(x,z,y,w,l,h)=>{
+     const low=[[-w*.5,-l*.38],[-w*.35,-l*.5],[w*.35,-l*.5],[w*.5,-l*.38],[w*.5,l*.38],[w*.35,l*.5],[-w*.35,l*.5],[-w*.5,l*.38]];
+     for(let j=0;j<low.length;j++){const a=low[j],b=low[(j+1)%low.length];add([[x+a[0],y,z+a[1]],[x+b[0],y,z+b[1]],[x+b[0]*.82,y+h,z+b[1]*.84],[x+a[0]*.82,y+h,z+a[1]*.84]],j<4?'#5f6b73':'#8b969a')}
+     add(low.map(([a,b])=>[x+a*.82,y+h,z+b*.84]),'#a2acac');
+   };
+   const flat=(x,z,w,l,y,c,rot=0)=>{const a=cos(rot),b=sin(rot);add([[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]].map(([u,v])=>[x+a*u+b*v,y,z-b*u+a*v]),c,true)};
+   const hull=[[-W*.68,-L],[-W,-L*.8],[-W,L*.44],[-W*.68,L*.78],[0,L],[W*.68,L*.78],[W,L*.44],[W,-L*.8],[W*.68,-L]];
+   for(let i=0;i<hull.length;i++){
+     const [a,b]=hull[i],[c,e]=hull[(i+1)%hull.length];
+     add([[a*.75,-1,b],[c*.75,-1,e],[c,Y,e],[a,Y,b]],i<4?'#46525e':'#78848c');
+     add([[a*.79,.25,b],[c*.79,.25,e],[c*.85,1.35,e],[a*.85,1.35,b]],'#423d37',true);
+     if(i===1||i===6){
+       for(let j=0;j<15;j++){
+         const u=(j+.15)/15,v=(j+.17)/15;
+         const x1=a+(c-a)*u,z1=b+(e-b)*u,x2=a+(c-a)*v,z2=b+(e-b)*v;
+         add([[x1,Y*.3,z1],[x2,Y*.3,z2],[x2,Y*.92,z2],[x1,Y*.92,z1]],'#637078',true);
+       }
+       for(let j=0;j<11;j++){
+         const u=(j+.4)/11,v=(j+.55)/11;
+         add([[a+(c-a)*u,Y*.67,b+(e-b)*u],[a+(c-a)*v,Y*.67,b+(e-b)*v],[a+(c-a)*v,Y*.70,b+(e-b)*v],[a+(c-a)*u,Y*.70,b+(e-b)*u]],'#303b42',true);
+       }
+     }
+   }
+   add(hull.map(([x,z])=>[x,Y,z]),'#62696b',false,true);
+   const baseN=faces.length,detailBase=details.length;
+   if(type===0){
+     const deck=[[-W*1.05,-L],[-W*1.22,-L*.62],[-W*1.05,L*.62],[-W*.58,L*.94],[W*.60,L*.94],[W*1.04,L*.65],[W*1.10,-L*.83],[W*.80,-L]];
+     add(deck.map(([x,z])=>[x,Y+.3,z]),'#555d60',false,true);
+     for(let i=0;i<deck.length;i++){const [x,z]=deck[i],[u,v]=deck[(i+1)%deck.length];add([[x,Y-.8,z],[u,Y-.8,v],[u,Y+.3,v],[x,Y+.3,z]],'#829093')}
+     flat(-W*.35,0,1.1,L*1.72,Y+.36,'#c8c5a6',-.13);
+     for(let k=-5;k<=5;k++)flat(-W*.35+sin(-.13)*k*11,k*11,1.2,4,Y+.38,'#e4ded1',-.13);
+     for(const x of [-W*.79,W*.82])for(let k=-5;k<=5;k++)flat(x,k*11,.5,7,Y+.38,'#a9a49a');
+     for(const z of [-L*.65,L*.56])for(const x of [-W*.63,-W*.37,-W*.11])flat(x,z,2.4,.42,Y+.4,'#e0dbc0');
+     for(let j=-6;j<7;j++){flat(-W*.86,j*10,.18,7,Y+.39,'#dad7c6');flat(W*.87,j*10,.18,7,Y+.39,'#dad7c6')}
+     // Deck elevator outlines, dual launch lanes, tie-downs and landing marks.
+     for(const [x,z] of [[-W*.76,-L*.68],[W*.76,L*.53]]){
+       flat(x,z,8,15,Y+.35,'#4a5054');
+       for(const u of [-4,4])flat(x+u,z,.3,15,Y+.37,'#d4cba3');
+       for(const v of [-7.5,7.5])flat(x,z+v,8,.3,Y+.37,'#d4cba3');
+     }
+     for(const x of [-W*.32,W*.14]){flat(x,L*.52,.44,L*.7,Y+.39,'#e2d7b5');flat(x+.7,L*.52,.16,L*.65,Y+.39,'#929996')}
+     for(let j=-6;j<=6;j++)for(const x of [-W*.22,W*.2,W*.55])flat(x,j*10,.38,.38,Y+.4,'#bdc3bd');
+     tower(W*.62,L*.1,Y,9,26,7);tower(W*.62,L*.12,Y+7,7,15,4);
+     flat(W*.44,L*.04,12,29,Y+.41,'#414b50');
+     for(let z=-7;z<=7;z+=3.5)box(W*.62+4.7,L*.12+z,Y+7.8,.35,2,1.45,'#26323c','#333f4b',true);
+     box(W*.67,L*.13,Y+11,2.2,2.6,7);box(W*.67,L*.13,Y+18,8,.8,.8,'#b0b4b0','#c0c1b5',true);
+     box(W*.67,L*.13,Y+18.5,.4,.4,5,'#65747b','#b2baba',true);
+     box(W*.67,L*.13+2,Y+13,5,.6,.6,'#8d9ea8','#a5b7bc',true);
+     for(let j=0;j<3;j++)box(W*.67-2+j*2,L*.13,Y+18.3,.25,2.4,.35,'#5f6f75','#b3bbbd',true);
+     for(let j=0;j<5;j++){
+       const x=W*.72,z=-L*.65+j*8;
+       add([[x,Y+.55,z+3.5],[x-1,Y+.6,z+.1],[x-4,Y+.6,z-2],[x-1,Y+.6,z-1],[x-.7,Y+.6,z-3.2],[x+.7,Y+.6,z-3.2],[x+1,Y+.6,z-1],[x+4,Y+.6,z-2],[x+1,Y+.6,z+.1]],'#959b9d',true);
+       flat(x,z-2,.5,1.5,Y+.65,'#373c43');
+       add([[x-.45,Y+.65,z-2.8],[x-.45,Y+2.6,z-2.45],[x-.45,Y+.65,z-.9]],'#687780',true);
+       flat(x,z+1.15,.7,1.7,Y+.73,'#364853');
+     }
+     for(const x of [-W*.8,W*.85])for(let j=0;j<5;j++)box(x,(-.72+j*.34)*L,Y-2,1.8,3,1,'#949e9e','#b1b7b3',true);
+   }else{
+     const sw=type===2?W*1.55:type===3?W*1.18:W*1.35;
+     tower(0,-L*.10,Y,sw,L*.60,4.5);tower(0,L*.13,Y+4.5,sw*.74,L*.30,type===2?4.7:3.5);
+     for(const side of [-1,1])for(let j=0;j<5;j++)box(side*sw*.32,-L*.17+j*3,Y+1.15,.24,1.5,.85,'#303d46','#52636d',true);
+     for(let x=-W*.42;x<=W*.42;x+=1.4)box(x,L*.27,Y+6.2,1.05,.4,1.05,'#253039','#39424a',true);
+     box(0,-L*.16,Y+5,W*.63,L*.21,5,'#616b72','#3b4348');
+     box(0,L*.1,Y+8,.9,1.2,6);box(0,L*.1,Y+13,6,.7,.8,'#95a0a4','#bbc2c0',true);
+     if(type===4){
+       box(0,-L*.50,Y,W*1.5,L*.32,3,'#847b6c','#b0a088');
+       for(let i=0;i<4;i++)box(0,-L*.6+i*4,Y+3,W*1.1,2.8,.4,'#a39e88','#c1b59c',true);
+       box(W*.58,L*.11,Y,1,1,9);box(W*.16,L*.11,Y+9,W*.9,1,.8,'#8b9394','#c0c1b8');
+     }else{
+       tower(0,L*.61,Y,4.7,6.6,2.1);
+       box(0,L*.79,Y+1.15,.8,8,.8,'#65747b','#aab5b6',true);
+       if(type===2){tower(0,L*.43,Y,4.2,5.3,1.8);box(0,L*.56,Y+1.1,.65,6,.65,'#65747b','#aab5b6',true)}
+       for(const x of [-W*.84,W*.84]){flat(x,0,.2,L*1.38,Y+.08,'#bfc5bd');for(let j=0;j<5;j++)box(x,-L*.55+j*9,Y,.22,.22,1,'#858e91','#b3bec0',true)}
+       for(let z=-L*.83;z<-L*.60;z+=3)flat(0,z,5,.22,Y+.09,'#abb5aa');
+       for(let x=-1.9;x<=1.9;x+=1.25)for(let z=L*.27;z<L*.49;z+=1.6)flat(x,z,1.0,1.2,Y+.05,'#a3a8a6');
+       flat(0,-L*.70,W*1.3,L*.27,Y+.04,'#4a5558');
+       flat(0,-L*.70,5,.35,Y+.07,'#b7b6a5');flat(0,-L*.70,.35,6,Y+.07,'#b7b6a5');
+       for(const x of [-W*.82,W*.82])for(let j=0;j<3;j++)box(x,-L*.25+j*5,Y+.4,1.4,2.7,.9,'#77858a','#aeb4ab',true);
+     }
+   }
+   return {hull:faces.slice(0,baseN),hullDetails:details.slice(0,detailBase),deck:deckFaces,faces:faces.slice(baseN),details:details.slice(detailBase)};
+ }
+ function render(g,f,t,project,cam,W,H,map,chart,viewerTeam=0){
+   if(!f)return;
+   const night=map===1,ships=f.ships.map(s=>({s,a:pos(s,t)})).map(o=>({...o,q:project(o.a.x,types[o.s.type].deck/2,o.a.z)})).sort((a,b)=>b.q.d-a.q.d);
+   function visible(x,y,z){
+     if(!chart)return true;
+     const dist=hypot(x-cam.x,z-cam.z),n=Math.min(50,Math.ceil(dist/28));
+     for(let i=1;i<n;i++){const a=i/n,xx=cam.x+(x-cam.x)*a,zz=cam.z+(z-cam.z)*a,yy=cam.y+(y-cam.y)*a;
+       if(yy>70)continue;
+       const ix=Math.floor(chart.size/2+xx/chart.unit),iz=Math.floor(chart.size/2+zz/chart.unit);
+       if(ix>=0&&iz>=0&&ix<chart.size&&iz<chart.size&&chart.height[iz*chart.size+ix]>yy+3)return false;
+     }
+     return true;
+   }
+   function poly(world,c,alpha=1,shade=false){
+     // Clip polygon in camera depth before perspective division.
+     let ring=world.map(v=>({v,p:project(...v)})),clipped=[];
+     for(let i=0;i<ring.length;i++){
+       const a=ring[i],b=ring[(i+1)%ring.length],inside=a.p.d>5,next=b.p.d>5;
+       if(inside)clipped.push(a.p);
+       if(inside!==next){const u=(5.01-a.p.d)/(b.p.d-a.p.d);clipped.push(project(...a.v.map((x,j)=>x+(b.v[j]-x)*u)))}
+     }
+     if(clipped.length<3)return;
+     if(clipped.every(p=>p.x<0)||clipped.every(p=>p.x>W)||clipped.every(p=>p.y<0)||clipped.every(p=>p.y>H))return;
+     g.globalAlpha=alpha;g.fillStyle=c;
+     if(shade&&/^#[0-9a-f]{6}$/i.test(c)){
+       const lo=Math.min(...clipped.map(p=>p.y)),hi=Math.max(...clipped.map(p=>p.y));
+       if(hi-lo>8){
+         const tint=k=>'#'+[1,3,5].map(i=>Math.round(clamp(parseInt(c.slice(i,i+2),16)*k,0,255)).toString(16).padStart(2,'0')).join('');
+         const grad=g.createLinearGradient(0,lo,0,hi);grad.addColorStop(0,tint(night?.78:1.12));grad.addColorStop(.7,tint(night?.69:.91));grad.addColorStop(1,tint(night?.55:.73));g.fillStyle=grad;
+       }
+     }
+     g.beginPath();g.moveTo(clipped[0].x,clipped[0].y);for(const p of clipped.slice(1))g.lineTo(p.x,p.y);g.closePath();g.fill();
+   }
+   function light(x,y,z,r,c,alpha=1){
+     const p=project(x,y,z);if(p.d<5||p.x< -60||p.x>W+60||p.y< -60||p.y>H+60)return;
+     r=clamp(cam.f*r/p.d,1,90);g.globalAlpha=alpha;const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+     gr.addColorStop(0,c);gr.addColorStop(1,'rgba(90,90,90,0)');g.fillStyle=gr;g.fillRect(p.x-r,p.y-r,r*2,r*2)
+   }
+   g.save();
+   for(const {s,a,q} of ships){
+     const d=types[s.type],sink=s.hp<=0?clamp((t-s.deadAt)/8,0,1):0;
+     if(sink>=1||q.d< -100||q.d>1700)continue;
+     const span=cam.f*d.length/Math.max(q.d,15);
+     if(q.x< -span||q.x>W+span||q.y< -span||q.y>H+span||!visible(a.x,d.deck,a.z))continue;
+     const sy=sin(s.yaw),cy=cos(s.yaw),tilt=sink*.24+sin(t*.9+s.id)*.013;
+     const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x,a.z-sy*x+cy*z];
+     if(!sink){
+       // Translucent wake wedges and breaking bow foam anchored to water.
+       const tail=-d.length*.48;
+       poly([[-d.width*.48,.08,tail],[d.width*.48,.08,tail],[d.width*.72,.08,tail-45],[-d.width*.72,.08,tail-45]].map(world),'#254858',.20);
+       for(let j=0;j<12;j++){
+         const u=tail-j*5.8,v=u-6.5,r=d.width*.31+j*1.65,fade=(1-j/12);
+         for(const side of [-1,1]){
+           const jitter=.65*sin(t*1.6+j*2.71+side);
+           poly([[side*(r+jitter),.15,u],[side*(r+3.2),.15,v],[side*(r+.8),.15,v],[side*(r-1.2),.15,u]].map(world),night?'#b4d4df':'#e6f9f6',.13+.24*fade);
+           if(span>100)poly([[side*(r*.5+jitter),.17,u-1],[side*(r*.55+2.7),.17,v],[side*r*.38,.17,v+1]].map(world),'#eafcff',.12*fade);
+         }
+       }
+       for(const side of [-1,1]){
+         for(let j=0;j<4;j++){const z=d.length*(.45-j*.09),r=d.width*(.14+j*.12);
+           poly([[side*r,.1,z],[side*(r+d.width*.16),.1,z-d.length*.14],[side*(r+d.width*.04),.1,z-d.length*.12]].map(world),'#e2faf8',.25-j*.035);}
+       }
+     }
+     const mesh=meshes[s.type];
+     const sorted=all=>all.map(f=>{const pts=f.pts.map(world),dist=pts.reduce((n,p)=>n+project(...p).d,0)/pts.length;return {pts,c:f.c,dist}}).sort((a,b)=>b.dist-a.dist);
+     for(const f of sorted(mesh.hull))poly(f.pts,f.c,1-sink*.35,true);
+     if(span>70)for(const f of sorted(mesh.hullDetails))poly(f.pts,f.c,1-sink*.35,false);
+     if(cam.y>d.deck*(1-sink))for(const f of mesh.deck)poly(f.pts.map(world),f.c,1-sink*.35,true);
+     for(const f of sorted(span>65?mesh.faces.concat(mesh.details):mesh.faces))poly(f.pts,f.c,1-sink*.35,span>130);
+     if(night)for(const x of [-d.width*.42,d.width*.42]){const p=world([x,d.deck+1,d.length*.3]);light(...p,2.4,x<0?'#ff6050':'#b3ffe1',.9)}
+     if(s.hp<d.hp*.72){
+       const n=s.hp<d.hp*.25?9:5;
+       for(let j=n-1;j>=0;j--){const age=(t*.55+j/n)%1,smoke=world([sin(j*12+t)*2+age*10,d.deck+4+age*34,-d.length*.14+age*9]);
+         light(...smoke,3+age*9,'rgba(37,38,41,.8)',(1-age)*.85)}
+       const p=world([0,d.deck+1,-d.length*.13]);light(...p,4+sin(t*16), '#ff9a44',.8)
+     }
+     if(t-s.lastHit<.48){const p=world([0,d.deck+.8,0]);light(...p,10*(1-(t-s.lastHit)/.55),'#fff2c0',.86)}
+     // Distant silhouettes stay clean. Close enemy ships carry a small health indicator.
+     if(s.team!==viewerTeam&&s.hp>0&&q.d>10&&q.d<850&&span>25&&q.x>15&&q.x<W-15&&q.y>35&&q.y<H-30){
+       const p=project(a.x,d.deck+(s.type===0?34:23),a.z);if(p.d>5){
+         g.globalAlpha=.85;g.font='600 11px system-ui';g.textAlign='center';g.fillStyle='#ffb1a1';g.fillText(d.name,p.x,p.y-7);
+         g.fillStyle='#17212e';g.fillRect(p.x-24,p.y,48,4);g.fillStyle='#fa735e';g.fillRect(p.x-24,p.y,48*s.hp/d.hp,4);
+       }
+     }
+   }
+   for(const r of f.rounds){
+     const u=clamp((t-r.start)/(r.end-r.start),0,1);
+     const at=v=>[r.from[0]+(r.to[0]-r.from[0])*v,r.from[1]+(r.to[1]-r.from[1])*v+(r.kind===0?52*sin(PI*v):0),r.from[2]+(r.to[2]-r.from[2])*v];
+     const a=at(u),b=at(Math.max(0,u-.075)),p=project(...a),q=project(...b);
+     if(p.d>5&&q.d>5&&visible(...a)){
+       g.globalAlpha=.88;g.strokeStyle=r.kind===0?'#ffd091':'#ffb956';g.lineWidth=clamp(cam.f/p.d*.55,.8,3);g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();light(...a,1.2,'#fff1b1',.8)
+     }
+     if(u<.16)light(...r.from,4*(1-u*4),'#ffdd91',.9)
+   }
+   g.restore();
+ }
+ return {types,create,pos,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,render};
+})();

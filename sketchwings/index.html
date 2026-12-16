@@ -41,6 +41,7 @@
 <link rel="stylesheet" href="welcome.css?v=53ce195ba0">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://www.kevin-apps.com/sketchwings/#game","name":"Sketch Wings","url":"https://www.kevin-apps.com/sketchwings/","image":"https://www.kevin-apps.com/sketchwings/media/welcome-poster-v1.jpg","description":"Draw your plane, inspect it in 3D and fly in 1v1 to 5v5 battles against computer pilots or friends.","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Web browser","genre":["Arcade","Flight"],"playMode":["https://schema.org/SinglePlayer","https://schema.org/MultiPlayer"],"isAccessibleForFree":true,"inLanguage":"en","offers":{"@type":"Offer","price":"0","priceCurrency":"CAD","url":"https://www.kevin-apps.com/sketchwings/"}}</script>
 <style>
+#fleetHud{display:block;text-align:center;font:600 11px system-ui;color:#e1edf0;letter-spacing:.03em;margin-top:2px}#fleetHud[hidden]{display:none}
 #modal .teamSizePick>div{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 #modal .teamSizePick span{padding-inline:3px;white-space:nowrap}
 #onlineTeamSize,#rankingMode{font:inherit;color:#e8f5ff;background:#193746;border:1px solid #7094a4;border-radius:6px;padding:7px;min-height:36px;width:100%}
@@ -229,7 +230,7 @@
  <div id="flightHud">
   <div id="ringsHud" hidden><b></b><span></span></div>
   <div class="hpCard"><div class="hpLabel"><i data-icon="jet" aria-label="Condition"></i><span id="hpValue"></span></div><div class="hpBar"><div></div></div></div>
-  <div id="scores"><div class="scoreRow"><b id="bluePoints">0</b><div class="time"><small>5 v 5</small><span id="timer">3:00</span></div><b id="redPoints">0</b></div><span class="scoreGoal">First to 12</span></div>
+  <div id="scores"><div class="scoreRow"><b id="bluePoints">0</b><div class="time"><small>5 v 5</small><span id="timer">3:00</span></div><b id="redPoints">0</b></div><span class="scoreGoal">First to 12</span><small id="fleetHud" hidden title="Remaining blue · red warships">Fleet 5 · 5</small></div>
   <div class="hudControls"><button id="flightKeys" class="pcOnly utility" title="Controls (K)" aria-label="Controls"><i class="keyIcon"></i><span>Controls</span></button><button class="wideScreen pcOnly utility" title="Full screen (G)" aria-label="Full screen"></button><button class="utility" id="cam" title="Cockpit view (C)" aria-label="Cockpit view" aria-pressed="false"><i data-icon="camera"></i></button><button class="utility sound" aria-label="Mute sound"></button><button class="utility" id="pause" aria-label="Pause"><i data-icon="pause"></i></button></div>
  </div>
  <div id="flightBtns">
@@ -264,12 +265,13 @@
 <script src="rescue.js?v=return01"></script>
 <script src="dynamics.js?v=sky01"></script>
 <script src="weather.js?v=sky01"></script>
-<script src="dogfight.js?v=teams01"></script>
+<script src="naval.js?v=fleet01"></script>
+<script src="dogfight.js?v=fleet01"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=bank01"></script>
 <script src="coast.js?v=crash01"></script>
 <script src="harbour.js?v=crash01"></script>
-<script src="chart.js?v=ee682f574f"></script>
+<script src="chart.js?v=fleet01"></script>
 <script src="vista.js?v=24d8b01131"></script>
 <script src="logbook.js?v=drop01"></script>
 <script src="chalkfx.js?v=702733c020"></script>
@@ -280,15 +282,15 @@
 <script src="body-editor.js?v=76fa6a236b"></script>
 <script src="missiles.js?v=005b2108c5"></script>
 <script src="studio.js?v=243ff99420"></script>
-<script src="online-state.js?v=teams01"></script>
+<script src="online-state.js?v=fleet01"></script>
 <script src="online-planes.js?v=size01"></script>
-<script src="online.js?v=teams01"></script>
+<script src="online.js?v=fleet01"></script>
 <script src="accounts.js?v=teams01"></script>
  <script src="online-ui.js?v=teams01"></script>
 <script src="killcam.js?v=sky01"></script>
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=teams01"></script>
+<script src="ultra/main-flight.js?v=fleet01"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>

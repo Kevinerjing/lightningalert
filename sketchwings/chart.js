@@ -156,6 +156,15 @@ globalThis.FlightChart=(()=>{
        disk(g,x,y,j?2.7:5,'#0c253799',j?'#afe8ff':'#ffdf66',j?1.4:2.5)
      }
    }
+   if(sim.fleet)for(const ship of sim.fleet.ships){
+     if(ship.hp<=0)continue;
+     const a=project(NavalFleet.pos(ship,sim.time));
+     if(hypot(a.x,a.y)>r-5)continue;
+     const n=ship.type===0?5:3;
+     g.save();g.translate(a.x,a.y);
+     g.fillStyle=ship.team?'#ff937c':'#82d9ff';g.strokeStyle='#09202d';g.lineWidth=1;
+     g.beginPath();g.moveTo(0,-n);g.lineTo(n*.65,0);g.lineTo(n*.65,n);g.lineTo(-n*.65,n);g.lineTo(-n*.65,0);g.closePath();g.fill();g.stroke();g.restore();
+   }
    const list=[],edge=[],size=small?3.6:wide?5.4:4.35,limit=r-(small?10:12);
    for(const q of sim.planes){
      if(!q.id||q.dead)continue;
