@@ -119,3 +119,48 @@ for(let n=1;n<=5;n++){
  }
 }
 console.log('Separated fleets and protected-by-distance departure corridors passed on both sides for all team sizes.');
+
+// A match-wide warmup gives even the final launch at least eight seconds.
+// Test actual projectile creation, damage, collision, AI, AA and peer snapshot.
+for(let n=1;n<=5;n++){
+ const sim=new Dogfight({teamSize:n});sim.fleet=NavalFleet.create();
+ sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||drawCoast.impact(x,y,z,r);
+ NavalFleet.startLaunch(sim);
+ const duration=sim.fleet.readyAt,departures=[];
+ while(sim.time+1/60<duration){
+   const launching=sim.planes.map(p=>p.deckLaunch!=null);
+   sim.step(1/60,{fire:true,missile:true,climb:.35});
+   for(const p of sim.planes.filter(p=>p.active)){
+     if(launching[p.id]&&p.deckLaunch==null)departures.push(sim.time);
+     assert(!p.dead&&p.hp===p.maxHp,'plane lost during warmup');
+   }
+   assert.equal(sim.bullets.length,0,'aircraft weapons fired before combat');
+   assert.equal(sim.fleet.rounds.length,0,'fleet fired before combat');
+ }
+ assert.equal(departures.length,n*2);
+ assert(duration-Math.max(...departures)>=8-1e-7,'last pilot too little prep time');
+ const packet=JSON.parse(JSON.stringify(OnlineState.pack(sim))),guest=new Dogfight({teamSize:n});
+ assert(OnlineState.receive(guest,packet,5));
+ assert(Math.abs(NavalFleet.warmup(guest)-NavalFleet.warmup(sim))<1e-8);
+ const corrupt=JSON.parse(JSON.stringify(packet));corrupt.fleet.c=Infinity;
+ assert(!OnlineState.receive(new Dogfight({teamSize:n}),corrupt,5));
+ sim.step(1/10,{fire:true});assert.equal(NavalFleet.warmup(sim),0);
+ assert(sim.bullets.some(b=>b.owner===0),'aircraft fire did not resume');
+ for(let i=0;i<240;i++)sim.step(1/60,{});
+ assert(sim.fleet.rounds.length||sim.fleet.ships.some(s=>s.hp<NavalFleet.types[s.type].hp),'fleet combat did not resume');
+}
+// Deliberately place attackers in range at point blank to prove this isn't
+// just distance-based protection. No damage, lock, AA or ship shell during prep.
+const safe=new Dogfight({teamSize:1});safe.fleet=NavalFleet.create();NavalFleet.startLaunch(safe);
+safe.time=5;
+for(const p of [safe.player,safe.planes[5]]){p.deckLaunch=null;p.shield=0}
+const hostile=safe.planes[5],ship=NavalFleet.target(safe.fleet.ships[5],safe.time);
+Object.assign(safe.player,{x:ship.x,y:ship.y+50,z:ship.z,yaw:0});
+Object.assign(hostile,{x:ship.x,y:ship.y+50,z:ship.z+30,yaw:Math.PI});
+const hpSafe=safe.player.hp;
+safe.volley(hostile,safe.player);assert.equal(safe.bullets.length,0);
+safe.damage(hostile,safe.player,999);assert.equal(safe.player.hp,hpSafe);
+assert.equal(safe.collide({x:safe.player.x,y:safe.player.y,z:safe.player.z,vx:0,vy:0,vz:0,team:1,owner:5,damage:999,life:1},.1),false);
+assert.equal(safe.pilot(hostile,.1).fire,false);
+NavalFleet.step(safe);assert.equal(safe.fleet.rounds.length,0);
+console.log('Combat prep: 8-second minimum, no shots or damage even at point blank, AI holding, all five sizes, peer sync, weapons and fleet resume passed.');

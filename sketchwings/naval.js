@@ -29,7 +29,19 @@ globalThis.NavalFleet=(()=>{
    }
    return {ships,rounds:[]};
  }
- const launchDelay=2.6, launchStart=1.2, rollTime=1.2, liftTime=1.85;
+ const launchDelay=2.6, launchStart=1.2, rollTime=1.2, liftTime=1.85, preparation=8;
+ // A fair match-wide combat countdown, shared by both teams and clients.
+ const warmup=w=>Math.max(0,(w.fleet?.readyAt??0)-w.time);
+ function preparationOrder(w,p){
+   const s=w.fleet.ships.find(s=>s.team===p.team&&s.type===0);
+   if(!s)return {climb:clamp((190-p.y)/90,-.3,.65),throttle:.75};
+   const a=pos(s,w.time),dx=p.x-a.x,dz=p.z-a.z,r=hypot(dx,dz);
+   // Climb into separate altitudes and fly a gentle holding pattern near
+   // the friendly formation instead of chasing enemies during preparation.
+   const offset=clamp((r-315)/180,-.7,.7),side=p.team?1:-1;
+   const yaw=atan2(-dx,-dz)+side*(PI/2-offset),err=atan2(sin(yaw-p.yaw),cos(yaw-p.yaw));
+   return {turn:clamp(err*1.4,-.75,.75),climb:clamp((205+18*(p.id%5)-p.y)/100,-.30,.70),throttle:.72,fire:false,missile:false}
+ }
  const smooth=u=>u*u*(3-2*u);
  function launchStage(p,t){
    if(p.deckLaunch==null)return null;
@@ -67,7 +79,9 @@ globalThis.NavalFleet=(()=>{
    return true
  }
  function startLaunch(w){
-   if(!w.fleet||w.training||w.time>.1)return;
+   if(!w.fleet||w.training||w.time>.1||w.fleet.readyAt!=null)return;
+   w.fleet.readyAt=launchStart+rollTime+liftTime+(w.teamSize-1)*launchDelay+preparation+1/60;
+   for(const s of w.fleet.ships){s.next+=w.fleet.readyAt;s.aa+=w.fleet.readyAt}
    for(const p of w.planes)if(p.active&&!p.dead){p.deckLaunch=p.id%5;launchPose(w,p)}
  }
  function target(s,t){const p=pos(s,t),d=types[s.type];return {...p,y:d.deck+2,ship:s,id:s.id,team:s.team,dead:s.hp<=0,shield:0,vx:p.vx,vy:0,vz:p.vz}}
@@ -98,6 +112,7 @@ globalThis.NavalFleet=(()=>{
  }
  function step(w){
    const f=w.fleet;if(!f)return;const t=w.time;
+   if(warmup(w)>0){f.rounds.length=0;return}
    for(const s of f.ships){
      if(s.hp<=0||s.type===4)continue;
      const a=target(s,t);
@@ -166,7 +181,7 @@ globalThis.NavalFleet=(()=>{
    return null;
  }
  function aim(w,p){
-   if(!w.fleet)return null;
+   if(!w.fleet||warmup(w)>0)return null;
    let best=null,score=.25;
    for(const s of w.fleet.ships){
      if(s.team===p.team||s.hp<=0)continue;
@@ -190,11 +205,11 @@ globalThis.NavalFleet=(()=>{
    return {turn:clamp(yaw*2,-1,1),climb:p.y<75?.75:clamp(pitch/.67,-.48,.42),throttle:.86,
      fire:Math.abs(yaw)<.18&&Math.abs(pitch-p.pitch)<.2,missile:!!p.missile&&p.missileWait<=0&&best>150};
  }
- function pack(f){return f?{s:f.ships.map(s=>[s.team,s.type,s.x,s.z,s.yaw,s.hp,s.lastHit,s.deadAt,s.next,s.aa]),
+ function pack(f){return f?{c:f.readyAt??undefined,s:f.ships.map(s=>[s.team,s.type,s.x,s.z,s.yaw,s.hp,s.lastHit,s.deadAt,s.next,s.aa]),
    r:f.rounds.map(r=>[r.source,r.kind,r.target,...r.from,...r.to,r.start,r.end])}:undefined}
  function valid(p){
    if(p===undefined)return true;
-   if(!p||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.r)||p.r.length>48)return false;
+   if(!p||(p.c!==undefined&&(!finite(p.c)||p.c<0||p.c>30))||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.r)||p.r.length>48)return false;
    const ids=new Set();
    for(const s of p.s){if(!Array.isArray(s)||s.length!==10||!s.every(finite)||![0,1].includes(s[0])||!Number.isInteger(s[1])||!types[s[1]]||hypot(s[2],s[3])>1180||Math.abs(s[4])>PI||s[5]<0||s[5]>types[s[1]].hp||ids.has(s[0]*5+s[1]))return false;ids.add(s[0]*5+s[1]);}
    return p.r.every(r=>Array.isArray(r)&&r.length===11&&r.every(finite)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<10&&[0,1].includes(r[1])&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<10&&r[10]>=r[9]&&r[10]-r[9]<5&&r.slice(3,9).every(v=>Math.abs(v)<3000));
@@ -202,7 +217,7 @@ globalThis.NavalFleet=(()=>{
  function unpack(p,swap,id){
    if(!p)return null;
    const map=i=>i;
-   return {ships:p.s.map((r,i)=>({id:i,team:r[0]^swap,type:r[1],x:r[2],z:r[3],yaw:r[4],hp:r[5],lastHit:r[6],deadAt:r[7],next:r[8],aa:r[9]})),
+   return {readyAt:p.c,ships:p.s.map((r,i)=>({id:i,team:r[0]^swap,type:r[1],x:r[2],z:r[3],yaw:r[4],hp:r[5],lastHit:r[6],deadAt:r[7],next:r[8],aa:r[9]})),
     rounds:p.r.map(r=>({source:map(r[0]),kind:r[1],target:r[1]===1?id(r[2]):map(r[2]),from:r.slice(3,6),to:r.slice(6,9),start:r[9],end:r[10]}))};
  }
  // Polygonal original ship meshes, hull plating, machinery and deck markings.
@@ -491,6 +506,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,create,pos,startLaunch,launchPose,launchStage,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,create,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 
