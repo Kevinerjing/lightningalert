@@ -1,35 +1,17 @@
 {
   "boardDate": "2026-12-16",
-  "generatedAt": "2026-12-16T05:10:05.053Z",
+  "generatedAt": "2026-12-16T20:24:05.730Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 1,
-      "maxC": 1,
-      "minC": -5,
+      "temperatureC": -1,
+      "maxC": 0,
+      "minC": -6,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
-    {
-      "title": "Death Valley gleams as an ancient lake reappears after record rainfall",
-      "whatHappened": "Historic deluge has restored Lake Manly and transformed the dry and cracked salt flats into a silvery mirror Death Valley national park, famed for its dramatic...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/12/death-valley-lake-manly",
-      "publishedAt": "2026-12-12T15:00:37.000Z"
-    },
-    {
-      "title": "Why Europe’s protected areas are increasingly at risk of wildfire",
-      "whatHappened": "Guardian analysis of fire maps and satellite imagery reveals how protected ecosystems across the continent are under threat from larger, more intense wildfires Areas protected for...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/dec/16/europe-conservation-protected-areas-wildfire-risk",
-      "publishedAt": "2026-12-16T05:00:30.000Z"
-    },
     {
       "title": "El Niño threatens more than 2 million children in Burundi",
       "whatHappened": "In Burundi, more than two million children face growing threats from El Niño-driven flooding, displacement and disease.",
@@ -42,13 +24,13 @@
   ],
   "climate": [
     {
-      "title": "Why Europe’s protected areas are increasingly at risk of wildfire",
-      "whatHappened": "Guardian analysis of fire maps and satellite imagery reveals how protected ecosystems across the continent are under threat from larger, more intense wildfires Areas protected for...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "title": "New gas-powered US datacenters could add equivalent emissions to Germany’s annual amount, study finds",
+      "whatHappened": "At least 130 gas-fired power plants planned to meet AI datacenters’ rising energy needs, potentially releasing 864m tons of greenhouse gas emissions a year The galloping...",
+      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
+      "keyWord": "emissions: gases released into the air",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/dec/16/europe-conservation-protected-areas-wildfire-risk",
-      "publishedAt": "2026-12-16T05:00:30.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/16/us-datacenters-emissions-canada-germany",
+      "publishedAt": "2026-12-16T11:01:36.000Z"
     },
     {
       "title": "US environment agency shutting down key tool to fight climate crisis and pollution",
@@ -60,6 +42,15 @@
       "publishedAt": "2026-12-15T16:00:01.000Z"
     },
     {
+      "title": "Elevated metal levels found in blood tests of residents near NSW goldmine, sparking calls for investigation",
+      "whatHappened": "Cadia community group says ‘we need to identify the source’ after voluntary tests find raised levels of nickel and molybdenum Get our breaking news email ,...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/australia-news/2026/dec/17/elevated-metal-levels-found-in-blood-tests-of-residents-near-nsw-goldmine-sparking-calls-for-investigation",
+      "publishedAt": "2026-12-16T14:00:41.000Z"
+    },
+    {
       "title": "New environment minister appointed to tackle climate change challenge",
       "whatHappened": "Sera Evans, Member of the Senedd for Afan Ogwr Rhondda, will lead the work in adapting to climate change.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -69,6 +60,15 @@
       "publishedAt": "2026-12-14T19:30:30.000Z"
     },
     {
+      "title": "Charting a comeback for one of Scotland's rarest birds",
+      "whatHappened": "Researchers are using statistical modelling to help understand the most effective conservation measures to protect the threatened capercaillie.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/videos/c6205r54e8lqo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16T16:45:38.000Z"
+    },
+    {
       "title": "Net zero plan shows 'scale of the challenge' for Wales, says first minister",
       "whatHappened": "Wales \"cannot deliver net zero emissions\" without \"urgent, co-ordinated action\" and funding, FM says.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -76,35 +76,17 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cx62pm6d8ppgo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-15T14:10:23.000Z"
-    },
-    {
-      "title": "Jumbo squid may invade California waters warmed by El Niño",
-      "whatHappened": "Scientists near Monterey Bay have spotted at least one large group of the voracious eaters, which can weigh as much as a small person The last...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/15/jumbo-squid-california-el-nino",
-      "publishedAt": "2026-12-15T13:00:09.000Z"
-    },
-    {
-      "title": "Testing finds microplastics in every water sample from Chesapeake Bay",
-      "whatHappened": "Research team conducted tests and found microplastic pollution throughout bay and its rivers and streams New testing has found microplastics in every water sample pulled from...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/14/microplastics-chesapeake-bay",
-      "publishedAt": "2026-12-14T13:00:52.000Z"
     }
   ],
   "weatherTech": [
     {
-      "title": "Why Europe’s protected areas are increasingly at risk of wildfire",
-      "whatHappened": "Guardian analysis of fire maps and satellite imagery reveals how protected ecosystems across the continent are under threat from larger, more intense wildfires Areas protected for...",
-      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
-      "keyWord": "satellite: an object in space that collects information and sends it back to Earth",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/world/2026/dec/16/europe-conservation-protected-areas-wildfire-risk",
-      "publishedAt": "2026-12-16T05:00:30.000Z"
+      "title": "Avengers: Doomsday is the quintessential Marvel disappointment",
+      "whatHappened": "One of the more frustrating things about modern superhero comics is the way they can get stuck in repetitive patterns.",
+      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
+      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
+      "source": "The Verge",
+      "url": "https://www.theverge.com/entertainment/1057402/avengers-doomsday-review",
+      "publishedAt": "2026-12-16T20:20:21.000Z"
     }
   ],
   "universityNews": [
@@ -154,6 +136,15 @@
       "publishedAt": "2026-09-04T14:35:10.000Z"
     },
     {
+      "title": "Study Links a La Niña-Like Pacific Ocean Trend to Western Wildfire Growth",
+      "whatHappened": "A persistent La Niña-like shift in Pacific temperatures may have contributed to the over 300 percent increase in annual area burned across the western U.S.",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "Columbia Climate School",
+      "url": "https://news.climate.columbia.edu/2026/12/16/study-links-a-la-nina-like-pacific-ocean-trend-to-western-wildfire-growth/",
+      "publishedAt": "2026-12-16T20:01:49.000Z"
+    },
+    {
       "title": "Coral reefs in hot water could help others adapt to climate change",
       "whatHappened": "Reefs already enduring the warmest waters may hold the genetic key to coral survival, producing heat-tolerant larvae that could help neighbouring reefs adapt to a warming...",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
@@ -161,15 +152,6 @@
       "source": "UBC News",
       "url": "https://news.ubc.ca/2026/12/coral-reefs-in-hot-water-could-help-others-adapt-to-climate-change/",
       "publishedAt": "2026-12-08T15:55:00.000Z"
-    },
-    {
-      "title": "Beyond COP31: How Universities Can Help Turn Climate Commitments Into Action",
-      "whatHappened": "As COP31 wrapped up, Columbia affiliates gathered on campus to discuss how global commitments on energy, finance and resilience can translate into investments, policies and projects...",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "Columbia Climate School",
-      "url": "https://news.climate.columbia.edu/2026/12/01/beyond-cop31-how-universities-can-help-turn-climate-commitments-into-action/",
-      "publishedAt": "2026-12-01T18:15:40.000Z"
     },
     {
       "title": "What if excess renewable energy could power new industrial processes?",
