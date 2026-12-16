@@ -5,6 +5,7 @@ const {EventEmitter}=require('node:events');
 // Aircraft pose math is a browser global used by collision checks.
 globalThis.basis=require('node:vm').runInThisContext(require('node:fs').readFileSync(require.resolve('../aircraft.js'),'utf8')+'\nbasis');
 require('../naval.js');
+require('../sea-roles.js');
 require('../dogfight.js');
 require('../chalkpilots.js');
 require('../online-state.js');
@@ -72,7 +73,7 @@ const codes=new Map();
 async function pilot(name,room,BroadcastChannel,options={},expected){
   let failure;
   const tab=vm.createContext({
-    Missiles:{current:{code:'a'},decode:()=>({code:'a'})},PilotLog:{badgeCode:noop,rankName:noop},Peer,Dogfight,OnlineState,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
+    Missiles:{current:{code:'a'},decode:()=>({code:'a'})},PilotLog:{badgeCode:noop,rankName:noop},Peer,Dogfight,OnlineState,SeaRoles,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
     crypto:{getRandomValues:a=>a.map(()=>++seed + Math.floor(seed/32))},performance:{now:()=>time},
     setTimeout:schedule,setInterval:(run,ms)=>schedule(run,ms,ms),clearTimeout:clear,clearInterval:clear,
     OnlineUI:{status:noop,playing:noop,hide:noop,count:noop,host:(enabled,pin)=>{if(enabled)codes.set(name,pin)},error:message=>{failure=message}},
@@ -81,7 +82,10 @@ async function pilot(name,room,BroadcastChannel,options={},expected){
   });
   source.runInContext(tab);
   const game=tab.Online;
-  game.setup({map:()=>0,fleetEnabled:()=>options.fleetEnabled===true,prepare:()=>({ports:[[0,8]]}),note:noop,start:(world,map)=>NavalFleet.configure(world,map,world.fleetEnabled)});
+  game.setup({map:()=>0,fleetEnabled:()=>options.fleetEnabled===true,subEnabled:()=>options.subEnabled===true,role:()=>options.role||'pilot',prepare:()=>({ports:[[0,8]]}),note:noop,start:(world,map)=>{
+    NavalFleet.configure(world,map,world.fleetEnabled);
+    if(world.fleet){SeaRoles.configure(world,world.subEnabled);if(world.time<.1&&world.roleRequest!=='pilot'&&!SeaRoles.vessel(world,0))SeaRoles.assign(world,0,world.roleRequest)}
+  }});
   await game.join(name,room,options);advance();if(!game.active&&BroadcastChannel)advance(350);
   if(expected){assert.match(failure,expected);assert(!game.active);return}
   assert(!failure,failure);assert(game.active);return game
@@ -184,6 +188,19 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
     guest.stop();advance(1000);
   }
   assert.equal(peers.size,0);assert.equal(jobs.size,0);
-  console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow, host fleet setting precedence and host recovery.')
+  const captain=await pilot('Captain','MIXED',null,{fleetEnabled:true,subEnabled:true,role:'ship',teamSize:2});
+  const diver=await pilot('Diver','MIXED',null,{fleetEnabled:true,subEnabled:true,role:'sub',teamSize:2});
+  const flyer=await pilot('Flyer','MIXED',null,{role:'pilot',teamSize:2});
+  assert.equal(SeaRoles.role(captain.world,0),'ship');assert.equal(SeaRoles.role(diver.world,0),'sub');assert.equal(SeaRoles.role(flyer.world,0),'pilot');
+  const owned=SeaRoles.vessel(diver.world,0),depth=owned.y;
+  diver.update({climb:-1,throttle:1},.016);advance(200);
+  assert(SeaRoles.vessel(diver.world,0).y<depth);
+  flyer.stop();advance(100);captain.stop();advance(1700);
+  assert(diver.hosting);assert.equal(SeaRoles.role(diver.world,0),'sub');
+  diver.stop();advance(1000);
+  const plain=await pilot('Plain','PLAIN',null,{fleetEnabled:false});
+  await pilot('Unavailable','PLAIN',null,{role:'sub'},/unavailable/);plain.stop();advance(1000);
+  assert.equal(peers.size,0);assert.equal(jobs.size,0);
+  console.log('Lobby passed: quick match, private rooms, host/guest controls, AI backfill, overflow, host fleet setting, mixed role seat ownership and host recovery.')
 })().catch(err=>{console.error(err);process.exitCode=1});
 

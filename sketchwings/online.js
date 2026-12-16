@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v13',now=()=>performance.now();
+ const protocol='sketchwings-v14',now=()=>performance.now();
  const validSize=n=>Number.isInteger(n)&&n>=1&&n<=5;
  const quickKey=s=>s.teamSize===5?String(s.index):s.teamSize+'-'+s.index;
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
@@ -108,7 +108,7 @@ globalThis.Online=(()=>{
  function beginWorld(s){
    const pilots=ChalkPilots.squad(s.seed);
    const world=new Dogfight({...s.build,pilots,botArt:Missiles.bot,teamSize:s.teamSize,goal:s.teamSize<=2?6:12,duration:s.teamSize<=2?90:180,difficulty:'normal'});
-   world.fleetEnabled=s.fleetEnabled;
+   world.fleetEnabled=s.fleetEnabled;world.subEnabled=s.subEnabled;world.roleRequest=s.role;
    return world
  }
  function skin(s,id,shape){
@@ -127,7 +127,15 @@ globalThis.Online=(()=>{
      c.rejected=true;
      send(c,{type:stale?'closed':'locked'});setTimeout(()=>c.close(),250);return
    }
-   const sim=s.world,id=chooseSlot(sim);
+   const sim=s.world,requested=msg.role??'pilot';
+   if(!['pilot','ship','sub'].includes(requested)){c.close();return}
+   let id=chooseSlot(sim);
+   if(requested!=='pilot'){
+     if(!globalThis.SeaRoles?.available(sim,id,requested)){
+       id=sim.planes.find(p=>p.active&&!p.human&&globalThis.SeaRoles?.available(sim,p.id,requested))?.id;
+     }
+     if(!seat(id)){c.rejected=true;send(c,{type:'role-unavailable'});setTimeout(()=>c.close(),250);return}
+   }
    if(!seat(id)||sim.winner!==null||sim.time>sim.duration-4){
      send(c,{type:'full'});setTimeout(()=>c.close(),250);return
    }
@@ -138,7 +146,7 @@ globalThis.Online=(()=>{
    while(sim.planes.some(p=>p.human&&p.id!==id&&p.name.toLowerCase()===name.toLowerCase())){
      name=Array.from(msg.name).slice(0,13).join('')+' '+i++
    }
-   sim.setHuman(id,name,stats);sim.planes[id].missile=s.models[id].missile;sim.planes[id].badgeCode=s.shapes[id].badgeCode;
+   sim.setHuman(id,name,stats);if(requested!=='pilot')SeaRoles.assign(sim,id,requested);sim.planes[id].missile=s.models[id].missile;sim.planes[id].badgeCode=s.shapes[id].badgeCode;
    sim.planes[id].pilotRank=s.shapes[id].pilotRank;
    s.inputs[id]={};s.heard[id]=now();
    c.slot=id;s.links.set(id,c);
@@ -290,7 +298,7 @@ globalThis.Online=(()=>{
      if(s.recover)fail(s);else recover(s)
    };
    if(!s.world&&!s.room)s.probe=setTimeout(()=>{if(valid()&&!c.admitted)nextMatch()},6500);
-   const introduce=()=>{if(valid())send(c,{type:'join',target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,build:s.build,skin:s.skin})};
+   const introduce=()=>{if(valid())send(c,{type:'join',target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,role:s.role,build:s.build,skin:s.skin})};
    c.on('open',introduce);
    c.on('close',lost);c.on('error',lost);
    c.on('data',data=>{
@@ -302,6 +310,7 @@ globalThis.Online=(()=>{
          if(nextMatch())return;
          fail(s,'Room locked. Ask the host for the current invite code.');return
        }
+       if(msg.type==='role-unavailable'){if(nextMatch())return;fail(s,'This role is unavailable in the host match. Select another role or room.');return}
        if(msg.type==='full'){
          if(nextMatch())return;
          fail(s,'That room is full or finishing. Try another room.');return
@@ -312,7 +321,7 @@ globalThis.Online=(()=>{
         s.entry='';s.self=msg.id;s.seed=msg.seed;s.map=msg.map;s.teamSize=msg.teamSize;
        // The actual host snapshot decides whether this match has fleets.
        // An off guest must never create their own fleet, nor vice versa.
-       s.fleetEnabled=msg.state?.fleet!==undefined;
+       s.fleetEnabled=msg.state?.fleet!==undefined;s.subEnabled=!!msg.state?.fleet?.m?.u?.length;
        const world=beginWorld(s);
        s.ai=world.planes.map(p=>p.design);
        if(!OnlineState.receive(world,msg.state,s.self)||!world.player.human){
@@ -412,7 +421,7 @@ globalThis.Online=(()=>{
  async function join(name,room='',options={}){
    if(session||!safeName(name)||room&&!/^[A-Z0-9]{3,12}$/.test(room))return OnlineUI.error('Check the pilot name and room code.');
    const teamSize=validSize(options.teamSize)?options.teamSize:validSize(hooks.teamSize?.())?hooks.teamSize():5;
-   const s=session={name,room,teamSize,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),fleetEnabled:hooks.fleetEnabled?.()!==false,retries:0,models:[],shapes:[]};
+   const s=session={name,room,teamSize,links:new Map(),pending:0,index:options.index||1,target:options.target,entry:options.pin||'',pin:'',self:-1,seed:seed(),map:hooks.map(),fleetEnabled:hooks.fleetEnabled?.()!==false,subEnabled:hooks.subEnabled?.()===true,role:hooks.role?.()||'pilot',retries:0,models:[],shapes:[]};
    s.timeout=setTimeout(()=>fail(s,'The match didn’t respond. Try again or choose a different room.'),16000);
    try{
      await library();if(session!==s)return;

@@ -13,6 +13,7 @@ globalThis.NavalFleet=(()=>{
  const slots=[[0,0],[-72,74],[72,65],[-70,-60],[70,-65]];
  const finite=Number.isFinite;
  function pos(s,t){
+   if(s.mobile)return {x:s.x,z:s.z,y:0,vx:sin(s.yaw)*(s.speed||0),vz:cos(s.yaw)*(s.speed||0)};
    const d=-27+clamp(t,0,180)*.30;
    return {x:s.x+sin(s.yaw)*d,z:s.z+cos(s.yaw)*d,y:0,vx:sin(s.yaw)*.30,vz:cos(s.yaw)*.30};
  }
@@ -98,12 +99,16 @@ globalThis.NavalFleet=(()=>{
    s.hp=Math.max(0,s.hp-Math.max(0,Math.round(amount)));s.lastHit=t;
    if(s.hp===0)s.deadAt=t;
  }
- function hurtPlane(w,p,amount){
+ function hurtPlane(w,p,amount,owner=-1){
    if(p.dead||!p.active||p.shield>0)return;
    p.hp=Math.max(0,p.hp-amount);p.hurt=1;p.lastHit=w.time;
    if(!p.hp){
      Object.assign(p,{dead:true,down:{actor:p.id,cause:'Naval fire',crash:true},respawn:3,boosting:false,returning:false});
      p.deaths++;w.emit('crash',p.id,p.id,p);
+     if(owner>=0&&w.planes[owner]?.team!==p.team){
+       const v=globalThis.SeaRoles?.vessel(w,owner);if(v)v.kills=(v.kills||0)+1;
+       const team=1-p.team;w.score[team]=Math.min(w.goal,w.score[team]+1);if(w.score[team]>=w.goal)w.winner=team
+     }
    }
  }
  // A small gameplay projectile abstraction, not a real-world weapon model.
@@ -119,18 +124,18 @@ globalThis.NavalFleet=(()=>{
    f.rounds.push({source:s.id,kind,target:q.id,from,to:[q.x+(q.vx||0)*duration,q.y+(q.vy||0)*duration,q.z+(q.vz||0)*duration],start:t,end:t+duration});
  }
  function step(w){
-   const f=w.fleet;if(!f)return;const t=w.time;
+   const f=w.fleet;if(!f||w.winner!==null)return;const t=w.time;
    if(warmup(w)>0){f.rounds.length=0;return}
    for(const s of f.ships){
      if(s.hp<=0||s.type===4)continue;
      const a=target(s,t);
-     if(t>=s.next){
+     if(!(s.owner>=0)&&t>=s.next){
        const enemies=f.ships.filter(q=>q.team!==s.team&&q.hp>0)
          .map(q=>({q,d:hypot(q.x-a.x,q.z-a.z)+(q.type===0?100:0)})).sort((a,b)=>a.d-b.d);
        if(enemies.length)fire(f,s,0,target(enemies[0].q,t),t);
        s.next=t+3.5+s.type*.65+(s.id%3)*.37;
      }
-     if(t>=s.aa){
+     if(!(s.owner>=0)&&t>=s.aa){
        let foe=null,best=290;
        for(const p of w.planes){
          if(!p.active||p.dead||p.shield>0||p.team===s.team)continue;
@@ -143,13 +148,37 @@ globalThis.NavalFleet=(()=>{
    }
    f.rounds=f.rounds.filter(r=>{
      if(t<r.end)return true;
-     if(r.kind===0){const q=f.ships[r.target];if(q&&q.hp>0)hurt(q,12+(r.source%5)*3,t)}
+     if(r.kind===0||r.kind===2){
+       const q=r.kind===0?f.ships[r.target]:f.subs?.find(s=>s.id===r.target);
+       if(q&&q.hp>0){
+         const a=q.sub?q:pos(q,t),d=q.sub?{width:10,length:54}:types[q.type];
+         const dx=r.to[0]-a.x,dz=r.to[2]-a.z,u=cos(q.yaw)*dx-sin(q.yaw)*dz,v=sin(q.yaw)*dx+cos(q.yaw)*dz;
+         if((!q.sub||q.y>=-7)&&Math.abs(u)<d.width/2+8&&Math.abs(v)<d.length/2+10){
+           if(f.subs!==undefined&&globalThis.SeaRoles)SeaRoles.hit(w,q,12+(r.source%5)*3,f.ships[r.source]?.owner??-1);
+           else hurt(q,12+(r.source%5)*3,t)
+         }
+       }
+     }
      else {
        const p=w.planes[r.target],a=r.to;
-       if(p&&hypot(p.x-a[0],p.y-a[1],p.z-a[2])<24)hurtPlane(w,p,6);
+       if(p&&hypot(p.x-a[0],p.y-a[1],p.z-a[2])<24)hurtPlane(w,p,6,f.ships[r.source]?.owner??-1);
      }
      return false;
    });
+ }
+ function playerFire(w,s,aa){
+   if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next))return false;
+   const a=target(s,w.time),list=aa?w.planes.filter(p=>p.active&&!p.dead&&p.shield<=0):[...w.fleet.ships,...(w.fleet.subs||[]).filter(v=>v.y>=-7)];
+   let q=null,best=aa?390:950;
+   for(const v of list){
+     if(v.team===s.team||v.hp<=0)continue;
+     const b=aa?v:v.sub?{...v,y:Math.max(0,v.y+6),vx:sin(v.yaw)*v.speed,vz:cos(v.yaw)*v.speed}:target(v,w.time);
+     const d=hypot(b.x-a.x,b.y-a.y,b.z-a.z);
+     if(d<best){q=b;best=d}
+   }
+   if(!q)return false;
+   fire(w.fleet,s,aa?1:q.sub?2:0,q,w.time);
+   if(aa)s.aa=w.time+1.2;else s.next=w.time+2.8;return true
  }
  function rayBox(x,y,z,dx,dy,dz,box,limit=1){
    let lo=0,hi=limit;
@@ -175,9 +204,15 @@ globalThis.NavalFleet=(()=>{
      const hit=Math.min(f,sup);
      if(hit<closest){closest=hit;ship=s}
    }
+   for(const s of w.fleet.subs||[]){
+     if(s.team===b.team||s.hp<=0||s.y<-7)continue;
+     const c=cos(s.yaw),k=sin(s.yaw),x=b.x-s.x,z=b.z-s.z;
+     const hit=rayBox(c*x-k*z,b.y,k*x+c*z,c*dx-k*dz,dy,k*dx+c*dz,[[-5,5],[0,Math.max(1,s.y+9)],[-28,28]],closest);
+     if(hit<closest){closest=hit;ship=s}
+   }
    return ship?{ship,t:closest}:null;
  }
- function strike(w,b,hit){hurt(hit.ship,b.missile?Math.max(30,b.damage*3):Math.max(1,b.damage),w.time)}
+ function strike(w,b,hit){const damage=b.missile?Math.max(30,b.damage*3):Math.max(1,b.damage);if(w.fleet.subs!==undefined&&globalThis.SeaRoles)SeaRoles.hit(w,hit.ship,damage,SeaRoles.vessel(w,b.owner)?-1:b.owner);else hurt(hit.ship,damage,w.time)}
  function surface(w,x,y,z,r){
    if(!w.fleet)return null;
    for(const s of w.fleet.ships){
@@ -213,20 +248,21 @@ globalThis.NavalFleet=(()=>{
    return {turn:clamp(yaw*2,-1,1),climb:p.y<75?.75:clamp(pitch/.67,-.48,.42),throttle:.86,
      fire:Math.abs(yaw)<.18&&Math.abs(pitch-p.pitch)<.2,missile:!!p.missile&&p.missileWait<=0&&best>150};
  }
- function pack(f){return f?{c:f.readyAt??undefined,s:f.ships.map(s=>[s.team,s.type,s.x,s.z,s.yaw,s.hp,s.lastHit,s.deadAt,s.next,s.aa]),
+ function pack(f){return f?{c:f.readyAt??undefined,m:globalThis.SeaRoles?.pack(f),s:f.ships.map(s=>[s.team,s.type,s.x,s.z,s.yaw,s.hp,s.lastHit,s.deadAt,s.next,s.aa]),
    r:f.rounds.map(r=>[r.source,r.kind,r.target,...r.from,...r.to,r.start,r.end])}:undefined}
  function valid(p){
    if(p===undefined)return true;
-   if(!p||(p.c!==undefined&&(!finite(p.c)||p.c<0||p.c>30))||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.r)||p.r.length>48)return false;
+   if(!p||(p.m!==undefined&&!globalThis.SeaRoles?.valid(p.m))||(p.c!==undefined&&(!finite(p.c)||p.c<0||p.c>30))||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.r)||p.r.length>48)return false;
    const ids=new Set();
    for(const s of p.s){if(!Array.isArray(s)||s.length!==10||!s.every(finite)||![0,1].includes(s[0])||!Number.isInteger(s[1])||!types[s[1]]||hypot(s[2],s[3])>1180||Math.abs(s[4])>PI||s[5]<0||s[5]>types[s[1]].hp||ids.has(s[0]*5+s[1]))return false;ids.add(s[0]*5+s[1]);}
-   return p.r.every(r=>Array.isArray(r)&&r.length===11&&r.every(finite)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<10&&[0,1].includes(r[1])&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<10&&r[10]>=r[9]&&r[10]-r[9]<5&&r.slice(3,9).every(v=>Math.abs(v)<3000));
+   return p.r.every(r=>Array.isArray(r)&&r.length===11&&r.every(finite)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<10&&[0,1,2].includes(r[1])&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<(r[1]===2?14:10)&&(r[1]!==2||r[2]>=10)&&r[10]>=r[9]&&r[10]-r[9]<5&&r.slice(3,9).every(v=>Math.abs(v)<3000));
  }
  function unpack(p,swap,id){
    if(!p)return null;
    const map=i=>i;
-   return {readyAt:p.c,ships:p.s.map((r,i)=>({id:i,team:r[0]^swap,type:r[1],x:r[2],z:r[3],yaw:r[4],hp:r[5],lastHit:r[6],deadAt:r[7],next:r[8],aa:r[9]})),
+   const fleet={readyAt:p.c,ships:p.s.map((r,i)=>({id:i,team:r[0]^swap,type:r[1],x:r[2],z:r[3],yaw:r[4],hp:r[5],lastHit:r[6],deadAt:r[7],next:r[8],aa:r[9]})),
     rounds:p.r.map(r=>({source:map(r[0]),kind:r[1],target:r[1]===1?id(r[2]):map(r[2]),from:r.slice(3,6),to:r.slice(6,9),start:r[9],end:r[10]}))};
+   globalThis.SeaRoles?.unpack(fleet,p.m,swap,id);return fleet;
  }
  // Polygonal original ship meshes, hull plating, machinery and deck markings.
  const meshes=types.map((d,i)=>build(d,i));
@@ -514,6 +550,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 
