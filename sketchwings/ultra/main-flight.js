@@ -458,7 +458,10 @@ function setCamera(on){
  camBtn.setAttribute('aria-pressed',on);camBtn.setAttribute('aria-label',on?'Outside view':'Cockpit view');
  camBtn.title=(on?'Outside view':'Cockpit view')+' (C)';game.classList.toggle('inside',on);
 }
-function swapCamera(){setCamera(!cockpit);mousePoint=null;SFX.play('tap')}
+let pilotClose=false;
+function swapCamera(){
+ if(state==='fly'&&sim?.player.rescue?.t>=0){pilotClose=!pilotClose;SFX.play('tap');return}
+ setCamera(!cockpit);mousePoint=null;SFX.play('tap')}
 camBtn.onclick=swapCamera;
 const rearBtn=$('#look');
 function rear(active){
@@ -571,7 +574,7 @@ function input(){
  if(course)return tracking?course.guide(p):motion;
  if(p.dead){
    if(tracking)setTracking(false);
-   focus=null;tapFire=false;clearAim();return {...motion,eject:ejectLife,lock:null,fire:false}
+   focus=null;tapFire=false;clearAim();return {...motion,turn:pilotClose?-motion.turn:motion.turn,eject:ejectLife,lock:null,fire:false}
  }
  // Release the selected plane rather than transferring control to another pilot.
  if(tracking&&(!focus||focus.dead||vec(p,focus).distance>markRange))setTracking(false);
@@ -674,7 +677,7 @@ function rescueHud(p){
  const c=p.rescue,pending=Rescue.ready(c),active=c&&c.t>=0;
  escapeBar.hidden=!(pending||active)||sim.winner!==null;
  game.classList.toggle('escaping',!escapeBar.hidden);
- if(escapeBar.hidden){ejectLife=skipLife=0;return}
+ if(escapeBar.hidden){pilotClose=false;ejectLife=skipLife=0;return}
  ejectBtn.hidden=!pending;
  skipDrop.hidden=!active||!!c.land||skipLife===p.life;
  const seconds=(p.respawn/(online()?1:pace/100)).toFixed(1);
@@ -683,7 +686,7 @@ function rescueHud(p){
    text($('#dropInfo'),'Aircraft down · Tap to escape');
  }else{
    const status=c.land?(c.land===2?'Raft deployed':c.land===3?'Rooftop landing':'Safe landing')+(c.bonus?'  +10 XP':''):
-     c.t<.45?'Seat launched':c.holes?'Canopy hit  ·  '+c.holes+'/3  ·  Faster descent':'A / D or drag to steer';
+     c.t<.45?'Seat launched':c.holes?'Canopy hit  ·  '+c.holes+'/3  ·  Faster descent':pilotClose?'C · Wide view':'Drag to steer · C for pilot view';
    text($('#dropInfo'),status+'  ·  '+seconds+'s');
  }
 }
@@ -707,50 +710,24 @@ function drawEscape(p){
    if(q.d>5)FlightAir.burst(g,q.x,q.y,Math.min(165,18*cam.f/q.d),clamp((c.age-c.ended)*2,0,1),p.id)
  }
  if(c.t<0||(!p.id&&skipLife===p.life))return;
- const q=project(c.x,c.y+1,c.z);
- if(q.d<5||q.d>1300)return;
- const k=Math.min(H/25,cam.f/q.d);
- g.save();g.translate(q.x,q.y);g.scale(k,k);
- const fabric=p.team?'#ff6647':'#19b5ed',ink='#11243b';
- g.lineCap='round';
- if(c.land===2){
-   g.fillStyle='#ffab19';g.beginPath();g.ellipse(0,1.1,4.2,1.18,0,0,T);g.fill();
-   line(-2.7,.8,2.7,.8,ink,.67)
- }
- g.rotate(.12*Math.sin(5*c.t)+c.kick*.45);
- if(!c.land&&c.t>.16){
-   const open=clamp((c.t-.16)/.29,.04,1);
-   g.save();g.scale(open,open);
-   for(let i=-3;i<=3;i++)line(i*2.26,-7.9,Math.sign(i)*.64,-.8,'#f2f7ff',.078);
-   for(let i=-3;i<=3;i++){
-     const l=i*2-1,r=l+2,h=12-i*i*.245;
-     g.beginPath();g.moveTo(l,-7.85);g.quadraticCurveTo(i*2,-8.6,r,-7.85);
-     g.lineTo(r,-h+(i+.25)*.245);g.quadraticCurveTo(i*2,-h-.27,l,-h-(i-.25)*.245);g.closePath();
-     const grad=g.createLinearGradient(l,0,r,0);
-     grad.addColorStop(0,i%2?'#adbaca':p.team?'#a82b26':'#075da1');
-     grad.addColorStop(.57,i%2?'#fffef3':fabric);grad.addColorStop(1,i%2?'#cbdce7':fabric);
-     g.fillStyle=grad;g.fill();g.strokeStyle='#15283980';g.lineWidth=.045;g.stroke()
-   }
-   for(let i=0;i<c.holes;i++)circle([-2.7,2,.1][i],[-9.3,-10,-9][i],.48,ink,'#ffbf73',.1);
-   g.restore()
- }
- for(const side of [-1,1]){
-   line(side*.25,0,side*.57,1.2,ink,.42);
-   line(0,-.75,side*.85,-1.2,ink,.32)
- }
- line(0,-.9,0,.16,ink,1);line(0,-.74,0,-.13,'#ffb52d',.66);
- circle(0,-1.51,.59,'#fff',ink,.13);line(-.32,-1.51,.32,-1.51,ink,.42);
- g.restore()
+ drawRescueRig(g,p,project,cam,W,H,flyMap===2,steady)
 }
 
 function frameCamera(){
  const p=sim.player,forward=basis(p.yaw,p.pitch,0),f=Math.max(Math.min(.88*H,1.33*W),W*.562),sz=Math.min(.48*W,.452*H);
  const c=p.rescue;
  if(c&&(!c.ended||c.t>=0)&&skipLife!==p.life){
-   const flying=c.t>=0,d=flying?Math.max(31,f*19/H):Math.max(54,f*38/H);
-   const pitch=flying?-.32:-.24,yaw=p.yaw;
+   if(c.t>=0&&(pilotClose||c.land)){
+     const yaw=p.yaw+PI-.26+(steady?0:.09*Math.sin(c.t*2)),pitch=c.land?-.153:.055;
+     const d=13,focusY=c.land===2?1.02:1.46;
+     cam={x:c.x-Math.sin(yaw)*d,y:c.y+focusY-Math.tan(pitch)*d,z:c.z-Math.cos(yaw)*d,
+       yaw,pitch,roll:0,cx:W*.5,cy:H*.46,f:Math.min(H*(c.land===2?1.88:2.35),W*(c.land===2?2.2:3.4))};
+     view=basis(yaw,pitch,0);return
+   }
+   const flying=c.t>=0,d=flying?Math.max(18,f*24/H,f*17/W):Math.max(54,f*38/H);
+   const pitch=-.24,yaw=p.yaw+(flying&&!steady?.37*Math.sin(c.t*.88):0);
    cam={x:(flying?c.x:c.wx)-Math.sin(yaw)*d,y:(flying?c.y+6:c.wy)-Math.tan(pitch)*d,
-     z:(flying?c.z:c.wz)-Math.cos(yaw)*d,yaw,pitch,roll:0,cx:W/2,cy:H*.46,f};
+     z:(flying?c.z:c.wz)-Math.cos(yaw)*d,yaw,pitch,roll:0,cx:W/2,cy:H*(flying?.495:.46),f};
    view=basis(yaw,pitch,0);return
  }
  if(behind&&!p.dead){
@@ -1161,7 +1138,7 @@ function draw(exportFrame){
   if(q.d<14||q.x<-110||q.y<-100||q.x>W+110||q.y>H+120)continue;
   const sz=flightSpan(p,q.d);
   aircraft(p,q,sz);
-  if(p.id&&q.x>10&&q.x<W-10&&q.y>18&&q.y<H-14)visible.push({p,q,sz})
+  if(escapeBar.hidden&&p.id&&q.x>10&&q.x<W-10&&q.y>18&&q.y<H-14)visible.push({p,q,sz})
  }
  for(const pilot of sim.planes)if(pilot.rescue)drawEscape(pilot);
  burst();
