@@ -262,3 +262,11 @@ dialog .setupIntro{margin:-3px auto 0;line-height:1.35;font-size:.97rem;color:#d
  #showroom .planeName{left:37%}
  #showroom .previewTools{gap:3px}
 }
+
+#escapeBar{position:absolute;z-index:22;bottom:clamp(12px,9vh,96px);left:50%;transform:translateX(-50%);width:max-content;max-width:94%;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;text-align:center}
+#escapeBar[hidden],#escapeBar button[hidden],#arena.escaping :is(#flightBtns,#look,#throttleBox,.hpCard){display:none!important}
+#escapeBar b,#escapeBar button{font:bold 14px/1.25 system-ui;color:white;background:#091d35e8;border-radius:18px;padding:7px 14px}
+#escapeBar button{pointer-events:auto;touch-action:manipulation;border:1px solid #ffffff99;min-height:40px;cursor:pointer}
+#escapeBar #ejectBtn{font-size:20px;letter-spacing:1.5px;background:#cf381f;border:2px solid #ffe9a4;padding:12px 22px;box-shadow:0 4px 0 #601809,0 0 25px #ff793799}
+#escapeBar button:active{transform:translateY(2px)}
+@media(max-height:500px){#escapeBar{bottom:8px;gap:4px}#escapeBar b{font-size:12px}}

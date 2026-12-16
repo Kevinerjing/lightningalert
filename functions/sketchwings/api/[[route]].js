@@ -397,7 +397,7 @@ export async function onRequest({request,env}){
    const points=kills*100+assists*50+(outcome===1?250:0);
    const {goal=6,difficulty='normal'}=body;
    if(![6,12].includes(goal)||!['rookie','normal','ace'].includes(difficulty))return fail('Invalid match settings.');
-   const gain=(goal===6?25:40)+points/10+(difficulty==='ace'?15:0);
+   const gain=(goal===6?25:40)+points/10+(difficulty==='ace'?15:0)+(body.rescue===true?10:0);
    await ensureXP(db);
    const eligible='id=? AND pilot=? AND finished IS NULL AND started BETWEEN ? AND ?';
    const args=[id,pilot.id,now-10*60000,now-15000];

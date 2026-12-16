@@ -64,7 +64,7 @@ globalThis.Computer=(()=>{
  const shortcuts=(label,rows)=>'<section class="keyList"><h3>'+label+'</h3>'+rows.map(([action,...keys])=>'<div><span>'+action+'</span>'+keys.map(key=>'<kbd>'+key+'</kbd>').join('')+'</div>').join('')+'</section>';
  const menu=[
    shortcuts('Flight',[['Steer','WASD','↑ ← ↓ →'],['Boost / Brake','Shift','B'],['Throttle','Wheel','+ −'],['Cockpit / Rear view','C','R'],['Switch steering','M'],['Pause / Resume','P']]),
-   shortcuts('Battle',[['Fire','Left click','Space'],['Mark rival','Right click','T'],['Flares','F'],['Auto fire','V'],['Gun / Missile','Q']])+
+   shortcuts('Battle',[['Fire','Left click','Space'],['Mark rival','Right click','T'],['Flares','F'],['Eject when down','E'],['Auto fire','V'],['Gun / Missile','Q']])+
    shortcuts('Display',[['Map size','N'],['Full screen','G'],['Controls','K']])
  ];
  const drawing=shortcuts('Drawing board',[['Chalk color','1 – 6'],['Eraser / Mirror','E','M'],['Undo','Ctrl / ⌘','Z']]);

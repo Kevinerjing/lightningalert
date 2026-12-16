@@ -2,7 +2,7 @@
 // One physics clock owns AI, hits, respawns, team scores and the end of a round.
 globalThis.Online=(()=>{
  'use strict';
- const protocol='sketchwings-v6',now=()=>performance.now();
+ const protocol='sketchwings-v7',now=()=>performance.now();
  const seat=id=>Number.isInteger(id)&&id>=0&&id<10;
  const safeName=v=>typeof v==='string'&&/^[\p{L}\p{N} _-]{1,16}$/u.test(v)&&/[\p{L}\p{N}]/u.test(v);
  const number=(v,lo,hi,fallback=0)=>Number.isFinite(v)?Math.max(lo,Math.min(v,hi)):fallback;
@@ -181,7 +181,7 @@ globalThis.Online=(()=>{
      if(msg.type!=='input')return;
      const id=c.slot,q=seat(msg.lock)?s.world.planes[msg.lock]:null;
      s.heard[id]=time;
-     s.inputs[id]={turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
+     s.inputs[id]={eject:msg.eject===s.world.planes[id].life?msg.eject:0,turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
        throttle:number(msg.throttle,.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
        fire:msg.fire===true,missile:msg.missile===true,lock:q&&q.team!==s.world.planes[id].team?q:null}
      // Browsers throttle the host's timer in the background. Inputs from
@@ -397,7 +397,7 @@ globalThis.Online=(()=>{
    }else{
      if(t-s.received>8200){recover(s);return}
      if(t-s.sent<16)return;
-     send(s.link,{type:'input',turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
+     send(s.link,{type:'input',eject:cmd.eject,turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
        boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,missile:cmd.missile,lock:OnlineState.remote(cmd.lock?.id,s.self)},true);
      s.sent=t;// Keep held fire in the latest control state; update() releases it.
    }

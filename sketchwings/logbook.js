@@ -129,7 +129,7 @@
     const starsNow=training?Math.min(count(stars),3):0;
     const downs=training?0:count(sim.player.kills),help=training?0:count(assists);
     const gain=training?20+starsNow*10:
-      (sim.goal<12?25:40)+(won?25:0)+downs*10+help*5+(sim.difficulty==='ace'?15:0);
+      (sim.goal<12?25:40)+(won?25:0)+downs*10+help*5+(sim.player.rescued?10:0)+(sim.difficulty==='ace'?15:0);
     // Project the result in this flight's summary while the account saves.
     if(accountXP===null)log.xp+=gain;
     else accountXP+=gain;
@@ -162,7 +162,7 @@
     const reward=awards.length ? 'New '+(awards.length>1?'badges':'badge')+' · '+awards.map(a=>a[1]).join(', ') :
       (ranks[rank()+1]?num(ranks[rank()+1][0]-xp())+' XP to '+ranks[rank()+1][1]:'Top rank reached');
     const out='<div class="swReward">'+(awards.length?awards.map(badge).join(''):worn()?badge(worn()):'')+
-      '<div><b>+'+num(gain)+' XP</b> · '+(rank()>oldRank?'Promoted to ':'')+title+'<small>'+reward+'</small>'+
+      '<div><b>+'+num(gain)+' XP</b> · '+(rank()>oldRank?'Promoted to ':'')+title+'<small>'+(!training&&sim.player.rescued?'Safe landing +10 XP · ':'')+reward+'</small>'+
       (training&&accountXP!==null?'<small id="trainingSave" role="status">Saving training XP…</small>':'')+
       (localOnly?'<small>Storage full or unavailable. Progress is temporary.</small>':'')+'</div></div>';
     if(accountXP!==null)accountXP-=gain;

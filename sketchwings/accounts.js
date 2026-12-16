@@ -205,7 +205,7 @@ globalThis.PilotAccount=(()=>{
  function finish(sim,status,assists=0,custom=false,plane){
    const ticket=match;match=null;
    if(!ticket)return;
-   const result={custom,plane,time:Math.round(sim.time*10),kills:sim.player.kills,assists,goal:sim.goal,difficulty:sim.difficulty,outcome:sim.winner===0?1:sim.winner===2?0:-1};
+   const result={rescue:!!sim.player.rescued,custom,plane,time:Math.round(sim.time*10),kills:sim.player.kills,assists,goal:sim.goal,difficulty:sim.difficulty,outcome:sim.winner===0?1:sim.winner===2?0:-1};
    status.textContent='Saving points and XP…';
    saving=(async()=>{
      const entry=await ticket;

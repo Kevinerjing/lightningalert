@@ -155,7 +155,7 @@
       // Do not award the new occupant hits or kills from a previous flight.
       // Reuse the plane object so references held by the camera stay valid.
       this.bullets=this.bullets.filter(b=>b.owner!==id);
-      Object.assign(p,build,{human,kills:0,deaths:0});
+      Object.assign(p,build,{human,kills:0,deaths:0,rescued:false});
       this.place(p,false);
       return true;
     }
@@ -211,7 +211,7 @@
       Object.assign(p, {
         x,y,z,yaw, pitch:0, roll:0, yawRate:0, turnRate:p.agility, speed:p.cruise,
         vx:Math.sin(yaw)*p.cruise, vy:0, vz:Math.cos(yaw)*p.cruise,
-        hp:p.maxHp, hpRounding:0, dead:false, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
+        hp:p.maxHp, hpRounding:0, dead:false, rescue:null, down:null, respawn:0, hurt:0, shield:first ? 0 : 1.25,
         returning:false, boosting:false, braking:false, throttle:1, life:p.life+1, cooldown:0, missileWait:0, mount:0,
         charges:3,flareReady:0,refill:0,flare:null,
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
@@ -486,6 +486,15 @@
         const hit=impact(boxes,basis(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
         if(hit<first){first=hit;target=q}
       }
+      if(this.rescueEnabled){
+        let canopy=null;
+        for(const q of this.planes){
+          if(!q.rescue||q.team===b.team)continue;
+          const t=Rescue.intersect(q.rescue,b,dx,dy,dz);
+          if(t<first){first=t;canopy=q.rescue}
+        }
+        if(canopy){Rescue.hit(canopy);return false}
+      }
       if(target){
         const p=this.planes[b.owner];
         if(m)this.emit('burst',p.id,target.id,target);
@@ -508,6 +517,7 @@
         this.emit('hit',p.id,q.id,q);
         if (!q.hp) {
           q.down={actor:p.id,cause};q.dead=true; q.deaths++; q.respawn=3; q.boosting=false; q.returning=false;
+          if(this.rescueEnabled)Rescue.begin(q);
           p.kills++;this.score[p.team]++;
           this.emit('kill',p.id,q.id,q);
           if (this.score[p.team]>=this.goal) this.winner=p.team;
@@ -538,6 +548,7 @@
       for (const p of this.planes) {
         p.hurt=Math.max(0,p.hurt-dt*4.4);
         if (p.dead) {
+          if(p.rescue)Rescue.tick(this,p,commands[p.id]??idle,dt);
           p.respawn-=dt;
           if (p.respawn<1e-7) this.place(p,false);
           continue;

@@ -34,6 +34,7 @@ globalThis.OnlineState = (() => {
   const motion = p => [...position(p), dm(p.vx), dm(p.vy), dm(p.vz)];
   function pack(sim) {
     return {
+      rescues:sim.planes.map(p=>p.rescue?Rescue.pack(p):null),saved:sim.planes.map(p=>+!!p.rescued),
       v:1, t:sim.time, score:sim.score.slice(), winner:sim.winner,
       planes:sim.planes.map(p => [
         ...motion(p), Math.round(angle(p.yaw)*10000), milli(p.pitch), milli(p.roll), milli(p.yawRate),
@@ -62,7 +63,7 @@ globalThis.OnlineState = (() => {
       && int(r[6],-31416,31416) && int(r[7],-700,700) && int(r[8],-1120,1120) && int(r[9],-3000,3000)
       && int(r[10],0,3000) && int(r[11],450,1000) && int(r[13],1,200) && int(r[12],0,r[13])
       && int(r[14],0,1000) && int(r[15],0,1000) && int(r[16],1,1001)
-      && int(r[17],0,1000) && int(r[18],0,1250) && int(r[19],0,3000) && int(r[20],0,31)
+      && int(r[17],0,1000) && int(r[18],0,1250) && int(r[19],0,4650) && int(r[20],0,31)
       && typeof r[21] === 'string' && r[21].length <= 32 && r[21] === callsign(r[21],0);
   }
   function validBullet(r) {
@@ -84,6 +85,8 @@ globalThis.OnlineState = (() => {
   }
   function valid(sim, s) {
     return s?.v === 1 && Number.isFinite(s.t) && s.t >= 0 && s.t <= sim.duration
+      && (!s.rescues || array(s.rescues,count)&&validList(s.rescues,count,r=>r===null||Rescue.valid(r)))
+      && (!s.saved || array(s.saved,count)&&validList(s.saved,count,n=>int(n,0,1)))
       && array(s.score,2) && int(s.score[0],0,sim.goal) && int(s.score[1],0,sim.goal)
       && (s.winner === null || int(s.winner,0,2))
       && array(s.planes,count) && validList(s.planes,count,validPlane)
@@ -111,6 +114,8 @@ globalThis.OnlineState = (() => {
       // Never blend a fresh spawn with the previous life or cross a long gap.
       if (!prev || packet.t-prev.t > .35 || sim.winner !== null || p.life !== r[16]
           || !r[12] || p.dead || Math.hypot(p.x-pose.x,p.y-pose.y,p.z-pose.z)>80) Object.assign(p,pose);
+      p.rescue=!r[12]&&packet.rescues?.[i]?Rescue.unpack(packet.rescues[i]):null;
+      p.rescued=!!packet.saved?.[i];
       const down=packet.downs?.[i];
       p.down=!r[12]&&Array.isArray(down)&&slot(down[0])&&team(down[0])!==team(i)
         &&['Gun','Missile','Missile blast'].includes(down[1])?{actor:id(down[0]),cause:down[1]}:null;

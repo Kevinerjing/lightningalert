@@ -66,14 +66,18 @@ const KillCam=(()=>{
      if(enabled&&(!frames.length||world.time-frames.at(-1).time>=1/25))record(world);
      return
    }
-   if(handled)return;
+   if(p.rescue){
+     // Save the original defeat for replay after the two-second decision.
+     if(!handled){record(world);handled=true}
+     if(p.rescue.t>=0||!p.rescue.ended||clip||!frames.length)return;
+   }else if(handled)return;
    handled=true;
    if(!enabled)return;
    if(!p.down||p.down.crash||!frames.length||p.respawn<=0)return;
    record(world);
    const actor=p.down.actor,pilot=world.planes[actor];
-   const start=Math.max(frames[0].time,world.time-5);
-   clip={start,end:world.time,actor,target:0,duration:p.respawn};
+   const end=frames.at(-1).time,start=Math.max(frames[0].time,end-5);
+   clip={start,end,actor,target:0,duration:p.respawn};
    clear();
    $('#kcPilot span').innerHTML=pilot.human?PilotLog.badgeLabel(pilot.badgeCode):'';
    $('#kcPilot b').textContent=pilot.name;
