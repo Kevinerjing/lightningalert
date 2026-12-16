@@ -19,7 +19,9 @@ globalThis.NavalFleet=(()=>{
  function create(){
    const ships=[];
    for(let team=0;team<2;team++){
-     const cx=team?650:-250,cz=team?-650:-600,yaw=team?-PI/2:PI/2;
+     // Opposite open-water approaches leave a safe departure corridor.
+     // Both formations remain within the arena and launch toward its center.
+     const cx=team?100:-450,cz=team?850:-700,yaw=team?-11*PI/12:PI/12;
      for(let type=0;type<5;type++){
        const [u,v]=slots[type],d=types[type];
        ships.push({id:team*5+type,team,type,x:cx+cos(yaw)*u+sin(yaw)*v,z:cz-sin(yaw)*u+cos(yaw)*v,yaw,hp:d.hp,lastHit:-100,deadAt:-1,next:2+type*.8+team*.5,aa:1+type*.3});

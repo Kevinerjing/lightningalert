@@ -88,8 +88,34 @@ for(let n=1;n<=5;n++){
 }
 const takeoff=new Dogfight({teamSize:2});takeoff.fleet=NavalFleet.create();NavalFleet.startLaunch(takeoff);
 assert(!takeoff.deploy(0));takeoff.step(.5,{fire:true,turn:1,climb:-1});
-assert.equal(takeoff.bullets.length,0);assert.equal(takeoff.player.yaw,Math.PI/2);
+assert.equal(takeoff.bullets.length,0);assert.equal(takeoff.player.yaw,Math.PI/12);
 assert(takeoff.setHuman(6,'Guest'));assert.equal(takeoff.planes[6].deckLaunch,1);
 const badLaunch=JSON.parse(JSON.stringify(OnlineState.pack(takeoff)));badLaunch.launches[0]=5;
 assert(!OnlineState.receive(new Dogfight({teamSize:2}),badLaunch,0));
 console.log('Carrier launches: 1v1–5v5, both fleets, safe handoff, queue spacing, guest seats, no weapons on deck and launch packet validation passed.');
+
+
+const gapFleet=NavalFleet.create();
+for(const t of [0,60,120,180]){
+ const a=gapFleet.ships.filter(s=>s.team===0),b=gapFleet.ships.filter(s=>s.team===1);
+ const sep=(p,q)=>{const u=NavalFleet.pos(p,t),v=NavalFleet.pos(q,t);return Math.hypot(u.x-v.x,u.z-v.z)};
+ assert(sep(a[0],b[0])>=1580,'carriers too close');
+ assert(Math.min(...a.flatMap(p=>b.map(q=>sep(p,q))))>=1400,'escorts too close');
+}
+for(let n=1;n<=5;n++){
+ const sim=new Dogfight({teamSize:n});sim.fleet=NavalFleet.create();
+ sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||drawCoast.impact(x,y,z,r);
+ // Both team leaders fly straight after release. Neither can be attacked
+ // by enemy ships immediately; subsequently normal combat is unchanged.
+ sim.setHuman(5,'Other lead');NavalFleet.startLaunch(sim);
+ for(let i=0;i<Math.floor(8.25*60);i++){
+   sim.step(1/60,Array.from({length:10},()=>({throttle:1})));
+   for(const p of [sim.player,sim.planes[5]]){
+     const dist=Math.min(...sim.fleet.ships.filter(s=>s.team!==p.team).map(s=>{const a=NavalFleet.target(s,sim.time);return Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)}));
+     assert(dist>290,'straight launch path entered enemy AA range too soon');
+     assert(!p.dead&&p.hp===p.maxHp,'player hit before safe departure');
+     assert(!sim.fleet.rounds.some(r=>r.kind===1&&r.target===p.id));
+   }
+ }
+}
+console.log('Separated fleets and protected-by-distance departure corridors passed on both sides for all team sizes.');
