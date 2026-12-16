@@ -340,6 +340,7 @@
       p.avoidFor -= dt;
       if (p.think<=0 || this.planes[p.target]?.dead) this.choose(p);
       const q = this.planes[p.target];
+      const navalOrder=this.fleet&&NavalFleet.order(this,p,q);if(navalOrder)return navalOrder;
       if (!q) return {turn:clamp(angle(Math.atan2(-p.x,-p.z)-p.yaw)),climb:0};
       const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z;
       const d = Math.hypot(x,y,z);
@@ -484,11 +485,16 @@
           dz=z+q.vz*t+random(-scatter,scatter)*d;
         }
       }
+      const naval=!assist&&this.fleet&&NavalFleet.aim(this,p);
+      if(naval){
+        const t=Math.hypot(naval.x-p.x,naval.y-p.y,naval.z-p.z)/speed;
+        dx=naval.x-p.x+naval.vx*t;dy=naval.y-p.y;dz=naval.z-p.z+naval.vz*t;
+      }
       // A single custom sprite per launch, cycling through the drawn mounts.
       for (let i=0; i<(m?1:p.ports.length); i++) {
         const [side,along]=p.ports[m?p.mount++%p.ports.length:i];
         const ox=rx*side+fx*along, oy=ry*side+fy*along, oz=rz*side+fz*along;
-        const ax=dx-(assist?ox:0),ay=dy-(assist?oy:0),az=dz-(assist?oz:0);
+        const ax=dx-(assist||naval?ox:0),ay=dy-(assist||naval?oy:0),az=dz-(assist||naval?oz:0);
         const scale=speed/Math.max(1,Math.hypot(ax,ay,az));
         this.bullets.push({
           x:p.x+ox, y:p.y+oy, z:p.z+oz, vx:ax*scale, vy:ay*scale, vz:az*scale,
@@ -540,6 +546,8 @@
         const hit=impact(boxes,pose(q.yaw,q.pitch,q.roll),x,y,z,dx,dy,dz,first);
         if(hit<first){first=hit;target=q}
       }
+      const navalHit=this.fleet&&NavalFleet.intercept(this,b,dx,dy,dz,first);
+      if(navalHit){first=navalHit.t;target=null}
       if(this.rescueEnabled){
         let canopy=null;
         for(const q of this.planes){
@@ -549,6 +557,7 @@
         }
         if(canopy){Rescue.hit(canopy);return false}
       }
+      if(navalHit){NavalFleet.strike(this,b,navalHit);return false}
       if(target){
         const p=this.planes[b.owner];
         if(m)this.emit('burst',p.id,target.id,target);
@@ -656,6 +665,7 @@
         if (this.winner!==null) break;
       }
       this.bullets.length=count;
+      if(this.fleet)NavalFleet.step(this);
       if (this.time>=this.duration && this.winner===null) {
         this.winner=this.score[0]===this.score[1]?2:this.score[0]>this.score[1]?0:1;
       }

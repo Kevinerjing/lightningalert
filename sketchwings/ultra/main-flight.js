@@ -422,12 +422,18 @@ globalThis.Online?.setup({
  prepare:()=>state==='edit'&&!draft&&createModel()?model:null,
  start(world,map,recover){
    if(!recover){start(-1,world,map);return}
-   sim=world;sim.rescueEnabled=true;flyMap=map;sim.surface=map===2?Harbour.impact:drawCoast.impact;trail=sim.planes.map(()=>[]);focus=null;tracking=false;
+   sim=world;sim.rescueEnabled=true;flyMap=map;setBattleSurface(map);trail=sim.planes.map(()=>[]);focus=null;tracking=false;
    sim.flightModel=p=>p.id===0?model:Online.aircraft(p);air=null;FlightAtmosphere.reset();
    clearAim();setTracking(false);updateHud();message('Match reconnected',1.5)
  },
  note:message
 });
+function setBattleSurface(map){
+ if(!sim.training&&map!==2&&!sim.fleet)sim.fleet=NavalFleet.create();
+ if(sim.training||map===2)sim.fleet=null;
+ const terrain=map===2?Harbour.impact:drawCoast.impact;
+ sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||terrain(x,y,z,r);
+}
 function start(which=-1,world=null,map=0){
  if(!world&&!createModel())return;
  if(state==='end'&&which<0)reroll();
@@ -446,7 +452,7 @@ function start(which=-1,world=null,map=0){
  if(!world)globalThis.PilotAccount?.presence?.(sim.training?'training':'battle');
  if(!sim.training)globalThis.PilotAccount?.begin();
  flyMap=world?map:course?course.route.sky:place;
- sim.surface=flyMap===2?Harbour.impact:drawCoast.impact;
+ setBattleSurface(flyMap);
  game.setAttribute('aria-label',course?'Training flight':'Team air battle');
  game.classList.toggle('training',!!course);$('#ringsHud').hidden=!course;
  $('#scores .time small').textContent=sim.teamSize+' v '+sim.teamSize;
@@ -518,7 +524,10 @@ function updateHud(){
  flareHud(p);
  text(modeBtn.lastElementChild,missileMode?(p.missileWait>0?p.missileWait.toFixed(1)+'s':'Missile'):'Gun');
  modeBtn.style.setProperty('--charged',missileMode?100*(1-p.missileWait/p.missile.reload)+'%':'0%');
- $('#incoming').hidden=p.dead||!sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
+ const navalIncoming=sim.fleet?.rounds.some(r=>r.kind===1&&r.target===0),missileIncoming=sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
+ const warning=$('#incoming');warning.hidden=p.dead||(!navalIncoming&&!missileIncoming);if(!warning.hidden)text(warning,missileIncoming?'⚠ Incoming missile':'⚠ Naval AA fire');
+ const navy=$('#fleetHud');navy.hidden=!sim.fleet;
+ if(sim.fleet){const count=t=>sim.fleet.ships.filter(s=>s.team===t&&s.hp>0).length,aim=!p.dead&&!behind&&NavalFleet.aim(sim,p);text(navy,'Fleet '+count(0)+' · '+count(1)+(aim?' · Target: '+NavalFleet.types[aim.ship.type].name:''))}
  text(hud.hp,p.hp+' / '+p.maxHp);let progress=(p.hp/p.maxHp*100).toFixed(1)+'%';
  if(hud.bar.style.width!==progress){hud.bar.style.width=progress;hud.bar.style.background=p.hp>p.maxHp*.30?'#95d5c2':'#ff724e'}
  text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
@@ -609,7 +618,8 @@ function input(){
    holdProgress=clamp((sim.time-holdStart+1e-9)/autoAimTime,0,1)
  }else clearAim();
  aimed=!!lock&&(!auto||holdProgress>=1);
- const trigger=(auto&&aimed)||firing;
+ const navalAim=!lock&&!behind&&!p.returning&&sim.fleet&&NavalFleet.aim(sim,p);
+ const trigger=(auto&&(aimed||!!navalAim))||firing;
  return {...motion,turn,climb,lock,fire:trigger,missile:missileMode}
 }
 function rivalAt(e){
@@ -939,7 +949,7 @@ function processEvents(dt){
     lastTag[a.target]=undefined;
     if(!a.target){chain=0;setTracking(false);rear(false)}
     if(vec(sim.player,a).distance<480)SFX.play('boom');
-    if(sim.planes[a.target].down?.cause==='Collision')effects.push({...a,t:1.72,duration:1.72,size:27});
+    if(['Collision','Naval fire'].includes(sim.planes[a.target].down?.cause))effects.push({...a,t:1.72,duration:1.72,size:27});
     else effects.push(crashEffect(a,sim.planes[a.target]));
   }
   if(a.type==='kill'){
@@ -1259,6 +1269,7 @@ function scenery(time){
  if(flyMap===2)Harbour.render(sky,cam,W,H,time);
  else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
+ if(sim.fleet)NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team);
  if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
 }
 function draw(exportFrame){

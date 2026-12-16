@@ -34,6 +34,7 @@ globalThis.OnlineState = (() => {
   const motion = p => [...position(p), dm(p.vx), dm(p.vy), dm(p.vz)];
   function pack(sim) {
     return {
+      fleet:sim.fleet?NavalFleet.pack(sim.fleet):undefined,
       dynamics:sim.climate?Dynamics.pack(sim):undefined,
       rescues:sim.planes.map(p=>p.rescue?Rescue.pack(p):null),saved:sim.planes.map(p=>+!!p.rescued),
       v:1, teamSize:sim.teamSize, t:sim.time, score:sim.score.slice(), winner:sim.winner,
@@ -86,6 +87,7 @@ globalThis.OnlineState = (() => {
   }
   function valid(sim, s) {
     return s?.v === 1 && (s.teamSize??5)===sim.teamSize && Number.isFinite(s.t) && s.t >= 0 && s.t <= sim.duration
+      && (s.fleet===undefined||globalThis.NavalFleet?.valid(s.fleet))
       && (s.dynamics===undefined||Dynamics.valid(s.dynamics))
       && (!s.rescues || array(s.rescues,count)&&validList(s.rescues,count,r=>r===null||Rescue.valid(r)))
       && (!s.saved || array(s.saved,count)&&validList(s.saved,count,n=>int(n,0,1)))
@@ -102,6 +104,7 @@ globalThis.OnlineState = (() => {
     if (!slot(selfId) || selfId%5>=sim?.teamSize || !array(sim?.planes,count) || sim.winner !== null || !valid(sim,packet)
         || prev && (packet.t <= prev.t || selfId !== prev.selfId)) return false;
     const swap = team(selfId), id = i => local(i,selfId);
+    if(packet.fleet)sim.fleet=NavalFleet.unpack(packet.fleet,swap,id);
     sim.score[0] = packet.score[swap];
     sim.score[1] = packet.score[1-swap];
     sim.winner = packet.winner === null || packet.winner === 2 ? packet.winner : packet.winner ^ swap;
@@ -129,7 +132,7 @@ globalThis.OnlineState = (() => {
       const down=packet.downs?.[i];
       p.down=!r[12]&&Array.isArray(down)&&slot(down[0])&&team(down[0])!==team(i)
         &&['Gun','Missile','Missile blast'].includes(down[1])?{actor:id(down[0]),cause:down[1]}:null;
-      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge','Collision'].includes(down[1]))
+      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge','Collision','Naval fire','Ship'].includes(down[1]))
         p.down={actor:id(i),cause:down[1],crash:true};
       Object.assign(p, speed(r), {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],
