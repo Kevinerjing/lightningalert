@@ -128,7 +128,7 @@ globalThis.OnlineState = (() => {
       const down=packet.downs?.[i];
       p.down=!r[12]&&Array.isArray(down)&&slot(down[0])&&team(down[0])!==team(i)
         &&['Gun','Missile','Missile blast'].includes(down[1])?{actor:id(down[0]),cause:down[1]}:null;
-      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge'].includes(down[1]))
+      if(!r[12]&&Array.isArray(down)&&down[0]===i&&['Building','Ground','Water','Bridge','Collision'].includes(down[1]))
         p.down={actor:id(i),cause:down[1],crash:true};
       Object.assign(p, speed(r), {
         yawRate:r[9]/1000, speed:r[10]/10, throttle:r[11]/1000, hp:r[12], maxHp:r[13],
