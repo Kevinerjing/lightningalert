@@ -79,6 +79,41 @@
     return first;
   }
 
+  // Sweep sampled aircraft hulls against each other in relative motion.
+  // Broad phase avoids querying the mesh for aircraft that cannot touch.
+  const collisionHulls=new WeakMap();
+  function contactHull(model){
+    const boxes=hitHull(model);
+    if(collisionHulls.has(boxes))return collisionHulls.get(boxes);
+    const result={
+      probes:boxes.map(b=>[(b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2]),
+      boxes:boxes.map(b=>b.map((v,i)=>v+(i%2?.85:-.85)))
+    };
+    // Standard fallback uses long boxes; sample their tips as well.
+    if(boxes.length<=4)for(const b of boxes)
+      for(const x of [b[0],b[1]])for(const z of [b[4],b[5]])result.probes.push([x,(b[2]+b[3])/2,z]);
+    collisionHulls.set(boxes,result);return result;
+  }
+  function contact(a,b,pa,pb,ma,mb,dt){
+    const ax=a.x-pa.x,ay=a.y-pa.y,az=a.z-pa.z,bx=b.x-pb.x,by=b.y-pb.y,bz=b.z-pb.z;
+    const x=pa.x-pb.x,y=pa.y-pb.y,z=pa.z-pb.z,dx=ax-bx,dy=ay-by,dz=az-bz;
+    const u=clamp(-(x*dx+y*dy+z*dz)/Math.max(1e-8,dx*dx+dy*dy+dz*dz),0,1);
+    const radius=24*((ma?.flightScale??1)+(mb?.flightScale??1));
+    if(Math.hypot(x+dx*u,y+dy*u,z+dz*u)>radius)return Infinity;
+    const ha=contactHull(ma),hb=contactHull(mb),A=basis(a.yaw,a.pitch,a.roll),B=basis(b.yaw,b.pitch,b.roll);
+    let first=Infinity;
+    function sweep(h,other,m,n,x,y,z,dx,dy,dz){
+      for(const [i,j,k] of h.probes){
+        const wx=m[0]*i+m[3]*j+m[6]*k,wy=m[1]*i+m[4]*j+m[7]*k,wz=m[2]*i+m[5]*j+m[8]*k;
+        first=impact(other.boxes,n,x+wx,y+wy,z+wz,dx,dy,dz,first);
+        if(first===0)break;
+      }
+    }
+    sweep(ha,hb,A,B,x,y,z,dx,dy,dz);
+    if(first!==0)sweep(hb,ha,B,A,-x,-y,-z,-dx,-dy,-dz);
+    return first;
+  }
+
   function pilotName(name,id) {
     const safe = typeof name==='string' ? name.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,' ').trim() : '';
     return Array.from(safe).slice(0,16).join('').trim() || 'Pilot '+(id+1);
@@ -217,7 +252,7 @@
         nextSpecial:this.time+(2.2+(p.id*7%10)*.31)*p.skill.think,
         think:first ? .55 : 0, target:first && !this.training ? (p.id+5)%10 : -1, burst:0,
         escape:0, dodge:0, weaving:random(0,2*pi), side:Math.random()<.5 ? 1 : -1,
-        style:random(.85,1.15), lastHit:-10, pursuit:0, avoid:-1, avoidFor:0
+        style:random(.85,1.15), lastHit:-10, contactUntil:0, pursuit:0, avoid:-1, avoidFor:0
       });
       if (!first) this.emit('spawn', p.id, p.id, p);
     }
@@ -537,6 +572,41 @@
         }
     }
 
+    collidePlanes(before,dt){
+      for(let i=0;i<this.planes.length;i++){
+        const a=this.planes[i],pa=before[i];
+        if(!pa||a.dead||a.shield>0||a.contactUntil>this.time)continue;
+        for(let j=i+1;j<this.planes.length;j++){
+          const b=this.planes[j],pb=before[j];
+          if(!pb||b.dead||b.shield>0||b.contactUntil>this.time)continue;
+          const relative=Math.hypot(a.vx-b.vx,a.vy-b.vy,a.vz-b.vz);
+          if(relative<8)continue;
+          // Meshes and flight scale are the same ones used for projectile hits.
+          const model=p=>{const m=this.flightModel?.(p)??p.design;return this.climate?Dynamics.damaged(m,p.parts):m};
+          const t=contact(a,b,pa,pb,model(a),model(b),dt);
+          if(!Number.isFinite(t))continue;
+          const severity=clamp((relative-8)/165,0,1.7);
+          for(const [p,q,prev] of [[a,b,pa],[b,a,pb]]){
+            const ratio=clamp(q.maxHp/p.maxHp,.65,1.55);
+            const loss=Math.max(4,Math.round(p.maxHp*(.08+.83*severity*severity)*ratio));
+            p.contactUntil=this.time+.75;p.hp=Math.max(0,p.hp-loss);p.hurt=1;p.lastHit=this.time;
+            if(this.climate)Dynamics.strike(this,p,q,0,dt,loss);
+            if(!p.hp){
+              p.x=prev.x+(p.x-prev.x)*t;p.y=prev.y+(p.y-prev.y)*t;p.z=prev.z+(p.z-prev.z)*t;
+              Object.assign(p,{dead:true,down:{actor:p.id,cause:'Collision',crash:true},respawn:3,boosting:false,returning:false});
+              p.deaths++;
+              this.emit('crash',p.id,p.id,p);
+            }else{
+              if(p.team!==q.team)this.emit('hit',q.id,p.id,p);
+              p.speed=Math.max(p.cruise*.48,p.speed*(1-.23*Math.min(1,severity)));
+              p.yaw+=p===a?-.13:.13;
+            }
+          }
+          break;
+        }
+      }
+    }
+
     step(dt,input={}) {
       if (this.winner!==null || !(dt>0) || !Number.isFinite(dt)) return;
       if (dt>1/45) {
@@ -554,6 +624,7 @@
         this.fly(this.player,dt,commands[0]??idle);
         return;
       }
+      const before=this.planes.map(p=>p.dead?null:{x:p.x,y:p.y,z:p.z});
       for (const p of this.planes) {
         p.hurt=Math.max(0,p.hurt-dt*4.4);
         if (p.dead) {
@@ -566,6 +637,7 @@
         p.shield=Math.max(0,p.shield-dt);
         this.fly(p,dt,p.human?(commands[p.id]??idle):this.pilot(p,dt));
       }
+      this.collidePlanes(before,dt);
       let count=0;
       for (const b of this.bullets) {
         if (this.collide(b,dt)) this.bullets[count++]=b;
