@@ -174,7 +174,7 @@ var drawCoast=(()=>{
   // physical shoreline, without the optically blended water around it.
   const height=new Uint8Array(len);
   for(let k=0;k<len;k++)if(h[k]>0)height[k]=max(1,Math.round(h[k]));
-  chart={size:N,unit,height,bed:a,lights,bridge};
+  chart={size:N,unit,height,bed:a,landMesh:h,landStep:step,lights,bridge};
   palette=[day,night];patches=[];
   for(let j=0;j<cols;j++)for(let i=0,k=j*cols*3;i<cols;i++,k+=3){
    xyz[k]=(i*step-mid)*unit;xyz[k+1]=h[j*N*step+i*step];xyz[k+2]=(j*step-mid)*unit
