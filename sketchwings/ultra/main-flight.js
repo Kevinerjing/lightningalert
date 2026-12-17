@@ -20,7 +20,7 @@ function skyLayer(){
 let state='edit',model=null,g,W,H,dpr,frame,last=0,sim,view,cam,focus,auto=false,tracking=false,
  pointer=null,keys=new Set(),boost=false,labels=[],manual=null,fading=0,chain=0,flash=0,
  effects=[],trail=[],feeds=[],watch=0,noticeEnd=0,dragging=null,pinch=null,displayTime=0;
-let behind=false,missileMode=false,seaTurnTarget=null,seaSteer=0,seaDepth=0;
+let behind=false,missileMode=false,seaTurnTarget=null,seaUTurn=false,seaSteer=0,seaDepth=0;
 const seaControls=$('#seaControls'),uturnBtn=$('#subUturn');
 const modeBtn=$('#weaponMode');
 function switchMode(){
@@ -83,7 +83,7 @@ function resize(){
  c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);g=c.getContext('2d',{alpha:false});g.setTransform(dpr,0,0,dpr,0,0);
 }
 function clearControls(){
- seaTurnTarget=null;seaSteer=seaDepth=0;seaControls.querySelectorAll('button').forEach(b=>b.classList.remove('active'));uturnBtn.setAttribute('aria-pressed','false');
+ seaTurnTarget=null;seaUTurn=false;seaSteer=seaDepth=0;seaControls.querySelectorAll('button').forEach(b=>b.classList.remove('active'));uturnBtn.setAttribute('aria-pressed','false');
  clearAim();tapFire=false;rear(false);
  pointer=null;keys.clear();fireBtn.classList.remove('active');manual=null;mousePoint=null;mouseFire=false;braking=false;brakeBtn.classList.remove('active');boost=false;dragging=pinch=null;boostBtn.classList.remove('active');
 }
@@ -545,7 +545,7 @@ function text(el,msg){if(el.textContent!==msg)el.textContent=msg}
 function updateHud(){
  const p=sim.player,t=Math.ceil(sim.duration-sim.time),v=SeaRoles.vessel(sim,0);
  const naval=!!v;
- seaControls.hidden=!v?.sub;uturnBtn.setAttribute('aria-pressed',String(seaTurnTarget!==null));uturnBtn.classList.toggle('active',seaTurnTarget!==null);
+ seaControls.hidden=!v?.sub;uturnBtn.setAttribute('aria-pressed',String(seaUTurn&&seaTurnTarget!==null));uturnBtn.classList.toggle('active',seaUTurn&&seaTurnTarget!==null);
  flareBtn.hidden=naval;trackBtn.hidden=naval;modeBtn.disabled=!!v?.sub;
  if(v){
    escapeBar.hidden=true;game.classList.remove('escaping');
@@ -629,7 +629,7 @@ fireBtn.onpointercancel=fireBtn.onpointerup=fireBtn.onlostpointercapture=()=>{ma
 battle.onwheel=e=>{e.preventDefault();power.value=clamp(+power.value-Math.sign(e.deltaY)*5,45,100)};
 function turnAround(){
  const v=SeaRoles.vessel(sim,0);if(state!=='fly'||!v?.sub||v.hp<=0)return;
- seaTurnTarget=seaTurnTarget!==null?null:ang(v.yaw+PI);mousePoint=null;manual=null
+ if(seaUTurn&&seaTurnTarget!==null){seaTurnTarget=null;seaUTurn=false}else{seaTurnTarget=ang(v.yaw+PI);seaUTurn=true}mousePoint=null;manual=null
 }
 uturnBtn.onclick=turnAround;
 for(const b of seaControls.querySelectorAll('[data-turn],[data-depth]')){
@@ -639,7 +639,7 @@ for(const b of seaControls.querySelectorAll('[data-turn],[data-depth]')){
    if(state!=='fly')return;e.preventDefault();b.setPointerCapture(e.pointerId);
    const v=SeaRoles.vessel(sim,0);if(!v?.sub)return;
    started=sim.time;startYaw=v.yaw;startDepth=v.y;mousePoint=null;manual=null;
-   if(horizontal){seaTurnTarget=null;seaSteer=value}else seaDepth=value;
+   if(horizontal){seaTurnTarget=null;seaUTurn=false;seaSteer=value}else seaDepth=value;
    b.classList.add('active')
  };
  const end=e=>{
@@ -652,7 +652,7 @@ for(const b of seaControls.querySelectorAll('[data-turn],[data-depth]')){
    }else seaDepth=0;
  };
  b.onpointerdown=begin;b.onpointerup=b.onpointercancel=b.onlostpointercapture=end;
- b.onclick=e=>{if(e.detail===0&&horizontal){const v=SeaRoles.vessel(sim,0);if(v?.sub)seaTurnTarget=ang(v.yaw+value*PI/6)}};
+ b.onclick=e=>{if(e.detail===0&&horizontal){const v=SeaRoles.vessel(sim,0);if(v?.sub){seaUTurn=false;seaTurnTarget=ang(v.yaw+value*PI/6)}}};
 }
 function neutralY(){return H*(cockpit?.455:.425)}
 function input(){
@@ -674,10 +674,10 @@ function input(){
  if(vessel){
    if(vessel.sub){
      let t=bound(dx+seaSteer+(manual?.turn||0)),c=bound(dy+seaDepth+(manual?.climb||0));
-     if(Math.abs(t)>.02)seaTurnTarget=null;
+     if(Math.abs(t)>.02){seaTurnTarget=null;seaUTurn=false}
      else if(seaTurnTarget!==null){
        const error=ang(seaTurnTarget-vessel.yaw);
-       if(Math.abs(error)<.025){seaTurnTarget=null;t=0}else t=bound(error*3.8);
+       if(Math.abs(error)<.025){seaTurnTarget=null;seaUTurn=false;t=0}else t=bound(error*3.8);
      }
      motion.turn=t;motion.climb=c;
    }
@@ -726,7 +726,7 @@ battle.onpointerdown=e=>{
  if(state!=='fly'||pointer)return;
  const v=SeaRoles.vessel(sim,0);
  if(v?.sub){
-   if(e.button!==0||v.hp<=0)return;e.preventDefault();mousePoint=null;seaTurnTarget=null;
+   if(e.button!==0||v.hp<=0)return;e.preventDefault();mousePoint=null;seaTurnTarget=null;seaUTurn=false;
    battle.setPointerCapture(e.pointerId);
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,sub:true,startYaw:v.yaw,start:sim.time};return
  }
