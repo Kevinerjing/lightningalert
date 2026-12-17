@@ -193,7 +193,7 @@ globalThis.Online=(()=>{
      const id=c.slot,q=seat(msg.lock)?s.world.planes[msg.lock]:null;
      s.heard[id]=time;
      s.inputs[id]={eject:msg.eject===s.world.planes[id].life?msg.eject:0,turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
-       throttle:number(msg.throttle,.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
+       throttle:number(msg.throttle,SeaRoles.role(s.world,id)==='ship'?-1:.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
        fire:msg.fire===true,missile:msg.missile===true,scope:msg.scope===true,aim:Array.isArray(msg.aim)&&msg.aim.length===2&&msg.aim.every(Number.isFinite)?[number(msg.aim[0],-Math.PI,Math.PI),number(msg.aim[1],-.5,1.1)]:undefined,lock:q&&q.team!==s.world.planes[id].team?q:null}
      // Browsers throttle the host's timer in the background. Inputs from
      // an active pilot can also advance the same monotonic simulation clock.

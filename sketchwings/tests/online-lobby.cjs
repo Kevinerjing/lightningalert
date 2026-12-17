@@ -198,6 +198,13 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
   flyer.stop();advance(100);captain.stop();advance(1700);
   assert(diver.hosting);assert.equal(SeaRoles.role(diver.world,0),'sub');
   diver.stop();advance(1000);
+  const helmHost=await pilot('Helm host','ASTERN',null,{fleetEnabled:true,teamSize:1});
+  const helmGuest=await pilot('Helm guest','ASTERN',null,{fleetEnabled:true,role:'ship',teamSize:1});
+  const helmSeat=helmHost.world.planes.find(p=>p.name==='Helm guest').id;
+  for(let i=0;i<100;i++){helmGuest.update({throttle:-1,turn:0,aim:[0,.3]},.033);advance(33)}
+  assert(SeaRoles.vessel(helmHost.world,helmSeat).speed< -1,'host discarded guest reverse command');
+  assert(SeaRoles.vessel(helmGuest.world,0).speed< -1,'guest did not receive signed speed');
+  helmGuest.stop();helmHost.stop();advance(1000);
   const plain=await pilot('Plain','PLAIN',null,{fleetEnabled:false});
   await pilot('Unavailable','PLAIN',null,{role:'sub'},/unavailable/);plain.stop();advance(1000);
   assert.equal(peers.size,0);assert.equal(jobs.size,0);

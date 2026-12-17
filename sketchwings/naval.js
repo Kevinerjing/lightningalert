@@ -112,11 +112,14 @@ globalThis.NavalFleet=(()=>{
    }
  }
  // A small gameplay projectile abstraction, not a real-world weapon model.
- function fire(f,s,kind,q,t){
-   if(f.rounds.length>=48)return;
+ function gunOrigin(s,t,kind){
    const a=target(s,t),d=types[s.type];
    const offset=kind===1?d.width*.32:0,forward=d.length*(kind===1?.18:.34);
-   const from=[a.x+sin(s.yaw)*forward+cos(s.yaw)*offset,a.y+(kind===1?8:3),a.z+cos(s.yaw)*forward-sin(s.yaw)*offset];
+   return [a.x+sin(s.yaw)*forward+cos(s.yaw)*offset,a.y+(kind===1?8:3),a.z+cos(s.yaw)*forward-sin(s.yaw)*offset];
+ }
+ function fire(f,s,kind,q,t){
+   if(f.rounds.length>=48)return;
+   const from=gunOrigin(s,t,kind);
    // Use a similar world-space speed to aircraft cannon shots, with short
    // visual tracer bursts rather than slow, long glowing lines.
    const speed=kind===1?780:650;
@@ -196,14 +199,26 @@ globalThis.NavalFleet=(()=>{
    }
    return q;
  }
+ function sightPoint(s,t,aa,aim){
+   const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,1.1),dy=sin(pitch);
+   const distance=Math.min(aa?350:700,dy<-.0001?y/-dy:Infinity);
+   return {id:-1,x:x+sin(yaw)*distance*cos(pitch),y:Math.max(0,y+dy*distance),z:z+cos(yaw)*distance*cos(pitch)}
+ }
+ function screenAim(s,t,aa,cam,view,x,y){
+   const dx=(x-cam.cx)/cam.f,dy=(cam.cy-y)/cam.f;
+   const ray=[0,1,2].map(i=>view[6+i]+view[i]*dx+view[3+i]*dy),len=hypot(...ray);
+   const r=ray.map(v=>v/len),range=aa?350:700;
+   const d=r[1]<-.0001?Math.min(range*2,Math.max(5,(cam.y-2)/-r[1])):range;
+   const from=gunOrigin(s,t,aa?1:0),q=[cam.x+r[0]*d-from[0],cam.y+r[1]*d-from[1],cam.z+r[2]*d-from[2]];
+   return [atan2(q[0],q[2]),clamp(atan2(q[1],hypot(q[0],q[2])),-.5,1.1)]
+ }
  function playerFire(w,s,aa,aim){
    if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next)||w.fleet.rounds.length>=48)return false;
    const a=target(s,w.time),range=aa?350:700;
    let q;
    // Game-only free fire from the on-screen sight. No automatic target binding.
    if(Array.isArray(aim)&&aim.length===2&&aim.every(finite)){
-     const yaw=aim[0],pitch=clamp(aim[1],-.5,1.1);
-     q={id:-1,x:a.x+sin(yaw)*range*cos(pitch),y:Math.max(0,a.y+range*sin(pitch)),z:a.z+cos(yaw)*range*cos(pitch)}
+     q=sightPoint(s,w.time,aa,aim)
    }else q=playerTarget(w,s,aa)||{id:-1,x:a.x+sin(s.yaw)*range,y:aa?180:1,z:a.z+cos(s.yaw)*range};
    fire(w.fleet,s,aa?1:q.sub?2:0,q,w.time);
    if(aa)s.aa=w.time+1.2;else s.next=w.time+2.8;return true
@@ -716,7 +731,7 @@ globalThis.NavalFleet=(()=>{
      const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x,a.z-sy*x+cy*z];
      if(!sink){
        // Irregular broken foam trails over the water, widening and fading aft.
-       const tail=-d.length*.49,wake=clamp((s.speed??8)/16,.05,1),water=([x,y,z])=>[a.x+cy*x+sy*z,y,a.z-sy*x+cy*z];
+       const tail=-d.length*.49,wake=clamp(Math.abs(s.speed??8)/16,0,1),flow=s.speed<0?-1:1,water=([x,y,z])=>[a.x+cy*x+sy*z*flow,y,a.z-sy*x+cy*z*flow];
        const noise=(i,j)=>sin(i*72.813+j*16.793+s.id*52.5)*.5+.5;
        for(let j=0;j<20;j+=span>125?1:2){
          const z=tail-j*4.4,r=d.width*.24+j*.70,fade=(1-j/20)**1.6,drift=sin(t*.65+j*.33);
@@ -807,6 +822,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,gunOrigin,sightPoint,screenAim,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 
