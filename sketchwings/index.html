@@ -52,6 +52,7 @@
 #seaControls button[data-depth="-1"]{grid-row:3;grid-column:2}
 #seaControls button[data-depth="1"]{grid-row:1;grid-column:2}
 #seaControls #subUturn{grid-row:2;grid-column:2}
+#seaControls #subScope{grid-row:1;grid-column:3}
 @media(max-width:680px){#seaControls{bottom:max(94px,calc(env(safe-area-inset-bottom) + 78px));width:153px}#seaControls button{min-height:40px;font-size:10px}}
 @media(max-height:480px) and (orientation:landscape){#seaControls{bottom:12px;width:153px}#seaControls button{min-height:36px;font-size:10px}}
 #fleetHud{display:block;text-align:center;font:600 11px system-ui;color:#e1edf0;letter-spacing:.03em;margin-top:2px}#fleetHud[hidden],#flightBtns button[hidden]{display:none!important}
@@ -257,6 +258,7 @@
  <div id="seaControls" hidden aria-label="Submarine steering">
   <button type="button" data-depth="1" aria-label="Surface (W)"><b>↑</b>Surface</button>
   <button type="button" data-turn="-1" aria-label="Turn left (A)"><b>←</b>Left</button>
+  <button type="button" id="subScope" aria-label="Raise periscope (C)" aria-pressed="false"><b>◉</b><span>Scope</span></button>
   <button type="button" id="subUturn" aria-label="Turn around (U)" aria-pressed="false"><b>↶</b>U-turn</button>
   <button type="button" data-turn="1" aria-label="Turn right (D)"><b>→</b>Right</button>
   <button type="button" data-depth="-1" aria-label="Dive (S)"><b>↓</b>Dive</button>
@@ -285,8 +287,8 @@
 <script src="rescue.js?v=return01"></script>
 <script src="dynamics.js?v=sky01"></script>
 <script src="weather.js?v=sky01"></script>
-<script src="naval.js?v=openwater01"></script>
-<script src="sea-roles.js?v=openwater02"></script>
+<script src="naval.js?v=periscope01"></script>
+<script src="sea-roles.js?v=periscope01"></script>
 <script src="dogfight.js?v=searoles03"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=bank01"></script>
@@ -305,14 +307,14 @@
 <script src="studio.js?v=243ff99420"></script>
 <script src="online-state.js?v=decklaunch01"></script>
 <script src="online-planes.js?v=size01"></script>
-<script src="online.js?v=searoles03"></script>
+<script src="online.js?v=periscope01"></script>
 <script src="accounts.js?v=teams01"></script>
  <script src="online-ui.js?v=teams01"></script>
 <script src="killcam.js?v=sky01"></script>
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=openwater01"></script>
+<script src="ultra/main-flight.js?v=periscope01"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 

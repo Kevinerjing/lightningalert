@@ -196,10 +196,15 @@ globalThis.NavalFleet=(()=>{
    }
    return q;
  }
- function playerFire(w,s,aa){
+ function playerFire(w,s,aa,aim){
    if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next)||w.fleet.rounds.length>=48)return false;
    const a=target(s,w.time),range=aa?350:700;
-   const q=playerTarget(w,s,aa)||{id:-1,x:a.x+sin(s.yaw)*range,y:aa?180:1,z:a.z+cos(s.yaw)*range};
+   let q;
+   // Game-only free fire from the on-screen sight. No automatic target binding.
+   if(Array.isArray(aim)&&aim.length===2&&aim.every(finite)){
+     const yaw=aim[0],pitch=clamp(aim[1],-.5,1.1);
+     q={id:-1,x:a.x+sin(yaw)*range*cos(pitch),y:Math.max(0,a.y+range*sin(pitch)),z:a.z+cos(yaw)*range*cos(pitch)}
+   }else q=playerTarget(w,s,aa)||{id:-1,x:a.x+sin(s.yaw)*range,y:aa?180:1,z:a.z+cos(s.yaw)*range};
    fire(w.fleet,s,aa?1:q.sub?2:0,q,w.time);
    if(aa)s.aa=w.time+1.2;else s.next=w.time+2.8;return true
  }

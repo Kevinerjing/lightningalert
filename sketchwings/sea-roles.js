@@ -238,7 +238,7 @@ globalThis.SeaRoles=(()=>{
    }
    if(!safe)return;
    Object.assign(v,{x:safe.x,z:safe.z,yaw,hp:maxHp(v),speed:0,deadAt:-1,lastHit:-100,next:w.time+3});
-   if(v.sub)v.y=y;else v.mobile=true
+   if(v.sub){v.y=y;v.scope=0}else v.mobile=true
  }
  function swept(t,x,z,v,w){
    const a=ppos(v,w.time),dx=x-t.x,dz=z-t.z,cs=cos(v.yaw),sn=sin(v.yaw);
@@ -251,6 +251,19 @@ globalThis.SeaRoles=(()=>{
      const a=(-r-p)/d,b=(r-p)/d;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));if(lo>hi)return false
    }
    return v.sub?Math.abs(t.y-v.y)<8:Math.abs(t.y+4)<8
+ }
+ // A telescoping observation mast with a strictly local visual horizon.
+ // The game never shows an above-water view unless the glass clears the sea.
+ const scopeMaxDepth=14;
+ function scopePose(v){
+   const h=9.25+6.75*clamp(v.scope||0,0,1),z=6.3;
+   return {x:v.x+sin(v.yaw)*z,y:v.y+h,z:v.z+cos(v.yaw)*z,yaw:v.yaw}
+ }
+ function scopeAllowed(w,v){return v.hp>0&&v.y>=-scopeMaxDepth&&!bridgeState(w,v).deck}
+ function updateScope(w,v,dt,requested){
+   if(bridgeState(w,v).deck){v.scope=0;return}
+   const target=requested&&scopeAllowed(w,v)?1:0,a=clamp(v.scope||0,0,1);
+   v.scope=clamp(a+clamp(target-a,-dt*1.15,dt*.72),0,1)
  }
  function step(w,dt,commands){
    const f=w.fleet;if(w.winner!==null||!f||!f.subs)return;
@@ -272,9 +285,10 @@ globalThis.SeaRoles=(()=>{
        }
        if(control){
          if(!(prep&&v.type===0))steer(w,v,dt,cmd);
+         if(v.sub)updateScope(w,v,dt,cmd.scope===true);
          if(!prep&&cmd.fire){
            if(v.sub)torpedo(w,v,enemy(w,v,'surface')?.v,true);
-           else NavalFleet.playerFire(w,v,!!cmd.missile);
+           else NavalFleet.playerFire(w,v,!!cmd.missile,cmd.aim);
          }
        }else{
          const q=enemy(w,v,'surface'),a=ppos(v,w.time),b=q&&ppos(q.v,w.time),danger=warn(w,v);
@@ -290,6 +304,7 @@ globalThis.SeaRoles=(()=>{
          }
          const c={turn:clamp(angle(desired-v.yaw)*1.2,-1,1),throttle:danger?1:!v.sub&&q&&q.d<520&&waterLine(w,a.x,a.z,b.x,b.z)?0:.82,brake:!danger&&!v.sub&&q&&q.d<520&&waterLine(w,a.x,a.z,b.x,b.z),climb:v.sub?clamp(((b?.y??0)>-8?-5:b.y)-v.y,-1,1):0};
          if(!prep)steer(w,v,dt,c);
+         if(v.sub)updateScope(w,v,dt,false);
          if(v.sub&&!prep&&q&&q.d<780&&waterLine(w,a.x,a.z,b.x,b.z))torpedo(w,v,q.v)
        }
      }
@@ -310,11 +325,12 @@ globalThis.SeaRoles=(()=>{
    return {s:f.ships.map(s=>[s.owner??-1,+!!s.mobile,s.speed||0,s.kills||0,s.deaths||0,...(s.home||[s.x,s.z,s.yaw])]),
      u:f.subs.map(s=>[s.id,s.team,s.x,s.y,s.z,s.yaw,s.hp,s.speed,s.lastHit,s.deadAt,s.next,s.owner,s.kills||0,s.deaths||0,...s.home]),
      t:f.torpedoes.map(s=>[s.x,s.y,s.z,s.yaw,s.team,s.owner,s.life,s.age,s.depth]),
-     e:f.splashes.map(s=>[s.x,s.y,s.z,s.t])}
+     e:f.splashes.map(s=>[s.x,s.y,s.z,s.t]),p:f.subs.map(s=>clamp(s.scope||0,0,1))}
  }
  function valid(p){
    const arr=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(finite),id=v=>Number.isInteger(v)&&v>=-1&&v<10;
    if(!p||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.u)||![0,4].includes(p.u.length)||!Array.isArray(p.t)||p.t.length>28||!Array.isArray(p.e)||p.e.length>16)return false;
+   if(p.p!==undefined&&(!arr(p.p,p.u.length)||p.p.some(x=>x<0||x>1)))return false;
    const owners=[...p.s.map(r=>r?.[0]),...p.u.map(r=>r?.[11])].filter(n=>n>=0);
    if(new Set(owners).size!==owners.length)return false;
    return p.s.every(r=>arr(r,8)&&id(r[0])&&[0,1].includes(r[1])&&r[2]>=0&&r[2]<=35&&hypot(r[5],r[6])<=1180&&Math.abs(r[7])<=PI)&&
@@ -324,7 +340,7 @@ globalThis.SeaRoles=(()=>{
  function unpack(f,p,swap,id){
    if(!p)return;
    f.ships.forEach((s,i)=>{const r=p.s[i];Object.assign(s,{owner:r[0]<0?-1:id(r[0]),mobile:!!r[1],speed:r[2],kills:r[3],deaths:r[4],home:r.slice(5,8)})});
-   f.subs=p.u.map(r=>({id:r[0],team:r[1]^swap,sub:true,x:r[2],y:r[3],z:r[4],yaw:r[5],hp:r[6],speed:r[7],lastHit:r[8],deadAt:r[9],next:r[10],owner:r[11]<0?-1:id(r[11]),kills:r[12],deaths:r[13],home:r.slice(14,17)}));
+   f.subs=p.u.map((r,i)=>({scope:p.p?.[i]||0,id:r[0],team:r[1]^swap,sub:true,x:r[2],y:r[3],z:r[4],yaw:r[5],hp:r[6],speed:r[7],lastHit:r[8],deadAt:r[9],next:r[10],owner:r[11]<0?-1:id(r[11]),kills:r[12],deaths:r[13],home:r.slice(14,17)}));
    f.torpedoes=p.t.map(r=>({x:r[0],y:r[1],z:r[2],yaw:r[3],team:r[4]^swap,owner:r[5]<0?-1:id(r[5]),life:r[6],age:r[7],depth:r[8]}));
    f.splashes=p.e.map(r=>({x:r[0],y:r[1],z:r[2],t:r[3]}))
  }
@@ -343,7 +359,7 @@ globalThis.SeaRoles=(()=>{
    add([[a,y+h,d],[b,y+h,d],[b,y+h,e],[a,y+h,e]],'#74848a');
    add([[a,y,d],[b,y,d],[b,y+h,d],[a,y+h,d]],'#485961');add([[a,y,e],[a,y+h,e],[b,y+h,e],[b,y,e]],'#41535c')
  };
- box(0,3.1,5,3.8,5.8,10,'#34444b');box(0,8.9,6,.65,3.4,.65,'#8b999e');box(0,9.0,3,.38,2.2,.38,'#677880');
+ box(0,3.1,5,3.8,5.8,10,'#34444b');box(0,8.8,6.3,1.05,.35,1.05,'#56666c');box(0,9.0,3,.38,2.2,.38,'#677880');
  for(let j=-16;j<=16;j+=8){
    box(0,3.5,j,1.2,.18,1.8,'#718084')
  }
@@ -367,6 +383,24 @@ globalThis.SeaRoles=(()=>{
    const root=blade(.65,-.12,-32),mid=blade(2.1,-.38,-31.9),edge=blade(3.15,-.50,-32.3),tip=blade(3.75,-.42,-32.65),tip2=blade(3.85,-.18,-33),rim=blade(3.52,.04,-33.22),outer=blade(2.7,.23,-33.1),inner=blade(1.05,.26,-32.6);
    propeller.push({pts:[root,mid,edge,tip,tip2, rim,outer,inner],c:'#657479',spin:true});
    propeller.push({pts:[root,tip2,rim,outer,inner],c:'#49585d',spin:true})
+ }
+ // Independent telescoping cylinders, armoured optical head and dark glass.
+ function scopeMesh(s){
+   const h=9.25+6.75*clamp(s.scope||0,0,1),faces=[];
+   const tube=(y0,y1,r,c)=>{
+     if(y1<=y0)return;
+     for(let k=0;k<12;k++){
+       const a=k*T/12,b=(k+1)*T/12,P=(y,u)=>[r*cos(u),y,6.3+r*sin(u)];
+       faces.push({pts:[P(y0,a),P(y0,b),P(y1,b),P(y1,a)],c:k%3===0?'#7d898b':c})
+     }
+   };
+   tube(8.85,Math.min(h-.50,12.1),.37,'#52646a');
+   tube(11.7,h-.50,.24,'#78888b');
+   const pts=[[-.46,h-.75,5.82],[.46,h-.75,5.82],[.46,h+.22,5.82],[-.46,h+.22,5.82],[-.46,h-.75,6.85],[.46,h-.75,6.85],[.46,h+.22,6.85],[-.46,h+.22,6.85]];
+   for(const [ids,c] of [[[0,1,2,3],'#47575c'],[[0,4,7,3],'#68787c'],[[1,5,6,2],'#54656b'],[[3,2,6,7],'#899697'],[[4,5,6,7],'#243b43']])faces.push({pts:ids.map(i=>pts[i]),c});
+   faces.push({pts:[[-.30,h-.52,6.86],[.30,h-.52,6.86],[.30,h-.04,6.86],[-.30,h-.04,6.86]],c:'#122d35'});
+   faces.push({pts:[[-.22,h-.12,6.87],[.21,h-.12,6.87],[.21,h-.07,6.87],[-.22,h-.07,6.87]],c:'#87afb3'});
+   return faces
  }
  function polygon(g,project,pts,c,W,H,alpha=1){
    const q=pts.map(p=>project(...p));if(q.some(p=>p.d<2)||q.every(p=>p.x<0)||q.every(p=>p.x>W)||q.every(p=>p.y<0)||q.every(p=>p.y>H))return;
@@ -410,12 +444,12 @@ globalThis.SeaRoles=(()=>{
    }
    const subs=f.subs.filter(s=>s.hp>0||t-s.deadAt<5).slice().sort((a,b)=>project(b.x,b.y,b.z).d-project(a.x,a.y,a.z).d);
    for(const s of subs){
-     if(!under&&s.y<-10)continue;
+     if(!under&&s.y<-10&&scopePose(s).y<0)continue;
      const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||center.x<-W||center.x>W*2)continue;
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
      const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
      const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(0,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
-     const faces=[...hull,...propeller].map(f=>{const p=f.pts.map(q=>transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q));return {c:f.c,p,d:p.reduce((n,q)=>n+project(...q).d,0)/p.length}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
+     const faces=[...hull,...scopeMesh(s),...propeller].map(f=>{const p=f.pts.map(q=>transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q));return {c:f.c,p,d:p.reduce((n,q)=>n+project(...q).d,0)/p.length}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
      faces.sort((a,b)=>b.d-a.d);
      for(const face of faces)polygon(g,project,face.p,face.c,W,H,under?.98:1);
      for(let i=0;i<12&&s.speed>1;i++){
@@ -466,5 +500,5 @@ globalThis.SeaRoles=(()=>{
    }
    g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';g.fillText(v.sub?'SONAR · 1450':'RADAR · 1450',cx,cy-radius-8);g.restore()
  }
- return {configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,render,underwater,sonar};
+ return {scopeMaxDepth,scopePose,scopeAllowed,configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,render,underwater,sonar};
 })();
