@@ -20,13 +20,14 @@ function skyLayer(){
 let state='edit',model=null,g,W,H,dpr,frame,last=0,sim,view,cam,focus,auto=false,tracking=false,
  pointer=null,keys=new Set(),boost=false,labels=[],manual=null,fading=0,chain=0,flash=0,
  effects=[],trail=[],feeds=[],watch=0,noticeEnd=0,dragging=null,pinch=null,displayTime=0;
+let gunPan=0,gunTilt=0;
 let behind=false,missileMode=false,seaTurnTarget=null,seaUTurn=false,seaSteer=0,seaDepth=0;
-const seaControls=$('#seaControls'),uturnBtn=$('#subUturn');
+const seaControls=$('#seaControls'),uturnBtn=$('#subUturn'),scopeBtn=$('#subScope');
 const modeBtn=$('#weaponMode');
 function switchMode(){
  if(state!=='fly'||course)return;
  const vessel=SeaRoles.vessel(sim,0);if(vessel?.sub)return;
- if(vessel){missileMode=!missileMode;modeBtn.setAttribute('aria-pressed',missileMode);message(missileMode?'Anti-air guns':'Deck guns',1);return}
+ if(vessel){missileMode=!missileMode;gunTilt=missileMode?.25:0;modeBtn.setAttribute('aria-pressed',missileMode);message(missileMode?'Anti-air guns':'Deck guns',1);return}
  missileMode=!missileMode;clearAim();tapFire=false;
  modeBtn.setAttribute('aria-pressed',missileMode);
  message(missileMode?sim.player.missile.style+' missile · '+sim.player.missile.damage+' damage':'Gun · Regular fire',1.35)
@@ -504,14 +505,16 @@ function message(str,duration=2){
 }
 function setCamera(on){
  cockpit=on;
- camBtn.setAttribute('aria-pressed',on);camBtn.setAttribute('aria-label',on?'Outside view':'Cockpit view');
- camBtn.title=(on?'Outside view':'Cockpit view')+' (C)';game.classList.toggle('inside',on);
+ const v=sim&&SeaRoles.vessel(sim,0),name=v?.sub?(on?'Lower periscope':'Raise periscope'):v?(on?'Outside view':'Gun sight'):(on?'Outside view':'Cockpit view');
+ camBtn.setAttribute('aria-pressed',on);camBtn.setAttribute('aria-label',name);
+ camBtn.title=name+' (C)';game.classList.toggle('inside',on);
 }
 let pilotClose=false;
 function swapCamera(){
  if(state==='fly'&&!SeaRoles.vessel(sim,0)&&sim?.player.rescue?.t>=0){pilotClose=!pilotClose;SFX.play('tap');return}
- setCamera(!cockpit);mousePoint=null;SFX.play('tap')}
-camBtn.onclick=swapCamera;
+ setCamera(!cockpit);mousePoint=null;gunPan=0;gunTilt=missileMode?.25:0;SFX.play('tap');
+ const v=SeaRoles.vessel(sim,0);if(v?.sub)message(cockpit?'Periscope · ascend to depth 14 or shallower':'Periscope lowering',2)}
+camBtn.onclick=swapCamera;scopeBtn.onclick=swapCamera;
 const rearBtn=$('#look');
 function rear(active){
  if(active!==behind)clearAim();
@@ -545,7 +548,7 @@ function text(el,msg){if(el.textContent!==msg)el.textContent=msg}
 function updateHud(){
  const p=sim.player,t=Math.ceil(sim.duration-sim.time),v=SeaRoles.vessel(sim,0);
  const naval=!!v;
- seaControls.hidden=!v?.sub;uturnBtn.setAttribute('aria-pressed',String(seaUTurn&&seaTurnTarget!==null));uturnBtn.classList.toggle('active',seaUTurn&&seaTurnTarget!==null);
+ seaControls.hidden=!v?.sub;scopeBtn.setAttribute('aria-pressed',String(!!(v?.sub&&cockpit)));scopeBtn.classList.toggle('active',!!(v?.sub&&cockpit));scopeBtn.setAttribute('aria-label',cockpit?'Lower periscope (C)':'Raise periscope (C)');text(scopeBtn.lastElementChild,cockpit?'Stow':'Scope');uturnBtn.setAttribute('aria-pressed',String(seaUTurn&&seaTurnTarget!==null));uturnBtn.classList.toggle('active',seaUTurn&&seaTurnTarget!==null);
  flareBtn.hidden=naval;trackBtn.hidden=naval;modeBtn.disabled=!!v?.sub;
  if(v){
    escapeBar.hidden=true;game.classList.remove('escaping');
@@ -681,8 +684,10 @@ function input(){
      }
      motion.turn=t;motion.climb=c;
    }
+   const gunView=!vessel.sub&&cockpit&&!behind;
+   if(gunView){gunPan=ang(gunPan+(key('ArrowRight')-key('ArrowLeft'))*.022);gunTilt=clamp(gunTilt+(key('ArrowUp')-key('ArrowDown'))*.018,-.5,1.1);motion.turn=bound(key('KeyD')-key('KeyA'));motion.climb=0}
    const fire=tapFire||manualDown||mouseFire||!!key('Space')||auto;tapFire=false;
-   return {...motion,lock:null,fire:vessel.hp>0&&NavalFleet.warmup(sim)<=0&&fire,missile:missileMode}
+   return {...motion,aim:gunView?[ang(vessel.yaw+gunPan),gunTilt]:undefined,scope:!!(vessel.sub&&cockpit),lock:null,fire:vessel.hp>0&&NavalFleet.warmup(sim)<=0&&fire,missile:missileMode}
  }
  if(course)return tracking?course.guide(p):motion;
  if(p.dead){
@@ -725,6 +730,10 @@ battle.oncontextmenu=e=>{if(pc?.enabled&&state==='fly')e.preventDefault()};
 battle.onpointerdown=e=>{
  if(state!=='fly'||pointer)return;
  const v=SeaRoles.vessel(sim,0);
+ if(v&&!v.sub&&cockpit&&!behind){
+   if(e.button!==0||v.hp<=0)return;e.preventDefault();mousePoint=null;battle.setPointerCapture(e.pointerId);
+   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,gun:true,pan:gunPan,tilt:gunTilt};return
+ }
  if(v?.sub){
    if(e.button!==0||v.hp<=0)return;e.preventDefault();mousePoint=null;seaTurnTarget=null;seaUTurn=false;
    battle.setPointerCapture(e.pointerId);
@@ -752,6 +761,10 @@ battle.onpointerdown=e=>{
 };
 battle.onpointerleave=()=>{if(!pointer)mousePoint=null};
 battle.onpointermove=e=>{
+ if(pointer?.gun&&pointer.id===e.pointerId){
+   gunPan=ang(pointer.pan+(e.clientX-pointer.x)/Math.max(100,W)*2.2);
+   gunTilt=clamp(pointer.tilt-(e.clientY-pointer.y)/Math.max(100,H)*1.5,-.5,1.1);return
+ }
  if(pointer?.sub&&pointer.id===e.pointerId){
    const x=e.clientX-pointer.x,y=e.clientY-pointer.y,r=Math.min(68,.12*Math.min(W,H));
    pointer.dx=clamp(x,-r,r);pointer.dy=clamp(y,-r,r);
@@ -774,6 +787,10 @@ battle.onpointermove=e=>{
 };
 battle.onpointerup=e=>{
  if(!pointer||e.pointerId!==pointer.id)return;
+ if(pointer.gun){
+   if(Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<7)tapFire=true;
+   pointer=null;manual=null;return
+ }
  if(pointer.sub){
    const x=e.clientX-pointer.x;
    if(sim.time-pointer.start<.45&&Math.abs(x)>22)seaTurnTarget=ang(pointer.startYaw+bound(x/70)*PI/2);
@@ -1399,12 +1416,15 @@ function scenery(time){
  if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
 }
 function drawSea(v){
- const a=SeaRoles.ppos(v,sim.time),sub=v.sub,under=sub&&v.y<-9;
- const heading=v.yaw+(behind?PI:0),close=cockpit&&!behind,dist=close?3:sub?70:118;
- const side=close?0:sub?23:25,yaw=heading-Math.atan2(side,dist);
- const pitch=close?0:under?-.17:-.28,f=Math.max(Math.min(.90*H,1.32*W),W*.56);
+ const a=SeaRoles.ppos(v,sim.time),sub=v.sub,scope=sub&&cockpit&&!behind&&v.hp>0,head=sub?SeaRoles.scopePose(v):null;
+ const clearScope=scope&&SeaRoles.scopeAllowed(sim,v)&&head.y>.6;
+ const under=sub&&(scope?!clearScope:v.y<-9);
+ const heading=v.yaw+(behind?PI:0),close=cockpit&&!behind&&!sub,dist=close?-NavalFleet.types[v.type].length*.36:sub?70:118;
+ const side=close?0:sub?23:25,yaw=close?ang(heading+gunPan):scope?heading:heading-Math.atan2(side,dist);
+ const pitch=close?gunTilt:scope?0:under?-.17:-.28,f=Math.max(Math.min(.90*H,1.32*W),W*.56)*(scope?1.8:close?1.35:1);
  cam={x:a.x-Math.sin(heading)*dist+Math.cos(heading)*side,y:under?Math.min(-2,v.y+(close?2:16)):sub?Math.max(2,v.y+32):close?NavalFleet.types[v.type].deck+10:54,z:a.z-Math.cos(heading)*dist-Math.sin(heading)*side,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
- if(under){
+ if(scope)Object.assign(cam,{x:head.x+Math.sin(heading)*.8,y:clearScope?head.y:Math.min(-.6,head.y),z:head.z+Math.cos(heading)*.8});
+ if(under&&!scope){
    // Prevent the chase camera clipping into a continuous island slope.
    if(cam.y<drawCoast.seabed(cam.x,cam.z)+3){
      for(let i=0;i<8&&cam.y<drawCoast.seabed(cam.x,cam.z)+3;i++){
@@ -1421,6 +1441,16 @@ function drawSea(v){
      const q=projected(p);if(q.d>14&&q.x>-100&&q.x<W+100&&q.y>-100&&q.y<H+100)aircraft(p,q,flightSpan(p,q.d))
    }
  }
+ if(scope){
+   const cx=W/2,cy=H*.49,r=Math.min(W,H)*.39;
+   g.save();g.fillStyle='#071013';g.beginPath();g.rect(0,0,W,H);g.moveTo(cx+r,cy);g.arc(cx,cy,r,0,PI*2,true);g.fill('evenodd');
+   const edge=g.createRadialGradient(cx,cy,r*.68,cx,cy,r);edge.addColorStop(0,'rgba(3,13,17,0)');edge.addColorStop(1,'rgba(3,13,17,.7)');g.fillStyle=edge;g.beginPath();g.arc(cx,cy,r,0,PI*2);g.fill();
+   circle(cx,cy,r,'transparent','#405155',3);circle(cx,cy,r-5,'transparent','#8a9a941f',1);
+   const col='#b8d3caac';line(cx-r*.73,cy,cx-13,cy,col,1);line(cx+13,cy,cx+r*.73,cy,col,1);line(cx,cy-16,cx,cy+16,col,1);
+   for(let i=-4;i<=4;i++)if(i){const x=cx+i*r*.13;line(x,cy-5,x,cy+5,col,1)}
+   label(clearScope?'OPTICAL VIEW':SeaRoles.scopeAllowed(sim,v)?'RAISING · GLASS BELOW WATER':SeaRoles.bridgeState(sim,v).deck?'MAST STOWED · BRIDGE':'ASCEND TO DEPTH 14',cx,cy+r*.53,'#def3e7',Math.min(13,r*.11));
+   g.restore()
+ }
  labels=[];nameAreas.length=0;
  const compact=W<650,ww=Math.min(W-28,310),remaining=NavalFleet.warmup(sim);
  SeaRoles.sonar(g,sim,v,W,H);
@@ -1428,23 +1458,29 @@ function drawSea(v){
  const aim=q&&q.v,range=sub?900:aa?390:950,clear=q&&(aa||SeaRoles.waterLine(sim,a.x,a.z,SeaRoles.ppos(aim,sim.time).x,SeaRoles.ppos(aim,sim.time).z));
  const selected=!sub?NavalFleet.playerTarget(sim,v,aa):null;
  const bridge=sub?SeaRoles.bridgeState(sim,v):null;
- const status=bridge?.deck?'Bridge · depth hold':seaTurnTarget!==null&&sub?'Turning…':remaining>0?'Weapons safe':ready?'Reload '+Math.ceil(ready)+'s':!sub?(selected?'Ready to fire':'Ready · free fire'):!q?'No contacts':q.d>range?'Out of range':!clear?'Island blocks target':sub?'Torpedo ready — aim bow':'Ready to fire';
+ const status=bridge?.deck?'Bridge · depth hold':seaTurnTarget!==null&&sub?'Turning…':remaining>0?'Weapons safe':ready?'Reload '+Math.ceil(ready)+'s':!sub?(close?'Manual fire':selected?'Ready to fire':'Ready · free fire'):!q?'No contacts':q.d>range?'Out of range':!clear?'Island blocks target':sub?'Torpedo ready — aim bow':'Ready to fire';
  shadowBox(W/2-ww/2,H*.14,ww,77,9,'#081c2dee','#abcdef60');
  label(v.hp<=0?'Vessel lost · Return in '+Math.max(0,Math.ceil(8-(sim.time-v.deadAt)))+'s':sub?'SUBMARINE COMMAND':'WARSHIP COMMAND',W/2,H*.14+14,'#def5ed',compact?13:16,'center','block');
  label(v.hp<=0?'Your fleet is still fighting':(sub?'D '+Math.round(-v.y)+' · HDG '+Math.round((v.yaw*180/PI+360)%360)+'°':'Heading '+Math.round((v.yaw*180/PI+360)%360)+'°')+' · Speed '+Math.round(v.speed||0)+' · '+status,W/2,H*.14+36,'#bbdce4',compact?10:12);
- if(q&&v.hp>0){
+ if(q&&v.hp>0&&!scope){
    const pos=aim.sub?aim:aim.type!==undefined?NavalFleet.target(aim,sim.time):aim;
    const headingTo=aa?Math.atan2(pos.x-a.x,pos.z-a.z):SeaRoles.heading(sim,v,aim);
    const error=ang(headingTo-v.yaw),hint=Math.abs(error)<.12?'Ahead':(error>0?'Turn right ':'Turn left ')+Math.round(Math.abs(error)*180/PI)+'°';
    label((aim.sub?'Submarine':aim.type!==undefined?NavalFleet.types[aim.type].name:'Aircraft')+' · '+Math.round(q.d)+' · '+hint,W/2,H*.14+59,'#ffdcaa',compact?10:12);
    const p=project(pos.x,pos.y??0,pos.z);
-   if(clear&&p.d>2&&p.x>10&&p.x<W-10&&p.y>10&&p.y<H-10){circle(p.x,p.y,13,'#0e243b44','#ffcd85',1.4);label(Math.round(q.d)+' · '+(sub?'Torpedo':'Target'),p.x,p.y-21,'#ffe2b1',11)}
+   if(!scope&&clear&&p.d>2&&p.x>10&&p.x<W-10&&p.y>10&&p.y<H-10){circle(p.x,p.y,13,'#0e243b44','#ffcd85',1.4);label(Math.round(q.d)+' · '+(sub?'Torpedo':'Target'),p.x,p.y-21,'#ffe2b1',11)}
  }
- if(v.hp>0&&sub){const p=project(a.x+Math.sin(v.yaw)*160,v.y,a.z+Math.cos(v.yaw)*160);
+ if(v.hp>0&&sub&&!scope){const p=project(a.x+Math.sin(v.yaw)*160,v.y,a.z+Math.cos(v.yaw)*160);
    if(p.d>2){line(p.x-14,p.y,p.x+14,p.y,'#c9f4df99');line(p.x,p.y-14,p.x,p.y+14,'#c9f4df99')}}
 
- if(sub)label('A / D: steer · W / S: depth · U: U-turn',W*.50,H*.77,'#cce5df',compact?10:13);
- else label('Drag / A D: steer · throttle: speed',W*.50,H*.77,'#cce5df',compact?11:14)
+ if(sub)label('A / D: steer · W / S: depth · C: periscope · U: turn',W*.50,H*.77,'#cce5df',compact?10:13);
+ else if(close){
+   const cx=W/2,cy=H*.49,col='#d7eaddd9';
+   if(aa){circle(cx,cy,28,'transparent',col,1.4);circle(cx,cy,13,'transparent',col,1);line(cx-36,cy,cx-18,cy,col);line(cx+18,cy,cx+36,cy,col);line(cx,cy-36,cx,cy-18,col)}
+   else {line(cx-42,cy,cx-9,cy,col);line(cx+9,cy,cx+42,cy,col);line(cx,cy-19,cx,cy-5,col);line(cx,cy+5,cx,cy+19,col);for(const i of [-2,-1,1,2])line(cx+i*15,cy-4,cx+i*15,cy+4,col,1)}
+   circle(cx,cy,1.7,col,'transparent');label((aa?'AA':'MAIN GUN')+' · '+(ready?'RELOADING':'READY'),cx,cy+50,col,11)
+ }
+ if(!sub)label(close?'Drag / arrows: aim · A D: steer · Space: fire':'Drag / A D: steer · C: gun sight · Q: weapon',W*.50,H*.77,'#cce5df',compact?11:14)
 }
 function draw(exportFrame){
  const sea=SeaRoles.vessel(sim,0);if(sea&&!exportFrame){drawSea(sea);return}
