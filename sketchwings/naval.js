@@ -296,7 +296,7 @@ globalThis.NavalFleet=(()=>{
  // coordinate system; physics, collision volumes and combat are unchanged.
  const meshes=types.map((d,i)=>build(d,i));
  function build(d,type){
-   const hull=[],hullDetails=[],deck=[],ground=[],faces=[],details=[],fine=[],moving=[],L=d.length/2,B=d.width/2,Y=d.deck;
+   const hull=[],hullDetails=[],deck=[],ground=[],faces=[],details=[],fine=[],moving=[],structure=[],L=d.length/2,B=d.width/2,Y=d.deck;
    let group=faces;
    const add=(pts,c,arr=group)=>{
      const area=pts.slice(1,-1).reduce((total,b,i)=>{const a=pts[0],d=pts[i+2],u=b.map((x,k)=>x-a[k]),v=d.map((x,k)=>x-a[k]);return total+hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])*.5},0);
@@ -332,7 +332,10 @@ globalThis.NavalFleet=(()=>{
        }
      }
      add(hi,top);
+     return {lo,hi};
    };
+   // Keep the actual model footprints for a geometric regression check.
+   const structural=(name,...args)=>{const part=solid(...args);structure.push({name,...part});return part};
    const flat=(x,z,w,l,y,c,rot=0,arr=details)=>{const cs=cos(rot),sn=sin(rot);add([[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]].map(([u,v])=>[x+cs*u+sn*v,y,z-sn*u+cs*v]),c,y>=Y&&y<=Y+.42?ground:arr)};
    const tube=(a,b,r,R,c,n=8,cap=true)=>{
      const v=b.map((x,i)=>x-a[i]),len=hypot(...v)||1,d=v.map(x=>x/len);
@@ -399,7 +402,7 @@ globalThis.NavalFleet=(()=>{
      use(details,()=>{
        solid(x,z,y+h*.65,2.15,1.8,1.35,'#78888d','#a8b5b7',.35,.83);
        for(const q of [-1,1]){pipe([x+q*1.65,y,z],[x,y+h*.58,z],.11,'#88989b',5);pipe([x+q*2.3,y+h*.77,z],[x+q*2.3,y+h*.77+1.8,z],.045,'#b9c5c4',4)}
-       for(const [dx,dz] of [[-1.55,1.2],[1.55,1.2]]){tube([x+dx,y+h*.40,z+dz],[x+dx,y+h*.40+.55,z+dz],.32,.45,'#abb5b4',8);tube([x+dx,y+h*.40+.55,z+dz],[x+dx,y+h*.40+1.09,z+dz],.45,.10,'#c0c9c7',8)}
+       for(const [dx,dz] of [[-1.55,1.2],[1.55,1.2]]){pipe([x,y+h*.40,z],[x+dx,y+h*.40,z+dz],.12,'#7d8b90',6);tube([x+dx,y+h*.40,z+dz],[x+dx,y+h*.40+.55,z+dz],.32,.45,'#abb5b4',8);tube([x+dx,y+h*.40+.55,z+dz],[x+dx,y+h*.40+1.09,z+dz],.45,.10,'#c0c9c7',8)}
      });
      // Rotating fictional scanning panel purely for scenery, not a simulated radar.
      use(fine,()=>{
@@ -474,16 +477,16 @@ globalThis.NavalFleet=(()=>{
      const x=B*.62,z=L*.11;
      flat(x-.45,z-.65,11.1,28.5,Y+.315,'#3d4649',0,ground);
      flat(x-.25,z-.3,10.2,27.8,Y+.318,'#343d40',0,ground);
-     solid(x,z,Y+.3,9.6,27,5.5,'#77878c','#a6b3b5',.45,.96);
-     solid(x,z+1,Y+5.8,8.9,20.8,3.0,'#89999d','#bac3c2',.45,.88,0,true);
-     solid(x,z+2,Y+8.8,6.8,12.3,2.8,'#819195','#b0babb',.42,.88,0,true);
+     structural('deckhouse',x,z,Y+.3,9.6,27,5.5,'#77878c','#a6b3b5',.45,.96);
+     structural('bridge',x,z+1,Y+5.8,8.9,20.8,3.0,'#89999d','#bac3c2',.45,.88,0,true);
+     structural('roof',x,z+2,Y+8.8,6.8,12.3,2.8,'#819195','#b0babb',.42,.88,0,true);
      mast(x,z-2,Y+11.6,8);
      for(const q of [-1,1]){rail([[x+q*4.5,z-11],[x+q*4.5,z+11]],Y+5.85,.84);stairs(x+q*4.8,z-13,Y+.37,5.4,9,0)}
      for(const z of [-L*.72,-L*.39,L*.41,L*.70]){
        const side=z>0?1:-1;
        solid(B*.98,z,Y-1.5,3.4,6.2,1.6,'#77868b','#929d9e',.35);
        rail([[B*1.12,z-2.7],[B*1.12,z+2.7]],Y+.13,.85);
-       if(side<0)boat(-B*.93,z,Y-1.0);else vent(B*.91,z,Y+.35,1.3,2.4)
+       if(side<0){solid(-B*.89,z,Y-2.2,B*.34,6.9,1.2,'#6a797d','#879696',.35);boat(-B*.93,z,Y-1.0)}else vent(B*.91,z,Y+.35,1.3,2.4)
      }
      turret(B*.84,-L*.49,Y+.36,1.12,true);turret(B*.86,L*.45,Y+.36,1.12,true);
      for(const z of [-L*.85,L*.82])for(const x of [-B*.61,B*.63])bollard(x,z,Y+.35);
@@ -495,23 +498,26 @@ globalThis.NavalFleet=(()=>{
      const bridgeZ=L*(type===4?.37:type===3?.21:.13),bridgeH=type===2?5.6:type===3?3.7:4.7;
      flat(-.32,-L*.08-.6,sw*1.09,L*.65,Y+.015,'#485354',0,ground);
      flat(-.14,-L*.08-.2,sw*1.025,L*.64,Y+.019,'#3f4a4d',0,ground);
-     solid(0,-L*.08,Y,sw,L*(type===4?.55:type===3?.47:.63),3.15,'#73848a','#a0adae',.42,.94);
-     solid(0,bridgeZ,Y+3.15,sw*.92,L*.29,bridgeH,'#839397','#adb9b8',.40,.85,0,true);
-     solid(0,bridgeZ+.55,Y+3.15+bridgeH,sw*.72,L*.15,1.3,'#819296','#b1bcbb',.38,.9,0,true);
+     const back=L*(type===2?-.44:type===3?-.36:-.395);
+     const front=Math.max(L*.24,bridgeZ+L*.18);
+     const baseLen=front-back,baseZ=(front+back)/2;
+     structural('deckhouse',0,baseZ,Y,sw*1.055,baseLen,3.15,'#73848a','#a0adae',.25,.97);
+     structural('bridge',0,bridgeZ,Y+3.15,sw*.92,L*.29,bridgeH,'#839397','#adb9b8',.40,.85,0,true);
+     structural('roof',0,bridgeZ+.55,Y+3.15+bridgeH,sw*.72,L*.15,1.3,'#819296','#b1bcbb',.38,.9,0,true);
      for(const q of [-1,1]){
        rail([[q*sw*.45,bridgeZ-L*.10],[q*sw*.45,bridgeZ+L*.10]],Y+3.22,.82);
        stairs(q*sw*.53,bridgeZ-L*.24,Y+.1,3.0,L*.13);
        use(fine,()=>{for(let j=0;j<4;j++){const x=q*sw*.47,z=-L*.28+j*L*.09;add([[x,Y+.57,z-.4],[x,Y+.57,z+.4],[x,Y+2.18,z+.4],[x,Y+2.18,z-.4]],'#526469');pipe([x+q*.04,Y+1.2,z+.30],[x+q*.04,Y+1.2,z+.5],.045,'#bcc4c1',4)}});
        lifeRings(q*(sw*.49+.05),bridgeZ-L*.13,Y+1.7);
-       boat(q*B*.70,-L*.29,Y+.62);
+       solid(q*B*.70,-L*.29,Y,1.85,5.8,.62,'#657679','#869497',.28);boat(q*B*.70,-L*.29,Y+.62);
        rail([[q*B*.44,-L*.88],[q*B*.89,-L*.66],[q*B*.92,L*.35],[q*B*.63,L*.70],[q*B*.21,L*.92]],Y+.05,.92)
      }
-     const mx=0,mz=bridgeZ-L*.08; mast(mx,mz,Y+3.15+bridgeH+1.30,type===2?9.4:type===3?6.8:8.1);
+     const mx=0,mz=bridgeZ+.55; mast(mx,mz,Y+3.15+bridgeH+1.30,type===2?9.4:type===3?6.8:8.1);
      const funnels=type===2?[-L*.15,-L*.35]:type===4?[-L*.16]:[-L*.22];
      for(const side of [-1,1]){
        use(details,()=>{
          const x=side*sw*.48,z=-L*.07;
-         solid(x,z,Y+3.16,sw*.18,L*.20,.82,'#68797d','#93a2a2',.25);
+         solid(x,z,Y,sw*.20,L*.20,3.16,'#65777b','#829196',.25);solid(x,z,Y+3.16,sw*.18,L*.20,.82,'#68797d','#93a2a2',.25);
          for(let j=0;j<5;j++)flat(x,z-L*.078+j*L*.038,sw*.14,.13,Y+4.0,'#34464c',0,fine);
        })
      }
@@ -535,8 +541,8 @@ globalThis.NavalFleet=(()=>{
        turret(0,L*.65,Y, type===2?2.1:1.85);
        if(type===2)turret(0,L*.42,Y+.12,1.66);
        if(type===1)turret(0,-L*.76,Y,1.38,true);
-       if(type===3)turret(0,-L*.37,Y+3.15,1.2,true);
-       for(const x of [-B*.65,B*.65])turret(x,bridgeZ-L*.13,Y+3.20, .88,true);
+       if(type===3)turret(0,-L*.44,Y,1.2,true);
+       for(const x of [-B*.65,B*.65]){const z=bridgeZ-L*.13;solid(x,z,Y,2.05,2.5,3.20,'#697a80','#8e9b9d',.28);turret(x,z,Y+3.20,.88,true)}
        if(type!==2){
          flat(0,-L*.72,B*1.45,L*.27,Y+.045,'#48565a');
          for(const [w,l] of [[B*1.25,.16],[.16,L*.22]])flat(0,-L*.72,w,l,Y+.052,'#c8c9b5');
@@ -553,7 +559,24 @@ globalThis.NavalFleet=(()=>{
      for(const x of [-B*.57,B*.57])for(const z of [-L*.44,L*.43])hatch(x,z,Y+.04,.87,1.45);
      use(fine,()=>{for(const q of [-1,1]){flat(q*B*.25,L*.88,.14,L*.16,Y+.065,'#7f8b87',q*.16);for(let j=0;j<6;j++){const z=L*.80+j*.58;solid(q*B*.24,z,Y+.08,.27,.38,.12,'#62696b','#959f9c',.40)}}});
    }
-   return {hull,hullDetails,deck,ground,faces,details,fine,moving,lite:faces.filter(f=>f.area>1.75)};
+   return {hull,hullDetails,deck,ground,faces,details,fine,moving,structure,lite:faces.filter(f=>f.area>1.75)};
+ }
+ // Model-only audit: every bridge and roof vertex must sit inside the
+ // supporting deckhouse footprint, with no vertical gap.
+ function structureIssues(type){
+   const mesh=meshes[type],issues=[];
+   const within=(p,poly)=>{
+     let pos=false,neg=false;
+     for(let i=0;i<poly.length;i++){
+       const a=poly[i],b=poly[(i+1)%poly.length],cross=(b[0]-a[0])*(p[2]-a[2])-(b[2]-a[2])*(p[0]-a[0]);
+       if(cross>1e-4)pos=true;if(cross< -1e-4)neg=true;
+     }return !(pos&&neg)
+   };
+   for(let i=1;i<mesh.structure.length;i++){
+     const lower=mesh.structure[i-1],upper=mesh.structure[i];
+     if(upper.lo.some(p=>Math.abs(p[1]-lower.hi[0][1])>1e-4||!within(p,lower.hi)))issues.push(upper.name+' unsupported by '+lower.name)
+   }
+   return issues
  }
  // Each paired burst is drawn as short individual luminous tracer heads.
  // The underlying authoritative round still applies damage once.
@@ -784,6 +807,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 

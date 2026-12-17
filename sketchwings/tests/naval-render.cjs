@@ -12,6 +12,7 @@ function frame(type,range,map=0,sink=false){
  assert.equal(JSON.stringify(f),saved,'visual render changed simulation');assert(count>0);return count;
 }
 for(let i=0;i<5;i++){
+ assert.deepEqual(NavalFleet.structureIssues(i),[],NavalFleet.types[i].name);
  const close=frame(i,1),distant=frame(i,9,1),sink=frame(i,1,0,true);
  assert(close>distant*2,'LOD failed');console.log(NavalFleet.types[i].name, {close,distant,sink});
 }
