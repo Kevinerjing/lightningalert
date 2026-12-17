@@ -31,3 +31,32 @@ for(const aa of [false,true]){
 assert(NavalFleet.sightPoint(v,w.time,false,[0,-.35]).z<200,'depressed aim must reach near water, not maximum range');
 assert(NavalFleet.valid(NavalFleet.pack(w.fleet)));
 console.log('Warship: forward/coasting/astern, neutral, stern collision, signed snapshot, horizontal/vertical sight and both weapon trajectories passed.');
+// Repeat swipes around the entire horizon, including astern, and raise the AA
+// camera almost vertically. Both camera modes must retain the sight onscreen.
+let pan=0,tilt=0;
+for(let i=0;i<24;i++)[pan,tilt]=NavalFleet.scanAim(pan,tilt,Math.PI/12,0,false);
+assert(Math.abs(pan)<1e-8,'full rotation must wrap without a stop');
+const viewport={cx:640,cy:352.8,f:800};
+for(const close of [false,true])for(const aa of [false,true]){
+ for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  for(const pitch of aa?[0,.8,1.54]:[-.3,0,.7]){
+   const aim=[yaw,pitch],c={...viewport,...NavalFleet.sightCamera(v,w.time,aa,aim,close)},pt=NavalFleet.sightPoint(v,w.time,aa,aim);
+   const cue=NavalFleet.contactCue(c,basis(c.yaw,c.pitch),pt,1280,720);
+   assert(cue.visible&&Math.abs(cue.x-c.cx)<.001&&Math.abs(cue.y-c.cy)<.001,'reticle leaves screen during camera scan');
+   assert(c.y>0,'external camera went underwater');
+  }
+ }
+}
+const origin=NavalFleet.gunOrigin(v,w.time,1);
+const targets=[{x:origin[0],y:origin[1]+500,z:origin[2]+5},{x:origin[0]-800,y:16,z:origin[2]},{x:origin[0],y:16,z:origin[2]-900}];
+for(const close of [false,true])for(const [i,q] of targets.entries()){
+ const aa=i===0,c0={...viewport,...NavalFleet.sightCamera(v,w.time,aa,[0,0],close)};
+ assert(!NavalFleet.contactCue(c0,basis(c0.yaw,c0.pitch),q,1280,720).visible,'target should start outside screen');
+ const aim=NavalFleet.contactAim(v,w.time,aa,q),c={...viewport,...NavalFleet.sightCamera(v,w.time,aa,aim,close)};
+ assert(NavalFleet.contactCue(c,basis(c.yaw,c.pitch),q,1280,720).visible,'locating offscreen contact did not bring it into view');
+}
+[pan,tilt]=NavalFleet.scanAim(0,0,0,3,true);
+assert(tilt>Math.PI*.49&&tilt<Math.PI/2,'AA cannot look overhead');
+v.aa=0;assert(NavalFleet.playerFire(w,v,true,[pan,tilt]));const high=w.fleet.rounds.at(-1);
+assert(high.to[1]-high.from[1]>349,'AA aim got clamped to old elevation');assert(NavalFleet.valid(NavalFleet.pack(w.fleet)));
+console.log('View search: complete 360° sweep, rear/side vessel and near-vertical aircraft acquisition, both camera modes, sight stays visible and near-vertical aim passed.');

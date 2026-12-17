@@ -42,6 +42,11 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://www.kevin-apps.com/sketchwings/#game","name":"Sketch Wings","url":"https://www.kevin-apps.com/sketchwings/","image":"https://www.kevin-apps.com/sketchwings/media/welcome-poster-v1.jpg","description":"Draw your plane, inspect it in 3D and fly in 1v1 to 5v5 battles against computer pilots or friends.","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Web browser","genre":["Arcade","Flight"],"playMode":["https://schema.org/SinglePlayer","https://schema.org/MultiPlayer"],"isAccessibleForFree":true,"inLanguage":"en","offers":{"@type":"Offer","price":"0","priceCurrency":"CAD","url":"https://www.kevin-apps.com/sketchwings/"}}</script>
 <style>
 
+#seaViewTools[hidden],#seaViewTools button[hidden]{display:none!important}
+#seaViewTools{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(30% - 35px);z-index:9;display:flex;gap:5px;touch-action:none}
+#seaViewTools button{min-height:32px;padding:5px 9px;background:#102638ba;border:1px solid #a9d5dd80;border-radius:7px;color:#eaffff;font:600 11px system-ui;cursor:pointer}
+#seaViewTools button[aria-pressed=false]{opacity:.72}
+@media(max-width:680px){#seaViewTools{top:calc(30% - 36px);gap:3px}#seaViewTools button{min-height:34px;padding:4px 6px;font-size:10px}}
 #shipControls[hidden]{display:none!important}
 #shipControls{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(48px,1fr));gap:5px;width:184px;touch-action:none}
 #shipControls button{min-height:42px;padding:5px 3px;background:#102638eb;border:1px solid #a9d5dd80;border-radius:9px;color:#eaffff;font:600 11px system-ui;touch-action:none;user-select:none}
@@ -263,6 +268,10 @@
   <button id="weaponMode" aria-pressed="false" title="Switch Gun / Missile (Q)"><i><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h17l-5-5M21 16H4l5 5"/></svg></i><span>Gun</span></button>
   <button id="fire" aria-pressed="true" title="Toggle automatic fire or use Space to shoot"><i data-icon="guns"></i><span>Auto</span></button>
  </div>
+ <div id="seaViewTools" hidden aria-label="Naval view controls">
+  <button type="button" id="findContact" title="Look at next contact (T)">Find target</button>
+  <button type="button" id="radarToggle" aria-pressed="true" title="Show or hide radar (N)">Radar on</button>
+ </div>
  <div id="shipControls" hidden aria-label="Warship helm and throttle">
   <button type="button" data-ship-turn="-1" aria-label="Steer left (A)">← Left</button>
   <button type="button" data-ship-power="0" aria-label="All stop">Stop</button>
@@ -303,8 +312,8 @@
 <script src="rescue.js?v=return01"></script>
 <script src="dynamics.js?v=sky01"></script>
 <script src="weather.js?v=sky01"></script>
-<script src="naval.js?v=astern02"></script>
-<script src="sea-roles.js?v=astern02"></script>
+<script src="naval.js?v=seascan01"></script>
+<script src="sea-roles.js?v=seascan01"></script>
 <script src="dogfight.js?v=searoles03"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=bank01"></script>
@@ -323,14 +332,14 @@
 <script src="studio.js?v=243ff99420"></script>
 <script src="online-state.js?v=decklaunch01"></script>
 <script src="online-planes.js?v=size01"></script>
-<script src="online.js?v=astern02"></script>
+<script src="online.js?v=seascan01"></script>
 <script src="accounts.js?v=teams01"></script>
  <script src="online-ui.js?v=teams01"></script>
 <script src="killcam.js?v=sky01"></script>
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=astern02"></script>
+<script src="ultra/main-flight.js?v=seascan01"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 

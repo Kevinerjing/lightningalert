@@ -73,7 +73,7 @@ const codes=new Map();
 async function pilot(name,room,BroadcastChannel,options={},expected){
   let failure;
   const tab=vm.createContext({
-    Missiles:{current:{code:'a'},decode:()=>({code:'a'})},PilotLog:{badgeCode:noop,rankName:noop},Peer,Dogfight,OnlineState,SeaRoles,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
+    Missiles:{current:{code:'a'},decode:()=>({code:'a'})},PilotLog:{badgeCode:noop,rankName:noop},Peer,Dogfight,OnlineState,SeaRoles,NavalFleet,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
     crypto:{getRandomValues:a=>a.map(()=>++seed + Math.floor(seed/32))},performance:{now:()=>time},
     setTimeout:schedule,setInterval:(run,ms)=>schedule(run,ms,ms),clearTimeout:clear,clearInterval:clear,
     OnlineUI:{status:noop,playing:noop,hide:noop,count:noop,host:(enabled,pin)=>{if(enabled)codes.set(name,pin)},error:message=>{failure=message}},
@@ -204,6 +204,12 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
   for(let i=0;i<100;i++){helmGuest.update({throttle:-1,turn:0,aim:[0,.3]},.033);advance(33)}
   assert(SeaRoles.vessel(helmHost.world,helmSeat).speed< -1,'host discarded guest reverse command');
   assert(SeaRoles.vessel(helmGuest.world,0).speed< -1,'guest did not receive signed speed');
+  // Verify the actual guest packet reaches the host with near-vertical AA aim.
+  const hsv=SeaRoles.vessel(helmHost.world,helmSeat);
+  helmHost.world.time=helmHost.world.fleet.readyAt+1;hsv.aa=0;
+  for(let i=0;i<4;i++){helmGuest.update({throttle:0,fire:true,missile:true,aim:[0,1.54]},.033);advance(33)}
+  const high=helmHost.world.fleet.rounds.find(r=>r.source===hsv.id&&r.kind===1&&r.target===-1);
+  assert(high&&high.to[1]-high.from[1]>349,'host clipped guests overhead AA aim');
   helmGuest.stop();helmHost.stop();advance(1000);
   const plain=await pilot('Plain','PLAIN',null,{fleetEnabled:false});
   await pilot('Unavailable','PLAIN',null,{role:'sub'},/unavailable/);plain.stop();advance(1000);
