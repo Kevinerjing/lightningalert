@@ -1419,10 +1419,10 @@ function drawSea(v){
  const a=SeaRoles.ppos(v,sim.time),sub=v.sub,scope=sub&&cockpit&&!behind&&v.hp>0,head=sub?SeaRoles.scopePose(v):null;
  const clearScope=scope&&SeaRoles.scopeAllowed(sim,v)&&head.y>.6;
  const under=sub&&(scope?!clearScope:v.y<-9);
- const heading=v.yaw+(behind?PI:0),close=cockpit&&!behind&&!sub,dist=close?-NavalFleet.types[v.type].length*.36:sub?70:118;
- const side=close?0:sub?23:25,yaw=close?ang(heading+gunPan):scope?heading:heading-Math.atan2(side,dist);
- const pitch=close?gunTilt:scope?0:under?-.17:-.28,f=Math.max(Math.min(.90*H,1.32*W),W*.56)*(scope?1.8:close?1.35:1);
- cam={x:a.x-Math.sin(heading)*dist+Math.cos(heading)*side,y:under?Math.min(-2,v.y+(close?2:16)):sub?Math.max(2,v.y+32):close?NavalFleet.types[v.type].deck+10:54,z:a.z-Math.cos(heading)*dist-Math.sin(heading)*side,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
+ const heading=v.yaw+(behind?PI:0),close=cockpit&&!behind&&!sub,dist=close?-NavalFleet.types[v.type].length*.36:sub?70:Math.max(72,NavalFleet.types[v.type].length*.97);
+ const side=close?0:sub?23:Math.max(36,NavalFleet.types[v.type].length*.58),yaw=close?ang(heading+gunPan):scope?heading:heading-Math.atan2(side,dist);
+ const pitch=close?gunTilt:scope?0:under?-.17:-.30,f=Math.max(Math.min(.90*H,1.32*W),W*.56)*(scope?1.8:close?1.35:1);
+ cam={x:a.x-Math.sin(heading)*dist+Math.cos(heading)*side,y:under?Math.min(-2,v.y+(close?2:16)):sub?Math.max(2,v.y+32):close?NavalFleet.types[v.type].deck+10:Math.max(33,NavalFleet.types[v.type].deck+NavalFleet.types[v.type].length*.39),z:a.z-Math.cos(heading)*dist-Math.sin(heading)*side,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
  if(scope)Object.assign(cam,{x:head.x+Math.sin(heading)*.8,y:clearScope?head.y:Math.min(-.6,head.y),z:head.z+Math.cos(heading)*.8});
  if(under&&!scope){
    // Prevent the chase camera clipping into a continuous island slope.
