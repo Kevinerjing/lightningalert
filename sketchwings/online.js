@@ -194,7 +194,7 @@ globalThis.Online=(()=>{
      s.heard[id]=time;
      s.inputs[id]={eject:msg.eject===s.world.planes[id].life?msg.eject:0,turn:number(msg.turn,-1,1),climb:number(msg.climb,-1,1),
        throttle:number(msg.throttle,SeaRoles.role(s.world,id)==='ship'?-1:.45,1,1),boost:msg.boost===true,brake:msg.brake===true,
-       fire:msg.fire===true,missile:msg.missile===true,scope:msg.scope===true,aim:Array.isArray(msg.aim)&&msg.aim.length===2&&msg.aim.every(Number.isFinite)?[number(msg.aim[0],-Math.PI,Math.PI),number(msg.aim[1],-.5,NavalFleet.sightLimit(msg.missile===true))]:undefined,lock:q&&q.team!==s.world.planes[id].team?q:null}
+       fire:msg.fire===true,missile:msg.missile===true,scope:msg.scope===true,aim:Array.isArray(msg.aim)&&msg.aim.length===2&&msg.aim.every(Number.isFinite)?[number(msg.aim[0],-Math.PI,Math.PI),number(msg.aim[1],-.5,NavalFleet.sightLimit(msg.missile===true))]:undefined,aimRange:Number.isFinite(msg.aimRange)?number(msg.aimRange,5,NavalFleet.sightRange(msg.missile===true)):undefined,lock:q&&q.team!==s.world.planes[id].team?q:null}
      // Browsers throttle the host's timer in the background. Inputs from
      // an active pilot can also advance the same monotonic simulation clock.
      if(globalThis.document?.hidden&&time-s.last>=14)tick(s)
@@ -414,7 +414,7 @@ globalThis.Online=(()=>{
      if(t-s.received>8200){recover(s);return}
      if(t-s.sent<16)return;
      send(s.link,{type:'input',eject:cmd.eject,turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
-       boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,missile:cmd.missile,scope:cmd.scope,aim:cmd.aim,lock:OnlineState.remote(cmd.lock?.id,s.self)},true);
+       boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,missile:cmd.missile,scope:cmd.scope,aim:cmd.aim,aimRange:cmd.aimRange,lock:OnlineState.remote(cmd.lock?.id,s.self)},true);
      s.sent=t;// Keep held fire in the latest control state; update() releases it.
    }
  }

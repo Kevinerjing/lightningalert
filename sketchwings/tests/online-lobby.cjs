@@ -210,6 +210,18 @@ const humans=game=>game.world.planes.filter(p=>p.human).length;
   for(let i=0;i<4;i++){helmGuest.update({throttle:0,fire:true,missile:true,aim:[0,1.54]},.033);advance(33)}
   const high=helmHost.world.fleet.rounds.find(r=>r.source===hsv.id&&r.kind===1&&r.target===-1);
   assert(high&&high.to[1]-high.from[1]>349,'host clipped guests overhead AA aim');
+  // Assisted aim distances are transmitted separately, validated by the host,
+  // and still produce ordinary free-moving rounds rather than locked shots.
+  helmGuest.update({throttle:0,fire:false,missile:true},.033);advance(120);
+  hsv.aa=0;helmHost.world.fleet.rounds=[];
+  for(let i=0;i<4;i++){helmGuest.update({throttle:0,fire:true,missile:true,aim:[0,.2],aimRange:110},.033);advance(33)}
+  const short=helmHost.world.fleet.rounds.find(r=>r.source===hsv.id&&r.kind===1&&r.target===-1);
+  assert(short&&Math.abs(Math.hypot(...short.to.map((p,i)=>p-short.from[i]))-110)<.001,'host dropped guest focus distance');
+  helmGuest.update({throttle:0,fire:false,missile:true},.033);advance(120);
+  hsv.aa=0;helmHost.world.fleet.rounds=[];
+  for(let i=0;i<4;i++){helmGuest.update({throttle:0,fire:true,missile:true,aim:[0,.2],aimRange:9999},.033);advance(33)}
+  const clamped=helmHost.world.fleet.rounds.find(r=>r.source===hsv.id&&r.kind===1&&r.target===-1);
+  assert(clamped&&Math.hypot(...clamped.to.map((p,i)=>p-clamped.from[i]))<=350.001,'host accepted out-of-range shot');
   helmGuest.stop();helmHost.stop();advance(1000);
   const plain=await pilot('Plain','PLAIN',null,{fleetEnabled:false});
   await pilot('Unavailable','PLAIN',null,{role:'sub'},/unavailable/);plain.stop();advance(1000);

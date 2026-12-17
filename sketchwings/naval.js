@@ -200,13 +200,13 @@ globalThis.NavalFleet=(()=>{
    return q;
  }
  // Game camera helpers shared by both external and gun-sight views.
- const sightLimit=aa=>aa?Math.PI*.495:1.1;
+ const sightLimit=aa=>aa?Math.PI*.495:1.1, sightRange=aa=>aa?350:700;
  function scanAim(yaw,pitch,dx,dy,aa){
    const a=yaw+dx;return [atan2(sin(a),cos(a)),clamp(pitch+dy,-.5,sightLimit(aa))]
  }
- function sightPoint(s,t,aa,aim){
+ function sightPoint(s,t,aa,aim,aimRange){
    const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,sightLimit(aa)),dy=sin(pitch);
-   const distance=Math.min(aa?350:700,dy<-.0001?y/-dy:Infinity);
+   const distance=Math.min(finite(aimRange)?clamp(aimRange,5,sightRange(aa)):sightRange(aa),dy<-.0001?y/-dy:Infinity);
    return {id:-1,x:x+sin(yaw)*distance*cos(pitch),y:Math.max(0,y+dy*distance),z:z+cos(yaw)*distance*cos(pitch)}
  }
  function screenAim(s,t,aa,cam,view,x,y){
@@ -217,18 +217,33 @@ globalThis.NavalFleet=(()=>{
    const from=gunOrigin(s,t,aa?1:0),q=[cam.x+r[0]*d-from[0],cam.y+r[1]*d-from[1],cam.z+r[2]*d-from[2]];
    return [atan2(q[0],q[2]),clamp(atan2(q[1],hypot(q[0],q[2])),-.5,sightLimit(aa))]
  }
- function sightCamera(s,t,aa,aim,close){
-   const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,sightLimit(aa));
+ function sightCamera(s,t,aa,aim,close,focus=null){
+   const [x,y,z]=gunOrigin(s,t,aa?1:0),look=focus?contactAim(s,t,aa,focus):aim,yaw=look[0],pitch=clamp(look[1],-.5,sightLimit(aa));
    if(close)return {x,y,z,yaw,pitch};
    // Orbit above the water around the viewed sector, not around a fixed bow.
    const d=types[s.type],back=d.length*1.88,side=d.length*.20;
    const cam={x:x-sin(yaw)*back+cos(yaw)*side,y:Math.max(28,d.deck+d.length*.29),z:z-cos(yaw)*back-sin(yaw)*side};
-   const q=sightPoint(s,t,aa,aim),dx=q.x-cam.x,dy=q.y-cam.y,dz=q.z-cam.z;
+   const q=focus||sightPoint(s,t,aa,aim),dx=q.x-cam.x,dy=q.y-cam.y,dz=q.z-cam.z;
    return {...cam,yaw:atan2(dx,dz),pitch:atan2(dy,hypot(dx,dz))}
  }
  function contactAim(s,t,aa,q){
    const [x,y,z]=gunOrigin(s,t,aa?1:0),dx=q.x-x,dz=q.z-z;
    return scanAim(atan2(dx,dz),atan2(q.y-y,hypot(dx,dz)),0,0,aa)
+ }
+ // Optional arcade sight assistance. Keep the camera on the selected
+ // character, but show the separate point where the game projectile travels.
+ // No target id or homing is attached to a fired round.
+ function focusAim(s,t,aa,q){
+   const from=gunOrigin(s,t,aa?1:0),limit=sightRange(aa),speed=aa?780:650;
+   const current=hypot(q.x-from[0],q.y-from[1],q.z-from[2]);
+   const vx=finite(q.vx)?q.vx:0,vy=finite(q.vy)?q.vy:0,vz=finite(q.vz)?q.vz:0;
+   let duration=clamp(current/speed,.13,limit/speed),point={x:q.x,y:q.y,z:q.z};
+   for(let i=0;i<4;i++){
+     point={x:q.x+vx*duration,y:Math.max(0,q.y+vy*duration),z:q.z+vz*duration};
+     duration=clamp(hypot(point.x-from[0],point.y-from[1],point.z-from[2])/speed,.13,limit/speed)
+   }
+   const distance=hypot(point.x-from[0],point.y-from[1],point.z-from[2]),aim=contactAim(s,t,aa,point),range=clamp(distance,5,limit);
+   return {aim,range,point:sightPoint(s,t,aa,aim,range),inRange:current<=limit&&distance<=limit,focus:q}
  }
  // Direction indicators are camera-space, including aircraft near the zenith
  // or behind the current view. They do not change targeting or fire.
@@ -244,13 +259,13 @@ globalThis.NavalFleet=(()=>{
    const scale=Math.min((W*.39)/Math.max(.0001,Math.abs(x)),(H*.32)/Math.max(.0001,Math.abs(y)));
    return {x:cam.cx+x*scale,y:cam.cy+y*scale,visible:false,angle:atan2(y,x)}
  }
- function playerFire(w,s,aa,aim){
+ function playerFire(w,s,aa,aim,aimRange){
    if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next)||w.fleet.rounds.length>=48)return false;
    const a=target(s,w.time),range=aa?350:700;
    let q;
    // Game-only free fire from the on-screen sight. No automatic target binding.
    if(Array.isArray(aim)&&aim.length===2&&aim.every(finite)){
-     q=sightPoint(s,w.time,aa,aim)
+     q=sightPoint(s,w.time,aa,aim,aimRange)
    }else q=playerTarget(w,s,aa)||{id:-1,x:a.x+sin(s.yaw)*range,y:aa?180:1,z:a.z+cos(s.yaw)*range};
    fire(w.fleet,s,aa?1:q.sub?2:0,q,w.time);
    if(aa)s.aa=w.time+1.2;else s.next=w.time+2.8;return true
@@ -863,6 +878,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,gunOrigin,sightPoint,screenAim,scanAim,sightLimit,sightCamera,contactAim,contactCue,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,gunOrigin,sightPoint,screenAim,scanAim,sightLimit,sightRange,sightCamera,contactAim,focusAim,contactCue,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 
