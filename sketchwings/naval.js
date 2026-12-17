@@ -633,7 +633,7 @@ globalThis.NavalFleet=(()=>{
  function render(g,f,t,project,cam,W,H,map,chart,viewerTeam=0,planes=[]){
    if(!f)return;
    const night=map===1,ships=f.ships.map(s=>({s,a:pos(s,t)})).map(o=>({...o,q:project(o.a.x,types[o.s.type].deck/2,o.a.z)})).sort((a,b)=>b.q.d-a.q.d);
-   const nearIds=new Set(ships.filter(({s,q})=>{const span=cam.f*types[s.type].length/Math.max(q.d,15);return q.d>-100&&q.d<850&&q.x>-span&&q.x<W+span&&q.y>-span&&q.y<H+span}).sort((a,b)=>cam.f*types[b.s.type].length/Math.max(b.q.d,15)-cam.f*types[a.s.type].length/Math.max(a.q.d,15)).slice(0,2).map(o=>o.s.id));
+   const nearIds=new Set(ships.filter(({s,q})=>{const span=cam.f*types[s.type].length/Math.max(q.d,15);return q.d>-100&&q.d<850&&q.x>-span&&q.x<W+span&&q.y>-span&&q.y<H+span}).sort((a,b)=>Number(b.s.owner===0)-Number(a.s.owner===0)||cam.f*types[b.s.type].length/Math.max(b.q.d,15)-cam.f*types[a.s.type].length/Math.max(a.q.d,15)).slice(0,2).map(o=>o.s.id));
    function visible(x,y,z){
      if(!chart)return true;
      const dist=hypot(x-cam.x,z-cam.z),n=Math.min(50,Math.ceil(dist/28));
@@ -712,7 +712,7 @@ globalThis.NavalFleet=(()=>{
          poly([[side*r,.1,z],[side*(r+w),.1,z-d.length*.06],[side*(r+w*.74),.1,z-d.length*.10],[side*(r+w*.17),.1,z-d.length*.07]].map(water),'#e5f8f3',(.33-j*.026)*wake);
        }
      }
-     const mesh=meshes[s.type],near=span>260&&nearIds.has(s.id),medium=span>125;
+     const mesh=meshes[s.type],near=(span>260||s.owner===0&&span>170)&&nearIds.has(s.id),medium=span>125;
      // Sort actual face centres before projection; high detail only near the camera.
      const sorted=all=>all.map(f=>{const pts=f.pts.map(world),c=f.center?world(f.center):pts.reduce((a,p)=>a.map((u,i)=>u+p[i]/pts.length),[0,0,0]);return {pts,c:f.c,r:f.r,dist:project(...c).d}}).sort((a,b)=>b.dist-a.dist);
      for(const f of sorted(medium?mesh.hull.concat(mesh.hullDetails):mesh.hull))poly(f.pts,f.c,1-sink*.35,span>75,true);
