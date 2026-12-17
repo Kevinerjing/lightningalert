@@ -354,19 +354,19 @@ globalThis.SeaRoles=(()=>{
  }
  add([[0,1,-23],[0,8,-30],[0,8,-22],[0,2,-13]],'#4b5b64');
  add([[0,-1,-23],[0,-7,-30],[0,-7,-22],[0,-2,-13]],'#394851');
- // Five curved, pitched bronze blades, hub and shaft at the physical stern.
+ // Three curved, pitched matte steel blades, hub and shaft at the physical stern.
  const propeller=[];
  for(let i=0;i<12;i++){
    const a=i*T/12,b=(i+1)*T/12;
    const point=(r,u,z)=>[r*cos(u),r*sin(u),z];
-   propeller.push({pts:[point(.85,a,-30.8),point(.85,b,-30.8),point(.75,b,-33.2),point(.75,a,-33.2)],c:'#817b62'});
-   propeller.push({pts:[point(0,a,-34),point(.75,a,-33.2),point(.75,b,-33.2)],c:'#a59b76'})
+   propeller.push({pts:[point(.85,a,-30.8),point(.85,b,-30.8),point(.75,b,-33.2),point(.75,a,-33.2)],c:'#4f5a5e'});
+   propeller.push({pts:[point(0,a,-34),point(.75,a,-33.2),point(.75,b,-33.2)],c:'#68777c'})
  }
- for(let k=0;k<5;k++){
-   const a=k*T/5,blade=(r,s,z)=>[r*cos(a+s),r*sin(a+s),z];
-   const root=blade(.65,-.12,-32),mid=blade(2.3,-.37,-31.5),tip=blade(4.1,-.55,-32.5),tip2=blade(4.25,-.12,-33.35),outer=blade(3.25,.25,-33.1),inner=blade(1.05,.3,-32.6);
-   propeller.push({pts:[root,mid,tip,tip2,outer,inner],c:'#a29977',spin:true});
-   propeller.push({pts:[root,tip2,outer,inner],c:'#716c55',spin:true})
+ for(let k=0;k<3;k++){
+   const a=k*T/3,blade=(r,s,z)=>[r*cos(a+s),r*sin(a+s),z];
+   const root=blade(.65,-.12,-32),mid=blade(2.1,-.38,-31.9),edge=blade(3.15,-.50,-32.3),tip=blade(3.75,-.42,-32.65),tip2=blade(3.85,-.18,-33),rim=blade(3.52,.04,-33.22),outer=blade(2.7,.23,-33.1),inner=blade(1.05,.26,-32.6);
+   propeller.push({pts:[root,mid,edge,tip,tip2, rim,outer,inner],c:'#657479',spin:true});
+   propeller.push({pts:[root,tip2,rim,outer,inner],c:'#49585d',spin:true})
  }
  function polygon(g,project,pts,c,W,H,alpha=1){
    const q=pts.map(p=>project(...p));if(q.some(p=>p.d<2)||q.every(p=>p.x<0)||q.every(p=>p.x>W)||q.every(p=>p.y<0)||q.every(p=>p.y>H))return;
@@ -414,7 +414,7 @@ globalThis.SeaRoles=(()=>{
      const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||center.x<-W||center.x>W*2)continue;
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
      const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
-     const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,s.speed||0)*1.5:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
+     const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(0,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
      const faces=[...hull,...propeller].map(f=>{const p=f.pts.map(q=>transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q));return {c:f.c,p,d:p.reduce((n,q)=>n+project(...q).d,0)/p.length}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
      faces.sort((a,b)=>b.d-a.d);
      for(const face of faces)polygon(g,project,face.p,face.c,W,H,under?.98:1);
