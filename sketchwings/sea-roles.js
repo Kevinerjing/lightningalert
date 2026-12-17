@@ -148,24 +148,106 @@ globalThis.SeaRoles=(()=>{
    const k=j*c.size+i,fx=u-i,fz=v-j,a=c.bed;
    return (a[k]*(1-fx)+a[k+1]*fx)*(1-fz)+(a[k+c.size]*(1-fx)+a[k+c.size+1]*fx)*fz
  }
+ // Each lattice point conservatively covers its adjacent half-cell.
+ // Cache the maximum elevation per block to reject deep/open-water contacts
+ // cheaply, then check every lattice point touching the oriented hull.
+ const terrainCache=new WeakMap(),tile=16;
+ function terrainGrid(c){
+   let g=terrainCache.get(c);if(g)return g;
+   const n=c.size,cols=Math.ceil(n/tile),heights=new Float32Array(n*n),maxima=new Float32Array(cols*cols);maxima.fill(-Infinity);
+   const stride=c.landStep||4,land=c.landMesh;
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+     const k=j*n+i;let y=c.bed?.[k]??(c.height?.[k]||-90);
+     if(land){
+       const x0=Math.floor(i/stride)*stride,z0=Math.floor(j/stride)*stride,x1=Math.min(n-1,x0+stride),z1=Math.min(n-1,z0+stride);
+       const u=(i-x0)/stride,v=(j-z0)/stride,a=land[z0*n+x0],b=land[z0*n+x1],d=land[z1*n+x0],e=land[z1*n+x1];
+       const mesh=u+v<=1?a+(b-a)*u+(d-a)*v:e+(d-e)*(1-u)+(b-e)*(1-v);
+       if(mesh>.01)y=Math.max(y,mesh);
+     }
+     heights[k]=y;const t=Math.floor(j/tile)*cols+Math.floor(i/tile);maxima[t]=Math.max(maxima[t],y)
+   }
+   g={n,cols,heights,maxima};terrainCache.set(c,g);return g
+ }
+ function terrainAt(c,x,z){
+   if(!c?.bed)return -90;
+   const g=terrainGrid(c),u=c.size/2+x/c.unit,v=c.size/2+z/c.unit,i=Math.floor(u),j=Math.floor(v);
+   if(i<0||j<0||i>=g.n-1||j>=g.n-1)return -90;
+   const k=j*g.n+i,a=g.heights,fx=u-i,fz=v-j;
+   return (a[k]*(1-fx)+a[k+1]*fx)*(1-fz)+(a[k+g.n]*(1-fx)+a[k+g.n+1]*fx)*fz
+ }
+ function rectDepth(p,d,x,z,hx,hz){
+   const dx=x-p.x,dz=z-p.z,cs=cos(p.yaw),sn=sin(p.yaw);
+   return Math.max(0,Math.min(d.b*Math.abs(cs)+d.l*Math.abs(sn)+hx-Math.abs(dx),
+     d.b*Math.abs(sn)+d.l*Math.abs(cs)+hz-Math.abs(dz),
+     d.b+hx*Math.abs(cs)+hz*Math.abs(sn)-Math.abs(dx*cs-dz*sn),
+     d.l+hx*Math.abs(sn)+hz*Math.abs(cs)-Math.abs(dx*sn+dz*cs)))
+ }
  function terrainPenetration(w,v,p){
    const d=dimensions(v),cs=cos(p.yaw),sn=sin(p.yaw);
-   let bad=Math.max(0,hypot(p.x,p.z)-1110);
-   if(!w.seaChart)return bad;
-   const bridge=w.seaChart.bridge;
-   for(let j=0,n=Math.ceil(d.l*2/10);j<=n;j++){
-     const l=mix(-d.l,d.l,j/n);
-     for(const b of [-d.b,0,d.b]){
-       const x=p.x+cs*b+sn*l,z=p.z-sn*b+cs*l;
-       bad=Math.max(bad,bedAt(w,x,z)-(p.y-d.below-1));
-       if(bridge){const [[west,z0],[east]]=bridge;if(Math.abs(z-z0)<10&&[west+64,east-73].some(q=>Math.abs(q-x)<7))bad=Math.max(bad,10-Math.abs(z-z0))}
+   let bad=0;
+   for(const b of [-d.b,d.b])for(const l of [-d.l,d.l])bad=Math.max(bad,hypot(p.x+cs*b+sn*l,p.z-sn*b+cs*l)-1110);
+   const c=w.seaChart;if(!c)return bad;
+   const g=terrainGrid(c),u=c.unit,pad=u*Math.SQRT1_2,mid=c.size/2,limit=p.y-d.below-1;
+   const bx=d.b*Math.abs(cs)+d.l*Math.abs(sn)+pad,bz=d.b*Math.abs(sn)+d.l*Math.abs(cs)+pad;
+   const i0=Math.max(0,Math.ceil(mid+(p.x-bx)/u)),i1=Math.min(g.n-1,Math.floor(mid+(p.x+bx)/u));
+   const j0=Math.max(0,Math.ceil(mid+(p.z-bz)/u)),j1=Math.min(g.n-1,Math.floor(mid+(p.z+bz)/u));
+   for(let tj=Math.floor(j0/tile);tj<=Math.floor(j1/tile);tj++)for(let ti=Math.floor(i0/tile);ti<=Math.floor(i1/tile);ti++){
+     if(g.maxima[tj*g.cols+ti]<=limit+bad)continue;
+     for(let j=Math.max(j0,tj*tile);j<=Math.min(j1,(tj+1)*tile-1);j++)for(let i=Math.max(i0,ti*tile);i<=Math.min(i1,(ti+1)*tile-1);i++){
+       const y=g.heights[j*g.n+i];if(y<=limit+bad)continue;
+       const dx=(i-mid)*u-p.x,dz=(j-mid)*u-p.z;
+       if(Math.abs(dx*cs-dz*sn)<=d.b+pad&&Math.abs(dx*sn+dz*cs)<=d.l+pad)bad=Math.max(bad,y-limit);
      }
+   }
+   if(c.bridge){
+     const [[west,z0],[east]]=c.bridge;
+     for(const x of [west+64,east-73])bad=Math.max(bad,rectDepth(p,d,x,z0,7,10));
+     // All five surface ships have masts above this low road deck.
+     // Submarines can still pass beneath it with their mast retracted.
+     if(!v.sub)bad=Math.max(bad,rectDepth(p,d,(west+east)/2,z0,(east-west)/2,6));
    }
    return bad
  }
  function blocked(w,v,a,b){
-   const next=terrainPenetration(w,v,b);
-   return (next>1e-5&&next>=terrainPenetration(w,v,a)-1e-6)||hullCollision(w,v,a,b)
+   const d=dimensions(v),turn=angle(b.yaw-a.yaw),distance=hypot(b.x-a.x,b.z-a.z,b.y-a.y)+Math.abs(turn)*hypot(d.l,d.b);
+   const n=Math.max(1,Math.ceil(distance/1.5));let before=a,old=terrainPenetration(w,v,a);
+   for(let i=1;i<=n;i++){
+     const t=i/n,next=i===n?b:{x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t),yaw:angle(a.yaw+turn*t)};
+     const value=terrainPenetration(w,v,next);
+     if(value>1e-5&&value>=old-1e-6||hullCollision(w,v,before,next))return true;
+     before=next;old=value
+   }
+   return false
+ }
+ // Ray tests share the same conservative ground surface as navigation.
+ // Sample at most one height-field cell apart, not just at the hull centre.
+ function terrainVisible(c,cam,x,y,z){
+   if(!c?.bed)return true;
+   const dx=x-cam.x,dz=z-cam.z,dy=y-cam.y,n=Math.max(1,Math.ceil(hypot(dx,dz,dy)/(c.unit*.5)));
+   const g=terrainGrid(c),mid=g.n/2;
+   for(let i=1;i<n;i++){
+     const t=i/n,yy=cam.y+dy*t;if(yy>70)continue;
+     const xx=cam.x+dx*t,zz=cam.z+dz*t,u=mid+xx/c.unit,v=mid+zz/c.unit,ix=Math.floor(u),iz=Math.floor(v);
+     if(ix<0||iz<0||ix>=g.n-1||iz>=g.n-1)continue;
+     const tx=ix>>4,tz=iz>>4,TX=(ix+1)>>4,TZ=(iz+1)>>4;
+     if(Math.max(g.maxima[tz*g.cols+tx],g.maxima[tz*g.cols+TX],g.maxima[TZ*g.cols+tx],g.maxima[TZ*g.cols+TX])<=yy+.25)continue;
+     if(terrainAt(c,xx,zz)>yy+.25)return false
+   }
+   return true
+ }
+ // Pull the camera toward its focal vessel before the first terrain contact.
+ // This prevents a cliff appearing as a see-through wall in chase view.
+ function safeCamera(c,anchor,cam,under=false){
+   if(!c?.bed)return cam;
+   const n=Math.max(1,Math.ceil(hypot(cam.x-anchor.x,cam.y-anchor.y,cam.z-anchor.z)/2));
+   for(let i=1;i<=n;i++){
+     const t=i/n,x=mix(anchor.x,cam.x,t),y=mix(anchor.y,cam.y,t),z=mix(anchor.z,cam.z,t);
+     if(terrainAt(c,x,z)+2>y){
+       const k=Math.max(0,(i-2)/n);
+       return {...cam,x:mix(anchor.x,cam.x,k),y:mix(anchor.y,cam.y,k),z:mix(anchor.z,cam.z,k)}
+     }
+   }
+   return cam
  }
  // Arcade steering remains responsive at low speed; each axis is checked
  // separately so a stopped hull can reverse course or safely change depth.
@@ -273,7 +355,7 @@ globalThis.SeaRoles=(()=>{
    for(const v of vs){
      if(!v.sub&&!v.mobile&&v.hp>0){
        const old=NavalFleet.pos(v,Math.max(0,w.time-dt)),now=pose(w,v);
-       if(hullCollision(w,v,{...old,yaw:v.yaw},now)){
+       if(blocked(w,v,{...old,yaw:v.yaw},now)){
          Object.assign(v,{x:old.x,z:old.z,mobile:true,speed:0,home:[old.x,old.z,v.yaw]})
        }
      }
@@ -425,8 +507,10 @@ globalThis.SeaRoles=(()=>{
    g.restore()
  }
  const propPhases=new Map();
- function render(g,f,t,project,cam,W,H,under=false){
+ function render(g,f,t,project,cam,W,H,under=false,chart=null){
    if(!f?.subs)return;
+   const visible=(x,y,z)=>terrainVisible(chart,cam,x,y,z);
+   const faceVisible=pts=>{const a=pts.reduce((a,p)=>a.map((v,i)=>v+p[i]/pts.length),[0,0,0]);return visible(...a)};
    g.save();
    if(under){
      // Visible submerged part of nearby surface hulls.
@@ -441,7 +525,7 @@ globalThis.SeaRoles=(()=>{
        }
        faces.push({p:q.map(([x,z])=>at(x*.75,-d.draft,z)),c:'#35413f'});
        faces.sort((a,b)=>b.p.reduce((n,p)=>n+project(...p).d,0)/b.p.length-a.p.reduce((n,p)=>n+project(...p).d,0)/a.p.length);
-       for(const face of faces)polygon(g,project,face.p,face.c,W,H,.88)
+       for(const face of faces)if(faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,.88)
      }
    }
    const subs=f.subs.filter(s=>s.hp>0||t-s.deadAt<5).slice().sort((a,b)=>project(b.x,b.y,b.z).d-project(a.x,a.y,a.z).d);
@@ -453,10 +537,13 @@ globalThis.SeaRoles=(()=>{
      const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(0,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
      const faces=[...hull,...scopeMesh(s),...propeller].map(f=>{const p=f.pts.map(q=>transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q));return {c:f.c,p,d:p.reduce((n,q)=>n+project(...q).d,0)/p.length}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
      faces.sort((a,b)=>b.d-a.d);
-     for(const face of faces)polygon(g,project,face.p,face.c,W,H,under?.98:1);
+     const checks=[-31,0,31].flatMap(z=>[0,8].map(y=>visible(...transform([0,y,z]))));
+     if(!checks.some(Boolean))continue;
+     const partial=!checks.every(Boolean);
+     for(const face of faces)if(!partial||faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,under?.98:1);
      for(let i=0;i<12&&s.speed>1;i++){
        const z=-34-i*2.4,x=sin(i*2.4+t*5)*1.3;
-       const a=project(...transform([x,under?i*.17:Math.max(0,-s.y),z]));
+       const point=transform([x,under?i*.17:Math.max(0,-s.y),z]);if(!visible(...point))continue;const a=project(...point);
        if(a.d>4&&a.x>=0&&a.x<W&&a.y>=0&&a.y<H){
          g.globalAlpha=(1-i/13)*.55;g.fillStyle=under?'#9dd8dd':'#d4f3f6';g.beginPath();g.arc(a.x,a.y,clamp(cam.f*(.45+i*.1)/a.d,.5,4),0,T);g.fill()
        }
@@ -467,11 +554,11 @@ globalThis.SeaRoles=(()=>{
      const sy=sin(tor.yaw),cy=cos(tor.yaw);
      for(let j=16;j>=0;j--){
        const d=j*2.7;if(d>tor.age*52)continue;
-       const p=project(tor.x-sy*d,under?tor.y:0.12,tor.z-cy*d);
+       const point=[tor.x-sy*d,under?tor.y:0.12,tor.z-cy*d];if(!visible(...point))continue;const p=project(...point);
        if(p.d<3||p.x<0||p.y<0||p.x>W||p.y>H)continue;
        g.globalAlpha=(1-j/17)*.7;g.fillStyle=under?'#c1f0df':'#e5fbff';g.beginPath();g.ellipse(p.x,p.y,clamp(cam.f*(.45+j*.045)/p.d,.5,6),clamp(cam.f*.3/p.d,.5,4),0,0,T);g.fill()
      }
-     if(under){
+     if(under&&visible(tor.x,tor.y,tor.z)){
        const x=tor.x,z=tor.z,y=tor.y;
        polygon(g,project,[[x+cy*.75,y,z-sy*.75],[x+sy*3,y,z+cy*3],[x-cy*.75,y,z+sy*.75],[x-sy*3,y,z-cy*3]],'#a3b4aa',W,H,.95);
        const p=project(x,y,z);if(p.d>3){g.globalAlpha=1;g.fillStyle='#f9d38a';g.beginPath();g.arc(p.x,p.y,clamp(cam.f*.4/p.d,.7,4),0,T);g.fill()}
@@ -479,7 +566,7 @@ globalThis.SeaRoles=(()=>{
    }
    for(const e of f.splashes){
      const age=t-e.t;if(age<0||age>2)continue;
-     const p=project(e.x,under?e.y:0,e.z);if(p.d<3)continue;
+     if(!visible(e.x,under?e.y:0,e.z))continue;const p=project(e.x,under?e.y:0,e.z);if(p.d<3)continue;
      const r=clamp(cam.f*(3+age*24)/p.d,1,140);
      const glow=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);glow.addColorStop(0,age<.27?'#fff1aa':'rgba(214,244,248,.75)');glow.addColorStop(1,'rgba(167,219,234,0)');
      g.globalAlpha=1-age/2;g.fillStyle=glow;g.fillRect(p.x-r,p.y-r,r*2,r*2);
@@ -502,5 +589,5 @@ globalThis.SeaRoles=(()=>{
    }
    g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';if(!compact)g.fillText(v.sub?'SONAR · 1450':'RADAR · 1450',cx,cy-radius-8);g.restore()
  }
- return {scopeMaxDepth,scopePose,scopeAllowed,configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,render,underwater,sonar};
+ return {scopeMaxDepth,scopePose,scopeAllowed,configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,terrainAt,terrainVisible,safeCamera,render,underwater,sonar};
 })();

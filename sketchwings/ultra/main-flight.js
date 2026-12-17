@@ -1475,7 +1475,7 @@ function scenery(time){
  if(flyMap===2)Harbour.render(sky,cam,W,H,time);
  else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
- if(sim.fleet){NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team,time===sim.time?sim.planes:[]);SeaRoles.render(g,sim.fleet,time,project,cam,W,H,false)}
+ if(sim.fleet){NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team,time===sim.time?sim.planes:[]);SeaRoles.render(g,sim.fleet,time,project,cam,W,H,false,sim.seaChart)}
  if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
 }
 function drawSea(v){
@@ -1488,17 +1488,22 @@ function drawSea(v){
  cam={x:a.x-Math.sin(heading)*dist+Math.cos(heading)*side,y:under?Math.min(-2,v.y+(close?2:16)):sub?Math.max(2,v.y+32):close?NavalFleet.types[v.type].deck+10:Math.max(33,NavalFleet.types[v.type].deck+NavalFleet.types[v.type].length*.39),z:a.z-Math.cos(heading)*dist-Math.sin(heading)*side,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
  if(!sub&&!behind){const sight=NavalFleet.sightCamera(v,sim.time,missileMode,[ang(v.yaw+gunPan),gunTilt],close);Object.assign(cam,sight);yaw=sight.yaw;pitch=sight.pitch}
  if(scope)Object.assign(cam,{x:head.x+Math.sin(heading)*.8,y:clearScope?head.y:Math.min(-.6,head.y),z:head.z+Math.cos(heading)*.8});
- if(under&&!scope){
-   // Prevent the chase camera clipping into a continuous island slope.
-   if(cam.y<drawCoast.seabed(cam.x,cam.z)+3){
-     for(let i=0;i<8&&cam.y<drawCoast.seabed(cam.x,cam.z)+3;i++){
-       cam.x+=(a.x-cam.x)*.22;cam.z+=(a.z-cam.z)*.22
+ if(!scope&&!close){
+   const anchor={x:a.x,y:sub?(under?v.y:Math.max(3,v.y+12)):NavalFleet.types[v.type].deck+5,z:a.z};
+   const safe=SeaRoles.safeCamera(sim.seaChart,anchor,cam,under);
+   if(safe.x!==cam.x||safe.y!==cam.y||safe.z!==cam.z){
+     Object.assign(cam,safe);
+     if(!sub&&!behind){
+       const q=NavalFleet.sightPoint(v,sim.time,missileMode,[ang(v.yaw+gunPan),gunTilt]);
+       yaw=Math.atan2(q.x-cam.x,q.z-cam.z);pitch=Math.atan2(q.y-cam.y,Math.hypot(q.x-cam.x,q.z-cam.z));
+     }else{
+       yaw=Math.atan2(a.x-cam.x,a.z-cam.z);pitch=Math.atan2(anchor.y-cam.y,Math.hypot(a.x-cam.x,a.z-cam.z));
      }
-     cam.y=Math.min(-2,Math.max(cam.y,drawCoast.seabed(cam.x,cam.z)+3))
+     Object.assign(cam,{yaw,pitch})
    }
  }
  view=basis(yaw,pitch,0);
- if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);drawCoast.underwater(g,cam,W,H,project);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true)}
+ if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);drawCoast.underwater(g,cam,W,H,project);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true,sim.seaChart)}
  else {
    scenery(sim.time);shots();
    for(const p of sim.planes.filter(p=>!p.dead).sort((a,b)=>projected(b).d-projected(a).d)){

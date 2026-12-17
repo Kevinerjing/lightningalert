@@ -704,17 +704,19 @@ globalThis.NavalFleet=(()=>{
    if(!f)return;
    const night=map===1,ships=f.ships.map(s=>({s,a:pos(s,t)})).map(o=>({...o,q:project(o.a.x,types[o.s.type].deck/2,o.a.z)})).sort((a,b)=>b.q.d-a.q.d);
    const nearIds=new Set(ships.filter(({s,q})=>{const span=cam.f*types[s.type].length/Math.max(q.d,15);return q.d>-100&&q.d<850&&q.x>-span&&q.x<W+span&&q.y>-span&&q.y<H+span}).sort((a,b)=>Number(b.s.owner===0)-Number(a.s.owner===0)||cam.f*types[b.s.type].length/Math.max(b.q.d,15)-cam.f*types[a.s.type].length/Math.max(a.q.d,15)).slice(0,2).map(o=>o.s.id));
+   const visibilityCache=new Map();let partial=false;
    function visible(x,y,z){
-     if(!chart)return true;
-     const dist=hypot(x-cam.x,z-cam.z),n=Math.min(50,Math.ceil(dist/28));
-     for(let i=1;i<n;i++){const a=i/n,xx=cam.x+(x-cam.x)*a,zz=cam.z+(z-cam.z)*a,yy=cam.y+(y-cam.y)*a;
-       if(yy>70)continue;
-       const ix=Math.floor(chart.size/2+xx/chart.unit),iz=Math.floor(chart.size/2+zz/chart.unit);
-       if(ix>=0&&iz>=0&&ix<chart.size&&iz<chart.size&&chart.height[iz*chart.size+ix]>yy+3)return false;
-     }
-     return true;
+     if(!chart||!globalThis.SeaRoles)return true;
+     const key=[Math.round(x/4),Math.round(y/3),Math.round(z/4)].join(',');
+     if(!visibilityCache.has(key))visibilityCache.set(key,SeaRoles.terrainVisible(chart,cam,x,y,z));
+     return visibilityCache.get(key)
    }
    function poly(world,c,alpha=1,shade=false,waterClip=false,r=0){
+     if(chart&&globalThis.SeaRoles&&world.length){
+       if(partial){const center=world.reduce((a,p)=>a.map((v,i)=>v+p[i]/world.length),[0,0,0]);if(!visible(...center))return;}
+       // Wake and bow foam never paint over dry ground.
+       if(world.every(p=>p[1]>=0&&p[1]<.2)&&world.some(p=>SeaRoles.terrainAt(chart,p[0],p[2])>.15))return;
+     }
      if(waterClip){
        const clipped=[];
        for(let i=0;i<world.length;i++){const a=world[i],b=world[(i+1)%world.length],inside=a[1]>=.035,next=b[1]>=.035;if(inside)clipped.push(a);if(inside!==next){const u=(.035-a[1])/(b[1]-a[1]);clipped.push(a.map((x,j)=>x+(b[j]-x)*u))}}
@@ -749,6 +751,7 @@ globalThis.NavalFleet=(()=>{
      g.beginPath();g.moveTo(clipped[0].x,clipped[0].y);for(const p of clipped.slice(1))g.lineTo(p.x,p.y);g.closePath();g.fill();
    }
    function light(x,y,z,r,c,alpha=1){
+     if(!visible(x,y,z))return;
      const p=project(x,y,z);if(p.d<5||p.x< -60||p.x>W+60||p.y< -60||p.y>H+60)return;
      r=clamp(cam.f*r/p.d,1,90);g.globalAlpha=alpha;const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
      gr.addColorStop(0,c);gr.addColorStop(1,'rgba(90,90,90,0)');g.fillStyle=gr;g.fillRect(p.x-r,p.y-r,r*2,r*2)
@@ -758,8 +761,14 @@ globalThis.NavalFleet=(()=>{
      const d=types[s.type],sink=s.hp<=0?clamp((t-s.deadAt)/8,0,1):0;
      if(sink>=1||q.d< -100||q.d>1700)continue;
      const span=cam.f*d.length/Math.max(q.d,15);
-     if(q.x< -span||q.x>W+span||q.y< -span||q.y>H+span||!visible(a.x,d.deck,a.z))continue;
-     const sy=sin(s.yaw),cy=cos(s.yaw),tilt=sink*.24+sin(t*.9+s.id)*.013;
+     if(q.x< -span||q.x>W+span||q.y< -span||q.y>H+span)continue;
+     const sy=sin(s.yaw),cy=cos(s.yaw);
+     const samples=[];
+     for(const z of [-d.length*.5,0,d.length*.5])for(const y of [0,d.deck,d.deck+24])samples.push(visible(a.x+sy*z,y,a.z+cy*z));
+     for(const x of [-d.width*.5,d.width*.5])for(const z of [-d.length*.35,d.length*.35])for(const y of [0,d.deck])samples.push(visible(a.x+sy*z+cy*x,y,a.z+cy*z-sy*x));
+     if(!samples.some(Boolean))continue;
+     partial=!samples.every(Boolean);
+     const tilt=sink*.24+sin(t*.9+s.id)*.013;
      const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x,a.z-sy*x+cy*z];
      if(!sink){
        // Irregular broken foam trails over the water, widening and fading aft.
@@ -835,7 +844,7 @@ globalThis.NavalFleet=(()=>{
        }
      }
    }
-   g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
+   partial=false;g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
    for(const r of f.rounds){
      const enemy=f.ships[r.source]?.team!==viewerTeam,age=t-r.start;
      for(let i=0;i<(r.kind===1?6:4);i++){
