@@ -132,7 +132,8 @@ globalThis.NavalFleet=(()=>{
      if(!(s.owner>=0)&&t>=s.next){
        const enemies=f.ships.filter(q=>q.team!==s.team&&q.hp>0)
          .map(q=>({q,d:hypot(q.x-a.x,q.z-a.z)+(q.type===0?100:0)})).sort((a,b)=>a.d-b.d);
-       if(enemies.length)fire(f,s,0,target(enemies[0].q,t),t);
+       const foe=enemies.find(o=>!f.subs?.length||o.d<950&&(!w.seaChart||SeaRoles.waterLine(w,a.x,a.z,pos(o.q,t).x,pos(o.q,t).z)));
+       if(foe)fire(f,s,0,target(foe.q,t),t);
        s.next=t+3.5+s.type*.65+(s.id%3)*.37;
      }
      if(!(s.owner>=0)&&t>=s.aa){
@@ -166,17 +167,20 @@ globalThis.NavalFleet=(()=>{
      return false;
    });
  }
- function playerFire(w,s,aa){
-   if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next))return false;
+ function playerTarget(w,s,aa){
    const a=target(s,w.time),list=aa?w.planes.filter(p=>p.active&&!p.dead&&p.shield<=0):[...w.fleet.ships,...(w.fleet.subs||[]).filter(v=>v.y>=-7)];
    let q=null,best=aa?390:950;
    for(const v of list){
      if(v.team===s.team||v.hp<=0)continue;
      const b=aa?v:v.sub?{...v,y:Math.max(0,v.y+6),vx:sin(v.yaw)*v.speed,vz:cos(v.yaw)*v.speed}:target(v,w.time);
      const d=hypot(b.x-a.x,b.y-a.y,b.z-a.z);
-     if(d<best){q=b;best=d}
+     if(d<best&&(aa||!w.seaChart||SeaRoles.waterLine(w,a.x,a.z,b.x,b.z))){q=b;best=d}
    }
-   if(!q)return false;
+   return q;
+ }
+ function playerFire(w,s,aa){
+   if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next)||w.fleet.rounds.length>=48)return false;
+   const q=playerTarget(w,s,aa);if(!q)return false;
    fire(w.fleet,s,aa?1:q.sub?2:0,q,w.time);
    if(aa)s.aa=w.time+1.2;else s.next=w.time+2.8;return true
  }
@@ -480,14 +484,14 @@ globalThis.NavalFleet=(()=>{
      const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x,a.z-sy*x+cy*z];
      if(!sink){
        // Translucent wake wedges and breaking bow foam anchored to water.
-       const tail=-d.length*.48;
-       poly([[-d.width*.48,.08,tail],[d.width*.48,.08,tail],[d.width*.72,.08,tail-45],[-d.width*.72,.08,tail-45]].map(world),'#254858',.20);
-       for(let j=0;j<12;j++){
-         const u=tail-j*5.8,v=u-6.5,r=d.width*.31+j*1.65,fade=(1-j/12);
+       const tail=-d.length*.48,wake=clamp((s.speed??8)/16,.12,1);
+       poly([[-d.width*.48,.08,tail],[d.width*.48,.08,tail],[d.width*.72,.08,tail-45],[-d.width*.72,.08,tail-45]].map(world),'#254858',.20*wake);
+       for(let j=0;j<18;j++){
+         const u=tail-j*4.1,v=u-5.4,r=d.width*.31+j*1.08,fade=(1-j/18);
          for(const side of [-1,1]){
-           const jitter=.65*sin(t*1.6+j*2.71+side);
-           poly([[side*(r+jitter),.15,u],[side*(r+3.2),.15,v],[side*(r+.8),.15,v],[side*(r-1.2),.15,u]].map(world),night?'#b4d4df':'#e6f9f6',.13+.24*fade);
-           if(span>100)poly([[side*(r*.5+jitter),.17,u-1],[side*(r*.55+2.7),.17,v],[side*r*.38,.17,v+1]].map(world),'#eafcff',.12*fade);
+           const jitter=.42*sin(t*1.6+j*.73+side);
+           poly([[side*(r+jitter),.15,u],[side*(r+2.2),.15,v],[side*(r+.4),.15,v],[side*(r-.8),.15,u]].map(world),night?'#b4d4df':'#e6f9f6',.09+.16*fade*wake);
+           if(span>100)poly([[side*(r*.5+jitter),.17,u-1],[side*(r*.55+2.7),.17,v],[side*r*.38,.17,v+1]].map(world),'#eafcff',.10*fade*wake);
          }
        }
        for(const side of [-1,1]){
@@ -550,6 +554,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 
