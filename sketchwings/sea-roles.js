@@ -172,10 +172,12 @@ globalThis.SeaRoles=(()=>{
  function steer(w,v,dt,cmd){
    const max=v.sub?20:26,rate=v.sub?.90:.27;
    let a=pose(w,v);
-   const desired=cmd.brake?0:clamp(cmd.throttle??.75,.45,1)*max*(cmd.boost?1.12:1);
+   const throttle=clamp(cmd.throttle??.75,v.sub?.45:-1,1);
+   const desired=cmd.brake?0:throttle*max*(throttle<0?.45:cmd.boost?1.12:1);
    v.speed=mix(v.speed||0,desired,1-Math.exp(-dt*.62));
+   if(Math.abs(v.speed)<.025&&desired===0)v.speed=0;
    const turn=clamp(cmd.turn||0,-1,1);
-   const nextYaw=angle(a.yaw+turn*rate*dt*(v.sub?.78+.22*v.speed/max:.4+.6*v.speed/max));
+   const nextYaw=angle(a.yaw+turn*rate*dt*(v.sub?.78+.22*v.speed/max:.4+.6*Math.abs(v.speed)/max));
    let next={...a,yaw:nextYaw};
    if(!blocked(w,v,a,next)){v.yaw=nextYaw;a=next}
    if(v.sub){
@@ -333,7 +335,7 @@ globalThis.SeaRoles=(()=>{
    if(p.p!==undefined&&(!arr(p.p,p.u.length)||p.p.some(x=>x<0||x>1)))return false;
    const owners=[...p.s.map(r=>r?.[0]),...p.u.map(r=>r?.[11])].filter(n=>n>=0);
    if(new Set(owners).size!==owners.length)return false;
-   return p.s.every(r=>arr(r,8)&&id(r[0])&&[0,1].includes(r[1])&&r[2]>=0&&r[2]<=35&&hypot(r[5],r[6])<=1180&&Math.abs(r[7])<=PI)&&
+   return p.s.every(r=>arr(r,8)&&id(r[0])&&[0,1].includes(r[1])&&r[2]>=-12&&r[2]<=35&&hypot(r[5],r[6])<=1180&&Math.abs(r[7])<=PI)&&
      p.u.every((r,i)=>arr(r,17)&&r[0]===10+i&&[0,1].includes(r[1])&&hypot(r[2],r[4])<=1180&&r[3]>=-60&&r[3]<=-2&&r[6]>=0&&r[6]<=180&&r[7]>=0&&r[7]<=30&&id(r[11]))&&
      p.t.every(r=>arr(r,9)&&hypot(r[0],r[2])<=1180&&r[1]>=-60&&r[1]<=-2&&[0,1].includes(r[4])&&id(r[5])&&r[6]>=0&&r[6]<=18&&r[7]>=0&&r[7]<=18&&r[8]>=-60&&r[8]<=-2)&&p.e.every(r=>arr(r,4))
  }
