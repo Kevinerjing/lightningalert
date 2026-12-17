@@ -199,8 +199,13 @@ globalThis.NavalFleet=(()=>{
    }
    return q;
  }
+ // Game camera helpers shared by both external and gun-sight views.
+ const sightLimit=aa=>aa?Math.PI*.495:1.1;
+ function scanAim(yaw,pitch,dx,dy,aa){
+   const a=yaw+dx;return [atan2(sin(a),cos(a)),clamp(pitch+dy,-.5,sightLimit(aa))]
+ }
  function sightPoint(s,t,aa,aim){
-   const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,1.1),dy=sin(pitch);
+   const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,sightLimit(aa)),dy=sin(pitch);
    const distance=Math.min(aa?350:700,dy<-.0001?y/-dy:Infinity);
    return {id:-1,x:x+sin(yaw)*distance*cos(pitch),y:Math.max(0,y+dy*distance),z:z+cos(yaw)*distance*cos(pitch)}
  }
@@ -210,7 +215,34 @@ globalThis.NavalFleet=(()=>{
    const r=ray.map(v=>v/len),range=aa?350:700;
    const d=r[1]<-.0001?Math.min(range*2,Math.max(5,(cam.y-2)/-r[1])):range;
    const from=gunOrigin(s,t,aa?1:0),q=[cam.x+r[0]*d-from[0],cam.y+r[1]*d-from[1],cam.z+r[2]*d-from[2]];
-   return [atan2(q[0],q[2]),clamp(atan2(q[1],hypot(q[0],q[2])),-.5,1.1)]
+   return [atan2(q[0],q[2]),clamp(atan2(q[1],hypot(q[0],q[2])),-.5,sightLimit(aa))]
+ }
+ function sightCamera(s,t,aa,aim,close){
+   const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,sightLimit(aa));
+   if(close)return {x,y,z,yaw,pitch};
+   // Orbit above the water around the viewed sector, not around a fixed bow.
+   const d=types[s.type],back=d.length*1.14,side=d.length*.37;
+   const cam={x:x-sin(yaw)*back+cos(yaw)*side,y:Math.max(33,d.deck+d.length*.39),z:z-cos(yaw)*back-sin(yaw)*side};
+   const q=sightPoint(s,t,aa,aim),dx=q.x-cam.x,dy=q.y-cam.y,dz=q.z-cam.z;
+   return {...cam,yaw:atan2(dx,dz),pitch:atan2(dy,hypot(dx,dz))}
+ }
+ function contactAim(s,t,aa,q){
+   const [x,y,z]=gunOrigin(s,t,aa?1:0),dx=q.x-x,dz=q.z-z;
+   return scanAim(atan2(dx,dz),atan2(q.y-y,hypot(dx,dz)),0,0,aa)
+ }
+ // Direction indicators are camera-space, including aircraft near the zenith
+ // or behind the current view. They do not change targeting or fire.
+ function contactCue(cam,view,q,W,H){
+   const dx=q.x-cam.x,dy=q.y-cam.y,dz=q.z-cam.z;
+   const right=dx*view[0]+dy*view[1]+dz*view[2],up=dx*view[3]+dy*view[4]+dz*view[5],front=dx*view[6]+dy*view[7]+dz*view[8];
+   if(front>1){const x=cam.cx+right*cam.f/front,y=cam.cy-up*cam.f/front;
+     if(x>30&&x<W-30&&y>65&&y<H-65)return {x,y,visible:true}}
+   // Use horizontal bearing and vertical angle instead of mirrored behind-camera projection.
+   const bearing=atan2(right,front),elevation=atan2(up,hypot(right,front));
+   let x=bearing,y=-elevation;
+   if(hypot(x,y)<.001)x=1;
+   const scale=Math.min((W*.39)/Math.max(.0001,Math.abs(x)),(H*.32)/Math.max(.0001,Math.abs(y)));
+   return {x:cam.cx+x*scale,y:cam.cy+y*scale,visible:false,angle:atan2(y,x)}
  }
  function playerFire(w,s,aa,aim){
    if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next)||w.fleet.rounds.length>=48)return false;
@@ -822,6 +854,6 @@ globalThis.NavalFleet=(()=>{
    g.restore();
    g.restore();
  }
- return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,gunOrigin,sightPoint,screenAim,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
+ return {types,structureIssues,create,configure,pos,warmup,preparationOrder,startLaunch,launchPose,launchStage,target,step,playerFire,playerTarget,gunOrigin,sightPoint,screenAim,scanAim,sightLimit,sightCamera,contactAim,contactCue,intercept,strike,surface,aim,order,pack,valid,unpack,tracer,render};
 })();
 

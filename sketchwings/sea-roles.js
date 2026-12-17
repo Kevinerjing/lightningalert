@@ -487,9 +487,9 @@ globalThis.SeaRoles=(()=>{
    }
    g.restore()
  }
- function sonar(g,w,v,W,H){
-   const range=1450,radius=Math.min(78,W*.16,H*.16),cx=W-radius-16,cy=H*.30+radius;
-   g.save();g.fillStyle='#071c27dd';g.strokeStyle='#8bc9b2';g.lineWidth=1;g.beginPath();g.arc(cx,cy,radius,0,T);g.fill();g.stroke();
+ function sonar(g,w,v,W,H,compact=false){
+   const range=1450,radius=Math.min(compact?51:78,W*(compact?.12:.16),H*(compact?.12:.16)),cx=W-radius-16,cy=H*.30+radius;
+   g.save();if(compact)g.globalAlpha=.72;g.fillStyle='#071c27dd';g.strokeStyle='#8bc9b2';g.lineWidth=1;g.beginPath();g.arc(cx,cy,radius,0,T);g.fill();g.stroke();
    for(let i=1;i<3;i++){g.strokeStyle='#48797166';g.beginPath();g.arc(cx,cy,radius*i/3,0,T);g.stroke()}
    g.strokeStyle='#74ceae88';g.beginPath();g.moveTo(cx,cy);const scan=w.time*1.2;g.lineTo(cx+cos(scan)*radius,cy+sin(scan)*radius);g.stroke();
    const a=ppos(v,w.time),cs=cos(v.yaw),sn=sin(v.yaw);
@@ -500,7 +500,7 @@ globalThis.SeaRoles=(()=>{
      const scale=radius/Math.max(range,d*1.045);const x=cx+(dx*cs-dz*sn)*scale,y=cy-(dx*sn+dz*cs)*scale;
      g.beginPath();if(aircraft){g.moveTo(x,y-3.5);g.lineTo(x+3,y+3);g.lineTo(x-3,y+3);g.closePath()}else g.arc(x,y,q.life!=null?2:3,0,T);g.fill()
    }
-   g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';g.fillText(v.sub?'SONAR · 1450':'RADAR · 1450',cx,cy-radius-8);g.restore()
+   g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';if(!compact)g.fillText(v.sub?'SONAR · 1450':'RADAR · 1450',cx,cy-radius-8);g.restore()
  }
  return {scopeMaxDepth,scopePose,scopeAllowed,configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,render,underwater,sonar};
 })();
