@@ -46,6 +46,10 @@ globalThis.SeaRoles=(()=>{
    if(hypot(x,z)>1110)return false;
    // The coast chart's positive heights are land. Sample with a margin.
    const c=w.seaChart;if(!c)return true;
+   if(c.bridge){
+     const [[west,z0],[east]]=c.bridge;
+     if(Math.abs(z-z0)<17&&[west+64,east-73].some(p=>Math.abs(p-x)<14))return false
+   }
    for(const [dx,dz] of [[0,0],[13,0],[-13,0],[0,13],[0,-13]]){
      const i=Math.floor(c.size/2+(x+dx)/c.unit),j=Math.floor(c.size/2+(z+dz)/c.unit);
      if(i<0||j<0||i>=c.size||j>=c.size||c.height[j*c.size+i]>0)return false;
@@ -97,11 +101,31 @@ globalThis.SeaRoles=(()=>{
    }
    return v.yaw
  }
+ // The bridge's deck is above the sea, but the two supporting piers extend
+ // through it. Test the submarine's entire length, not only its center.
+ function bridgeState(w,v,x=v.x,z=v.z,yaw=v.yaw){
+   if(!v.sub||!w.seaChart?.bridge)return {deck:false,pier:false};
+   const [[west,z0],[east]]=w.seaChart.bridge,piers=[west+64,east-73];
+   let deck=false,pier=false;
+   for(let j=-31;j<=31;j+=6.2){
+     const a=x+sin(yaw)*j,b=z+cos(yaw)*j;
+     if(a>=west-7&&a<=east+7&&Math.abs(b-z0)<=15)deck=true;
+     if(Math.abs(b-z0)<=14&&piers.some(p=>Math.abs(a-p)<=11))pier=true
+   }
+   return {deck,pier}
+ }
+ // Arcade steering deliberately remains responsive even when nearly stopped.
  function steer(w,v,dt,cmd){
-   const max=v.sub?20:26,rate=v.sub?.38:.27;
+   const max=v.sub?20:26,rate=v.sub?.90:.27;
    const a=ppos(v,w.time),desired=cmd.brake?0:clamp(cmd.throttle??.75,.45,1)*max*(cmd.boost?1.12:1);
    v.speed=mix(v.speed||0,desired,1-Math.exp(-dt*.62));
-   v.yaw=angle(v.yaw+clamp(cmd.turn||0,-1,1)*rate*dt*(.4+.6*v.speed/max));
+   const oldYaw=v.yaw;
+   const turn=clamp(cmd.turn||0,-1,1);
+   const nextYaw=angle(oldYaw+turn*rate*dt*(v.sub?.78+.22*v.speed/max:.4+.6*v.speed/max));
+   const originalBridge=bridgeState(w,v,a.x,a.z,oldYaw);
+   const rotatedBridge=bridgeState(w,v,a.x,a.z,nextYaw);
+   // Rotation is independent of forward thrust (including brake and near shore).
+   if(!rotatedBridge.pier||originalBridge.pier)v.yaw=nextYaw;
    if(v.sub)v.y=clamp(v.y+(cmd.climb||0)*7*dt,-60,-2);
    const x=a.x+sin(v.yaw)*v.speed*dt,z=a.z+cos(v.yaw)*v.speed*dt;
    const obstructed=[...w.fleet.ships,...(w.fleet.subs||[])].some(o=>{
@@ -110,7 +134,12 @@ globalThis.SeaRoles=(()=>{
      // Allow a vessel already close to move away; never force it deeper into another hull.
      const d=hypot(x-b.x,z-b.z);return d<min&&d<hypot(a.x-b.x,a.z-b.z)
    });
-   if(water(w,x,z)&&!obstructed){v.x=x;v.z=z}else {v.speed*=Math.exp(-dt*5);v.yaw=angle(v.yaw+(cmd.turn||.25)*.15*dt)}
+   const bridge=bridgeState(w,v,x,z,v.yaw);
+   // The sail and masts stay below the bridge deck; a surface command may
+   // resume once the full hull has cleared the crossing.
+   if(v.sub&&(bridge.deck||rotatedBridge.deck))v.y=Math.min(v.y,-6);
+   if(water(w,x,z)&&!obstructed&&(!bridge.pier||originalBridge.pier)){v.x=x;v.z=z}
+   else {v.speed*=Math.exp(-dt*5);if(!v.sub)v.yaw=angle(v.yaw+(cmd.turn||.25)*.15*dt)}
  }
  function enemy(w,v,mode){
    const a=ppos(v,w.time);let best=null,d=Infinity;
@@ -338,5 +367,5 @@ globalThis.SeaRoles=(()=>{
    }
    g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';g.fillText(v.sub?'SONAR · 1450':'RADAR · 1450',cx,cy-radius-8);g.restore()
  }
- return {configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,render,underwater,sonar};
+ return {configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,render,underwater,sonar};
 })();
