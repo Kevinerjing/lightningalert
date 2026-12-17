@@ -45,3 +45,26 @@ assert(duel(false)>0,'stationary hull not hit');assert.equal(duel(true),0,'maneu
 const resp=world(1);SeaRoles.assign(resp,0,'sub');const own=SeaRoles.vessel(resp,0);resp.time=resp.fleet.readyAt+1;
 SeaRoles.hit(resp,own,999);assert.equal(own.hp,0);resp.time+=8.1;SeaRoles.step(resp,.016,[{}]);assert.equal(own.hp,180);
 console.log('Mixed roles, optional submarines, safe water spawn, authoritative movement, depth, role capacity, guest remap, torpedo swept hit and moving target dodge, role respawn passed.');
+
+// Submarine-specific control regression: independent left/right, stationary
+// U-turn and bridge clearance on the actual map, not a flat sandbox.
+const nav=world(1),ownSub=SeaRoles.assign(nav,0,'sub')&&SeaRoles.vessel(nav,0);
+nav.time=nav.fleet.readyAt+1;
+for(const q of [...nav.fleet.ships,...nav.fleet.subs])if(q!==ownSub){q.hp=0;q.deadAt=nav.time}
+const tick=(seconds,command)=>{for(let i=0;i<Math.round(seconds*60);i++){nav.time+=1/60;SeaRoles.step(nav,1/60,[command])}};
+const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+Object.assign(ownSub,{x:0,z:-200,y:-18,yaw:0,speed:0});
+tick(1,{turn:-1,brake:true});assert(ownSub.yaw<-.60,'stationary left steering');
+const left=ownSub.yaw;tick(1,{turn:1,brake:true});assert(diff(ownSub.yaw,left)>.60,'stationary right steering');
+const goal=diff(ownSub.yaw+Math.PI,0);
+for(let k=0;k<360;k++){const error=diff(goal,ownSub.yaw);tick(1/60,{turn:Math.max(-1,Math.min(1,error*3.8)),brake:true})}
+assert(Math.abs(diff(goal,ownSub.yaw))<.04,'180 degree stopped U-turn failed');
+assert(Math.hypot(ownSub.x,ownSub.z+200)<.1,'stationary U-turn drifted');
+Object.assign(ownSub,{x:0,z:-200,y:-2,yaw:0,speed:20});
+let crossed=false;
+for(let i=0;i<540;i++){tick(1/60,{throttle:1,climb:1});if(SeaRoles.bridgeState(nav,ownSub).deck){crossed=true;assert(ownSub.y<=-6,'surfaced into bridge deck')}}
+assert(crossed&&ownSub.z>-70,'clear center passage blocked');assert(ownSub.y>-5,'could not surface after leaving bridge');
+Object.assign(ownSub,{x:-66,z:-175,y:-2,yaw:0,speed:20});
+tick(4,{throttle:1,climb:1});
+assert(!SeaRoles.bridgeState(nav,ownSub).pier,'submarine entered bridge pier');assert(ownSub.z<-130,'pier failed to stop submarine');
+console.log('Submarine left/right at zero speed, 180-degree turn, safe bridge dive/pass/surface and bridge pier blocking passed.');
