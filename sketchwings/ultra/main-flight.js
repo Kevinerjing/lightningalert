@@ -623,7 +623,7 @@ let manualDown=false,tapFire=false;
 fireBtn.onpointerdown=e=>{
  e.preventDefault();fireBtn.setPointerCapture(e.pointerId);
  if(auto){setAuto(false);save('autoMode',false);message('Manual fire · Hold to shoot',1.5)}
- manualDown=true;tapFire=!sim.player.dead;fireBtn.classList.add('active')
+ manualDown=true;tapFire=SeaRoles.vessel(sim,0)?.hp>0||!sim.player.dead;fireBtn.classList.add('active')
 };
 fireBtn.onpointercancel=fireBtn.onpointerup=fireBtn.onlostpointercapture=()=>{manualDown=false;fireBtn.classList.remove('active')};
 battle.onwheel=e=>{e.preventDefault();power.value=clamp(+power.value-Math.sign(e.deltaY)*5,45,100)};
@@ -1404,8 +1404,17 @@ function drawSea(v){
  const side=close?0:sub?23:25,yaw=heading-Math.atan2(side,dist);
  const pitch=close?0:under?-.17:-.28,f=Math.max(Math.min(.90*H,1.32*W),W*.56);
  cam={x:a.x-Math.sin(heading)*dist+Math.cos(heading)*side,y:under?Math.min(-2,v.y+(close?2:16)):sub?Math.max(2,v.y+32):close?NavalFleet.types[v.type].deck+10:54,z:a.z-Math.cos(heading)*dist-Math.sin(heading)*side,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
+ if(under){
+   // Prevent the chase camera clipping into a continuous island slope.
+   if(cam.y<drawCoast.seabed(cam.x,cam.z)+3){
+     for(let i=0;i<8&&cam.y<drawCoast.seabed(cam.x,cam.z)+3;i++){
+       cam.x+=(a.x-cam.x)*.22;cam.z+=(a.z-cam.z)*.22
+     }
+     cam.y=Math.min(-2,Math.max(cam.y,drawCoast.seabed(cam.x,cam.z)+3))
+   }
+ }
  view=basis(yaw,pitch,0);
- if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true)}
+ if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);drawCoast.underwater(g,cam,W,H,project);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true)}
  else {
    scenery(sim.time);shots();
    for(const p of sim.planes.filter(p=>!p.dead).sort((a,b)=>projected(b).d-projected(a).d)){
@@ -1419,7 +1428,7 @@ function drawSea(v){
  const aim=q&&q.v,range=sub?900:aa?390:950,clear=q&&(aa||SeaRoles.waterLine(sim,a.x,a.z,SeaRoles.ppos(aim,sim.time).x,SeaRoles.ppos(aim,sim.time).z));
  const selected=!sub?NavalFleet.playerTarget(sim,v,aa):null;
  const bridge=sub?SeaRoles.bridgeState(sim,v):null;
- const status=bridge?.deck?'Bridge · depth hold':seaTurnTarget!==null&&sub?'Turning…':remaining>0?'Weapons safe':ready?'Reload '+Math.ceil(ready)+'s':!q?'No contacts':!sub&&selected?'Ready to fire':q.d>range?'Out of range':!clear?'Island blocks target':sub?'Torpedo ready — aim bow':'Ready to fire';
+ const status=bridge?.deck?'Bridge · depth hold':seaTurnTarget!==null&&sub?'Turning…':remaining>0?'Weapons safe':ready?'Reload '+Math.ceil(ready)+'s':!sub?(selected?'Ready to fire':'Ready · free fire'):!q?'No contacts':q.d>range?'Out of range':!clear?'Island blocks target':sub?'Torpedo ready — aim bow':'Ready to fire';
  shadowBox(W/2-ww/2,H*.14,ww,77,9,'#081c2dee','#abcdef60');
  label(v.hp<=0?'Vessel lost · Return in '+Math.max(0,Math.ceil(8-(sim.time-v.deadAt)))+'s':sub?'SUBMARINE COMMAND':'WARSHIP COMMAND',W/2,H*.14+14,'#def5ed',compact?13:16,'center','block');
  label(v.hp<=0?'Your fleet is still fighting':(sub?'D '+Math.round(-v.y)+' · HDG '+Math.round((v.yaw*180/PI+360)%360)+'°':'Heading '+Math.round((v.yaw*180/PI+360)%360)+'°')+' · Speed '+Math.round(v.speed||0)+' · '+status,W/2,H*.14+36,'#bbdce4',compact?10:12);

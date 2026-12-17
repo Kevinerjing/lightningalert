@@ -4,11 +4,11 @@ globalThis.NavalFleet=(()=>{
  'use strict';
  const {sin,cos,PI,hypot,atan2}=Math,T=PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const types=[
-  {name:'Fleet carrier',length:160,width:36,deck:12,hp:520},
-  {name:'Escort destroyer',length:76,width:12,deck:6,hp:220},
-  {name:'Missile cruiser',length:92,width:14,deck:7,hp:280},
-  {name:'Multirole frigate',length:76,width:12,deck:6,hp:210},
-  {name:'Replenishment ship',length:83,width:15,deck:7,hp:190}
+  {name:'Fleet carrier',length:160,width:36,deck:12,draft:8,hp:520},
+  {name:'Escort destroyer',length:76,width:12,deck:6,draft:4,hp:220},
+  {name:'Missile cruiser',length:92,width:14,deck:7,draft:5,hp:280},
+  {name:'Multirole frigate',length:76,width:12,deck:6,draft:4,hp:210},
+  {name:'Replenishment ship',length:83,width:15,deck:7,draft:5,hp:190}
  ];
  const slots=[[0,0],[-72,74],[72,65],[-70,-60],[70,-65]];
  const finite=Number.isFinite;
@@ -115,10 +115,11 @@ globalThis.NavalFleet=(()=>{
  function fire(f,s,kind,q,t){
    if(f.rounds.length>=48)return;
    const a=target(s,t),d=types[s.type];
-   const from=[a.x+sin(s.yaw)*d.length*.34,a.y+2,a.z+cos(s.yaw)*d.length*.34];
+   const offset=kind===1?d.width*.32:0,forward=d.length*(kind===1?.18:.34);
+   const from=[a.x+sin(s.yaw)*forward+cos(s.yaw)*offset,a.y+(kind===1?8:3),a.z+cos(s.yaw)*forward-sin(s.yaw)*offset];
    // Use a similar world-space speed to aircraft cannon shots, with short
    // visual tracer bursts rather than slow, long glowing lines.
-   const speed=kind===0?650:780;
+   const speed=kind===1?780:650;
    let duration=clamp(hypot(q.x-from[0],q.y-from[1],q.z-from[2])/speed,.13,2.4);
    duration=clamp(hypot(q.x+(q.vx||0)*duration-from[0],q.y+(q.vy||0)*duration-from[1],q.z+(q.vz||0)*duration-from[2])/speed,.13,2.4);
    f.rounds.push({source:s.id,kind,target:q.id,from,to:[q.x+(q.vx||0)*duration,q.y+(q.vy||0)*duration,q.z+(q.vz||0)*duration],start:t,end:t+duration});
@@ -148,6 +149,23 @@ globalThis.NavalFleet=(()=>{
      }
    }
    f.rounds=f.rounds.filter(r=>{
+     if(r.target===-1){
+       const p=tracer(r,Math.min(t,r.end),0),prev=tracer(r,Math.max(r.start,Math.min(t,r.end)-.055),0),source=f.ships[r.source];
+       if(p&&prev&&source){
+         const [x,y,z]=prev.head,[X,Y,Z]=p.head;
+         if(r.kind===0){
+           const hit=intercept(w,{x,y,z,team:source.team},X-x,Y-y,Z-z);
+           if(hit){if(globalThis.SeaRoles&&f.subs!==undefined)SeaRoles.hit(w,hit.ship,12+(r.source%5)*3,source.owner??-1);else hurt(hit.ship,12+(r.source%5)*3,t);return false}
+         }else{
+           const dx=X-x,dy=Y-y,dz=Z-z,k=dx*dx+dy*dy+dz*dz;
+           for(const q of w.planes)if(q.active&&!q.dead&&q.shield<=0&&q.team!==source.team){
+             const u=k?clamp(((q.x-x)*dx+(q.y-y)*dy+(q.z-z)*dz)/k,0,1):0;
+             if(hypot(q.x-x-u*dx,q.y-y-u*dy,q.z-z-u*dz)<7){hurtPlane(w,q,6,source.owner??-1);return false}
+           }
+         }
+       }
+       return t<r.end
+     }
      if(t<r.end)return true;
      if(r.kind===0||r.kind===2){
        const q=r.kind===0?f.ships[r.target]:f.subs?.find(s=>s.id===r.target);
@@ -180,7 +198,8 @@ globalThis.NavalFleet=(()=>{
  }
  function playerFire(w,s,aa){
    if(warmup(w)>0||s.hp<=0||w.time<(aa?s.aa:s.next)||w.fleet.rounds.length>=48)return false;
-   const q=playerTarget(w,s,aa);if(!q)return false;
+   const a=target(s,w.time),range=aa?350:700;
+   const q=playerTarget(w,s,aa)||{id:-1,x:a.x+sin(s.yaw)*range,y:aa?180:1,z:a.z+cos(s.yaw)*range};
    fire(w.fleet,s,aa?1:q.sub?2:0,q,w.time);
    if(aa)s.aa=w.time+1.2;else s.next=w.time+2.8;return true
  }
@@ -259,13 +278,13 @@ globalThis.NavalFleet=(()=>{
    if(!p||(p.m!==undefined&&!globalThis.SeaRoles?.valid(p.m))||(p.c!==undefined&&(!finite(p.c)||p.c<0||p.c>30))||!Array.isArray(p.s)||p.s.length!==10||!Array.isArray(p.r)||p.r.length>48)return false;
    const ids=new Set();
    for(const s of p.s){if(!Array.isArray(s)||s.length!==10||!s.every(finite)||![0,1].includes(s[0])||!Number.isInteger(s[1])||!types[s[1]]||hypot(s[2],s[3])>1180||Math.abs(s[4])>PI||s[5]<0||s[5]>types[s[1]].hp||ids.has(s[0]*5+s[1]))return false;ids.add(s[0]*5+s[1]);}
-   return p.r.every(r=>Array.isArray(r)&&r.length===11&&r.every(finite)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<10&&[0,1,2].includes(r[1])&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<(r[1]===2?14:10)&&(r[1]!==2||r[2]>=10)&&r[10]>=r[9]&&r[10]-r[9]<5&&r.slice(3,9).every(v=>Math.abs(v)<3000));
+   return p.r.every(r=>Array.isArray(r)&&r.length===11&&r.every(finite)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<10&&[0,1,2].includes(r[1])&&Number.isInteger(r[2])&&(r[2]===-1&&r[1]!==2||r[2]>=0&&r[2]<(r[1]===2?14:10)&&(r[1]!==2||r[2]>=10))&&r[10]>=r[9]&&r[10]-r[9]<5&&r.slice(3,9).every(v=>Math.abs(v)<3000));
  }
  function unpack(p,swap,id){
    if(!p)return null;
    const map=i=>i;
    const fleet={readyAt:p.c,ships:p.s.map((r,i)=>({id:i,team:r[0]^swap,type:r[1],x:r[2],z:r[3],yaw:r[4],hp:r[5],lastHit:r[6],deadAt:r[7],next:r[8],aa:r[9]})),
-    rounds:p.r.map(r=>({source:map(r[0]),kind:r[1],target:r[1]===1?id(r[2]):map(r[2]),from:r.slice(3,6),to:r.slice(6,9),start:r[9],end:r[10]}))};
+    rounds:p.r.map(r=>({source:map(r[0]),kind:r[1],target:r[2]===-1?-1:r[1]===1?id(r[2]):map(r[2]),from:r.slice(3,6),to:r.slice(6,9),start:r[9],end:r[10]}))};
    globalThis.SeaRoles?.unpack(fleet,p.m,swap,id);return fleet;
  }
  // Polygonal original ship meshes, hull plating, machinery and deck markings.
@@ -288,7 +307,7 @@ globalThis.NavalFleet=(()=>{
    const hull=[[-W*.68,-L],[-W,-L*.8],[-W,L*.44],[-W*.68,L*.78],[0,L],[W*.68,L*.78],[W,L*.44],[W,-L*.8],[W*.68,-L]];
    for(let i=0;i<hull.length;i++){
      const [a,b]=hull[i],[c,e]=hull[(i+1)%hull.length];
-     add([[a*.75,-1,b],[c*.75,-1,e],[c,Y,e],[a,Y,b]],i<4?'#46525e':'#78848c');
+     add([[a*.75,-d.draft,b],[c*.75,-d.draft,e],[c,Y,e],[a,Y,b]],i<4?'#46525e':'#78848c');
      add([[a*.79,.25,b],[c*.79,.25,e],[c*.85,1.35,e],[a*.85,1.35,b]],'#423d37',true);
      if(i===1||i===6){
        for(let j=0;j<15;j++){
@@ -370,7 +389,7 @@ globalThis.NavalFleet=(()=>{
    const dx=r.to[0]-r.from[0],dy=r.to[1]-r.from[1],dz=r.to[2]-r.from[2];
    const dist=hypot(dx,dz),nx=dist>1e-5?dz/dist:1,nz=dist>1e-5?-dx/dist:0;
    const offset=(i===0?0:i%2?-.8:.8)*(r.kind===1?1.6:.7);
-   const lift=r.kind===0?Math.min(13,dist*.018):0;
+   const lift=r.kind!==1?Math.min(13,dist*.018):0;
    function at(v){
      // A shallow ballistic bend for surface guns; AA rounds stay straight.
      const spread=offset*sin(PI*v);
@@ -538,14 +557,14 @@ globalThis.NavalFleet=(()=>{
    g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
    for(const r of f.rounds){
      const enemy=f.ships[r.source]?.team!==viewerTeam,age=t-r.start;
-     for(let i=0;i<(r.kind===1?4:3);i++){
+     for(let i=0;i<(r.kind===1?6:4);i++){
        const shot=tracer(r,t,i);if(!shot)continue;
        const p=project(...shot.head),q=project(...shot.tail);
        if(p.d<3||q.d<2||p.x< -100||p.x>W+100||p.y< -100||p.y>H+100||!visible(...shot.head))continue;
-       const size=clamp(120/p.d,.85,3.2)*(r.kind===0?1.08:1);
+       const size=clamp(210/p.d,1.6,4.2)*(r.kind!==1?1.15:1);
        g.globalAlpha=.92;
        g.strokeStyle=enemy?'#ff3d1869':'#ffc65656';g.lineWidth=size*3.7;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();
-       g.strokeStyle=enemy?'#ff6741':'#ffe696';g.lineWidth=size*1.35;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();
+       g.strokeStyle=enemy?'#ff6741':r.kind===1?'#d4fff0':'#ffe696';g.lineWidth=size*1.35;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke();
        g.fillStyle='#fff2bd';g.beginPath();g.arc(p.x,p.y,size*.8,0,T);g.fill();
      }
      const pulse=age>=0&&age<.14?1-((age%.034)/.034):0;

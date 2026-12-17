@@ -9,24 +9,15 @@ var drawCoast=(()=>{
  const ease=x=>x*x*(3-2*x);
  // Several lobes share a bedrock ridge so there are channels, coves,
  // narrow promontories and skerries of varying scale, not repeated tiles.
+ // Two bridge headlands, a few distant coastal groups; the fleet lanes
+ // and the centre/south of the playable sea are intentionally open.
  const ridges=[
-  [-323,-80,235,116,-.5,53],[-173,-193,85,61,.54,30],[-367,-117,136,134,.15,61],
-  [-534,-366,86,43,-1.17,26],[-106,-336,54,16,.52,15],[-84,-319,24,15,-.36,10],
-  [387,-40,241,134,.72,64],[492,-138,136,65,-.21,39],[223,-167,149,55,-.54,45],
-  [327,-321,63,32,.43,15],[557,-441,172,64,.64,42],[750,-396,126,53,-.24,36],
-  [117,275,165,56,-.37,29],[180,204,78,35,-.75,18],[-36,350,32,19,.1,11],
-  [-333,543,250,122,.21,63],[-162,582,137,93,-.17,37],[-514,465,195,118,-.8,64],
-  [-834,326,109,64,-.43,40],[-995,184,175,99,.56,57],[-1134,-14,211,92,.86,59],
-  [-931,-152,112,48,-.56,30],[-754,-516,229,142,.47,62],[-976,-692,241,125,.5,61],
-  [-1270,-610,154,91,.87,57],[-1285,-982,150,77,.34,52],[-587,-921,128,60,-1.03,42],
-  [-247,-1019,278,149,.41,59],[-63,-916,113,87,-.48,33],[-406,-1135,206,113,-1.1,56],
-  [337,-827,192,85,.5,51],[535,-937,154,111,-1.08,57],[873,-1066,234,147,-.21,60],
-  [1090,-911,169,93,.6,45],[1052,-327,185,87,1.28,58],[1160,-187,208,79,-.65,45],
-  [840,224,242,156,-.65,62],[993,310,121,69,.42,45],[675,414,168,65,.97,45],
-  [378,641,85,63,-.5,37],[523,742,281,99,-.97,63],[702,828,144,57,-.2,37],
-  [-165,982,221,69,-.36,44],[-344,1146,276,148,.26,62],[-675,1003,195,106,.76,56],
-  [-935,927,229,142,-.36,61],[-1275,864,194,70,-.46,47],[982,1241,228,135,.64,63],
-  [1144,891,155,76,.94,50],[308,1265,177,127,-1.1,46],[212,1153,130,75,.6,32]
+  [-323,-80,235,116,-.5,53],[-173,-193,85,61,.54,30],[-367,-117,110,100,.15,48],
+  [387,-40,241,134,.72,64],[223,-167,149,55,-.54,45],
+  [-1134,-14,211,92,.86,59],[-976,-692,241,125,.5,61],
+  [873,-1066,234,147,-.21,60],[1090,-911,169,93,.6,45],
+  [1160,-187,208,79,-.65,45],[1144,891,155,76,.94,50],
+  [-935,1127,229,142,-.36,61],[-344,1350,276,148,.26,62]
  ];
  const bridge=[[-130,-120],[169,-120]];
  const stationSeeds=[[-184,-189],[126,247],[635,427],[-606,415],[15,-895],[-989,196]];
@@ -55,7 +46,7 @@ var drawCoast=(()=>{
    }
   }
   for(let i=0;i<detail.length;i++)detail[i]=rand()*255;
-  a.fill(-45);
+  for(let k=0;k<len;k++)a[k]=-86+noise[k]*13;
   function fold(v){
    v=v&2047;return v>=1024?2047-v:v
   }
@@ -70,8 +61,8 @@ var drawCoast=(()=>{
      const f=noise[k],low=noise[fold(i+167)+N*fold(j+273)];
      const p=1-dist+.37*f+.19*(.23-abs(low))+.18*noise[fold(2*i+459)+N*fold(2*j+690)];
      const height=peak*(p*(.88+.5*f)+.13*(.2-abs(noise[fold(4*i+152)+N*fold(4*j+467)])))-2.4;
-     const taper=ease(sat((dist-1.15)*3.96));
-     const grain=height*(1-taper)-taper*20;
+     const taper=ease(sat((dist-.92)/.49));
+     const grain=height*(1-taper)+(-86+noise[k]*13)*taper;
      if(grain>a[k])a[k]=grain
     }
    }
@@ -183,7 +174,7 @@ var drawCoast=(()=>{
   // physical shoreline, without the optically blended water around it.
   const height=new Uint8Array(len);
   for(let k=0;k<len;k++)if(h[k]>0)height[k]=max(1,Math.round(h[k]));
-  chart={size:N,unit,height,lights,bridge};
+  chart={size:N,unit,height,bed:a,lights,bridge};
   palette=[day,night];patches=[];
   for(let j=0;j<cols;j++)for(let i=0,k=j*cols*3;i<cols;i++,k+=3){
    xyz[k]=(i*step-mid)*unit;xyz[k+1]=h[j*N*step+i*step];xyz[k+2]=(j*step-mid)*unit
@@ -555,6 +546,53 @@ var drawCoast=(()=>{
   crossing();
   g.restore()
  }
+ // One signed elevation field feeds both navigation and the submerged mesh.
+ function seabed(x,z){
+   const c=render.chart(),u=mid+x/unit,v=mid+z/unit,i=floor(u),j=floor(v);
+   if(i<0||j<0||i>=N-1||j>=N-1)return -90;
+   const k=j*N+i,fx=u-i,fz=v-j,a=c.bed;
+   return (a[k]*(1-fx)+a[k+1]*fx)*(1-fz)+(a[k+N]*(1-fx)+a[k+N+1]*fx)*fz
+ }
+ // Local, fogged terrain mesh. Clip against the near plane before drawing,
+ // and use the same ground elevation as the collision system.
+ render.seabed=seabed;
+ render.underwater=(g,cam,w,h,project)=>{
+   const grid=16,radius=320,x0=floor(cam.x/grid)*grid,z0=floor(cam.z/grid)*grid,rows=[];
+   const n=radius/grid,verts=[];
+   for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
+     const x=x0+i*grid,z=z0+j*grid,y=seabed(x,z);
+     verts.push({x,y,z,p:project(x,y,z)})
+   }
+   const stride=2*n+1;
+   for(let j=0;j<stride-1;j++)for(let i=0;i<stride-1;i++){
+     const k=j*stride+i,a=verts[k],b=verts[k+1],c=verts[k+stride+1],d=verts[k+stride];
+     const dist=Math.hypot(a.x-cam.x,a.z-cam.z);
+     if(dist>radius||[a,b,c,d].every(v=>v.p.d<3))continue;
+     for(const vs of [[a,b,c],[a,c,d]]){
+       const p=vs.map(v=>v.p);if(p.every(q=>q.d>3)&&(p.every(q=>q.x<0)||p.every(q=>q.x>w)||p.every(q=>q.y<0)||p.every(q=>q.y>h)))continue;
+       rows.push({vs,dist,depth:p.reduce((n,q)=>n+q.d,0)/3})
+     }
+   }
+   rows.sort((a,b)=>b.depth-a.depth);
+   g.save();
+   for(const {vs,dist} of rows){
+     const ring=[];
+     for(let i=0;i<3;i++){
+       const a=vs[i],b=vs[(i+1)%3],ok=a.p.d>=3,next=b.p.d>=3;
+       if(ok)ring.push(a.p);
+       if(ok!==next){const u=(3.01-a.p.d)/(b.p.d-a.p.d);ring.push(project(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u))}
+     }
+     if(ring.length<3)continue;
+     const [a,b,c]=vs,avg=(a.y+b.y+c.y)/3,slope=(max(a.y,b.y,c.y)-min(a.y,b.y,c.y))/grid;
+     const variation=sin(a.x*.27+a.z*.13)*3+cos(a.x*.09-a.z*.19)*2;
+     const light=sat(.72+(b.y-a.y)*.014-(c.y-b.y)*.022),fog=1-Math.exp(-dist/175);
+     const rock=sat(slope*.9),shallowness=sat((avg+85)/80),r=20+light*24+rock*14+variation,gr=54+light*30+shallowness*15+variation,bl=58+light*24+variation;
+     const color='rgb('+Math.round(r*(1-fog)+12*fog)+','+Math.round(gr*(1-fog)+49*fog)+','+Math.round(bl*(1-fog)+66*fog)+')';
+     g.globalAlpha=1-fog*.38;g.fillStyle=color;g.strokeStyle=color;g.lineWidth=.7;
+     g.beginPath();ring.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();g.stroke()
+   }
+   g.restore()
+ };
  render.impact=(x,y,z,r)=>{
    const {height,bridge:[[west,channel],[east]]}=render.chart();
    const dz=abs(z-channel);
@@ -570,3 +608,4 @@ var drawCoast=(()=>{
  }
  return render
 })();
+
