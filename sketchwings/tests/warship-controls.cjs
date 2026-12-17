@@ -60,3 +60,14 @@ assert(tilt>Math.PI*.49&&tilt<Math.PI/2,'AA cannot look overhead');
 v.aa=0;assert(NavalFleet.playerFire(w,v,true,[pan,tilt]));const high=w.fleet.rounds.at(-1);
 assert(high.to[1]-high.from[1]>349,'AA aim got clamped to old elevation');assert(NavalFleet.valid(NavalFleet.pack(w.fleet)));
 console.log('View search: complete 360° sweep, rear/side vessel and near-vertical aircraft acquisition, both camera modes, sight stays visible and near-vertical aim passed.');
+// Default exterior camera should keep the bow and stern within the viewport.
+for(const type of [0,1,2,3,4])for(const [W,H] of [[1280,720],[1920,911],[390,844]]){
+ const ship={type,x:0,z:0,yaw:0,mobile:true},d=NavalFleet.types[type];
+ const c={cx:W/2,cy:H*.49,f:Math.max(Math.min(.90*H,1.32*W),W*.56),...NavalFleet.sightCamera(ship,0,false,[0,0],false)},m=basis(c.yaw,c.pitch);
+ for(const x of [-d.width/2,d.width/2])for(const z of [-d.length/2,d.length/2]){
+   const q=[x-c.x,-c.y,z-c.z],dot=i=>q.reduce((sum,a,j)=>sum+a*m[i+j],0);
+   const sx=c.cx+dot(0)*c.f/dot(6),sy=c.cy-dot(3)*c.f/dot(6);
+   assert(sx>0&&sx<W&&sy>0&&sy<H,`Hull clipped: type ${type}, ${W}x${H}`);
+ }
+}
+console.log('Default chase framing fits all five hull classes in desktop and portrait viewports.');
