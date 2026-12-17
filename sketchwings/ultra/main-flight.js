@@ -494,7 +494,7 @@ function start(which=-1,world=null,map=0){
  const steer=pc?.enabled?(pc.mouse?'Mouse or WASD':'WASD or arrows'):'Drag to steer';
  const fire=auto?'Auto fire when centered':pc?.enabled?'Click or Space to fire':'Hold Fire to shoot';
  const vessel=SeaRoles.vessel(sim,0);
- message(vessel?vessel.sub?'Submarine · Drag to steer and control depth':'Warship · Drag to steer · Fire to use guns':world?world.player.name+' · Your team is blue':course?course.route.hint:steer+'   ·   '+fire,course?2.4:pc?.enabled?2.7:1.7);
+ if(!vessel)message(world?world.player.name+' · Your team is blue':course?course.route.hint:steer+'   ·   '+fire,course?2.4:pc?.enabled?2.7:1.7);
 }
 $('#fly').onclick=()=>start();$('#fightNow').onclick=()=>start();
 function message(str,duration=2){
@@ -551,13 +551,13 @@ function updateHud(){
    hud.bar.style.background=v.hp>mh*.30?'#95d5c2':'#ff724e';
    text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
    $('#fleetHud').hidden=false;text($('#fleetHud'),left>0?'Combat starts in '+Math.ceil(left)+'s':v.sub?'Submarine · Depth '+Math.round(-v.y):NavalFleet.types[v.type].name+' · Speed '+Math.round(v.speed||0));
-   text($('#throttleBox b'),Math.round(power.value)+'%');text(modeBtn.lastElementChild,v.sub?'Torpedo':missileMode?'AA':'Gun');
+   text($('#throttleBox b'),Math.round(power.value)+'%');modeBtn.title=v.sub?'Torpedo launcher':'Switch deck gun / anti-air (Q)';fireBtn.title=v.sub?'Launch torpedo (Space)':'Fire selected weapon (Space)';text(modeBtn.lastElementChild,v.sub?'Torpedo':missileMode?'AA':'Gun');
    text(fireBtn.lastElementChild,v.sub?'Launch':'Fire');text(brakeBtn.lastElementChild,'Stop');text(boostBtn.lastElementChild,'Full');
    const danger=$('#incoming');danger.hidden=!SeaRoles.warn(sim,v)||v.hp<=0;
-   if(!danger.hidden)text(danger,'⚠ Incoming torpedo');
+   if(!danger.hidden)text(danger,'⚠ Incoming torpedo — maneuver!');
    hud.msg.hidden=sim.time>noticeEnd;return
  }
- text(brakeBtn.lastElementChild,'Brake');text(boostBtn.lastElementChild,'Boost');
+ modeBtn.title='Switch Gun / Missile (Q)';fireBtn.title='Hold to fire (left click or Space). V toggles Auto fire.';text(brakeBtn.lastElementChild,'Brake');text(boostBtn.lastElementChild,'Boost');
  rescueHud(p);
  text($('#throttleBox b'),p.braking?'BRAKE':p.boosting?'BOOST':power.value+'%');
  if(course){
@@ -642,7 +642,7 @@ function input(){
  const motion={turn,climb,throttle:power.value/100,brake:braking||!!key('KeyB'),boost:boost||!!key('ShiftLeft')||!!key('ShiftRight')};
  const vessel=SeaRoles.vessel(sim,0);
  if(vessel){
-   const fire=tapFire||manualDown||mouseFire||!!key('Space');tapFire=false;
+   const fire=tapFire||manualDown||mouseFire||!!key('Space')||auto;tapFire=false;
    return {...motion,lock:null,fire:vessel.hp>0&&NavalFleet.warmup(sim)<=0&&fire,missile:missileMode}
  }
  if(course)return tracking?course.guide(p):motion;
@@ -1345,9 +1345,10 @@ function scenery(time){
 }
 function drawSea(v){
  const a=SeaRoles.ppos(v,sim.time),sub=v.sub,under=sub&&v.y<-9;
- const yaw=v.yaw+(behind?PI:0),close=cockpit&&!behind,dist=close?3:sub?68:100;
- const pitch=close?0:under?-.06:-.22,f=Math.max(Math.min(.90*H,1.32*W),W*.56);
- cam={x:a.x-Math.sin(yaw)*dist,y:under?Math.min(-2,v.y+(close?2:9)):sub?Math.max(2,v.y+24):close?NavalFleet.types[v.type].deck+10:40,z:a.z-Math.cos(yaw)*dist,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
+ const heading=v.yaw+(behind?PI:0),close=cockpit&&!behind,dist=close?3:sub?70:118;
+ const side=close?0:sub?23:25,yaw=heading-Math.atan2(side,dist);
+ const pitch=close?0:under?-.17:-.28,f=Math.max(Math.min(.90*H,1.32*W),W*.56);
+ cam={x:a.x-Math.sin(heading)*dist+Math.cos(heading)*side,y:under?Math.min(-2,v.y+(close?2:16)):sub?Math.max(2,v.y+32):close?NavalFleet.types[v.type].deck+10:54,z:a.z-Math.cos(heading)*dist-Math.sin(heading)*side,yaw,pitch,roll:0,cx:W/2,cy:H*.49,f};
  view=basis(yaw,pitch,0);
  if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true)}
  else {
@@ -1359,16 +1360,24 @@ function drawSea(v){
  labels=[];nameAreas.length=0;
  const compact=W<650,ww=Math.min(W-28,310),remaining=NavalFleet.warmup(sim);
  SeaRoles.sonar(g,sim,v,W,H);
- shadowBox(W/2-ww/2,H*.14,ww,55,9,'#081c2ddd','#abcdef60');
- label(v.hp<=0?'Vessel lost · Return in '+Math.max(0,Math.ceil(8-(sim.time-v.deadAt)))+'s':remaining>0?'Combat starts in '+Math.ceil(remaining)+'s':sub?'SUBMARINE COMMAND':'WARSHIP COMMAND',W/2,H*.14+15,'#def5ed',compact?13:16,'center','block');
- const ready=Math.max(0,(missileMode&&!sub?v.aa||0:v.next||0)-sim.time);
- label(v.hp<=0?'Your fleet is still fighting':sub?'Depth '+Math.round(-v.y)+' · Speed '+Math.round(v.speed)+' · '+(ready?'Reload '+Math.ceil(ready)+'s':'Torpedo ready'):'Heading '+Math.round((v.yaw*180/PI+360)%360)+'° · '+(ready?'Reload '+Math.ceil(ready)+'s':'Weapons ready'),W/2,H*.14+37,'#bbdce4',compact?11:13);
- if(v.hp>0){
-   line(W/2-15,H*.46,W/2+15,H*.46,'#c9f4df99');line(W/2,H*.46-15,W/2,H*.46+15,'#c9f4df99');
-   const q=SeaRoles.enemy(sim,v,missileMode&&!sub?'air':'surface');
-   if(q&&remaining<=0){const pos=q.v.sub?q.v:q.v.type!==undefined?NavalFleet.target(q.v,sim.time):q.v;const p=project(pos.x,pos.y??0,pos.z);
-     if(p.d>2&&p.x>10&&p.x<W-10&&p.y>10&&p.y<H-10){circle(p.x,p.y,13,'#0e243b44','#ffcd85',1.4);label(Math.round(q.d)+' · '+(sub?'Torpedo':'Target'),p.x,p.y-21,'#ffe2b1',11)}}
+ const aa=missileMode&&!sub,q=SeaRoles.enemy(sim,v,aa?'air':'surface'),ready=Math.max(0,(aa?v.aa||0:v.next||0)-sim.time);
+ const aim=q&&q.v,range=sub?900:aa?390:950,clear=q&&(aa||SeaRoles.waterLine(sim,a.x,a.z,SeaRoles.ppos(aim,sim.time).x,SeaRoles.ppos(aim,sim.time).z));
+ const selected=!sub?NavalFleet.playerTarget(sim,v,aa):null;
+ const status=remaining>0?'Weapons safe':ready?'Reload '+Math.ceil(ready)+'s':!q?'No contacts':!sub&&selected?'Ready to fire':q.d>range?'Out of range':!clear?'Island blocks target':sub?'Torpedo ready — aim bow':'Ready to fire';
+ shadowBox(W/2-ww/2,H*.14,ww,77,9,'#081c2dee','#abcdef60');
+ label(v.hp<=0?'Vessel lost · Return in '+Math.max(0,Math.ceil(8-(sim.time-v.deadAt)))+'s':sub?'SUBMARINE COMMAND':'WARSHIP COMMAND',W/2,H*.14+14,'#def5ed',compact?13:16,'center','block');
+ label(v.hp<=0?'Your fleet is still fighting':(sub?'Depth '+Math.round(-v.y):'Heading '+Math.round((v.yaw*180/PI+360)%360)+'°')+' · Speed '+Math.round(v.speed||0)+' · '+status,W/2,H*.14+36,'#bbdce4',compact?10:12);
+ if(q&&v.hp>0){
+   const pos=aim.sub?aim:aim.type!==undefined?NavalFleet.target(aim,sim.time):aim;
+   const headingTo=aa?Math.atan2(pos.x-a.x,pos.z-a.z):SeaRoles.heading(sim,v,aim);
+   const error=ang(headingTo-v.yaw),hint=Math.abs(error)<.12?'Ahead':(error>0?'Turn right ':'Turn left ')+Math.round(Math.abs(error)*180/PI)+'°';
+   label((aim.sub?'Submarine':aim.type!==undefined?NavalFleet.types[aim.type].name:'Aircraft')+' · '+Math.round(q.d)+' · '+hint,W/2,H*.14+59,'#ffdcaa',compact?10:12);
+   const p=project(pos.x,pos.y??0,pos.z);
+   if(clear&&p.d>2&&p.x>10&&p.x<W-10&&p.y>10&&p.y<H-10){circle(p.x,p.y,13,'#0e243b44','#ffcd85',1.4);label(Math.round(q.d)+' · '+(sub?'Torpedo':'Target'),p.x,p.y-21,'#ffe2b1',11)}
  }
+ if(v.hp>0&&sub){const p=project(a.x+Math.sin(v.yaw)*160,v.y,a.z+Math.cos(v.yaw)*160);
+   if(p.d>2){line(p.x-14,p.y,p.x+14,p.y,'#c9f4df99');line(p.x,p.y-14,p.x,p.y+14,'#c9f4df99')}}
+
  if(sub)label('Drag / W S: depth · A D: steer',W*.50,H*.77,'#cce5df',compact?11:14);
  else label('Drag / A D: steer · throttle: speed',W*.50,H*.77,'#cce5df',compact?11:14)
 }

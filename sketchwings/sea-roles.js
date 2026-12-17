@@ -36,6 +36,7 @@ globalThis.SeaRoles=(()=>{
    const v=list.find(s=>s&&s.team===team&&s.hp>0&&(s.owner==null||s.owner<0));
    if(!v)return false;
    v.owner=id;v.kills=0;v.deaths=0;
+   if(w.time<.1){v.next=w.fleet.readyAt||0;if(!v.sub)v.aa=v.next}
    if(!v.sub&&!v.mobile){const a=NavalFleet.pos(v,w.time);Object.assign(v,{x:a.x,z:a.z,mobile:true,speed:0,home:[a.x,a.z,v.yaw]})}
    return true
  }
@@ -51,6 +52,51 @@ globalThis.SeaRoles=(()=>{
    }
    return true
  }
+ // Shared arcade coastal navigation. Routes are cached locally; positions remain
+ // authoritative and replicated, so migration simply rebuilds the route.
+ function waterLine(w,x,z,a,b){
+   const n=Math.max(1,Math.ceil(hypot(a-x,b-z)/26));
+   for(let i=1;i<=n;i++)if(!water(w,mix(x,a,i/n),mix(z,b,i/n)))return false;
+   return true
+ }
+ const grids=new WeakMap(),routes=new WeakMap(),gridSize=31,cell=72,offset=15;
+ function navigationGrid(w){
+   if(!w.seaChart)return null;
+   let g=grids.get(w.seaChart);if(g)return g;
+   g=[];for(let j=0;j<gridSize;j++)for(let i=0;i<gridSize;i++){
+     const x=(i-offset)*cell,z=(j-offset)*cell;if(water(w,x,z))g[j*gridSize+i]={x,z,i,j}
+   }
+   grids.set(w.seaChart,g);return g
+ }
+ function heading(w,v,target){
+   const a=ppos(v,w.time),b=target&&ppos(target,w.time);
+   if(!b)return v.yaw;
+   const direct=atan2(b.x-a.x,b.z-a.z);
+   if(!w.seaChart||waterLine(w,a.x,a.z,b.x,b.z))return direct;
+   const cache=routes.get(v);if(cache&&cache.until>w.time&&hypot(cache.x-a.x,cache.z-a.z)>30&&waterLine(w,a.x,a.z,cache.x,cache.z))return atan2(cache.x-a.x,cache.z-a.z);
+   const g=navigationGrid(w),nearest=(x,z,from)=>{let best=Infinity,k=-1;for(let i=0;i<g.length;i++){const n=g[i];if(!n)continue;const d=hypot(n.x-x,n.z-z);if(d<best&&(!from||waterLine(w,x,z,n.x,n.z))){best=d;k=i}}return k};
+   const start=nearest(a.x,a.z,true),end=nearest(b.x,b.z,false);
+   if(start>=0&&end>=0){
+     const prev=new Int32Array(gridSize*gridSize);prev.fill(-2);prev[start]=-1;const queue=[start];
+     for(let k=0;k<queue.length&&prev[end]===-2;k++){
+       const i=queue[k],n=g[i];for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+         const x=n.i+dx,z=n.j+dz,j=z*gridSize+x,m=g[j];
+         if(x<0||z<0||x>=gridSize||z>=gridSize||!m||prev[j]!==-2||!waterLine(w,n.x,n.z,m.x,m.z))continue;
+         prev[j]=i;queue.push(j)
+       }
+     }
+     if(prev[end]!==-2){
+       const path=[];for(let i=end;i>=0;i=prev[i])path.push(i);
+       let route=g[start];for(const i of path){const n=g[i];if(waterLine(w,a.x,a.z,n.x,n.z)){route=n;break}}
+       routes.set(v,{x:route.x,z:route.z,until:w.time+3});
+       if(hypot(route.x-a.x,route.z-a.z)>18)return atan2(route.x-a.x,route.z-a.z)
+     }
+   }
+   for(const off of [0,PI/6,-PI/6,PI/3,-PI/3,PI/2,-PI/2,PI]){
+     const h=angle(direct+off);if(waterLine(w,a.x,a.z,a.x+sin(h)*75,a.z+cos(h)*75))return h
+   }
+   return v.yaw
+ }
  function steer(w,v,dt,cmd){
    const max=v.sub?20:26,rate=v.sub?.38:.27;
    const a=ppos(v,w.time),desired=cmd.brake?0:clamp(cmd.throttle??.75,.45,1)*max*(cmd.boost?1.12:1);
@@ -58,7 +104,13 @@ globalThis.SeaRoles=(()=>{
    v.yaw=angle(v.yaw+clamp(cmd.turn||0,-1,1)*rate*dt*(.4+.6*v.speed/max));
    if(v.sub)v.y=clamp(v.y+(cmd.climb||0)*7*dt,-60,-2);
    const x=a.x+sin(v.yaw)*v.speed*dt,z=a.z+cos(v.yaw)*v.speed*dt;
-   if(water(w,x,z)){v.x=x;v.z=z}else {v.speed*=Math.exp(-dt*5);v.yaw=angle(v.yaw+.5*dt)}
+   const obstructed=[...w.fleet.ships,...(w.fleet.subs||[])].some(o=>{
+     if(o===v||o.hp<=0||Math.abs((o.y||0)-(v.y||0))>10)return false;
+     const b=ppos(o,w.time),min=(v.sub?5:NavalFleet.types[v.type].width/2)+(o.sub?5:NavalFleet.types[o.type].width/2)+3;
+     // Allow a vessel already close to move away; never force it deeper into another hull.
+     const d=hypot(x-b.x,z-b.z);return d<min&&d<hypot(a.x-b.x,a.z-b.z)
+   });
+   if(water(w,x,z)&&!obstructed){v.x=x;v.z=z}else {v.speed*=Math.exp(-dt*5);v.yaw=angle(v.yaw+(cmd.turn||.25)*.15*dt)}
  }
  function enemy(w,v,mode){
    const a=ppos(v,w.time);let best=null,d=Infinity;
@@ -79,7 +131,8 @@ globalThis.SeaRoles=(()=>{
    const a=ppos(v,w.time),q=target&&ppos(target,w.time),yaw=q?atan2(q.x-a.x,q.z-a.z):v.yaw;
    if(q&&Math.abs(angle(yaw-v.yaw))>.8){if(!manual)return false;target=null}
    // Straight-running projectile, visibly travels instead of guaranteed hit.
-   const z=a.z+cos(v.yaw)*22,x=a.x+sin(v.yaw)*22;
+   const z=a.z+cos(v.yaw)*32,x=a.x+sin(v.yaw)*32;
+   if(!water(w,x,z))return false;
    f.torpedoes.push({x,y:clamp(a.y??-3,-55,-3),z,yaw:angle(v.yaw),team:v.team,owner:v.owner??-1,life:18,age:0,depth:target?.sub?target.y:-4});
    v.next=w.time+5.4;return true
  }
@@ -115,7 +168,8 @@ globalThis.SeaRoles=(()=>{
    for(const v of vs){
      respawn(w,v);if(v.hp<=0)continue;
      const control=v.owner>=0&&w.planes[v.owner]?.human,cmd=commands[v.owner]||{};
-     if(control||v.sub||v.mobile||warn(w,v)){
+     const escort=f.subs.length>0&&!v.sub&&v.type!==0&&v.type!==4&&!prep;
+     if(control||v.sub||v.mobile||escort||warn(w,v)){
        if(!v.sub&&!v.mobile){
          if(prep&&v.type===0)continue;
          const a=NavalFleet.pos(v,w.time);Object.assign(v,{x:a.x,z:a.z,mobile:true,speed:.3,home:[a.x,a.z,v.yaw]});
@@ -128,17 +182,19 @@ globalThis.SeaRoles=(()=>{
          }
        }else{
          const q=enemy(w,v,'surface'),a=ppos(v,w.time),b=q&&ppos(q.v,w.time),danger=warn(w,v);
-         let desired=b?atan2(b.x-a.x,b.z-a.z):v.yaw;
+         let desired=q?heading(w,v,q.v):v.yaw;
          if(danger)desired=angle(v.yaw+(v.id%2?1:-1)*1.35);
+         const crowded=vs.some(o=>o!==v&&o.hp>0&&Math.abs((o.y||0)-(v.y||0))<10&&hypot(ppos(o,w.time).x-a.x,ppos(o,w.time).z-a.z)<55&&Math.abs(angle(atan2(ppos(o,w.time).x-a.x,ppos(o,w.time).z-a.z)-desired))<.4);
+         if(crowded)desired=angle(desired+(v.id%2?1:-1)*.65);
          if(!water(w,a.x+sin(desired)*50,a.z+cos(desired)*50)){
            for(const off of [PI/4,-PI/4,PI/2,-PI/2,PI]){
              const heading=angle(desired+off);
              if(water(w,a.x+sin(heading)*50,a.z+cos(heading)*50)){desired=heading;break}
            }
          }
-         const c={turn:clamp(angle(desired-v.yaw)*1.2,-1,1),throttle:danger?1:.68,climb:v.sub?clamp(((b?.y??0)>-8?-5:b.y)-v.y,-1,1):0};
+         const c={turn:clamp(angle(desired-v.yaw)*1.2,-1,1),throttle:danger?1:!v.sub&&q&&q.d<520&&waterLine(w,a.x,a.z,b.x,b.z)?0:.82,brake:!danger&&!v.sub&&q&&q.d<520&&waterLine(w,a.x,a.z,b.x,b.z),climb:v.sub?clamp(((b?.y??0)>-8?-5:b.y)-v.y,-1,1):0};
          if(!prep)steer(w,v,dt,c);
-         if(v.sub&&!prep&&q&&q.d<780)torpedo(w,v,q.v)
+         if(v.sub&&!prep&&q&&q.d<780&&waterLine(w,a.x,a.z,b.x,b.z))torpedo(w,v,q.v)
        }
      }
    }
@@ -180,10 +236,10 @@ globalThis.SeaRoles=(()=>{
  // control wings, masts, propulsor and individually shaded faces.
  const hull=[];
  const add=(pts,c)=>hull.push({pts,c});
- const rings=[[-31,.1],[-27,2.4],[-20,4.1],[-10,4.6],[8,4.8],[19,4.3],[27,2.7],[31,.12]],N=14;
+ const rings=[[-31,.1],[-27,2.4],[-20,4.1],[-10,4.6],[8,4.8],[19,4.3],[27,2.7],[31,.12]],N=24;
  for(let j=0;j<rings.length-1;j++)for(let k=0;k<N;k++){
    const pt=(r,i)=>[r[1]*cos(i*T/N),r[1]*sin(i*T/N)*.83,r[0]];
-   const u=.5+.5*sin((k+.5)*T/N),g=Math.round(35+u*65);add([pt(rings[j],k),pt(rings[j],k+1),pt(rings[j+1],k+1),pt(rings[j+1],k)],'rgb('+g+','+(g+9)+','+(g+13)+')')
+   const u=.5+.5*sin((k+.5)*T/N),g=Math.round(22+u*51);add([pt(rings[j],k),pt(rings[j],k+1),pt(rings[j+1],k+1),pt(rings[j+1],k)],'rgb('+g+','+(g+9)+','+(g+13)+')')
  }
  const box=(x,y,z,w,h,l,c)=>{
    const a=x-w/2,b=x+w/2,d=z-l/2,e=z+l/2;
@@ -191,7 +247,11 @@ globalThis.SeaRoles=(()=>{
    add([[a,y+h,d],[b,y+h,d],[b,y+h,e],[a,y+h,e]],'#74848a');
    add([[a,y,d],[b,y,d],[b,y+h,d],[a,y+h,d]],'#485961');add([[a,y,e],[a,y+h,e],[b,y+h,e],[b,y,e]],'#41535c')
  };
- box(0,3.1,5,3.8,5.8,10,'#48545c');box(0,8.9,6,.65,3.4,.65,'#8b999e');box(0,9.0,3,.38,2.2,.38,'#677880');
+ box(0,3.1,5,3.8,5.8,10,'#34444b');box(0,8.9,6,.65,3.4,.65,'#8b999e');box(0,9.0,3,.38,2.2,.38,'#677880');
+ for(let j=-16;j<=16;j+=8){
+   box(0,3.5,j,1.2,.18,1.8,'#718084')
+ }
+ for(let j=0;j<5;j++)box(1.7,4.1,1+j*1.6,.13,.23,.58,'#192b33');
  for(const k of [-1,1]){
    add([[k*3,1,-19],[k*10,1,-25],[k*8,1,-13],[k*3,1,-9]],'#56676e');
    add([[k*2,6,6],[k*6,6,3],[k*6,6,0],[k*2,6,1]],'#5a6b70');
@@ -204,12 +264,13 @@ globalThis.SeaRoles=(()=>{
  }
  function underwater(g,W,H,t,depth){
    const grad=g.createLinearGradient(0,0,0,H);
-   grad.addColorStop(0,'#216d84');grad.addColorStop(.40,'#0e3b51');grad.addColorStop(1,'#071c2b');g.fillStyle=grad;g.fillRect(0,0,W,H);
+   const darkness=clamp(depth/60,0,1);
+   grad.addColorStop(0,'rgb('+Math.round(28-13*darkness)+','+Math.round(108-64*darkness)+','+Math.round(128-72*darkness)+')');grad.addColorStop(.40,'#0e3b51');grad.addColorStop(1,'#071c2b');g.fillStyle=grad;g.fillRect(0,0,W,H);
    g.save();
    for(let i=0;i<8;i++){
      const x=(i/7)*W+sin(t*.32+i)*W*.07;
-     const light=g.createLinearGradient(x,0,x+W*.13,H*.88);light.addColorStop(0,'rgba(148,230,226,.12)');light.addColorStop(1,'rgba(148,230,226,0)');
-     g.fillStyle=light;g.beginPath();g.moveTo(x-W*.012,0);g.lineTo(x+W*.03,0);g.lineTo(x+W*.28,H*.85);g.lineTo(x+W*.07,H*.85);g.fill()
+     const light=g.createLinearGradient(x,0,x+W*.20,0);light.addColorStop(0,'rgba(148,230,226,0)');light.addColorStop(.30,'rgba(148,230,226,.055)');light.addColorStop(.55,'rgba(148,230,226,.028)');light.addColorStop(1,'rgba(148,230,226,0)');
+     g.save();g.translate(x,0);g.transform(1,0,.20,1,0,0);g.translate(-x,0);g.fillStyle=light;g.fillRect(x,0,W*.20,H);g.restore()
    }
    for(let i=0;i<85;i++){
      const x=((sin(i*78.1)*.5+.5)*W+t*(2+i%4))%W,y=((cos(i*31.6)*.5+.5)*H+t*(1+i%3))%H;
@@ -223,12 +284,13 @@ globalThis.SeaRoles=(()=>{
    const subs=f.subs.filter(s=>s.hp>0||t-s.deadAt<5).slice().sort((a,b)=>project(b.x,b.y,b.z).d-project(a.x,a.y,a.z).d);
    for(const s of subs){
      if(!under&&s.y<-10)continue;
+     const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||center.x<-W||center.x>W*2)continue;
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
      const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
-     const faces=hull.map(f=>({c:f.c,p:f.pts.map(transform)})).filter(f=>under||f.p.some(p=>p[1]>-.5));
-     faces.sort((a,b)=>b.p.reduce((n,p)=>n+project(...p).d,0)/b.p.length-a.p.reduce((n,p)=>n+project(...p).d,0)/a.p.length);
-     for(const face of faces)polygon(g,project,face.p,face.c,W,H,under?.87:1);
-     for(let i=0;i<12;i++){
+     const faces=hull.map(f=>{const p=f.pts.map(transform);return {c:f.c,p,d:p.reduce((n,q)=>n+project(...q).d,0)/p.length}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
+     faces.sort((a,b)=>b.d-a.d);
+     for(const face of faces)polygon(g,project,face.p,face.c,W,H,under?.98:1);
+     for(let i=0;i<12&&s.speed>1;i++){
        const z=-29-i*2.4,x=sin(i*2.4+t*5)*1.3;
        const a=project(...transform([x,under?i*.17:Math.max(0,-s.y),z]));
        if(a.d>4&&a.x>=0&&a.x<W&&a.y>=0&&a.y<H){
@@ -262,19 +324,19 @@ globalThis.SeaRoles=(()=>{
    g.restore()
  }
  function sonar(g,w,v,W,H){
-   const radius=Math.min(78,W*.16,H*.16),cx=W-radius-16,cy=H*.30+radius;
+   const range=1450,radius=Math.min(78,W*.16,H*.16),cx=W-radius-16,cy=H*.30+radius;
    g.save();g.fillStyle='#071c27dd';g.strokeStyle='#8bc9b2';g.lineWidth=1;g.beginPath();g.arc(cx,cy,radius,0,T);g.fill();g.stroke();
    for(let i=1;i<3;i++){g.strokeStyle='#48797166';g.beginPath();g.arc(cx,cy,radius*i/3,0,T);g.stroke()}
    g.strokeStyle='#74ceae88';g.beginPath();g.moveTo(cx,cy);const scan=w.time*1.2;g.lineTo(cx+cos(scan)*radius,cy+sin(scan)*radius);g.stroke();
    const a=ppos(v,w.time),cs=cos(v.yaw),sn=sin(v.yaw);
-   for(const q of [...w.fleet.ships,...w.fleet.subs,...w.fleet.torpedoes]){
-     if(q===v||q.hp<=0)continue;const p=q.id!=null?ppos(q,w.time):q,dx=p.x-a.x,dz=p.z-a.z,d=hypot(dx,dz);
-     if(d>700)continue;
+   for(const q of [...w.fleet.ships,...w.fleet.subs,...w.fleet.torpedoes,...(!v.sub?w.planes.filter(p=>p.active&&!p.dead):[])]){
+     if(q===v||q.hp<=0)continue;const aircraft=q.deckLaunch!==undefined||q.cruise!==undefined,p=aircraft?q:q.id!=null?ppos(q,w.time):q,dx=p.x-a.x,dz=p.z-a.z,d=hypot(dx,dz);
+     if(q.life!=null&&d>700)continue;
      g.fillStyle=q.team===v.team?'#8dd5ca':q.life!=null?'#ffcc7a':'#f37d69';
-     const x=cx+(dx*cs-dz*sn)*radius/700,y=cy-(dx*sn+dz*cs)*radius/700;
-     g.beginPath();g.arc(x,y,q.life!=null?2:3,0,T);g.fill()
+     const scale=radius/Math.max(range,d*1.045);const x=cx+(dx*cs-dz*sn)*scale,y=cy-(dx*sn+dz*cs)*scale;
+     g.beginPath();if(aircraft){g.moveTo(x,y-3.5);g.lineTo(x+3,y+3);g.lineTo(x-3,y+3);g.closePath()}else g.arc(x,y,q.life!=null?2:3,0,T);g.fill()
    }
-   g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';g.fillText('SONAR · 700',cx,cy-radius-8);g.restore()
+   g.fillStyle='#e6faf4';g.font='600 11px system-ui';g.textAlign='center';g.fillText(v.sub?'SONAR · 1450':'RADAR · 1450',cx,cy-radius-8);g.restore()
  }
- return {configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,render,underwater,sonar};
+ return {configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,render,underwater,sonar};
 })();
