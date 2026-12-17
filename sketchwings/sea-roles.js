@@ -372,7 +372,7 @@ globalThis.SeaRoles=(()=>{
          if(v.sub)updateScope(w,v,dt,cmd.scope===true);
          if(!prep&&cmd.fire){
            if(v.sub)torpedo(w,v,enemy(w,v,'surface')?.v,true);
-           else NavalFleet.playerFire(w,v,!!cmd.missile,cmd.aim);
+           else NavalFleet.playerFire(w,v,!!cmd.missile,cmd.aim,cmd.aimRange);
          }
        }else{
          const q=enemy(w,v,'surface'),a=ppos(v,w.time),b=q&&ppos(q.v,w.time),danger=warn(w,v);
