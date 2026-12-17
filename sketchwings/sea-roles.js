@@ -279,7 +279,7 @@ globalThis.SeaRoles=(()=>{
      }
      respawn(w,v);if(v.hp<=0)continue;
      const control=v.owner>=0&&w.planes[v.owner]?.human,cmd=commands[v.owner]||{};
-     const escort=f.subs.length>0&&!v.sub&&v.type!==0&&v.type!==4&&!prep;
+     const escort=!v.sub&&v.type!==0&&v.type!==4&&!prep;
      if(control||v.sub||v.mobile||escort||warn(w,v)){
        if(!v.sub&&!v.mobile){
          if(prep&&v.type===0)continue;

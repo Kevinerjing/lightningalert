@@ -136,7 +136,7 @@ globalThis.NavalFleet=(()=>{
      if(!(s.owner>=0)&&t>=s.next){
        const enemies=f.ships.filter(q=>q.team!==s.team&&q.hp>0)
          .map(q=>({q,d:hypot(q.x-a.x,q.z-a.z)+(q.type===0?100:0)})).sort((a,b)=>a.d-b.d);
-       const foe=enemies.find(o=>!f.subs?.length||o.d<950&&(!w.seaChart||SeaRoles.waterLine(w,a.x,a.z,pos(o.q,t).x,pos(o.q,t).z)));
+       const foe=enemies.find(o=>!w.seaChart||o.d<950&&SeaRoles.waterLine(w,a.x,a.z,pos(o.q,t).x,pos(o.q,t).z));
        if(foe)fire(f,s,0,target(foe.q,t),t);
        s.next=t+3.5+s.type*.65+(s.id%3)*.37;
      }
@@ -221,8 +221,8 @@ globalThis.NavalFleet=(()=>{
    const [x,y,z]=gunOrigin(s,t,aa?1:0),yaw=aim[0],pitch=clamp(aim[1],-.5,sightLimit(aa));
    if(close)return {x,y,z,yaw,pitch};
    // Orbit above the water around the viewed sector, not around a fixed bow.
-   const d=types[s.type],back=d.length*1.14,side=d.length*.37;
-   const cam={x:x-sin(yaw)*back+cos(yaw)*side,y:Math.max(33,d.deck+d.length*.39),z:z-cos(yaw)*back-sin(yaw)*side};
+   const d=types[s.type],back=d.length*1.88,side=d.length*.20;
+   const cam={x:x-sin(yaw)*back+cos(yaw)*side,y:Math.max(28,d.deck+d.length*.29),z:z-cos(yaw)*back-sin(yaw)*side};
    const q=sightPoint(s,t,aa,aim),dx=q.x-cam.x,dy=q.y-cam.y,dz=q.z-cam.z;
    return {...cam,yaw:atan2(dx,dz),pitch:atan2(dy,hypot(dx,dz))}
  }
