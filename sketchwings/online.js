@@ -216,7 +216,16 @@ globalThis.Online=(()=>{
    const hp=Math.round(number(data.hp,26,200,95));
    const speed=number(data.speed,23,110,65);
    const rate=number(data.rate,.5,10.2-.45*(ports.length-1),4.5);
-   return {hp,speed,rate,ports}
+   // Fit information travels on join only. Never accept unbounded offsets.
+   const result={hp,speed,rate,ports};
+   if(data.armament){
+     const {rails,guns}=data.armament;
+     const valid=(a,n)=>Array.isArray(a)&&a.length>0&&a.length<=n&&a.every(p=>
+       Array.isArray(p)&&p.length===3&&p.every((v,i)=>Number.isFinite(v)&&Math.abs(v)<=(i===1?8:20)));
+     if(!valid(rails,Math.max(1,ports.length-1))||!valid(guns,2))return;
+     result.armament={rails,guns}
+   }
+   return result
  }
  function teardown(s,delay=0){
    if(!s)return;
@@ -329,8 +338,8 @@ globalThis.Online=(()=>{
    sim.setHuman(id,name,stats);if(requested!=='pilot')SeaRoles.assign(sim,id,requested);sim.planes[id].missile=s.models[id].missile;sim.planes[id].badgeCode=s.shapes[id].badgeCode;
    sim.planes[id].pilotRank=s.shapes[id].pilotRank;
    s.inputs[id]={};s.heard[id]=now();
-   c.compact=msg.wire===1;c.slot=id;s.links.set(id,c);
-   send(c,{type:'welcome',wire:1,hidden:!!globalThis.document?.hidden,id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,teamSize:s.teamSize,state:OnlineState.pack(sim)});
+   c.hardpoints=msg.hardpoints===1;c.compact=msg.wire===1;c.slot=id;s.links.set(id,c);
+   send(c,{type:'welcome',wire:1,hidden:!!globalThis.document?.hidden,id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,teamSize:s.teamSize,state:OnlineState.pack(sim,c.hardpoints)});
    for(const [idx,conn] of s.links){
      if(idx!==id)send(conn,{type:'skin',id,skin:s.shapes[id]});
      else for(let k=0;k<10;k++)if(k!==id&&s.shapes[k])send(c,{type:'skin',id:k,skin:s.shapes[k]})
@@ -482,7 +491,7 @@ globalThis.Online=(()=>{
      if(s.recover)fail(s);else recover(s)
    };
    if(!s.world&&!s.room)s.probe=setTimeout(()=>{if(valid()&&!c.admitted)nextMatch()},6500);
-   const introduce=()=>{if(valid())send(c,{type:'join',wire:1,target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,role:s.role,build:s.build,skin:s.skin})};
+   const introduce=()=>{if(valid())send(c,{type:'join',hardpoints:1,wire:1,target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,role:s.role,build:s.build,skin:s.skin})};
    c.on('open',introduce);
    c.on('close',lost);c.on('error',lost);
    c.on('data',function receiveGuest(data){
@@ -617,7 +626,9 @@ globalThis.Online=(()=>{
      if(w.events.length>128)w.events.splice(0,w.events.length-128);
      if(t-s.sent>60||w.winner!==null){
        if(s.links.size){
-         const state=OnlineState.pack({...w,events:s.events});
+         let slots=true;
+         for(const c of s.links.values())if(!c.hardpoints){slots=false;break}
+         const state=OnlineState.pack({...w,events:s.events},slots);
          broadcast(s,state)
        }
        s.events=[];s.sent=t
@@ -646,7 +657,7 @@ globalThis.Online=(()=>{
      if(s.map===3&&!Kanata.ready){await Kanata.load();if(session!==s)return}
      const model=hooks.prepare();
      if(!model){fail(s,'Draw or choose a plane first.');return}
-     s.build=build({...blueprint,ports:model.ports});
+     s.build=build({...blueprint,ports:model.ports,armament:model.armament});
      s.skin=OnlinePlanes.pack(model);
      if(s.skin){s.skin.missile=Missiles.current.code;s.skin.badgeCode=PilotLog.equipped;s.skin.pilotRank=globalThis.PilotAccount?.level??PilotLog.level}
      if(!s.build||!OnlinePlanes.decode(s.skin,0)){fail(s,'Check your plane before joining.');return}

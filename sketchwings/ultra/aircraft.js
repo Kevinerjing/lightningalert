@@ -120,7 +120,17 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
  const t=art.getContext('2d',{willReadFrequently:true}); t.scale(2,2);t.imageSmoothingEnabled=true;t.imageSmoothingQuality="high";
  if(shaped)Hull.paint(t,list,true);
  else{
-   if(jet)paintGreenJet(t,col,true);else if(classic)paintStarter(t,col);
+   if(jet){
+     paintGreenJet(t,col,true);
+     // The stock 2D sketch contains four painted pods in its silhouette.
+     // Restore only those sections of the leading edge before user strokes.
+     if(interceptor.naturalWidth)for(const sign of [-1,1]){
+       t.save();t.translate(360,0);t.scale(sign,1);
+       t.beginPath();t.moveTo(62,178);t.lineTo(148,178);
+       t.lineTo(148,299);t.lineTo(62,231);t.closePath();
+       t.clip();t.clearRect(62,178,86,125);t.restore()
+     }
+   }else if(classic)paintStarter(t,col);
    for(const a of list)for(const pts of parts(a))trace(t,pts,a.t==='nose'&&(jet||classic)?{...a,col}:a,false,true);
  }
  applyCut(t,modelCuts.get(bp));
@@ -138,7 +148,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
  // Build the upper skin, belly, and exposed edges of the actual drawn silhouette.
  const vs=[],tri=[];
  // Motion metadata never enters the flight mesh, saved design or peer packet.
- const motion=ultra?[]:null, fans=[];
+ const motion=[], fans=[];
  function tag(i,type,x=0,y=0,z=0){
    motion[i]=(type&255)|(clamp(Math.round(x*48),-127,127)&255)<<8|
      (clamp(Math.round(y*48),-127,127)&255)<<16|(clamp(Math.round(z*48),-127,127)&255)<<24;
@@ -648,23 +658,6 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    }
    q(panel(1,0,1),panel(1,1,1),panel(1,1,-1),panel(1,0,-1),0x9aa3a4);
  }
- // Decorative sci-fi light pods. Anchor to the actual wing surface and omit erased areas.
- if(ultra&&jet&&finish){
-   const stripe=finish.finColors[2],trim=finish.finColors[0];
-   for(const x of [236,277,443,484]){
-     const y=x===236||x===484?262:236;
-     const id=vert.get(Math.round((y-oy)/gap)*nx+Math.round((x-ox)/gap));
-     if(id==null||!opaque(x,y)||!opaque(x,y+11)||!opaque(x,y-9))continue;
-     const [X,Z]=convert([x,y]),Y=vs[id*6+1]-.12;
-     const shell=[[.82,.04,.08,trim],[.66,.26,.17,0x405065],[.50,.32,.23,0x93a9b9],[.445,.33,.24,0x152337],[.38,.34,.245,stripe],[.31,.35,.25,0x263348],[-.03,.42,.29,trim],[-.15,.42,.29,0x101a28],[-.20,.42,.29,0xa8bcc9],[-.64,.34,.19,0x3f5369],[-.95,.18,.09,0x1e2838],[-1.04,.01,.01,trim]];
-     let last=null;
-     for(const [z,rx,ry,col] of shell){
-       const loop=Array.from({length:24},(_,i)=>{const t=i*Math.PI/12;return v(X+rx*Math.cos(t),Y+ry*Math.sin(t)-.13*z*z,Z+z)});
-       if(last)for(let i=0;i<24;i++)q(last[i],loop[i],loop[(i+1)%24],last[(i+1)%24],col);
-       last=loop
-     }
-   }
- }
  // Rectangular, softly chamfered inlets tucked beneath the two chine lines.
  // Scale their width from the pilot's drawing. Skip open and narrow bodies.
  if(sculpt&&finish&&!profile&&h>span*.61){
@@ -824,17 +817,8 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
      }
    }
  }
- model.lightPanels=[];
- for(const sign of [-1,1]){
-   let best=Infinity,anchor;
-   for(const i of vert.values()){
-     const x=vs[i*6],z=vs[i*6+2],d=(x-sign*3.6)**2+(z+1.9)**2;
-     if(d<best&&x*sign>.55){best=d;anchor=[x,vs[i*6+1]+.04,z]}
-   }
-   if(anchor&&best<20)model.lightPanels.push(anchor)
- }
  model.v=new Float32Array(vs);model.tri=new Int32Array(tri);
- if(ultra&&finish){
+ if(finish){
    const start=vs.length,first=tri.length;
    function sample(x,z){
      const i=Math.round((mx+x/k-ox)/gap),j=Math.round((my-z/k-oy)/gap);
@@ -843,7 +827,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
      return id==null?null:[vs[id*6],vs[id*6+1],vs[id*6+2],vs[id*6+7]]
    }
    mechanicalParts({v,q,face,tag,model,sample,fans,axis:(center-mx)*k,width:w*k,length:h*k,close:detail>=210});
-   model.rig={motion:Int32Array.from(motion),v:new Float32Array(vs.slice(start)),tri:new Int32Array(tri.slice(first))}
+   model[ultra?"rig":"weaponRig"]={motion:Int32Array.from(motion),v:new Float32Array(vs.slice(start)),tri:new Int32Array(tri.slice(first))}
  }
  return model;
 }
@@ -861,6 +845,11 @@ class PlaneRenderer {
   // Resize in steps so a subtle camera shift doesn't churn large buffers.
   const step=show?128:64;
   const res=Math.max(128,Math.min(model.ultra?(show?2560:1408):show?2176:1024,Math.ceil(span*37/24*Math.max(density*quality,1.91)/step)*step));
+  const p=env.airframe;
+  const slot=env.slot??(p?.missileWait>0&&p.mount>0?p.mount-1:-1);
+  const travel=env.travel??(slot<0?0:p?.missileWait<.34?-2.4*(p.missileWait/.34)**2:99);
+  const drop=env.drop||0;
+  if(slot>=0)env={...env,slot,travel};
   const surface=high&&AlloyRenderer.draw(model,m,res,show,map,eye,env.damage||0,time,boost,env);
   if(show&&model.ultra)document.querySelector('#ultraMode').textContent=surface?'ULTRA  /  WEBGL 2':'ULTRA  /  CPU';
   if(!surface){
@@ -868,14 +857,16 @@ class PlaneRenderer {
   if(size!==this.canvas.width||!this.image){
     this.canvas.width=this.canvas.height=size;this.image=this.g.createImageData(size,size);this.zbuf=new Float32Array(size*size);
   }
-  // Keep the CPU battle budget unchanged. In the hangar, add the same
-  // static hardware and deploy the gear when inspecting the underside.
-  if(show&&model.rig)model=inspectionMesh(model,env.gear>.5);
+  const hardware=model.rig||model.weaponRig;
+  if(hardware)model=inspectionMesh(model,env.gear>.5,!show);
+  const moving=slot>=0&&hardware;
+  const dirty=this.slot!==slot||this.travel!==travel||this.drop!==drop;
+  this.slot=slot;this.travel=travel;this.drop=drop;
   const vv=model.v,tt=model.tri,tex=model.pixels;
   if(!this.trans||this.trans.length!==vv.length/2)this.trans=new Float32Array(vv.length/2);
   const trans=this.trans,pix=this.image.data,zbuf=this.zbuf;
   const dz=show?78:67,unit=size/37;
-  if(this.prevModel!==model||this.prevSize!==size||this.prevView!==show||m.some((x,i)=>Math.abs(x-this.prevPose[i])>.00075)||high&&(map!==this.lastMap||eye.some((x,i)=>Math.abs(x-this.lastEye[i])>.024))){
+  if(dirty||this.prevModel!==model||this.prevSize!==size||this.prevView!==show||m.some((x,i)=>Math.abs(x-this.prevPose[i])>.00075)||high&&(map!==this.lastMap||eye.some((x,i)=>Math.abs(x-this.lastEye[i])>.024))){
   const count=vv.length/6;
   const red=high?(map?.74:1.048):1,green=high?(map?.87:1):1,blue=high?(map?1.06:.955):1;
   if(high){
@@ -887,7 +878,10 @@ class PlaneRenderer {
   this.prevModel=model;this.prevPose=m.slice();this.prevSize=size;this.prevView=show;
   pix.fill(0);zbuf.fill(1e4);
   for(let a=0,j=0;a<vv.length;a+=6,j+=3){
-    const x=vv[a],y=vv[a+1],z=vv[a+2],depth=m[6]*x+m[7]*y+m[8]*z,
+    const packed=moving?hardware.motion[a/6]:0;
+    const selected=(packed&255)===11&&((packed>>8)&255)===slot*6;
+    if(selected&&travel===99){trans[j]=NaN;continue}
+    const x=vv[a],y=vv[a+1]-(selected?drop:0),z=vv[a+2]+(selected?travel:0),depth=m[6]*x+m[7]*y+m[8]*z,
       k=unit*dz/(dz+depth);
     trans[j]=size*.5+k*(m[0]*x+m[1]*y+m[2]*z);
     trans[j+1]=size*.5-k*(m[3]*x+m[4]*y+m[5]*z);
@@ -897,7 +891,7 @@ class PlaneRenderer {
     const a=tt[it]*3,b=tt[it+1]*3,c=tt[it+2]*3,solid=tt[it+3],
     x0=trans[a],y0=trans[a+1],z0=trans[a+2],x1=trans[b],y1=trans[b+1],x2=trans[c],y2=trans[c+1],
     dx1=x1-x0,dx2=x2-x0,dy1=y1-y0,dy2=y2-y0,den=dx1*dy2-dy1*dx2;
-    if(Math.abs(den)<.0001||(!solid&&den<0))continue;
+    if(!Number.isFinite(den)||Math.abs(den)<.0001||(!solid&&den<0))continue;
     const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2)-.5)),right=Math.min(size-1,Math.floor(Math.max(x0,x1,x2)-.5)),
     top=Math.max(0,Math.ceil(Math.min(y0,y1,y2)-.5)),bottom=Math.min(size-1,Math.floor(Math.max(y0,y1,y2)-.5));
     if(right<left||bottom<top)continue;
@@ -1040,6 +1034,10 @@ function mechanicalParts({v,q,face,tag,model,sample,fans,axis,width,length,close
      prev=row
    }
  }
+ point=(x,y,z)=>tag(v(x,y,z),13);
+ Ordnance.fit(model,sample,axis,length,width,close,{v,tag,face,box,lathe});
+ point=v;
+ if(!model.ultra)return;
  // Segmented flame holder, ceramic liner and the actuator clevises.
  for(const [x,y,z,R] of model.pipes){
    const r=R/.875;
@@ -1118,25 +1116,6 @@ function mechanicalParts({v,q,face,tag,model,sample,fans,axis,width,length,close
      point=v
    }
  }
- // Recessed rails and round bodies follow existing hardpoints.
- for(let i=1;i<model.ports.length;i++){
-   const x=model.ports[i][0]/model.flightScale,z=model.ports[i][1]/model.flightScale-.97;
-   const p=station(x-axis,z)||station(x-axis,z-.65);
-   if(!p||Math.abs(x-axis)<1.55)continue;
-   const [, ,Z,Y]=p;
-   point=(x,y,z)=>tag(v(x,y,z),13);
-   box(x,Y-.14,Z,.076,.21,.58,iron);
-   box(x,Y-.34,Z,.125,.052,.77,steel);
-   const y=Y-.54;
-   point=(u,w,d)=>tag(v(u,w,d),11,i);
-   lathe(x,y,Z,[[-1.3,0],[-1.3,.11,rubber],[-1.18,.14,steel],[-.93,.14,lip],[-.86,.14,amber],[.63,.14,0xbcc6c6],[.72,.14,0xda7432],[.94,.134,lip],[1.32,.068,iron],[1.38,0,0x224b54]],close?12:7);
-   for(let j=0;j<4;j++){
-     const f=(r,d)=>point(x+r*Math.cos(j*tau/4),y+r*Math.sin(j*tau/4),Z+d);
-     q(f(.10,-.62),f(.33,-1),f(.33,-1.27),f(.10,-1.22),iron);
-     face(f(.10,.57),f(.235,.28),f(.10,.19),steel)
-   }
-   point=v
- }
  // Only fit a tricycle set if all three mounting locations exist.
  const legs=[station(0,length*.235),station(-width*.105,-length*.092),station(width*.105,-length*.092)];
  if(legs.every(Boolean))for(const [x,,z,y] of legs){
@@ -1158,19 +1137,20 @@ function mechanicalParts({v,q,face,tag,model,sample,fans,axis,width,length,close
 }
 
 const inspectionCache=new WeakMap();
-function inspectionMesh(model,gear){
+function inspectionMesh(model,gear,battle=false){
+ const variant=battle?2:+gear;
  let variants=inspectionCache.get(model);
  if(!variants){variants=[];inspectionCache.set(model,variants)}
- if(variants[+gear])return variants[+gear];
- const r=model.rig,extra=[];
+ if(variants[variant])return variants[variant];
+ const r=model.rig||model.weaponRig,extra=[];
  for(let i=0;i<r.tri.length;i+=4){
    const type=r.motion[r.tri[i]]&255;
-   if(type===10||type===12&&!gear)continue;
+   if(battle&&type!==11&&type!==13||type===10||type===12&&!gear)continue;
    extra.push(r.tri[i],r.tri[i+1],r.tri[i+2],r.tri[i+3])
  }
  const v=new Float32Array(model.v.length+r.v.length),tri=new Int32Array(model.tri.length+extra.length);
  v.set(model.v);v.set(r.v,model.v.length);tri.set(model.tri);tri.set(extra,model.tri.length);
- return variants[+gear]={...model,v,tri,normal:null,rig:null}
+ return variants[variant]={...model,v,tri,normal:null,rig:null,weaponRig:null}
 }
 
 function prepareSkinNormals(model){
@@ -1196,3 +1176,136 @@ function prepareSkinNormals(model){
 
  }
 }
+
+// The fitted model, detached preview and cached chase-camera views use
+// one indexed mesh. Sample the equipped tile from exhaust to seeker.
+const Ordnance=(()=>{
+ const cache=new WeakMap(),fallback={};
+ function round(art,detail){
+   const key=art?.code?art:fallback;
+   let pair=cache.get(key);if(!pair)cache.set(key,pair=[]);
+   if(pair[+detail])return pair[+detail];
+   const verts=[],faces=[],n=detail?14:7,steps=detail?15:8;
+   const L=art?.h?1.05+.35*art.h/40:1.34;
+   const point=(x,y,z)=>verts.push([x,y,z])-1;
+   function quad(i,j,k,l,c){faces.push([i,j,k,c],[i,k,l,c])}
+   const rings=[];
+   function ring(z,r,c){
+     const prev=rings.at(-1),row=[];
+     for(let j=0;j<n;j++){
+       const a=j*Math.PI*2/n;
+       row.push(point(r*Math.cos(a),r*Math.sin(a),z))
+     }
+     if(prev)for(let j=0;j<n;j++){const k=(j+1)%n;quad(prev[j],prev[k],row[k],row[j],c)}
+     rings.push(row)
+   }
+   ring(-L+.095,0);ring(-L+.095,.084,0x111823);ring(-L,.104,0x414c5a);
+   ring(-L,.128,0xb6c0c8);ring(-L+.11,.137,0x475366);
+   const fins=[];
+   for(let i=0;i<=steps;i++){
+     const t=i/steps,z=L*(-.9+1.72*t);
+     let left=32,right=-1,body=0,violet=0;
+     if(art?.code){
+       const y=art.top+Math.round((art.h-1)*(1-t));
+       for(let x=0;x<32;x++){
+         const a=art.code[y*32+x];if(!a||a==='0')continue;
+         left=Math.min(x,left);right=x;
+         if(a!=='2')body++;if(a==='3')violet++
+       }
+     }
+     const r=art?.code?.length?Math.min(.188,.088+body*.007):.137;
+     const tip=t>.77?1-(t-.77)*1.86:1;
+     ring(z,r*tip,violet>body*.55?0x695991:i===1?0xd28a31:i===steps-2?0xac4834:i===steps?0x708999:0xc8d3d9);
+     fins.push([z,Math.max(r*.95,Math.min(.4,(right-left+1)*.018))])
+   }
+   ring(L*.86,.089,0x333f4c);ring(L*.89,.087,0x93bfc9);
+   ring(L*.962,.058,0x235267);ring(L,.012,0x74c2d7);ring(L,0,0xe1ffff);
+   for(let j=0;j<4;j++){
+     const a=j*Math.PI*.5+Math.PI*.25;
+     const p=(r,z,w=0)=>point(r*Math.cos(a)-w*Math.sin(a),r*Math.sin(a)+w*Math.cos(a),z);
+     for(let i=1;i<fins.length;i++){
+       const [z,r]=fins[i-1],[b,s]=fins[i];
+       if(Math.max(r,s)<.19)continue;
+       for(const w of [-.013,.013])quad(p(.09,z,w),p(r,z,w),p(s,b,w),p(.09,b,w),0x6c7987);
+       quad(p(r,z,-.013),p(r,z,.013),p(s,b,.013),p(s,b,-.013),0xeab461)
+     }
+     quad(p(.09,-L*.54),p(.31,-L*.81),p(.32,-L*.95),p(.09,-L*.89),0x465669);
+     if(detail)quad(p(.144,.04,-.016),p(.144,.38,-.016),p(.144,.38,.016),p(.144,.04,.016),0x344555)
+   }
+   return pair[+detail]={verts,faces,L,views:[]}
+ }
+ // A small bank of shaded projections avoids per-frame mesh draws for
+ // rapidly moving distant projectiles. Rotation follows the velocity.
+ function view(art,aspect){
+   const mesh=round(art,false),index=Math.max(0,Math.min(7,Math.round(aspect*7)));
+   if(mesh.views[index])return mesh.views[index];
+   const el=document.createElement('canvas');el.width=el.height=144;
+   const g=el.getContext('2d'),s=Math.max(.22,index/7),c=Math.sqrt(1-s*s),k=65/mesh.L;
+   const v=mesh.verts.map(([x,y,z])=>[72+x*k,72+(y*c-z*s)*k,y*s+z*c]);
+   const depth=f=>v[f[0]][2]+v[f[1]][2]+v[f[2]][2];
+   for(const [a,b,d,col] of mesh.faces.slice().sort((a,b)=>depth(b)-depth(a))){
+     const light=Math.min(1.2,Math.max(.48,1+(72-v[a][0])*.032));
+     const channel=i=>Math.min(255,Math.round(((col>>i)&255)*light));
+     g.fillStyle=g.strokeStyle='rgb('+channel(16)+','+channel(8)+','+channel(0)+')';
+     g.beginPath();g.moveTo(...v[a].slice(0,2));g.lineTo(...v[b].slice(0,2));g.lineTo(...v[d].slice(0,2));g.closePath();g.fill();g.stroke()
+   }
+   return mesh.views[index]=el
+ }
+ function fit(model,sample,axis,length,width,detail,{v,tag,face,box,lathe}){
+   const scale=model.flightScale,art=globalThis.Missiles?.current,mesh=round(art,detail);
+   const rails=[],guns=[];
+   // Sample actual underside vertices, never a point on the upper skin.
+   function find(x,z,limit,apart){
+     for(let r=0;r<=limit;r+=.23)for(let j=0;j<(r?12:1);j++){
+       const u=x+r*Math.cos(j*Math.PI/6),w=z+r*Math.sin(j*Math.PI/6);
+       const p=sample(u,w);
+       if(p&&(!apart||rails.every(([a,,b])=>Math.abs(p[0]-a)>.91||Math.abs(p[2]-b)>3.05)))return p
+     }
+   }
+   const candidates=model.ports.slice(1).map(([x,z])=>{
+     const side=x/scale;
+     const stock=model.jet&&Math.abs(side)>3.5&&Math.abs(side)<7&&z/scale>0;
+     return [side,z/scale-(stock?2.38:.95)]
+   });
+   if(!candidates.length)candidates.push([axis,0]);
+   const anchor=find(axis,0,Math.min(10,length*.51),false);
+   const add=p=>{
+     const [x,,z,Y]=p,y=Y-.67,slot=rails.push([x,y,z])-1;
+     box(x,Y-.16,z,.077,.21,.61,0x465363);
+     box(x,Y-.355,z,.139,.059,.82,0x9daab3);
+     box(x,Y-.422,z,.069,.026,.79,0x243345);
+     for(const sign of [-1,1]){
+       box(x,Y-.487,z+sign*.46,.118,.066,.064,0x687984);
+       if(detail)for(const side of [-1,1]){
+         box(x+side*.082,Y-.18,z+sign*.35,.017,.062,.064,0xbcc6cc);
+         box(x+side*.14,Y-.351,z+sign*.62,.009,.031,.089,0xd49a49)
+       }
+     }
+     const indices=mesh.verts.map(([u,w,d])=>tag(v(x+u,y+w,z+d),11,slot/8));
+     for(const [a,b,c,col] of mesh.faces)face(indices[a],indices[b],indices[c],col)
+   };
+   // Alternate sides, outside in. Gun count and the player's damage budget
+   // remain tied to the original drawing, independently of fitted rails.
+   candidates.sort((a,b)=>Math.abs(b[0]-axis)-Math.abs(a[0]-axis)||a[0]-b[0]);
+   while(candidates.length){
+     let index=rails.length?candidates.findIndex(p=>(p[0]-axis)*(rails.at(-1)[0]-axis)<0):0;
+     const [x,z]=candidates.splice(Math.max(index,0),1)[0],p=find(x,z,2,true);
+     if(p)add(p)
+   }
+   if(!rails.length&&anchor)add(anchor);
+   for(const sign of model.ports.length>1?[-1,1]:[0]){
+     const p=find(axis+sign*Math.min(1.07,width*.085),length*.209,2.8,false)||anchor;
+     if(!p)continue;
+     const [x,,z,Y]=p,y=Y-.235;
+     if(guns.some(a=>Math.abs(a[0]-x)<.24))continue;
+     box(x,Y-.11,z,.167,.149,.59,0x536478);
+     lathe(x,y,z,[[-.53,.146],[.41,.139,0x354154],[.49,.132,0xa2adb3],[.64,.107,0x243240],[1.01,.088,0x526474],[1.03,.106,0x9da9ad],[1.26,.106,0x394453],[1.26,.071,0xc5d1d3],[1.14,.061,0x101720],[1.14,0,0x0b1016]],detail?12:7);
+     if(detail)for(let i=0;i<4;i++)box(x,y-.108,z+.135*i,.087,.016,.024,0x141f2a);
+     guns.push([x,y,z+1.26])
+   }
+   const world=pts=>pts.map(p=>p.map(x=>x*scale));
+   model.racks={rails,guns,L:mesh.L};
+   if(rails.length&&guns.length)model.armament={rails:world(rails),guns:world(guns)}
+ }
+ return {fit,view,round}
+})();

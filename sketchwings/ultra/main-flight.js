@@ -196,6 +196,7 @@ function openPreviewLink(){
 window.addEventListener('load',()=>document.fonts.ready.then(openPreviewLink));
 window.addEventListener('hashchange',()=>{if(location.hash)openPreviewLink()});
 function setView(which){
+ endFX();
  launching=false;
  rotating=which==='orbit';selected=which;
  [spin,tilt]=({orbit:[.79,-.345],top:[0,-1.569],side:[PI*.5,-.067],rear:[0,-.32]})[which]||[spin,tilt];
@@ -251,50 +252,81 @@ function lensLight(v,id){
  g.fillStyle=veil;g.fillRect(x-size,y-size,2*size,2*size);g.restore()
 }
 // Cosmetic effects only. All animation uses the replay or preview clock.
-let demoAt=-10, flashAt=-10, lastWait=0, fxWorld=null;
+// Temporary camera offsets never change the pilot's orbit or battle camera.
+let demoAt=-10,flashAt=-10,gunAt=-10,lastWait=0,fxWorld=null,showFX='',station=0,lastBeat=-1;
 const wisps=[];
-$('#fxDemo').onclick=()=>{demoAt=displayTime;display(0)};
-function panels(ctx,x,y,span,m,age,demo){
- if(age<0||age>1.65||span<55||m[7]>.03)return;
- const dz=demo?78:67;
- function point(a,b,c){
-   const s=span/24*dz/Math.max(12,dz+m[6]*a+m[7]*b+m[8]*c);
+const fxKeys=$$('[data-demo]');
+function endFX(){
+ demoAt=-10;showFX='';
+ for(const b of fxKeys)b.setAttribute('aria-pressed','false')
+}
+for(const b of fxKeys)b.onclick=()=>{
+ if(state!=='view'||!model?.racks)return;
+ showFX=b.dataset.demo;demoAt=displayTime;lastBeat=-1;
+ if(showFX==='missile')station=(station+1)%Math.max(1,model.racks.rails.length);
+ for(const button of fxKeys)button.setAttribute('aria-pressed',button===b);
+ SFX.play('tap');display(0)
+};
+function hardpointFX(ctx,x,y,span,m,age,kind,slot,preview,travel=0,drop=0){
+ const racks=model.racks;
+ if(!racks||span<32||age<0)return;
+ const dz=preview?78:67;
+ function at(a,b,c){
+   const s=span/24*dz/Math.max(8,dz+m[6]*a+m[7]*b+m[8]*c);
    return [x+(m[0]*a+m[1]*b+m[2]*c)*s,y-(m[3]*a+m[4]*b+m[5]*c)*s]
  }
- ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
- for(const [X,Y,Z] of model.lightPanels||[]){
-   const t=clamp(Math.min(age/.32,(1.24-age)/.45),0,1),open=t*t*(3-2*t);
-   function quad(a,b,h,k,color){
-     ctx.beginPath();
-     for(const [u,v,w] of [[a,h,-1],[b,k,-1],[b,k,1],[a,h,1]])ctx.lineTo(...point(X+u,Y+v,Z+w));
-     ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=Math.max(.5,span/950);ctx.strokeStyle='#b4dbefae';ctx.stroke()
-   }
-   if(open>0){
-     ctx.globalAlpha=open;
-     quad(-.48,.48,0,0,'#091320');
-     quad(-.14,.14,.03,.03,'#5effff');
-     for(const sign of [-1,1])quad(sign*.5,sign*(.46*open),.02,.53*open,sign>0?'#537289':'#25374a');
-   }
-   if(age>.3){
-     const f=(age-.3)/1.35;
-     ctx.globalAlpha=Math.min(1,(1-f)*2);
-     const z=Z+(demo?f*f*35:0),p=point(X,Y+.23+f,z),r=span*.048*(1-.6*f);
-     if(demo){
-       const a=point(X,Y+.2,Z+Math.max(0,f-.48)**2*35);
-       const grad=ctx.createLinearGradient(...a,...p);
-       grad.addColorStop(0,'#ffffff00');grad.addColorStop(.76,'#d5faffaa');grad.addColorStop(1,'#fff4cc');
-       ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...p);ctx.strokeStyle=grad;ctx.lineWidth=span*.009;ctx.stroke()
+ function glow(a,r){
+   const grad=ctx.createRadialGradient(...a,0,...a,r);
+   grad.addColorStop(0,'#ffffff');grad.addColorStop(.14,'#ffefbc');grad.addColorStop(.36,'#ffaa46ab');grad.addColorStop(1,'#ff621500');
+   ctx.fillStyle=grad;ctx.fillRect(a[0]-r,a[1]-r,r*2,r*2)
+ }
+ function streak(a,b,width,hot){
+   const gradient=ctx.createLinearGradient(...a,...b);
+   gradient.addColorStop(0,hot?'#fffde9':'#e2edff00');gradient.addColorStop(.36,'#ffbf79aa');gradient.addColorStop(1,hot?'#ff7e1800':'#ffffe6');
+   ctx.strokeStyle=gradient;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+ if(kind==='gun'){
+   const beat=Math.floor(age*9),phase=age*9-beat;
+   for(const [u,v,z] of racks.guns){
+     const p=at(u,v,z);
+     if(phase<.55){
+       ctx.globalAlpha=1-phase*1.58;glow(p,Math.max(2,span*.033));
+       streak(p,at(u,v,z+1.15+.46*Math.sin(beat*7)),span*.008,true)
      }
-     ctx.globalCompositeOperation='lighter';
-     const glow=ctx.createRadialGradient(...p,0,...p,r);
-     glow.addColorStop(0,'white');glow.addColorStop(.23,'#ffb355dd');glow.addColorStop(1,'#ff630000');
-     ctx.fillStyle=glow;ctx.fillRect(p[0]-r,p[1]-r,2*r,2*r);ctx.globalCompositeOperation='source-over'
+     if(preview){
+       ctx.globalAlpha=1-phase*.85;
+       streak(at(u,v,z+phase*16),at(u,v,z+phase*16+2.9),Math.max(1,span*.0035),false)
+     }
+   }
+ }else if(kind==='missile'&&racks.rails[slot]){
+   const [u,v,z]=racks.rails[slot],tail=z+travel-racks.L;
+   const p=at(u,v-drop,tail),q=at(u,v-drop,tail-5.8);
+   ctx.globalAlpha=preview?1:Math.max(0,1-age/.17);
+   glow(p,span*(preview?.032:.019));streak(p,q,span*.013,true);streak(p,at(u,v-drop,tail-2.6),span*.004,true);
+   if(preview)for(let j=1;j<14;j++){
+     const a=at(u+.078*Math.sin(j+age*9),v-drop+.05*Math.sin(j*7),tail-.44*j),r=span*(.004+j*.00085);
+     ctx.globalAlpha=.19*(1-j/15);
+     const haze=ctx.createRadialGradient(...a,0,...a,r);
+     haze.addColorStop(0,'#cedeef');haze.addColorStop(1,'#c4d3e000');ctx.fillStyle=haze;ctx.fillRect(a[0]-r,a[1]-r,r*2,r*2)
    }
  }
  ctx.restore()
 }
+function heat(ctx,x,y,span,m,t){
+ // Sample small strips only downstream of the nozzles, never the entire frame.
+ const c=ctx.canvas,k=c.width/W,l=c.height/H;
+ for(const [u,v,z,r] of model.pipes){
+   for(let i=1;i<=14;i++){
+     const d=z-r*(1.8+i*.39),f=span/24*78/(78+m[6]*u+m[7]*v+m[8]*d);
+     const a=x+(m[0]*u+m[1]*v+m[2]*d)*f,b=y-(m[3]*u+m[4]*v+m[5]*d)*f;
+     const w=r*f*1.3;
+     ctx.drawImage(c,(a-w*.5)*k,b*l,w*k,2*l,a-w*.5+Math.sin(i*8+t*42)*1.6,b,w,2)
+   }
+ }
+}
 function sampleFX(){
- if(fxWorld!==sim){fxWorld=sim;wisps.length=0;flashAt=-10;lastWait=0}
+ if(fxWorld!==sim){fxWorld=sim;wisps.length=0;gunAt=flashAt=-10;lastWait=0}
  const now=sim.time,wait=sim.player.missileWait||0;
  if(wait>lastWait+.04&&!sim.player.dead)flashAt=now;
  lastWait=wait;
@@ -317,11 +349,24 @@ function drawWisps(){
 }
 
 function display(dt){
- displayTime+=dt;if(rotating&&!lowMotion.matches){spin+=dt*.151;orbitPhase+=dt*.088}
+ displayTime+=dt;
+ if(rotating&&!lowMotion.matches){spin+=dt*.151;orbitPhase+=dt*.088}
+ const age=displayTime-demoAt;
+ if(showFX&&age>=3.5)endFX();
+ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const blend=showFX?(lowMotion.matches?0:ease(age/.4)*ease((3.5-age)/.84)):0;
+ const engine=showFX==='engine',gun=showFX==='gun';
+ const target=engine?.58:gun?-1.09:(model.racks?.rails[station]?.[0]||0)>0?1.12:-1.12;
+ const angle=spin+Math.atan2(Math.sin(target-spin),Math.cos(target-spin))*blend;
+ const pitch=tilt+((engine?-.22:.67)-tilt)*blend;
+ drawInspection(dt,angle,pitch,zoom+((engine?.86:1.04)-zoom)*blend,age)
+}
+function drawInspection(dt,spin,tilt,zoom,age){
+
  // Keep inspection responsive but don't redraw a stationary high-resolution
  // mesh at the display refresh rate just to animate the lights.
  const key=rotating&&!lowMotion.matches||dragging||launching&&displayTime<1.47?'':spin+','+tilt+','+zoom+','+clearView;
- if(displayTime-demoAt>1.78&&dt&&key&&key===stillPose&&displayTime-lastStillFrame<.13)return;
+ if(!showFX&&dt&&key&&key===stillPose&&displayTime-lastStillFrame<.13)return;
  stillPose=key;lastStillFrame=displayTime;
  // The aircraft and the camera travel together over the same world as a
  // match. Its attitude is independent of the changing camera bearing.
@@ -335,7 +380,7 @@ function display(dt){
  const dx=painting&&!compact?Math.min(150,.16*W):0;
  const dy=compact?-Math.min(124,H*.16):0;
  const span=Math.min((W-2*dx)*.835,free*(1+extra),H*(compact?.51:.87))*(clearView?.94:1)*zoom;
- const motion=rotating&&!lowMotion.matches;
+ const motion=rotating&&!lowMotion.matches&&!showFX;
  const theta=orbitPhase,yaw=-theta-.835;
  const inclination=clamp(tilt*.60,-.62,.21);
  const v={x:580*Math.cos(theta+.835)-262,y:238+23*Math.sin(theta),z:580*Math.sin(theta+.835)-736,
@@ -355,15 +400,30 @@ function display(dt){
  const bank=motion?-.104+.045*Math.sin(theta*2):0;
  const pose=motion?viewMatrix(basis(v.yaw,tilt,v.roll),basis(yaw,0,bank)):basis(spin,tilt);
  const settings={map:Math.min(1,place),view:eye,dpr,moving:motion||!!dragging,gear:clamp((tilt-.04)*2.6,0,1),demo:motion&&!launching,still:lowMotion.matches};
+ const engine=showFX==='engine'&&age>.4&&age<2.54;
+ const firing=showFX==='gun'&&age>.42&&age<2.05;
+ const launch=showFX==='missile'&&age>=.4&&age<2.7;
+ if(showFX){
+   settings.gear=0;settings.moving=true;
+   const beat=firing?Math.floor((age-.42)*9):engine||launch&&age>=.7?0:-1;
+   if(beat>=0&&beat!==lastBeat){lastBeat=beat;SFX.play(firing?'shoot':'launch')}
+ }
+ if(launch){
+   const t=clamp((age-.4)/.3,0,1);
+   settings.slot=station;
+   settings.drop=1.15*t*t*(3-2*t);
+   settings.travel=age<1.8?Math.max(0,age-.7)**2*34:99
+ }
  if(launching&&displayTime<1.47){
     const t=clamp(displayTime/.78,0,1),f=clamp((displayTime-.78)/.69,0,1),lift=f*f*(3-2*f);
     g.save();
     if(t<1){g.beginPath();g.rect(0,H*y+(.5-t)*span,W,H);g.clip()}
     renderer.render(g,model,W*.5+dx,H*y+dy,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
     g.restore();if(t<1)chalkLift(g,board,blueprint,W*.5,H*y,span,t)
- }else renderer.render(g,model,W*.5+dx,H*y+dy,span,pose,displayTime,false,true,settings);
+ }else renderer.render(g,model,W*.5+dx,H*y+dy,span,pose,displayTime,engine,true,settings);
  if(ocean?.enabled)$('#ultraMode').textContent=place<2?'CINEMATIC / '+ocean.backend:'ULTRA';
- panels(g,W*.5+dx,H*y+dy,span,pose,displayTime-demoAt,true);
+ if(firing||launch&&age>=.7&&age<1.8)hardpointFX(g,W*.5+dx,H*y+dy,span,pose,age-.42,showFX,station,true,settings.travel,settings.drop);
+ if(engine&&!lowMotion.matches)heat(g,W*.5+dx,H*y+dy,span,pose,age);
  lensLight(v,place)
 }
 const maps=['Sunset Isles','Aurora Fjord','Neon Harbour','Kanata Lakes'];
@@ -507,7 +567,7 @@ function start(which=-1,world=null,map=0){
  KillCam.newMatch();
  late=0;assists=0;cameraRig=null;lastTag=[];arrivals=Array(10).fill(0);trainingId=which;
  initialCustom=!!visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
- sim=world||new Dogfight({...blueprint,ports:model.ports,pilots,training:which>=0,teamSize,goal,duration:goal===6?90:180,difficulty});
+ sim=world||new Dogfight({...blueprint,ports:model.ports,armament:model.armament,pilots,training:which>=0,teamSize,goal,duration:goal===6?90:180,difficulty});
  if(!world){sim.fleetEnabled=fleetEnabled;sim.subEnabled=subEnabled;sim.roleRequest=effectiveRole()}
  // Resolve the current drawing after refits and multiplayer seat changes.
  ejectLife=skipLife=0;sim.rescueEnabled=!sim.training;
@@ -1102,7 +1162,10 @@ function aircraft(p,q,span,time=sim.time,ctx=g){
  if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
  if(p.id===0)renderer.render(ctx,Dynamics.damaged(model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr,airframe:p});
  else ChalkPilots.fly(ctx,Dynamics.damaged(p.recordedDesign||(online()?Online.aircraft(p):p.design),p.parts),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
- if(!p.id&&ctx===g&&time===sim.time)panels(ctx,q.x,q.y,span,m,time-flashAt,false);
+ if(!p.id&&ctx===g&&time===sim.time){
+   if(time-flashAt<.17)hardpointFX(ctx,q.x,q.y,span,m,time-flashAt,'missile',p.mount-1,false);
+   if(time-gunAt<.06)hardpointFX(ctx,q.x,q.y,span,m,time-gunAt,'gun',0,false)
+ }
  if(p.id>0)ctx.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
@@ -1189,7 +1252,10 @@ function processEvents(dt){
  }
  for(const a of sim.events){
   if(a.type==='spawn'){arrivals[a.actor]=sim.time;trail[a.actor]=[];if(!a.actor&&ownPilot){focus=null;message('Back in the air',1.15);SFX.play('wave')}}
-  if(a.type==='shot'&&!a.actor&&ownPilot)SFX.play('shoot');
+  if(a.type==='shot'&&!a.actor&&ownPilot){
+    if(sim.time===flashAt)SFX.play('launch');
+    else{gunAt=sim.time;SFX.play('shoot')}
+  }
   if(a.type==='burst'){
     const m=sim.planes[a.actor].missile||Missiles.current;
     effects.push({...a,t:.62,duration:.62,size:m.radius,pattern:m.style});
@@ -1772,7 +1838,7 @@ function endDraft(apply){
  if(apply){
     if(!createModel())return;
     sim.player.missile=Missiles.current;
-    sim.refit({...blueprint,ports:model.ports});
+    sim.refit({...blueprint,ports:model.ports,armament:model.armament});
     initialCustom=initialCustom||visibleActions().some(a=>a.t==='hull'||a.pts&&a.t!=='erase');
     arrivals[0]=sim.time;
  }else{

@@ -32,7 +32,7 @@ globalThis.OnlineState = (() => {
   // the render state. Drawings, loadouts and AI decisions stay out of ticks.
   const position = p => [dm(p.x), dm(p.y), dm(p.z)];
   const motion = p => [...position(p), dm(p.vx), dm(p.vy), dm(p.vz)];
-  function pack(sim) {
+  function pack(sim,slots=false) {
     return {
       fleet:sim.fleet?NavalFleet.pack(sim.fleet):undefined,
       launches:sim.fleet?sim.planes.map(p=>p.deckLaunch??null):undefined,
@@ -44,7 +44,8 @@ globalThis.OnlineState = (() => {
         dm(p.speed), milli(p.throttle), p.hp, p.maxHp, p.kills, p.deaths, p.life,
         milli(p.hurt), milli(p.shield), milli(p.respawn),
         (p.human ? 1 : 0) | (p.boosting ? 2 : 0) | (p.braking ? 4 : 0) |
-        (p.returning ? 8 : 0) | (p.returnDir < 0 ? 16 : 0),
+        (p.returning ? 8 : 0) | (p.returnDir < 0 ? 16 : 0) |
+        (slots&&p.human&&p.armament&&p.missileWait>0?(p.mount&7)<<5:0),
         callsign(p.name,p.id), milli(p.missileWait||0),
         p.charges,milli(p.flareReady),milli(p.refill),
         p.flare?[milli(p.flare.start),...position(p.flare),Math.round(angle(p.flare.yaw)*10000)]:null
@@ -66,7 +67,7 @@ globalThis.OnlineState = (() => {
       && int(r[6],-31416,31416) && int(r[7],-700,700) && int(r[8],-1120,1120) && int(r[9],-3000,3000)
       && int(r[10],0,3000) && int(r[11],450,1000) && int(r[13],1,200) && int(r[12],0,r[13])
       && int(r[14],0,1000) && int(r[15],0,1000) && int(r[16],1,1001)
-      && int(r[17],0,1000) && int(r[18],0,1250) && int(r[19],0,4650) && int(r[20],0,31)
+      && int(r[17],0,1000) && int(r[18],0,1250) && int(r[19],0,4650) && int(r[20],0,223)
       && typeof r[21] === 'string' && r[21].length <= 32 && r[21] === callsign(r[21],0);
   }
   function validBullet(r,large) {
@@ -125,6 +126,11 @@ globalThis.OnlineState = (() => {
       // AI designs use the host seat, even when the guest swaps teams.
       if(!(flags&1))p.missile=sim.bots[i].missile;
       else if(p.missile?.bot)p.missile=null;
+      // New rooms carry the station in three spare bits. Older mixed rooms
+      // can still infer the release from the cooldown edge.
+      if(p.life!==r[16])p.mount=0;
+      if(flags>>5)p.mount=flags>>5;
+      else if(p.armament&&r[22]/1000>(p.missileWait||0)+.04)p.mount=(p.mount||0)%p.armament.rails.length+1;
       const pose = {...coords(r), yaw:r[6]/10000, pitch:r[7]/1000, roll:r[8]/1000};
       poses[p.id] = pose;
       // Never blend a fresh spawn with the previous life or cross a long gap.

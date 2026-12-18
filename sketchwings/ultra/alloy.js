@@ -223,7 +223,7 @@ function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap,hardware=false){
 // Build smooth normals for the curved skin. Flat surfaces use split vertices
 // so that a panel edge or thin metallic rim stays sharp from any angle.
 function alloyMesh(model){
- const rig=model.rig,stride=13;
+ const rig=model.rig||model.weaponRig,stride=13;
  let v=model.v,t=model.tri;
  if(rig){
    v=new Float32Array(model.v.length+rig.v.length);v.set(model.v);v.set(rig.v,model.v.length);
@@ -293,6 +293,7 @@ const AlloyRenderer=(()=>{
  out vec4 tint;
  layout(location=4) in vec4 rig;
  uniform vec4 controls; // bank, pitch, brake, nozzle aperture
+ uniform vec2 releaseOffset;
  uniform vec4 systems; // rotor angle, gear, unloaded station, flex
  uniform vec4 wear; // port, starboard, rudder, turbine
  out float burner;
@@ -342,7 +343,11 @@ const AlloyRenderer=(()=>{
      }else if(part==10){
        hidden=(d.x<0.?wear.x:wear.y)<.999;
      }else if(part==11){
-       hidden=abs(d.x-systems.z)<.1||wing>=.999;
+       hidden=wing>=.999;
+       if(abs(d.x*8.-systems.z)<.1){
+         hidden=hidden||releaseOffset.y>90.;
+         pos.yz+=releaseOffset;
+       }
      }else if(part==13){
        hidden=wing>=.999;
      }else if(part==12){
@@ -564,7 +569,7 @@ const AlloyRenderer=(()=>{
      const p=gl.createProgram();gl.attachShader(p,vertex);gl.attachShader(p,shader(gl.FRAGMENT_SHADER,src));gl.linkProgram(p);
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
      const props={};
-     for(const k of ['controls','systems','wear','skin','sky','shadow','lightSpace','eye','pose','casting','sun','glass','dusk','damaged','hasSky','focal','ultra'])props[k]=gl.getUniformLocation(p,k);
+     for(const k of ['releaseOffset','controls','systems','wear','skin','sky','shadow','lightSpace','eye','pose','casting','sun','glass','dusk','damaged','hasSky','focal','ultra'])props[k]=gl.getUniformLocation(p,k);
      return {p,...props}
    }
    const color=program(fs),depth=program(depthFS);
@@ -612,8 +617,9 @@ const AlloyRenderer=(()=>{
        nozzle=a.nozzle+=(nozzle-a.nozzle)*step;
        a.time=time
      }
-     const empty=p?.missileWait>0&&p.mount>0?(p.mount-1)%model.ports.length:-1;
+     const empty=env.slot??(p?.missileWait>0&&p.mount>0?p.mount-1:-1);
      function motion(program){
+       gl.uniform2f(program.releaseOffset,-(env.drop||0),env.travel??(empty<0?0:99));
        gl.uniform4f(program.controls,p?.roll??demo,(p?.pitch??demo*.36)*1.42,brake,nozzle);
        gl.uniform4f(program.systems,env.still?0:time*6*(1-(d?.[3]||0)*.009),gear,empty,
          env.still?0:Math.abs(p?.roll??demo)+Math.sin(time*33)*.14);

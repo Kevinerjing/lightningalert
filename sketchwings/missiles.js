@@ -391,7 +391,11 @@ globalThis.Missiles=(()=>{
    g.fillStyle=flare;g.fillRect(-size*.25,tail-size*.25,size*.5,size*.5);
    g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
    g.shadowColor='#102639';g.shadowBlur=2;
-   g.scale(.86,aspect);g.drawImage(c,-c.width*k/2,-c.height*k/2,c.width*k,c.height*k);g.restore()
+   if(typeof Ordnance!=='undefined'){
+     const image=Ordnance.view(m,aspect);
+     g.drawImage(image,-size*.5,-size*.5,size,size)
+   }else{g.scale(.86,aspect);g.drawImage(c,-c.width*k/2,-c.height*k/2,c.width*k,c.height*k)}
+   g.restore()
  }
  function open(){
    if(cur||modal.open)return;

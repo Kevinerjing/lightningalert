@@ -136,17 +136,17 @@
     // A quick sketch favors repeated passes, broad wings favor turning,
     // and heavy builds stay stable through a climb.
     const tendency = cruise>=116 ? 1 : maxHp>=109 ? 2 : agility>=1.47 ? 0 : id%3;
-    return {maxHp,cruise:cruise*.75,agility,rate,ports,tendency,
+    return {maxHp,cruise:cruise*.75,agility,rate,ports,armament:null,tendency,
       inertia:clamp(1+(maxHp-98)*.0035,.85,1.29)};
   }
-  function playerStats({hp=95, speed=65, rate=4.5, ports=[], agility}) {
+  function playerStats({hp=95, speed=65, rate=4.5, ports=[], armament=null, agility}) {
     const maxHp=Math.max(1,hp);
-    return stats(0,maxHp,82+speed*.60,agility ?? clamp(1.78+(95-maxHp)*.0015,1.59,1.88),
-      Math.max(.5,rate),ports.length ? ports : [[0,8]]);
+    return {...stats(0,maxHp,82+speed*.60,agility ?? clamp(1.78+(95-maxHp)*.0015,1.59,1.88),
+      Math.max(.5,rate),ports.length ? ports : [[0,8]]),armament};
   }
 
   globalThis.Dogfight = class Dogfight {
-    constructor({hp, speed, rate, ports, pilots = [], agility, botArt=globalThis.Missiles?.bot,
+    constructor({hp, speed, rate, ports, armament, pilots = [], agility, botArt=globalThis.Missiles?.bot,
       goal = 12, duration = 180, difficulty = 'normal', training = false, teamSize = 5} = {}) {
       this.training = !!training;
       this.teamSize=this.training?1:Number.isInteger(teamSize)&&teamSize>=1&&teamSize<=5?teamSize:5;
@@ -170,7 +170,7 @@
             design?.speed ?? (id ? random(102,125) : 112),design?.agility ?? (id ? random(1.25,1.60) : 1.45),
             design?.rate ?? (id ? random(4.5,5.8) : 5.1),design?.ports?.length ? design.ports : botPorts)
         };
-        const build = id ? this.bots[id] : {name,design:null,...playerStats({hp,speed,rate,ports,agility})};
+        const build = id ? this.bots[id] : {name,design:null,...playerStats({hp,speed,rate,ports,armament,agility})};
         return {
           id, team:Math.floor(id/5), active:id%5<this.teamSize, human:id===0, kills:0, deaths:0, life:0,
           ...build, skill:id>=5 ? skill[this.difficulty] : skill.normal
@@ -212,7 +212,7 @@
       const exact=p.dead ? 0 : clamp((p.hp-p.hpRounding)/p.maxHp,0,1)*build.maxHp;
       const hp=p.dead ? 0 : Math.max(1,Math.ceil(exact-1e-9));
       Object.assign(p,build,{
-        hp, hpRounding:hp-exact,
+        hp, hpRounding:hp-exact,mount:0,
         speed:p.speed*scale, vx:p.vx*scale, vy:p.vy*scale, vz:p.vz*scale,
         turnRate:p.agility ? p.turnRate*build.agility/p.agility : build.agility
       });
@@ -502,10 +502,15 @@
         const t=Math.hypot(naval.x-p.x,naval.y-p.y,naval.z-p.z)/speed;
         dx=naval.x-p.x+naval.vx*t;dy=naval.y-p.y;dz=naval.z-p.z+naval.vz*t;
       }
-      // A single custom sprite per launch, cycling through the drawn mounts.
+      // Keep the original volley budget. Only the launch transform changes.
+      const layout=p.armament,stations=m?layout?.rails:layout?.guns;
+      const ux=cy*sr-sy*sp*cr,uy=cp*cr,uz=-sy*sr-cy*sp*cr;
+      if(m)p.mount=(p.mount%(stations?.length||p.ports.length))+1;
       for (let i=0; i<(m?1:p.ports.length); i++) {
-        const [side,along]=p.ports[m?p.mount++%p.ports.length:i];
-        const ox=rx*side+fx*along, oy=ry*side+fy*along, oz=rz*side+fz*along;
+        const j=m?p.mount-1:i;
+        const port=stations?stations[j%stations.length]:p.ports[j];
+        const side=port[0],vertical=stations?port[1]:0,along=stations?port[2]:port[1];
+        const ox=rx*side+fx*along+ux*vertical, oy=ry*side+fy*along+uy*vertical, oz=rz*side+fz*along+uz*vertical;
         const ax=dx-(assist||naval?ox:0),ay=dy-(assist||naval?oy:0),az=dz-(assist||naval?oz:0);
         const scale=speed/Math.max(1,Math.hypot(ax,ay,az));
         this.bullets.push({
