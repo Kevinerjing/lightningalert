@@ -182,6 +182,8 @@ const drawVista=(()=>{
    const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),source=key[id];
    const forward=source[0]*sy+source[2]*cy,side=source[0]*cy-source[2]*sy;
    const motion=time*3.7;
+   const cinema=globalThis.CinematicOcean?.enabled,bed=cinema?drawCoast.chart().bed:null;
+   const inv=1/(world*3.25);
    for(let j=0;j<height;j++){
      const screen=(top+(j+.5)*(Y-top)/height)/f;
      const depth=high/(screen*cp-sp),flat=depth*(cp+screen*sp);
@@ -195,6 +197,7 @@ const drawVista=(()=>{
      const strength=sat(1.03-screen*.56)*(id?.26:1.02);
      const haze=(id?9:29)*smooth(sat(depth/1300));
      const compress=sat(1.28-depth/1360);
+     let shore=0;
      for(let i=0,p=j*560*4;i<width;i++,p+=4,u+=du,v+=dv){
        const sx=u|0,sy=v|0,fx=(u-sx)*256|0,fy=(v-sy)*256|0;
        const r0=(sy&M)*N,r1=(sy+1&M)*N,c0=sx&M,c1=sx+1&M;
@@ -217,6 +220,17 @@ const drawVista=(()=>{
        rgba[p]=(rb&255)+glitter*(id?.16:1.25)+bump*.98+air*39;
        rgba[p+1]=green+glitter+bump+air*36;
        rgba[p+2]=(rb>>>16)+glitter*(id?1:.56)+bump+air*29;
+       // Software path retains reef shading, with depth-aware surf and broken glints.
+       if(bed){
+         if((i&3)===0){
+           const x=Math.floor(512+(u-8192)*inv),z=Math.floor(512+(v-8192)*inv);
+           const h=x>=0&&z>=0&&x<1024&&z<1024?bed[x+1024*z]:-90;
+           shore=h> -13&&h<1?(1+h/14):0
+         }
+         const sparkle=glint*Math.max(0,wave+facet-63)*2.6;
+         const light=shore*(26+wave*.18+Math.max(0,shore-.71)*310)+sparkle;
+         rgba[p]+=light*(id?.32:.87);rgba[p+1]+=light;rgba[p+2]+=light*.81
+       }
        rgba[p+3]=alpha
      }
    }
@@ -246,7 +260,7 @@ const drawVista=(()=>{
    const horizon=h*(id?.5:.589);
    c.drawImage(Scenery.layer(id),0,horizon*(id?.58:.44),2*w,horizon*(id?.54:.56));
  }
- function paint(g,cam,w,h,t,preview=false,id=0){
+ function paint(g,cam,w,h,t,preview=false,id=0,fleet=null){
    paint.active=id;
    if(ready!==id)prepare(id);
    // The map must not switch to an unrelated set of islands while an
@@ -291,7 +305,10 @@ const drawVista=(()=>{
      if(u+len<=sw)blit(u,len,left,inc+1.15);
      else{let a=(sw-u)/len*(inc+1.15);blit(u,sw-u,left,a+.7);blit(0,u+len-sw,left+a,inc+1.15-a)}
    }
-   g.globalAlpha=1;nearSea(g,cam,X,Y,t,selected);
+   g.globalAlpha=1;
+   const cinema=globalThis.CinematicOcean;
+   if(!cinema?.enabled||!cinema.draw(g,cam,X,Y,t,selected,key[selected]))nearSea(g,cam,X,Y,t,selected);
+   if(cinema?.enabled)cinema.wakes(g,cam,t,fleet,X,Y);
    // Soft blue atmospheric haze and a warm glint when facing the sun.
    if(selected)polarLight(g,cam,X,Y,H,t);
    else{

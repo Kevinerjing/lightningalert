@@ -543,6 +543,7 @@ var drawCoast=(()=>{
    poly([ship(-1.42,-2,2.5),ship(-1.42,1.2,2.5),ship(1.42,1.2,2.5),ship(1.42,-2,2.5)],id?'#76859a':'#faf5e5');
    if(id)flare(ship(0,2,2),min(8,p[3]*3),'#ffda86')
   }
+  if(globalThis.CinematicOcean?.enabled)CinematicOcean.shore(g,cam,point,show,id);
   crossing();
   g.restore()
  }
@@ -556,7 +557,8 @@ var drawCoast=(()=>{
  // Local, fogged terrain mesh. Clip against the near plane before drawing,
  // and use the same ground elevation as the collision system.
  render.seabed=seabed;
- render.underwater=(g,cam,w,h,project)=>{
+ render.underwater=(g,cam,w,h,project,t=0)=>{
+   const cinema=globalThis.CinematicOcean?.enabled;
    const grid=16,radius=320,x0=floor(cam.x/grid)*grid,z0=floor(cam.z/grid)*grid,rows=[];
    const n=radius/grid,verts=[];
    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
@@ -584,7 +586,8 @@ var drawCoast=(()=>{
      }
      if(ring.length<3)continue;
      const [a,b,c]=vs,avg=(a.y+b.y+c.y)/3,slope=(max(a.y,b.y,c.y)-min(a.y,b.y,c.y))/grid;
-     const variation=sin(a.x*.27+a.z*.13)*3+cos(a.x*.09-a.z*.19)*2;
+     const caustic=cinema?32*Math.exp(avg/42)*Math.pow(1-abs(sin(.23*a.x+t*1.4+cos(.22*b.z-t))),3):0;
+     const variation=sin(a.x*.27+a.z*.13)*3+cos(a.x*.09-a.z*.19)*2+caustic;
      const light=sat(.72+(b.y-a.y)*.014-(c.y-b.y)*.022),fog=1-Math.exp(-dist/175);
      const rock=sat(slope*.9),shallowness=sat((avg+85)/80),r=20+light*24+rock*14+variation,gr=54+light*30+shallowness*15+variation,bl=58+light*24+variation;
      const color='rgb('+Math.round(r*(1-fog)+12*fog)+','+Math.round(gr*(1-fog)+49*fog)+','+Math.round(bl*(1-fog)+66*fog)+')';

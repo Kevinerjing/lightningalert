@@ -103,6 +103,14 @@ function change(mode){
 // A visual preference only. The same choice is used for all flights, including
 // redraws and borrowed sketches. Never replace a saved drawing or its stats.
 let polished=read('ultraEnabled',true)!==false;
+const ocean=globalThis.CinematicOcean;
+if(ocean)ocean.enabled=polished&&read('cinematicOcean',false)===true;
+function quality(){return ocean?.enabled?'cinematic':polished?'polished':'original'}
+function chooseQuality(mode){
+ polished=mode!=='original';
+ if(ocean)ocean.enabled=mode==='cinematic';
+ save('ultraEnabled',polished);save('cinematicOcean',!!ocean?.enabled)
+}
 const compactGPU=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4;
 const detailFor=(ultra,preview)=>ultra?(preview?(compactGPU?218:268):(compactGPU?152:188)):(preview?188:128);
 function buildFinish(ultra,preview){
@@ -126,12 +134,11 @@ function finishCard(pose){
  return canvas.toDataURL('image/jpeg',.96)
 }
 function reflectFinish(){
- $$('[data-finish]').forEach(b=>b.setAttribute('aria-pressed',polished===(b.dataset.finish==='polished')))
+ $$('[data-finish]').forEach(b=>b.setAttribute('aria-pressed',quality()===b.dataset.finish))
 }
 $$('[data-finish]').forEach(b=>b.onclick=()=>{
- const on=b.dataset.finish==='polished';
- if(state!=='view'||polished===on)return;
- polished=on;save('ultraEnabled',on);launching=false;
+ if(state!=='view'||quality()===b.dataset.finish)return;
+ chooseQuality(b.dataset.finish);launching=false;
  // Freeze the exact pose for a fair comparison. Orbit restarts rotation.
  if(rotating)setView('');
  createModel(188);reflectFinish();SFX.play('tap');display(0)
@@ -355,6 +362,7 @@ function display(dt){
     renderer.render(g,model,W*.5+dx,H*y+dy,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
     g.restore();if(t<1)chalkLift(g,board,blueprint,W*.5,H*y,span,t)
  }else renderer.render(g,model,W*.5+dx,H*y+dy,span,pose,displayTime,false,true,settings);
+ if(ocean?.enabled)$('#ultraMode').textContent=place<2?'CINEMATIC / '+ocean.backend:'ULTRA';
  panels(g,W*.5+dx,H*y+dy,span,pose,displayTime-demoAt,true);
  lensLight(v,place)
 }
@@ -386,6 +394,8 @@ function optionsMenu(){
  field('Submarine Combat','matchLength','subs',[[1,'On'],[0,'Off']],+subEnabled)+
  field('Play as','skillLevel','role',[['pilot','Pilot'],['ship','Warship'],['sub','Submarine']],roleChoice)+
  '<p class="flightTip">Sea maps only. Off starts in the air without naval combat. Multiplayer uses the host setting.</p>'+
+ field('Graphics · this device','skillLevel','quality',[['original','Standard'],['polished','Ultra'],['cinematic','Cinematic']],quality())+
+ '<p class="flightTip">Cinematic adds dynamic water on sea maps. Uses more graphics power.</p>'+
  field('Weather','skillLevel','weather',[[0,'Clear'],[1,'Dynamic'],[2,'Storm']],weatherMode)+
  field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
  '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
@@ -429,6 +439,7 @@ function optionsMenu(){
      }
      if(!btn.isConnected||!modal.open)return;
    }
+   chooseQuality(which('quality'));reflectFinish();
    crazy=which('physics')==='1';weatherMode=+which('weather');fleetEnabled=which('fleet')==='1';subEnabled=which('subs')==='1';roleChoice=which('role');
    teamSize=+which('teamSize');place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
    gentle=$('#easy').checked;steady=$('#steady').checked;
@@ -1528,7 +1539,7 @@ function scenery(time){
    Kanata.render(sky,cam,W,H);
  }
  else if(flyMap===2)Harbour.render(sky,cam,W,H,time);
- else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
+ else {drawVista(sky,cam,W,H,time,false,flyMap,sim.fleet);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
  if(sim.fleet){NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team,time===sim.time?sim.planes:[]);SeaRoles.render(g,sim.fleet,time,project,cam,W,H,false,sim.seaChart)}
  if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
@@ -1559,7 +1570,7 @@ function drawSea(v){
    }
  }
  view=basis(yaw,pitch,0);
- if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);drawCoast.underwater(g,cam,W,H,project);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true,sim.seaChart)}
+ if(under){SeaRoles.underwater(g,W,H,sim.time,-v.y);drawCoast.underwater(g,cam,W,H,project,sim.time);if(ocean?.enabled)ocean.underwater(g,W,H,sim.time,-v.y,cam);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true,sim.seaChart)}
  else {
    scenery(sim.time);shots();
    for(const p of sim.planes.filter(p=>!p.dead).sort((a,b)=>projected(b).d-projected(a).d)){

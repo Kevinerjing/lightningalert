@@ -79,6 +79,17 @@
 #showroom #finishes button[aria-pressed=true]{background:#ffda72;color:#0e2531}
 #showroom #finishes button{min-width:88px}
 @media(max-width:740px){#showroom #finishes button{min-width:0;padding:0 10px}}
+@media(max-width:940px){
+ #showroom .previewBottom{flex-wrap:wrap;gap:6px}
+ #showroom #finishes button,#showroom .viewbuttons button{padding-inline:8px;min-width:0}
+}
+@media(max-width:640px){
+ #showroom #finishes{flex-basis:100%;max-width:310px;justify-content:center}
+ #showroom #finishes button{flex:1}
+ #showroom #previewHelp{display:none}
+ #showroom .viewbuttons button{padding-inline:5px;font-size:13px}
+ #showroom #fightNow{padding-inline:9px}
+}
 #showroom #paintOpen,#paintPanel{position:absolute;z-index:8;left:max(14px,3vw);top:84px;color:#f4f9ff;background:#0b1e2df5;border:1px solid #a5cef35c;box-shadow:0 5px 22px #00132347;border-radius:12px}
 #showroom #paintOpen{background:#102c3e;color:#9bf6de;padding:12px 18px;cursor:pointer;font:bold 16px system-ui}
 #showroom.noUI #paintOpen,#showroom.painting :is(.previewTop,.previewBottom,#paintOpen,#previewHelp),#paintPanel[hidden]{display:none!important}
@@ -235,9 +246,10 @@
  <div id="cleanHint" hidden>Tap to show controls</div>
  <div id="previewHelp"><i data-icon="rotate"></i>Drag to rotate · Look underneath for gear</div>
  <div class="previewBottom">
-  <div id="finishes" class="viewbuttons" role="group" aria-label="Plane finish">
+  <div id="finishes" class="viewbuttons" role="group" aria-label="Graphics quality">
    <button data-finish="original" aria-pressed="false">Standard</button>
    <button data-finish="polished" aria-pressed="true"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M10 2c1 7 3 9 9 10-6 1-8 3-9 10-1-7-3-9-9-10 6-1 8-3 9-10Zm10-2 1.2 3L24 4l-2.8 1L20 8l-1-3-3-1 3-1Z"/></svg>Ultra</button>
+   <button data-finish="cinematic" aria-pressed="false">Cinematic</button>
   </div>
   <div class="viewbuttons" role="group" aria-label="Viewing angle">
    <button data-view="orbit" aria-pressed="true">Orbit</button><button data-view="top">Top</button><button data-view="side">Side</button><button data-view="rear">Rear</button>
@@ -320,11 +332,12 @@
 <script src="dogfight.js?v=kl01"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=bank01"></script>
-<script src="coast.js?v=shoreguard01"></script>
+<script src="coast.js?v=surf01"></script>
 <script src="kanata.js?v=poi01"></script>
 <script src="harbour.js?v=crash01"></script>
 <script src="chart.js?v=poi01"></script>
-<script src="vista.js?v=24d8b01131"></script>
+<script src="ocean.js?v=surf01"></script>
+<script src="vista.js?v=surf01"></script>
 <script src="logbook.js?v=drop01"></script>
 <script src="chalkfx.js?v=702733c020"></script>
 <script src="courses.js?v=fbabb9ee5e"></script>
@@ -343,7 +356,7 @@
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=poi01"></script>
+<script src="ultra/main-flight.js?v=surf01"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 
