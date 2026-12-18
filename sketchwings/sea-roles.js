@@ -202,9 +202,15 @@ globalThis.SeaRoles=(()=>{
    if(c.bridge){
      const [[west,z0],[east]]=c.bridge;
      for(const x of [west+64,east-73])bad=Math.max(bad,rectDepth(p,d,x,z0,7,10));
-     // All five surface ships have masts above this low road deck.
-     // Submarines can still pass beneath it with their mast retracted.
-     if(!v.sub)bad=Math.max(bad,rectDepth(p,d,(west+east)/2,z0,(east-west)/2,6));
+     // Clear the main span, but protect the sloping approaches from tall masts.
+     if(!v.sub&&Math.abs(p.z-z0)<=d.l+d.b+7){
+       const top=p.y+NavalFleet.types[v.type].airDraft+1;
+       if(!c.crossing)bad=Math.max(bad,rectDepth(p,d,(west+east)/2,z0,(east-west)/2,6));
+       else for(const span of c.crossing.roadway){
+         if(top<=Math.min(span.y,span.Y)-1.45)continue;
+         bad=Math.max(bad,rectDepth(p,d,(span.x+span.X)/2,z0,(span.X-span.x)/2,6.7))
+       }
+     }
    }
    return bad
  }
@@ -239,6 +245,15 @@ globalThis.SeaRoles=(()=>{
  // This prevents a cliff appearing as a see-through wall in chase view.
  function safeCamera(c,anchor,cam,under=false){
    if(!c?.bed)return cam;
+   if(!under&&c.crossing){
+     // Keep the high carrier chase camera below the deck as it follows the hull.
+     const [[west,z0],[east]]=c.bridge;
+     if(cam.x>=west&&cam.x<=east){
+       const blend=clamp((44-Math.abs(cam.z-z0))/34,0,1);
+       const ceiling=c.crossing.roadY(cam.x)-5;
+       if(blend&&cam.y>ceiling)cam={...cam,y:mix(cam.y,ceiling,blend*blend*(3-2*blend))}
+     }
+   }
    const n=Math.max(1,Math.ceil(hypot(cam.x-anchor.x,cam.y-anchor.y,cam.z-anchor.z)/2));
    for(let i=1;i<=n;i++){
      const t=i/n,x=mix(anchor.x,cam.x,t),y=mix(anchor.y,cam.y,t),z=mix(anchor.z,cam.z,t);

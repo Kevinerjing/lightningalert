@@ -10,6 +10,8 @@ globalThis.NavalFleet=(()=>{
   {name:'Multirole frigate',length:76,width:12,deck:6,draft:4,hp:210},
   {name:'Replenishment ship',length:83,width:15,deck:7,draft:5,hp:190}
  ];
+ // Air draft includes the highest mast tip, not just the flight deck.
+ for(const [i,h] of [33.9,25.55,28.75,23.25,26.55].entries())types[i].airDraft=h;
  const slots=[[0,0],[-72,74],[72,65],[-70,-60],[70,-65]];
  const finite=Number.isFinite;
  function pos(s,t){

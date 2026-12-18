@@ -20,6 +20,21 @@ var drawCoast=(()=>{
   [-935,1127,229,142,-.36,61],[-344,1350,276,148,.26,62]
  ];
  const bridge=[[-130,-120],[169,-120]];
+ // One profile for the road, suspension hardware and collision surfaces.
+ const towers=[-66,96],deck=46,cap=deck+42.8;
+ function roadY(x){
+   if(x<towers[0])return deck-(deck-12)*ease(sat((towers[0]-x)/(towers[0]-bridge[0][0])));
+   if(x>towers[1])return deck-(deck-17)*ease(sat((x-towers[1])/(bridge[1][0]-towers[1])));
+   return deck
+ }
+ const roadway=[];
+ for(const [start,end,n] of [[-130,-66,8],[-66,96,18],[96,169,9]]){
+   for(let i=0;i<n;i++){
+     const x=start+(end-start)*i/n,X=start+(end-start)*(i+1)/n;
+     roadway.push({x,X,y:roadY(x),Y:roadY(X)})
+   }
+ }
+ const crossingData={towers,deck,cap,roadway,roadY,under:deck-1.45};
  const stationSeeds=[[-184,-189],[126,247],[635,427],[-606,415],[15,-895],[-989,196]];
  const lights=[],villages=[],boats=[];
  const cols=N/step,xyz=new Float32Array(cols*cols*3),xy=new Float32Array(cols*cols*3);
@@ -174,7 +189,7 @@ var drawCoast=(()=>{
   // physical shoreline, without the optically blended water around it.
   const height=new Uint8Array(len);
   for(let k=0;k<len;k++)if(h[k]>0)height[k]=max(1,Math.round(h[k]));
-  chart={size:N,unit,height,bed:a,landMesh:h,landStep:step,lights,bridge};
+  chart={size:N,unit,height,bed:a,landMesh:h,landStep:step,lights,bridge,crossing:crossingData};
   palette=[day,night];patches=[];
   for(let j=0;j<cols;j++)for(let i=0,k=j*cols*3;i<cols;i++,k+=3){
    xyz[k]=(i*step-mid)*unit;xyz[k+1]=h[j*N*step+i*step];xyz[k+2]=(j*step-mid)*unit
@@ -413,7 +428,7 @@ var drawCoast=(()=>{
   // Every span is clipped against the hills, including from the reverse side.
   function crossing(){
    const [[west,channel],[east]]=bridge;
-   const towers=[-66,96],deck=13.2,cap=56,far=z>channel?-1:1;
+   const far=z>channel?-1:1;
    const center=point((west+east)*.5,deck,channel);
    if(center[2]<-153||center[2]>1460)return;
    if(center[2]>155){
@@ -437,15 +452,15 @@ var drawCoast=(()=>{
    // Main cables hang lower midway between towers. Their outline is
    // continuous across the side spans and terminates at the shore.
    function cableHeight(x){
-    if(x<towers[0])return deck+41*((x-west)/(towers[0]-west))**1.54;
-    if(x>towers[1])return deck+41*((east-x)/(east-towers[1]))**1.54;
+    if(x<towers[0])return roadY(x)+41*((x-west)/(towers[0]-west))**1.54;
+    if(x>towers[1])return roadY(x)+41*((east-x)/(east-towers[1]))**1.54;
     return deck+5+36*((x-15)/81)**2
    }
-   const n=32,dx=(east-west)/n,spans=[];
-   for(let i=0;i<n;i++){
-    const x=west+i*dx,X=west+(i+1)*dx,m=.5*(x+X),p=post(m,deck,0);
-    if(!visible(p,p[3]*35)||!show(p,1430)&&!show(post(x,deck,0),1430)&&!show(post(X,deck,0),1430))continue;
-    spans.push({x,X,m,p});
+   const spans=[];
+   for(const segment of roadway){
+    const {x,X,y:lo,Y:hi}=segment,dx=X-x,m=.5*(x+X),p=post(m,(lo+hi)/2,0);
+    if(!visible(p,p[3]*35)||!show(p,1430)&&!show(post(x,lo,0),1430)&&!show(post(X,hi,0),1430))continue;
+    spans.push({...segment,p});
     // A displaced shadow drapes across the water under the road.
     if(x> -100&&X<107){
      g.globalAlpha=.29*fade;
@@ -461,14 +476,19 @@ var drawCoast=(()=>{
       stroke(a,b,steel,5.8);stroke(a,b,pier,4.1)
     }
    }
-   for(const {x,X,m,p} of spans){
-    const half=.5*dx+.10;
-    band(m,deck-1.45,half,6.7,steel);
-    band(m,deck,half,6.2,asphalt);
-    if(p[3]>.75)stroke(post(x+1,deck+.05,0),post(X-1,deck+.05,0),id?'#9e9b94':'#d5c8a5',.30);
+   for(const {x,X,y:lo,Y:hi,p} of spans){
+    const slab=(dy,r,color)=>{
+      const q=[post(x,lo+dy,-r),post(x,lo+dy,r),post(X,hi+dy,r),post(X,hi+dy,-r)];
+      if(q.every(a=>a[2]>2))poly(q,color)
+    };
+    slab(-1.45,6.7,steel);
+    slab(0,6.2,asphalt);
+    if(p[3]>.75)stroke(post(x+1,roadY(x+1)+.05,0),post(X-1,roadY(X-1)+.05,0),id?'#9e9b94':'#d5c8a5',.30);
     for(const side of [-1,1]){
-     stroke(post(x,deck+.7,side*6),post(X,deck+.7,side*6),face,1);
-     if(id)stroke(post(x,deck+1,side*6),post(X,deck+1,side*6),'#ffbc6c',.37)
+     const edge=side*6.2;
+     stroke(post(x,lo-.68,edge),post(X,hi-.68,edge),steel,1.48);
+     stroke(post(x,lo+.7,side*6),post(X,hi+.7,side*6),face,1);
+     if(id)stroke(post(x,lo+1,side*6),post(X,hi+1,side*6),'#ffbc6c',.37)
     }
    }
    for(const side of [far,-far]){
@@ -476,11 +496,11 @@ var drawCoast=(()=>{
     for(const {x,X,p} of spans){
      const a=post(x,cableHeight(x),d),b=post(X,cableHeight(X),d);
      g.globalAlpha=fade*(id?.68:.84);
-     stroke(a,post(x,deck,d),cable,.39);stroke(a,b,steel,1);
+     stroke(a,post(x,roadY(x),d),cable,.39);stroke(a,b,steel,1);
      if(p[3]>.85)stroke(post(x,cableHeight(x)+.32,d),post(X,cableHeight(X)+.32,d),sun,.36);
      if(id&&side!==far&&visible(a)){
        g.globalAlpha=.95*fade;
-       const light=post(x,deck+1.6,d);
+       const light=post(x,roadY(x)+1.6,d);
        flare(light,min(5,2.2*p[3]),'#ffb654')
      }
     }
@@ -599,8 +619,8 @@ var drawCoast=(()=>{
  render.impact=(x,y,z,r)=>{
    const {height,bridge:[[west,channel],[east]]}=render.chart();
    const dz=abs(z-channel);
-   if(x>=west-r&&x<=east+r&&dz<=6+r&&abs(y-13.2)<=1+r)return 'Bridge';
-   if(dz<=7+r&&min(abs(x+66),abs(x-96))<=2+r&&y<=56+r)return 'Bridge';
+   if(x>=west-r&&x<=east+r&&dz<=6.7+r&&y>=min(roadY(x-r),roadY(x+r))-1.45-r&&y<=roadY(x<15?min(x+r,15):max(x-r,15))+1.2+r)return 'Bridge';
+   if(dz<=9+r&&min(abs(x-towers[0]),abs(x-towers[1]))<=3+r&&y<=cap+r)return 'Bridge';
    const land=height[floor(mid+z/unit)*N+floor(mid+x/unit)];
    return y<=land+r?(land?'Ground':'Water'):null
  };
