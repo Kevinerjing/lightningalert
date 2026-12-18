@@ -1578,7 +1578,7 @@ function drawSea(v){
  }
  labels=[];nameAreas.length=0;
  const compact=W<650,ww=Math.min(W-28,310),remaining=NavalFleet.warmup(sim);
- if(radarVisible)SeaRoles.sonar(g,sim,v,W,H,true);
+ if(radarVisible)SeaRoles.sonar(g,sim,v,W,H,true,flyMap,cam.yaw);
  const aa=missileMode&&!sub,contacts=!sub?shipContacts(v):[],q=sub?SeaRoles.enemy(sim,v,'surface'):tracked?.q||contacts[0],ready=Math.max(0,(aa?v.aa||0:v.next||0)-sim.time);
  const aim=q&&q.v,range=sub?900:NavalFleet.sightRange(aa),clear=q&&(!sub||SeaRoles.waterLine(sim,a.x,a.z,SeaRoles.ppos(aim,sim.time).x,SeaRoles.ppos(aim,sim.time).z));
  const bridge=sub?SeaRoles.bridgeState(sim,v):null;

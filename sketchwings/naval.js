@@ -466,6 +466,14 @@ globalThis.NavalFleet=(()=>{
        for(const q of [-1,1]){pipe([x+q*1.65,y,z],[x,y+h*.58,z],.11,'#88989b',5);pipe([x+q*2.3,y+h*.77,z],[x+q*2.3,y+h*.77+1.8,z],.045,'#b9c5c4',4)}
        for(const [dx,dz] of [[-1.55,1.2],[1.55,1.2]]){pipe([x,y+h*.40,z],[x+dx,y+h*.40,z+dz],.12,'#7d8b90',6);tube([x+dx,y+h*.40,z+dz],[x+dx,y+h*.40+.55,z+dz],.32,.45,'#abb5b4',8);tube([x+dx,y+h*.40+.55,z+dz],[x+dx,y+h*.40+1.09,z+dz],.45,.10,'#c0c9c7',8)}
      });
+     // Port and starboard lenses, backed by a bracket at each yardarm.
+     use(fine,()=>{
+       for(const side of [-1,1]){
+         const u=x+side*2.3,v=y+h*.77;
+         solid(u,z,v,.40,.36,.15,'#455961','#889a9c');
+         solid(u,z,v+.15,.28,.26,.28,side<0?'#dd523c':'#39bc95',side<0?'#ffad87':'#a5ffdd')
+       }
+     });
      // Rotating fictional scanning panel purely for scenery, not a simulated radar.
      use(fine,()=>{
        for(const q of [-1,1]){pipe([x,y+h+1.7,z],[x+q*2.2,y+h*.77,z],.028,'#849598',4);pipe([x+q*2.15,y+h*.77,z],[x+q*1.65,y+h*.22,z-.6],.028,'#849598',4)}
@@ -484,7 +492,23 @@ globalThis.NavalFleet=(()=>{
          tube([dx*size,.44*size,(aa?2.22:2.82)*size],[dx*size,.44*size,(aa?2.30:2.92)*size],(aa?.116:.18)*size,(aa?.116:.18)*size,'#4c5b61',10);
        }
        solid(0,-.28*size,.78*size,.52*size,.60*size,.12*size,'#5c6a6d','#89989a',.25);
-     });moving.push({kind:aa?'aa':'main',x,y:y+.48*size,z,geom,park:0})
+     });
+     const trim=[];
+     use(trim,()=>{
+       const plate=(a,b,c,d,color)=>add([[a,.905,b],[c,.905,b],[c,.905,d],[a,.905,d]].map(p=>p.map(n=>n*size)),color);
+       plate(-.17,-.49,.17,-.07,'#36454c');
+       for(let j=0;j<4;j++)plate(-.15,-.46+j*.10,.15,-.42+j*.10,'#adbcbf');
+       for(const side of [-1,1]){
+         const X=side*.61*size;
+         pipe([X,.79*size,-.65*size],[X,.79*size,.30*size],.038,'#c1caca',4);
+         for(const z of [-.6,.24])pipe([X,.65*size,z*size],[X,.79*size,z*size],.04,'#495a61',4)
+       }
+       for(const dx of (aa?[-.21,.21]:[0])){
+         const r=(aa?.074:.128)*size;
+         add(Array.from({length:10},(_,i)=>[dx*size+r*cos(i*T/10),.44*size+r*sin(i*T/10),(aa?2.305:2.925)*size]),'#19242a')
+       }
+     });
+     moving.push({trim,kind:aa?'aa':'main',x,y:y+.48*size,z,geom,park:0})
    };
    // Five continuous hull bands: keel, bilge, oxide paint, boot stripe, freeboard.
    const sections=[[-1,.53],[-.96,.75],[-.87,.91],[-.70,.98],[-.45,1],[-.15,1],[.14,1],[.39,.96],[.59,.85],[.76,.63],[.90,.34],[1,.025]];
@@ -745,25 +769,42 @@ globalThis.NavalFleet=(()=>{
        g.globalAlpha=alpha;g.strokeStyle=c;g.lineWidth=clamp(cam.f*r*2/Math.max(5,(p.d+q.d)/2),.58,2.3);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();return
      }
      // Clip polygon in camera depth before perspective division.
-     let ring=world.map(v=>({v,p:project(...v)})),clipped=[];
-     for(let i=0;i<ring.length;i++){
-       const a=ring[i],b=ring[(i+1)%ring.length],inside=a.p.d>5,next=b.p.d>5;
-       if(inside)clipped.push(a.p);
-       if(inside!==next){const u=(5.01-a.p.d)/(b.p.d-a.p.d);clipped.push(project(...a.v.map((x,j)=>x+(b.v[j]-x)*u)))}
+     const ring=new Array(world.length);
+     let cut=false;
+     for(let i=0;i<world.length;i++){
+       const p=world[i],q=ring[i]=project(p[0],p[1],p[2]);
+       if(q.d<=5)cut=true
+     }
+     let clipped=ring;
+     if(cut){
+       clipped=[];
+       for(let i=0;i<ring.length;i++){
+         const j=(i+1)%ring.length,a=ring[i],b=ring[j],inside=a.d>5;
+         if(inside)clipped.push(a);
+         if(inside!==(b.d>5)){
+           const u=(5.01-a.d)/(b.d-a.d);
+           clipped.push(project(...world[i].map((x,k)=>x+(world[j][k]-x)*u)))
+         }
+       }
      }
      if(clipped.length<3)return;
-     if(clipped.every(p=>p.x<0)||clipped.every(p=>p.x>W)||clipped.every(p=>p.y<0)||clipped.every(p=>p.y>H))return;
+     let left=Infinity,right=-Infinity,lo=Infinity,hi=-Infinity;
+     for(let i=0;i<clipped.length;i++){
+       const p=clipped[i];
+       if(p.x<left)left=p.x;if(p.x>right)right=p.x;
+       if(p.y<lo)lo=p.y;if(p.y>hi)hi=p.y
+     }
+     if(right<0||left>W||hi<0||lo>H)return;
      g.globalAlpha=alpha;g.fillStyle=c;
-     if(shade&&/^#[0-9a-f]{6}$/i.test(c)){
-       const lo=Math.min(...clipped.map(p=>p.y)),hi=Math.max(...clipped.map(p=>p.y));
-       if(hi-lo>28){
+     if(shade&&hi-lo>28&&/^#[0-9a-f]{6}$/i.test(c)){
+       {
          const a=world[0],b=world[1],e=world[2],u=b.map((x,i)=>x-a[i]),v=e.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=hypot(...n)||1;
          const side=n.reduce((sum,x,i)=>sum+x*([cam.x,cam.y,cam.z][i]-a[i]),0)<0?-1:1,illum=night?.86:.88+.22*Math.max(0,side*(n[0]*-.45+n[1]*.79+n[2]*.42)/len);
          const tint=k=>'#'+[1,3,5].map(i=>Math.round(clamp(parseInt(c.slice(i,i+2),16)*k*illum,0,255)).toString(16).padStart(2,'0')).join('');
          const grad=g.createLinearGradient(0,lo,0,hi);grad.addColorStop(0,tint(night?.78:1.10));grad.addColorStop(.7,tint(night?.69:.91));grad.addColorStop(1,tint(night?.55:.81));g.fillStyle=grad;
        }
      }
-     g.beginPath();g.moveTo(clipped[0].x,clipped[0].y);for(const p of clipped.slice(1))g.lineTo(p.x,p.y);g.closePath();g.fill();
+     g.beginPath();g.moveTo(clipped[0].x,clipped[0].y);for(let i=1;i<clipped.length;i++)g.lineTo(clipped[i].x,clipped[i].y);g.closePath();g.fill();
    }
    function light(x,y,z,r,c,alpha=1){
      if(!visible(x,y,z))return;
@@ -822,10 +863,10 @@ globalThis.NavalFleet=(()=>{
        // fictional projectile for this vessel, without changing game logic.
        const r=m.kind==='radar'?null:f.rounds.slice().reverse().find(r=>r.source===s.id&&(m.kind==='aa')===(r.kind===1));
        const yaw=m.kind==='radar'?t*.72+s.id:r?atan2(r.to[0]-r.from[0],r.to[2]-r.from[2])-s.yaw:m.park||0,c=cos(yaw),k=sin(yaw);
-       for(const e of m.geom){
+       for(const e of near&&m.trim?m.geom.concat(m.trim):m.geom){
          if(!medium&&e.area<.15)continue;
          const at=([x,y,z])=>[m.x+c*x+k*z,m.y+y,m.z-k*x+c*z];
-         moving.push({pts:e.pts.map(at),center:at(e.center),c:e.c})
+         moving.push({pts:e.pts.map(at),center:at(e.center),c:e.c,r:e.r})
        }
      }
      const all=(medium?mesh.faces:mesh.lite).concat(medium?mesh.details:[],near?mesh.fine:[],moving,deckActors);
