@@ -24,7 +24,7 @@ for(let [i,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(i,x,true)
 for(let i=0;i<notes.length;i++){let f=[0,262,294,330,349,392,440,494][notes[i]];if(!f)continue
 for(let k=0;k<rate*beat*1.8&&i*rate*beat+k<n;k++){let t=k/rate,a=6.283*f*t,p=44+2*(i*rate*beat+k);v.setInt16(p,v.getInt16(p,true)+9000*(Math.sin(a)+.21*Math.sin(2*a)+.3*Math.sin(a/2))*Math.min(1,t*90)*Math.exp(-5*t),true)}}
 return {url:URL.createObjectURL(new Blob([b],{type:'audio/wav'})),lines:lines.map((s,i)=>[i*4,s]),artist:'钢琴示范 · 同步歌词'}}
-let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'iv8sgodqaZA'},{name:'Memories',artist:'Maroon 5',yt:'KSr0TJH5m-Q'},{name:'小星星',...demo('115566504433221055443320554433201155665044332210',['一闪一闪亮晶晶','满天都是小星星','挂在天上放光明','好像许多小眼睛','一闪一闪亮晶晶','满天都是小星星'])},{name:'两只老虎',...demo('123112313450345056543156543115011501'.replace('565431565431','5654301056543010'),['两只老虎，两只老虎','跑得快，跑得快','一只没有耳朵','一只没有尾巴','真奇怪，真奇怪'])}]
+let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'Eiz3rhnlH94',vocal:'YrDLI57ubU0'},{name:'Memories',artist:'Maroon 5',yt:'KSr0TJH5m-Q',vocal:'SlPhMPnQ58k'},{name:'小星星',...demo('115566504433221055443320554433201155665044332210',['一闪一闪亮晶晶','满天都是小星星','挂在天上放光明','好像许多小眼睛','一闪一闪亮晶晶','满天都是小星星'])},{name:'两只老虎',...demo('123112313450345056543156543115011501'.replace('565431565431','5654301056543010'),['两只老虎，两只老虎','跑得快，跑得快','一只没有耳朵','一只没有尾巴','真奇怪，真奇怪'])}]
 let cur,q=[],queued=false,loop=false,m=$('video'),stage=id('stage'),vol=.8,player,ready=false,frame,timeout,hideTimer,toastTimer
 function notify(s){id('notice').hidden=false;id('notice').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>id('notice').hidden=true,3200)}
 function render(){
@@ -39,18 +39,83 @@ el.firstChild.onclick=()=>select(s,true)
 let btn=el.lastChild;btn.innerHTML=icon(q.includes(s)?queued?'remove':'check':'plus');btn.title=q.includes(s)?'移出已点':'加入已点';btn.onclick=()=>{if(q.includes(s))q.splice(q.indexOf(s),1);else q.push(s);render()}
 list.append(el)}
 if(!list.children.length)list.textContent=queued&&!q.length?'在曲库点 ＋ 添加下一首':'未找到歌曲'}
+let mode='backing'
+const guide=new Audio()
+let ctx,gainNode,blocked=false
+function unlock(){
+ if(!ctx){
+  ctx=new AudioContext()
+  gainNode=ctx.createGain()
+  ctx.createMediaElementSource(guide).connect(gainNode).connect(ctx.destination)
+  guideVolume()
+ }
+ ctx.resume()
+}
+function guideVolume(){
+ id('percent').textContent=id('level').value+'%'
+ if(gainNode)gainNode.gain.value=vol*Number(id('level').value)/100
+}
+function guideUI(){
+ const has=!!cur.guide
+ id('guideBox').hidden=!!cur.yt&&mode==='vocal'
+ id('align').hidden=!has
+ id('importGuide').textContent=has?'更换原唱':'＋ 原唱带唱'
+ id('hint').textContent=has?'已添加原唱 · 拖动滑块只调带唱音量，调到 0 可静音。':'选择同一编曲的原唱音频，叠加到伴奏上。仅在本机播放，刷新后需重选。'
+ id('offset').textContent=((cur.shift||0)/10).toFixed(1)+' 秒'
+ guideVolume()
+}
+on('importGuide',()=>{unlock();id('guideFile').click()})
+id('guideFile').onchange=e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ guide.pause()
+ if(cur.guide)URL.revokeObjectURL(cur.guide)
+ cur.guide=URL.createObjectURL(file);cur.shift=0
+ guide.src=cur.guide;blocked=false;guideUI()
+}
+on('clearGuide',()=>{guide.pause();guide.removeAttribute('src');guide.load();URL.revokeObjectURL(cur.guide);delete cur.guide;guideUI()})
+for(const [k,n] of [['earlier',-1],['later',1]])on(k,()=>{cur.shift+=n;guideUI();syncGuide(true)})
+id('level').oninput=guideVolume
+guide.onerror=()=>{if(cur.guide){blocked=true;notify('原唱文件无法读取，请更换音频')}}
+document.addEventListener('click',()=>{if(ctx){ctx.resume();blocked=false}},true)
+function syncGuide(force=false){
+ if(!cur.guide||id('guideBox').hidden||blocked||guide.readyState<1)return
+ const active=cur.yt?ready&&player.getPlayerState()===1:!m.paused&&!m.seeking&&m.readyState>=3
+ const t=(cur.yt?ready?player.getCurrentTime():0:m.currentTime)-cur.shift/10
+ if(!active||t<0||t>=guide.duration){guide.pause();return}
+ if(force||guide.paused||Math.abs(guide.currentTime-t)>.22)guide.currentTime=t
+ if(guide.paused)guide.play().catch(e=>{if(e.name!=='AbortError'){blocked=true;notify('请轻点播放区以启用带唱')}})
+}
+m.addEventListener('pause',()=>guide.pause())
+const videoID=()=>mode==='vocal'?cur.vocal:cur.yt
+for(const k of ['vocal','backing'])on(k,()=>{
+ if(!cur.yt)return
+ if(mode===k){if(!frame)embed();return}
+ mode=k
+ select(cur,true)
+ notify('已切换至'+id(k).textContent+'，从头播放')
+})
 function select(s,start){
-clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();player=null;ready=false
+clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false
 id('nextLine').onclick=null;cur=s;q=q.filter(a=>a!==s);render();art(-47*songs.indexOf(s))
-id('title').textContent=s.name;id('artist').textContent=s.artist;id('label').textContent=s.yt?'YouTube · KARAOKE':'♫  '+s.name
-id('lyrics').hidden=!!s.yt;id('source').hidden=!s.yt;id('source').href='https://www.youtube.com/watch?v='+s.yt
+guide.pause();blocked=false
+if(s.guide)guide.src=s.guide
+else guide.removeAttribute('src')
+guideUI()
+id('modes').hidden=!s.yt
+for(const k of ['vocal','backing']){
+ id(k).classList.toggle('mint',mode===k)
+ id(k).setAttribute('aria-pressed',String(mode===k))
+}
+id('title').textContent=s.name;id('artist').textContent=s.artist;id('label').textContent=s.yt?'YouTube · '+id(mode).textContent:'♫  '+s.name
+id('lyrics').hidden=!!s.yt;id('source').hidden=!s.yt;id('source').href='https://www.youtube.com/watch?v='+videoID()
 stage.classList.toggle('online',!!s.yt);m.hidden=!s.video
-if(s.yt){id('line').textContent=s.name;id('nextLine').textContent='点击播放英文伴奏';if(start)embed()}
+if(s.yt){id('line').textContent=s.name;id('nextLine').textContent='点击播放 · '+id(mode).textContent;if(start)embed()}
 else{m.src=s.url;if(start)playLocal()}
 tick()}
 function embed(){id('nextLine').onclick=null;id('nextLine').textContent='正在连接 YouTube…';
-frame=document.createElement('iframe');frame.title=cur.name;frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.src='https://www.youtube.com/embed/'+cur.yt+'?enablejsapi=1&playsinline=1&autoplay=1&origin='+encodeURIComponent(location.origin)
-stage.append(frame);connect();timeout=setTimeout(()=>{if(!ready)fallback()},7500)}
+frame=document.createElement('iframe');frame.title=cur.name;frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.src='https://www.youtube.com/embed/'+videoID()+'?enablejsapi=1&playsinline=1&autoplay=1&origin='+encodeURIComponent(location.origin)
+stage.append(frame);connect();timeout=setTimeout(()=>{if(!ready){id('source').textContent='YouTube ↗';notify('若视频未加载，请点 YouTube ↗ 打开')}},7500)}
 function fallback(){clearTimeout(timeout);if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false;id('nextLine').textContent='网页内无法播放，点此在 YouTube 打开';id('nextLine').onclick=e=>{e.stopPropagation();id('source').click()}}
 function connect(){if(!frame||!window.YT?.Player||player)return
 let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol()}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===0)advance()}}})}
@@ -62,13 +127,14 @@ let s=q[0]||songs[songs.indexOf(cur)+1];if(s||manual)select(s||songs[0],true)}
 m.onended=()=>advance();m.onerror=()=>notify('当前浏览器无法读取此文件')
 function fmt(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function tick(){
+syncGuide()
 let t=cur.yt?ready?player.getCurrentTime():0:m.currentTime,d=cur.yt?ready?player.getDuration():0:m.duration||0,playing=cur.yt?ready&&player.getPlayerState()===1:!m.paused
 if(id('play').dataset.state!==String(playing)){id('play').dataset.state=playing;id('play').innerHTML=icon(playing?'pause':'play')}
 id('time').textContent=fmt(t);id('duration').textContent=d?fmt(d):'--:--';id('seek').max=d||1;id('seek').value=t
 if(cur.yt)return
 let a=cur.lines||[],i=a.findLastIndex(x=>x[0]+(cur.delay||0)<=t)
 id('line').textContent=a[i]?.[1]??(cur.video?'':cur.name);id('nextLine').textContent=a[i+1]?.[1]??(!a.length&&!cur.video?'可通过「歌词」添加 LRC':'')}
-function setVol(){m.volume=vol;if(ready){player.setVolume(vol*100);vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
+function setVol(){guideVolume();m.volume=vol;if(ready){player.setVolume(vol*100);vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
 id('volume').oninput=e=>{vol=+e.target.value;setVol()};on('mute',()=>{vol=vol?0:.8;setVol()})
 id('seek').oninput=e=>{if(cur.yt){if(ready)player.seekTo(+e.target.value,true)}else if(m.duration)m.currentTime=+e.target.value}
 on('play',toggle);on('next',()=>advance(true));on('prev',()=>select(songs[(songs.indexOf(cur)+songs.length-1)%songs.length],true));on('repeat',()=>{loop=!loop;id('repeat').style.color=loop?'var(--mint)':'';notify(loop?'单曲循环':'顺序播放')})
