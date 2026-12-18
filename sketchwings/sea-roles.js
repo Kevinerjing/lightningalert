@@ -508,6 +508,20 @@ globalThis.SeaRoles=(()=>{
    }
    panel([[-.5,y+.09,z-.08],[.5,y+.09,z-.08],[.5,y+.09,z+.08],[-.5,y+.09,z+.08]],'#dbb86c')
  }
+ // Aft control surface inset, cap, inspection plates and upper hull fittings.
+ for(const side of [-1,1]){
+   const x=side*.30;
+   panel([[x,2,-25.28],[x,6.46,-26.15],[x,6.46,-26.04],[x,2,-25.17]],'#132632');
+   panel([[x,6.25,-26.7],[x,6.46,-26.7],[x,6.46,-22.9],[x,6.25,-22.9]],'#718083');
+   for(let j=0;j<4;j++){
+     const y=2.4+j*.92;
+     panel([[x,y,-24.95],[x,y+.27,-24.95],[x,y+.27,-24.42],[x,y,-24.42]],'#152831')
+   }
+   for(let j=0;j<14;j++){
+     const z=-14+j*1.25,y=3.97-.0031*(z-1)**2;
+     panel([[side*.64,y,z],[side*.66,y,z+1.08],[side*1.19,y-.05,z+1.08],[side*1.19,y-.05,z]],'#233740')
+   }
+ }
  // Raised draft scales, sail numbers and hatch fasteners.
  for(const sign of [-1,1]){
    for(let i=0;i<9;i++){
@@ -532,9 +546,21 @@ globalThis.SeaRoles=(()=>{
  }
  for(let k=0;k<3;k++){
    const a=k*T/3,blade=(r,s,z)=>[r*cos(a+s),r*sin(a+s),z];
-   const root=blade(.65,-.12,-32),mid=blade(2.1,-.38,-31.9),edge=blade(3.15,-.50,-32.3),tip=blade(3.75,-.42,-32.65),tip2=blade(3.85,-.18,-33),rim=blade(3.52,.04,-33.22),outer=blade(2.7,.23,-33.1),inner=blade(1.05,.26,-32.6);
-   propeller.push({pts:[root,mid,edge,tip,tip2, rim,outer,inner],c:'#657479',spin:true});
-   propeller.push({pts:[root,tip2,rim,outer,inner],c:'#49585d',spin:true})
+   const edge=[[.6,-.29,.43],[1.26,-.32,.49],[2.08,-.47,.38],[2.9,-.57,.22],[3.43,-.56,.05],[3.79,-.43,-.13],[3.88,-.32,-.26]];
+   const at=(j,u)=>{
+     const [r,l,h]=edge[j];
+     return blade(r,mix(l,h,u),-32.18-.13*r-(u-.5)*.86+.23*sin(PI*u))
+   };
+   for(let j=1;j<edge.length;j++)for(let i=0;i<4;i++){
+     const u=i/4,v=u+.25;
+     propeller.push({pts:[at(j-1,u),at(j,u),at(j,v),at(j-1,v)],c:['#434f54','#56666b','#758485','#97a4a1'][i],spin:true})
+   }
+ }
+ for(const [z,r] of [[-31.22,.89],[-31.5,.86],[-33.16,.79]]){
+   for(let k=0;k<12;k++){
+     const a=T*k/12,b=T*(k+1)/12,at=(u,d)=>[r*cos(u),r*sin(u),z+d];
+     propeller.push({pts:[at(a,0),at(b,0),at(b,.13),at(a,.13)],c:k<6?'#96a5a6':'#39464e'})
+   }
  }
  // Independent telescoping cylinders, armoured optical head and dark glass.
  function scopeMesh(s){
@@ -586,6 +612,9 @@ globalThis.SeaRoles=(()=>{
      const a=T*k/n,b=T*(k+1)/n,l=stations[j-1],h=stations[j];
      const pts=[at(l,a),at(l,b),at(h,b),at(h,a)],c=shade(j,(a+b)/2,k);
      const f={pts,c};
+     if(!vertical&&out!==shell){
+       f.station=j;f.angle=(a+b)*.5
+     }
      if(out===shell){
        const [x,y,z]=pts[0],slope=(l[1]-h[1])/(h[0]-l[0])*cos(PI/n);
        const u=cos((a+b)/2),v=sin((a+b)/2)/.83;
@@ -614,9 +643,9 @@ globalThis.SeaRoles=(()=>{
  }
  const doors=Array.from({length:13},(_,i)=>bow(i/12));
  const dart=[];
- lathe(dart,[[-3.7,.12],[-3.43,.26],[-3.22,.24],[-3.16,.36],[-2.38,.53],[-2.25,.54],[-2.16,.54],[-1.97,.54],[.72,.54],[.78,.54],[1.73,.54],[1.95,.54],[2.04,.54],[2.59,.52],[2.94,.43],[3.19,.24],[3.26,.01]],12,
+ lathe(dart,[[-3.7,.12],[-3.43,.26],[-3.22,.24],[-3.16,.36],[-2.38,.53],[-2.25,.54],[-2.16,.54],[-1.97,.54],[.72,.54],[.78,.54],[1.73,.54],[1.95,.54],[2.04,.54],[2.59,.52],[2.94,.43],[3.19,.24],[3.26,.01]],24,
   (j,a)=>{
-   const l=.54+.46*sin(a+.44),v=Math.round(43+133*l+36*l**9);
+   const l=.54+.46*sin(a+.44),v=Math.round(28+122*l+63*l**24);
    if(j===6||j===11)return 'rgb('+v+','+Math.round(.69*v)+',42)';
    return steel(v*([1,3,5,9,12].includes(j)?.28:j>=13?.41:j===4?.6:1))
   });
@@ -626,6 +655,21 @@ globalThis.SeaRoles=(()=>{
    dart.push({pts:[pt(.31,-3.13),pt(1.01,-3.12),pt(.96,-2.8),pt(.51,-2.15)],c:i%2?'#415363':'#72868e'});
    dart.push({pts:[pt(.13,-3.52),pt(.45,-3.59,.56),pt(.51,-3.47,1.1),pt(.2,-3.4,.72)],c:'#b49461',spin:true})
  }
+ // Service strip, trim bands and inspection covers on both flanks.
+ for(const side of [-1,1]){
+   const mark=(y,z,h,w,c)=>{
+     const pt=(u,v)=>[side*Math.sqrt(.548**2-u*u),u,v];
+     dart.push({pts:[pt(y,z),pt(y+h,z),pt(y+h,z+w),pt(y,z+w)],c,detail:true})
+   };
+   mark(.13,-1.97,.045,2.69,'#505e64');
+   for(let j=0;j<8;j++)mark(-.13,-1.74+j*.096,.15,.044,'#343f49');
+   mark(-.12,-.59,.17,.62,'#48515a');
+   for(let j=0;j<3;j++)mark(-.098+j*.052,-.53,.016,.32+j*.06,'#c8dadb');
+   mark(-.09,1.07,.16,.18,'#8a4f33')
+ }
+ const distantDart=[];
+ lathe(distantDart,[[-3.5,.19],[-2.2,.51],[1.8,.51],[2.04,.51],[2.74,.47],[3.26,.03]],8,
+  (j,a)=>j===3?'#c48f45':steel((j===5?45:111)+34*sin(a+.4)));
  // Visual coordinates only. Keep the host's collision path and network packet intact.
  function fishPose(q){
    const back=4.5*Math.max(0,1-q.age/.22)**2;
@@ -634,7 +678,12 @@ globalThis.SeaRoles=(()=>{
  function chase(q,chart){
    const p=fishPose(q),u=clamp((p.age-.26)/1.5,0,1),k=u*u*(3-2*u);
    const side=14-9*k,back=-3+17*k,s=sin(p.yaw),c=cos(p.yaw);
-   const eye=safeCamera(chart,p,{x:p.x+c*side-s*back,y:Math.min(-1,p.y+2.7),z:p.z-s*side-c*back},true);
+   const offset=h=>safeCamera(chart,p,{x:p.x+c*h-s*back,y:Math.min(-1,p.y+2.7),z:p.z-s*h-c*back},true);
+   let eye=offset(side);
+   if(hypot(p.x-eye.x,p.z-eye.z)<7){
+     const other=offset(-side);
+     if(hypot(p.x-other.x,p.z-other.z)>hypot(p.x-eye.x,p.z-eye.z))eye=other
+   }
    const dx=p.x-eye.x,dz=p.z-eye.z;
    if(hypot(dx,dz)<4)return null;
    return {...eye,yaw:atan2(dx,dz),pitch:atan2(p.y-eye.y,hypot(dx,dz))+.08*k}
@@ -643,6 +692,11 @@ globalThis.SeaRoles=(()=>{
  for(let j=0;j<12;j++){
    propeller[j*2].c=steel(46+20*sin(T*j/12));
    propeller[j*2+1].c=steel(62+25*sin(T*j/12))
+ }
+ const simpleProp=propeller.slice(0,24);
+ for(let k=0;k<3;k++){
+   const at=(r,a)=>[r*cos(T*k/3+a),r*sin(T*k/3+a),-32.5];
+   simpleProp.push({pts:[at(.56,-.19),at(2.85,-.57),at(3.8,-.37),at(3.74,-.13),at(2,.38),at(.56,.38)],c:'#6b7b7d',spin:true})
  }
  const propPhases=new Map();
  function render(g,f,t,project,cam,W,H,under=false,chart=null){
@@ -688,7 +742,7 @@ globalThis.SeaRoles=(()=>{
      const ex=dx*cy-dz*sy,ey=cam.y-s.y+sink,ez=dx*sy+dz*cy;
      const cull=under&&hypot(ex,ey,ez)>9&&s.y-sink<-5;
      const faces=[];
-     for(const f of [...parts,...scopeMesh(s),...propeller]){
+     for(const f of [...parts,...scopeMesh(s),...(near?propeller:simpleProp)]){
        if(cull&&f.plane){
          const n=f.plane;
          if(n[0]*ex+n[1]*ey+n[2]*ez<n[3]-.001)continue
@@ -720,6 +774,10 @@ globalThis.SeaRoles=(()=>{
        if(!face.tile||face.screen.some(a=>a.d<2))continue;
        // Seal antialiased facet edges, then add an irregular moving light band.
        g.strokeStyle=face.c;g.lineWidth=.81;g.stroke();
+       if(near&&face.sun>.01){
+         const [a,b,c]=face.screen;
+         g.lineWidth=.45;g.globalAlpha=.28;g.strokeStyle='#071720';g.beginPath();g.moveTo(b.x,b.y);g.lineTo(c.x,c.y);g.stroke()
+       }
        const [x,y,z]=face.p[0];
        const band=sin(.57*z+.71*x+t)+sin(.83*x-.48*z+t*.65);
        if(under&&face.sun&&band>1){
@@ -766,8 +824,9 @@ globalThis.SeaRoles=(()=>{
        if(size>2.4){
          const roll=tor.age*22,cr=cos(roll),sr=sin(roll);
          const faces=[];
-         for(const part of dart){
+         for(const part of size>9?dart:distantDart){
            if(tor.age<.19&&part.pts.every(p=>p[2]+tor.age*52-4.5*Math.max(0,1-tor.age/.22)**2< -1.42))continue;
+           if(part.station&&[8,10].includes(part.station)&&cos(part.angle)*((cam.x-tor.x)*cy-(cam.z-tor.z)*sy)+sin(part.angle)*(cam.y-tor.y)<0)continue;
            const q=part.pts.map(([x,y,z])=>{
              if(part.spin)[x,y]=[x*cr-y*sr,x*sr+y*cr];
              return project(tor.x+x*cy+sy*z,tor.y+y,tor.z-x*sy+cy*z)

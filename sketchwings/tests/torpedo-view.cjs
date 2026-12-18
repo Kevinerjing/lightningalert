@@ -31,3 +31,7 @@ for(const yaw of [0,Math.PI,.5,-1.3]){
  assert(SeaRoles.chase(q,null).y<0)
 }
 console.log('Submarine external, release, side and chase renders passed. Physics snapshots unchanged.');
+const wall={size:64,unit:1,bed:Float32Array.from({length:4096},(_,i)=>i%64>34?0:-90)};
+const test={x:0,y:-16,z:0,yaw:0,age:.25};
+assert(SeaRoles.chase(test,wall).x<0,'camera swaps sides when a cliff obscures the release');
+assert.equal(SeaRoles.chase(test,{...wall,bed:new Float32Array(4096)}),null);
