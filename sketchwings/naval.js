@@ -621,6 +621,7 @@ globalThis.NavalFleet=(()=>{
      for(const x of [-B*.57,B*.57])for(const z of [-L*.44,L*.43])hatch(x,z,Y+.04,.87,1.45);
      use(fine,()=>{for(const q of [-1,1]){flat(q*B*.25,L*.88,.14,L*.16,Y+.065,'#7f8b87',q*.16);for(let j=0;j<6;j++){const z=L*.80+j*.58;solid(q*B*.24,z,Y+.08,.27,.38,.12,'#62696b','#959f9c',.40)}}});
    }
+   for(const m of moving)m.lite=m.geom.filter(e=>!(e.area<.15));
    return {hull,hullDetails,deck,ground,faces,details,fine,moving,structure,lite:faces.filter(f=>f.area>1.75)};
  }
  // Model-only audit: every bridge and roof vertex must sit inside the
@@ -726,16 +727,22 @@ globalThis.NavalFleet=(()=>{
      if(!visibilityCache.has(key))visibilityCache.set(key,SeaRoles.terrainVisible(chart,cam,x,y,z));
      return visibilityCache.get(key)
    }
+   // Scratch space is local to this render, never shared with game state.
+   const projected=[],clipped=[],waterRing=[],pool=[],faceRing=[];
    function poly(world,c,alpha=1,shade=false,waterClip=false,r=0){
      if(chart&&globalThis.SeaRoles&&world.length){
-       if(partial){const center=world.reduce((a,p)=>a.map((v,i)=>v+p[i]/world.length),[0,0,0]);if(!visible(...center))return;}
+       if(partial){
+         let x=0,y=0,z=0;
+         for(const p of world){x+=p[0]/world.length;y+=p[1]/world.length;z+=p[2]/world.length}
+         if(!visible(x,y,z))return
+       }
        // Wake and bow foam never paint over dry ground.
        if(world.every(p=>p[1]>=0&&p[1]<.2)&&world.some(p=>SeaRoles.terrainAt(chart,p[0],p[2])>.15))return;
      }
      if(waterClip){
-       const clipped=[];
-       for(let i=0;i<world.length;i++){const a=world[i],b=world[(i+1)%world.length],inside=a[1]>=.035,next=b[1]>=.035;if(inside)clipped.push(a);if(inside!==next){const u=(.035-a[1])/(b[1]-a[1]);clipped.push(a.map((x,j)=>x+(b[j]-x)*u))}}
-       world=clipped;if(world.length<3&&!r)return;
+       waterRing.length=0;
+       for(let i=0;i<world.length;i++){const a=world[i],b=world[(i+1)%world.length],inside=a[1]>=.035,next=b[1]>=.035;if(inside)waterRing.push(a);if(inside!==next){const u=(.035-a[1])/(b[1]-a[1]);waterRing.push(a.map((x,j)=>x+(b[j]-x)*u))}}
+       world=waterRing;if(world.length<3&&!r)return;
      }
      if(r){
        if(world.length<2)return;let [a,b]=world,p=project(...a),q=project(...b);if(p.d<5&&q.d<5)return;
@@ -745,17 +752,36 @@ globalThis.NavalFleet=(()=>{
        g.globalAlpha=alpha;g.strokeStyle=c;g.lineWidth=clamp(cam.f*r*2/Math.max(5,(p.d+q.d)/2),.58,2.3);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();return
      }
      // Clip polygon in camera depth before perspective division.
-     let ring=world.map(v=>({v,p:project(...v)})),clipped=[];
-     for(let i=0;i<ring.length;i++){
-       const a=ring[i],b=ring[(i+1)%ring.length],inside=a.p.d>5,next=b.p.d>5;
-       if(inside)clipped.push(a.p);
-       if(inside!==next){const u=(5.01-a.p.d)/(b.p.d-a.p.d);clipped.push(project(...a.v.map((x,j)=>x+(b.v[j]-x)*u)))}
+     // Most faces are entirely in front. Keep vertex order and exact
+     // near-plane intersections for those that straddle the camera.
+     let front=0;
+     const n=world.length;
+     for(let i=0;i<n;i++){
+       const p=world[i],q=project(p[0],p[1],p[2]);
+       projected[i]=q;if(q.d>5)front++
      }
-     if(clipped.length<3)return;
-     if(clipped.every(p=>p.x<0)||clipped.every(p=>p.x>W)||clipped.every(p=>p.y<0)||clipped.every(p=>p.y>H))return;
+     if(!front)return;
+     let ring=projected,count=n;
+     if(front<n){
+       count=0;ring=clipped;
+       for(let i=0;i<n;i++){
+         const j=(i+1)%n,p=projected[i],q=projected[j];
+         if(p.d>5)ring[count++]=p;
+         if((p.d>5)!==(q.d>5)){
+           const u=(5.01-p.d)/(q.d-p.d),a=world[i],b=world[j];
+           ring[count++]=project(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u)
+         }
+       }
+     }
+     if(count<3)return;
+     let left=Infinity,right=-Infinity,lo=Infinity,hi=-Infinity;
+     for(let i=0;i<count;i++){
+       const p=ring[i];
+       left=Math.min(left,p.x);right=Math.max(right,p.x);lo=Math.min(lo,p.y);hi=Math.max(hi,p.y)
+     }
+     if(right<0||left>W||hi<0||lo>H)return;
      g.globalAlpha=alpha;g.fillStyle=c;
      if(shade&&/^#[0-9a-f]{6}$/i.test(c)){
-       const lo=Math.min(...clipped.map(p=>p.y)),hi=Math.max(...clipped.map(p=>p.y));
        if(hi-lo>28){
          const a=world[0],b=world[1],e=world[2],u=b.map((x,i)=>x-a[i]),v=e.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=hypot(...n)||1;
          const side=n.reduce((sum,x,i)=>sum+x*([cam.x,cam.y,cam.z][i]-a[i]),0)<0?-1:1,illum=night?.86:.88+.22*Math.max(0,side*(n[0]*-.45+n[1]*.79+n[2]*.42)/len);
@@ -763,7 +789,7 @@ globalThis.NavalFleet=(()=>{
          const grad=g.createLinearGradient(0,lo,0,hi);grad.addColorStop(0,tint(night?.78:1.10));grad.addColorStop(.7,tint(night?.69:.91));grad.addColorStop(1,tint(night?.55:.81));g.fillStyle=grad;
        }
      }
-     g.beginPath();g.moveTo(clipped[0].x,clipped[0].y);for(const p of clipped.slice(1))g.lineTo(p.x,p.y);g.closePath();g.fill();
+     g.beginPath();g.moveTo(ring[0].x,ring[0].y);for(let i=1;i<count;i++)g.lineTo(ring[i].x,ring[i].y);g.closePath();g.fill();
    }
    function light(x,y,z,r,c,alpha=1){
      if(!visible(x,y,z))return;
@@ -784,7 +810,8 @@ globalThis.NavalFleet=(()=>{
      if(!samples.some(Boolean))continue;
      partial=!samples.every(Boolean);
      const tilt=sink*.24+sin(t*.9+s.id)*.013;
-     const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x,a.z-sy*x+cy*z];
+     const drop=d.deck*1.9*sink;
+     const world=([x,y,z])=>[a.x+cy*x+sy*z,y-drop+tilt*x,a.z-sy*x+cy*z];
      if(!sink){
        // Irregular broken foam trails over the water, widening and fading aft.
        const tail=-d.length*.49,wake=clamp(Math.abs(s.speed??8)/16,0,1),flow=s.speed<0?-1:1,water=([x,y,z])=>[a.x+cy*x+sy*z*flow,y,a.z-sy*x+cy*z*flow];
@@ -808,28 +835,61 @@ globalThis.NavalFleet=(()=>{
      }
      const mesh=meshes[s.type],near=(span>260||s.owner===0&&span>170)&&nearIds.has(s.id),medium=span>125;
      // Sort actual face centres before projection; high detail only near the camera.
-     const sorted=all=>all.map(f=>{const pts=f.pts.map(world),c=f.center?world(f.center):pts.reduce((a,p)=>a.map((u,i)=>u+p[i]/pts.length),[0,0,0]);return {pts,c:f.c,r:f.r,dist:project(...c).d}}).sort((a,b)=>b.dist-a.dist);
-     for(const f of sorted(medium?mesh.hull.concat(mesh.hullDetails):mesh.hull))poly(f.pts,f.c,1-sink*.35,span>75,true);
-     if(cam.y>d.deck*(1-sink)){
-       for(const f of mesh.deck)poly(f.pts.map(world),f.c,1-sink*.35,true);
-       if(medium)for(const f of mesh.ground)if(near||f.area>1.1)poly(f.pts.map(world),f.c,1-sink*.35,false);
-     }
-     const deckActors=s.type===0&&!sink&&span>115?deckCrew(t,planes,s):[];
-     const moving=[];
-     for(const m of mesh.moving){
-       if(span<27)continue;
-       // The radar rotates visually; gun models follow the last visible
-       // fictional projectile for this vessel, without changing game logic.
-       const r=m.kind==='radar'?null:f.rounds.slice().reverse().find(r=>r.source===s.id&&(m.kind==='aa')===(r.kind===1));
-       const yaw=m.kind==='radar'?t*.72+s.id:r?atan2(r.to[0]-r.from[0],r.to[2]-r.from[2])-s.yaw:m.park||0,c=cos(yaw),k=sin(yaw);
-       for(const e of m.geom){
-         if(!medium&&e.area<.15)continue;
-         const at=([x,y,z])=>[m.x+c*x+k*z,m.y+y,m.z-k*x+c*z];
-         moving.push({pts:e.pts.map(at),center:at(e.center),c:e.c})
+     // Sort centres first, transform vertices into a reusable face only
+     // when it is drawn. Concatenation order still breaks depth ties.
+     const order=[];
+     function queue(group,at){
+       for(const face of group){
+         const pts=face.pts;
+         let center;
+         if(face.center)center=world(at?at(face.center):face.center);
+         else{
+           center=[0,0,0];
+           for(const v of pts){
+             const p=world(v);
+             for(let k=0;k<3;k++)center[k]+=p[k]/pts.length
+           }
+         }
+         order.push({face,at,dist:project(center[0],center[1],center[2]).d})
        }
      }
-     const all=(medium?mesh.faces:mesh.lite).concat(medium?mesh.details:[],near?mesh.fine:[],moving,deckActors);
-     for(const f of sorted(all))poly(f.pts,f.c,1-sink*.35,span>110,sink>0,f.r);
+     function paintFace(face,at,shade,clip){
+       const pts=face.pts;
+       faceRing.length=pts.length;
+       for(let i=0;i<pts.length;i++){
+         const v=at?at(pts[i]):pts[i],x=v[0],y=v[1],z=v[2];
+         const p=faceRing[i]=pool[i]??(pool[i]=[0,0,0]);
+         p[0]=a.x+cy*x+sy*z;p[1]=y-drop+tilt*x;p[2]=a.z-sy*x+cy*z
+       }
+       poly(faceRing,face.c,1-sink*.35,shade,clip,face.r)
+     }
+     function flush(shade,clip){
+       order.sort((a,b)=>b.dist-a.dist);
+       for(const item of order)paintFace(item.face,item.at,shade,clip);
+       order.length=0
+     }
+     queue(mesh.hull);if(medium)queue(mesh.hullDetails);flush(span>75,true);
+     if(cam.y>d.deck*(1-sink)){
+       for(const face of mesh.deck)paintFace(face,null,true,false);
+       if(medium)for(const face of mesh.ground)if(near||face.area>1.1)paintFace(face,null,false,false)
+     }
+     queue(medium?mesh.faces:mesh.lite);
+     if(medium)queue(mesh.details);
+     if(near)queue(mesh.fine);
+     if(span>=27){
+       let aa,main;
+       for(const round of f.rounds)if(round.source===s.id){
+         if(round.kind===1)aa=round;else main=round
+       }
+       for(const m of mesh.moving){
+         const r=m.kind==='radar'?null:m.kind==='aa'?aa:main;
+         const yaw=m.kind==='radar'?t*.72+s.id:r?atan2(r.to[0]-r.from[0],r.to[2]-r.from[2])-s.yaw:m.park||0,c=cos(yaw),k=sin(yaw);
+         const at=([x,y,z])=>[m.x+c*x+k*z,m.y+y,m.z-k*x+c*z];
+         queue(medium?m.geom:m.lite,at)
+       }
+     }
+     if(s.type===0&&!sink&&span>115)queue(deckCrew(t,planes,s));
+     flush(span>110,sink>0);
      if(s.type===0&&!sink&&span>100){
        for(const p of planes){
          if(p.team!==s.team||p.deckLaunch==null||p.dead||p.y>types[0].deck+6)continue;

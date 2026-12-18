@@ -164,6 +164,14 @@ const drawVista=(()=>{
    if(window.requestIdleCallback)window.requestIdleCallback(bake,{timeout:1400});
    else window.setTimeout(bake,340)
  }
+ // Both samples are bytes. Keep the same double-precision reflection
+ // curve for every possible sum, independent of camera and wave motion.
+ const crest=new Float64Array(511),chop=new Float64Array(511);
+ for(let i=0;i<crest.length;i++){
+   const wave=i-252;
+   crest[i]=86+wave*.49+Math.max(0,wave-29)*3.6;
+   chop[i]=Math.max(0,wave-76)
+ }
  function nearSea(g,cam,X,Y,time,id){
    const f=cam.f,cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
    const high=Math.max(34,cam.y),fog=(id?895:1410)+high*(id?1.76:2.45);
@@ -182,6 +190,8 @@ const drawVista=(()=>{
    const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),source=key[id];
    const forward=source[0]*sy+source[2]*cy,side=source[0]*cy-source[2]*sy;
    const motion=time*3.7;
+   const wakeY=motion*.77,wakeX=motion*.32,facetY=motion*.65,facetX=motion*.21;
+   const rippleGain=id?.073:.104,foamGain=id?.48:.92,redGain=id?.16:1.25,blueGain=id?1:.56;
    for(let j=0;j<height;j++){
      const screen=(top+(j+.5)*(Y-top)/height)/f;
      const depth=high/(screen*cp-sp),flat=depth*(cp+screen*sp);
@@ -190,6 +200,7 @@ const drawVista=(()=>{
      let v=(cam.z+cy*flat)*world-(width-1)*dv*.5+8192;
      const blend=smooth(sat((fog-depth)/(.465*fog)));
      const alpha=blend*255,air=1-blend;
+     const airR=air*39,airG=air*36,airB=air*29;
      const reflect=forward>.2?side/forward*flat/dx+width*.5:-9999;
      const spread=1/(width*(id?.245:.046+.108*sat(depth/fog)));
      const strength=sat(1.03-screen*.56)*(id?.26:1.02);
@@ -207,16 +218,16 @@ const drawVista=(()=>{
        const green=((((a>>8&255)*(256-fx)+(b>>8&255)*fx)*(256-fy)+((c>>8&255)*(256-fx)+(d>>8&255)*fx)*fy)>>>16);
        const gloss=(a>>>24)/255;
        const ripple=waves[((v*2.85+motion)&255)*256+(u*.83&255)];
-       const wake=waves[((v*1.65-motion*.77)&255)*256+((u*.51+motion*.32)&255)];
-       const wave=(ripple+wake-252);
+       const wake=waves[((v*1.65-wakeY)&255)*256+((u*.51+wakeX)&255)];
+       const sum=ripple+wake,wave=sum-252;
        const delta=(i-reflect)*spread;
        const glint=strength*gloss/(1+delta*delta);
-       const glitter=glint*(86+wave*.49+Math.max(0,wave-29)*3.6);
-       const facet=waves[((v*5.1+motion*.65)&255)*256+((u*1.38-motion*.21)&255)]-128;
-       const bump=gloss*(facet*.077+wave*(id?.073:.104)+Math.max(0,wave-76)*(id?.48:.92))*compress+haze;
-       rgba[p]=(rb&255)+glitter*(id?.16:1.25)+bump*.98+air*39;
-       rgba[p+1]=green+glitter+bump+air*36;
-       rgba[p+2]=(rb>>>16)+glitter*(id?1:.56)+bump+air*29;
+       const glitter=glint*crest[sum];
+       const facet=waves[((v*5.1+facetY)&255)*256+((u*1.38-facetX)&255)]-128;
+       const bump=gloss*(facet*.077+wave*rippleGain+chop[sum]*foamGain)*compress+haze;
+       rgba[p]=(rb&255)+glitter*redGain+bump*.98+airR;
+       rgba[p+1]=green+glitter+bump+airG;
+       rgba[p+2]=(rb>>>16)+glitter*blueGain+bump+airB;
        rgba[p+3]=alpha
      }
    }

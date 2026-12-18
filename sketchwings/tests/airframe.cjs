@@ -13,7 +13,7 @@ const fs=require('fs'),vm=require('vm'),{createCanvas,Path2D,loadImage}=require(
  for(const f of ['builder','plane','greenjet','finish','alloy','aircraft']){
    let src=fs.readFileSync(root+f+'.js','utf8');
    if(f==='greenjet')src=src.replace(/const interceptor=new Image\(\);[\s\S]*?function paintGreenJet/,'function paintGreenJet');
-   if(f==='builder')src=src.slice(src.indexOf('function parts('),src.indexOf('function renderStroke('));
+   if(f==='builder')src=src.slice(src.indexOf('const designCuts='),src.indexOf('function paintDesign('))+src.slice(src.indexOf('function parts('),src.indexOf('function renderStroke('));
    vm.runInContext(src,env)
  }
 

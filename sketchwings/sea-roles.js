@@ -486,8 +486,13 @@ globalThis.SeaRoles=(()=>{
    faces.push({pts:[[-.22,h-.12,6.87],[.21,h-.12,6.87],[.21,h-.07,6.87],[-.22,h-.07,6.87]],c:'#87afb3'});
    return faces
  }
- function polygon(g,project,pts,c,W,H,alpha=1){
-   const q=pts.map(p=>project(...p));if(q.some(p=>p.d<2)||q.every(p=>p.x<0)||q.every(p=>p.x>W)||q.every(p=>p.y<0)||q.every(p=>p.y>H))return;
+ function projectFace(face,project){
+   const q=face.q=face.p.map(p=>project(...p));
+   face.d=q.reduce((n,p)=>n+p.d,0)/q.length;
+   return face
+ }
+ function polygon(g,project,pts,c,W,H,alpha=1,q=pts.map(p=>project(...p))){
+   if(q.some(p=>p.d<2)||q.every(p=>p.x<0)||q.every(p=>p.x>W)||q.every(p=>p.y<0)||q.every(p=>p.y>H))return;
    g.globalAlpha=alpha;g.fillStyle=c;g.beginPath();q.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();
  }
  function underwater(g,W,H,t,depth){
@@ -524,8 +529,9 @@ globalThis.SeaRoles=(()=>{
          faces.push({p:[at(x,0,z),at(X,0,Z),at(X*.75,-d.draft,Z),at(x*.75,-d.draft,z)],c:i%2?'#494a46':'#3a4444'})
        }
        faces.push({p:q.map(([x,z])=>at(x*.75,-d.draft,z)),c:'#35413f'});
-       faces.sort((a,b)=>b.p.reduce((n,p)=>n+project(...p).d,0)/b.p.length-a.p.reduce((n,p)=>n+project(...p).d,0)/a.p.length);
-       for(const face of faces)if(faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,.88)
+       for(const face of faces)projectFace(face,project);
+       faces.sort((a,b)=>b.d-a.d);
+       for(const face of faces)if(faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,.88,face.q)
      }
    }
    const subs=f.subs.filter(s=>s.hp>0||t-s.deadAt<5).slice().sort((a,b)=>project(b.x,b.y,b.z).d-project(a.x,a.y,a.z).d);
@@ -535,12 +541,13 @@ globalThis.SeaRoles=(()=>{
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
      const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
      const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(0,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
-     const faces=[...hull,...scopeMesh(s),...propeller].map(f=>{const p=f.pts.map(q=>transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q));return {c:f.c,p,d:p.reduce((n,q)=>n+project(...q).d,0)/p.length}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
-     faces.sort((a,b)=>b.d-a.d);
      const checks=[-31,0,31].flatMap(z=>[0,8].map(y=>visible(...transform([0,y,z]))));
      if(!checks.some(Boolean))continue;
      const partial=!checks.every(Boolean);
-     for(const face of faces)if(!partial||faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,under?.98:1);
+     const faces=[...hull,...scopeMesh(s),...propeller].map(f=>{const p=f.pts.map(q=>transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q));return {c:f.c,p}}).filter(f=>under||f.p.some(p=>p[1]>-.5));
+     for(const face of faces)projectFace(face,project);
+     faces.sort((a,b)=>b.d-a.d);
+     for(const face of faces)if(!partial||faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,under?.98:1,face.q);
      for(let i=0;i<12&&s.speed>1;i++){
        const z=-34-i*2.4,x=sin(i*2.4+t*5)*1.3;
        const point=transform([x,under?i*.17:Math.max(0,-s.y),z]);if(!visible(...point))continue;const a=project(...point);

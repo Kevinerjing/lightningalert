@@ -402,11 +402,15 @@ const AlloyRenderer=(()=>{
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return null;
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
    gl.useProgram(color.p);gl.uniform1i(color.skin,0);gl.uniform1i(color.sky,1);gl.uniform1i(color.shadow,2);
-   let current=null,environment=null,length=0;
+   let current=null,environment=null,length=0,shadowValid=false;
+   // WebGL consumes float32 uniforms. Reuse only an identical depth pass,
+   // never the colour pass (camera, damage, paint and reflections can vary).
+   const shadowMatrix=new Float32Array(9);
    function render(model,pose,size,show,map,view,hurt){
      if(gl.isContextLost())return null;
      if(canvas.width!==size)canvas.width=canvas.height=size;
      if(model!==current){
+       shadowValid=false;
        const mesh=alloyMesh(model);
        gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW);
        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.idx,gl.STATIC_DRAW);length=mesh.idx.length;
@@ -427,10 +431,14 @@ const AlloyRenderer=(()=>{
      let l=pose[0]*x+pose[3]*y+pose[6]*z,u=pose[1]*x+pose[4]*y+pose[7]*z,r=pose[2]*x+pose[5]*y+pose[8]*z;
      const horizontal=Math.hypot(l,r),a=horizontal<1e-6?1:r/horizontal,b=horizontal<1e-6?0:-l/horizontal;
      const lightSpace=[a,0,b,u*b,r*a-l*b,-u*a,-l,-u,-r].map(v=>v/17.8);
-     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,shadowSize,shadowSize);
-     gl.useProgram(depth.p);gl.uniformMatrix3fv(depth.lightSpace,false,lightSpace);gl.uniform1i(depth.casting,1);
-     gl.uniform1f(depth.focal,67);gl.clear(gl.DEPTH_BUFFER_BIT);
-     gl.drawElements(gl.TRIANGLES,length,gl.UNSIGNED_INT,0);
+     if(!shadowValid||lightSpace.some((value,i)=>!Object.is(Math.fround(value),shadowMatrix[i]))){
+       shadowMatrix.set(lightSpace);
+       gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,shadowSize,shadowSize);
+       gl.useProgram(depth.p);gl.uniformMatrix3fv(depth.lightSpace,false,shadowMatrix);gl.uniform1i(depth.casting,1);
+       gl.uniform1f(depth.focal,67);gl.clear(gl.DEPTH_BUFFER_BIT);
+       gl.drawElements(gl.TRIANGLES,length,gl.UNSIGNED_INT,0);
+       shadowValid=true
+     }
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,size,size);
      gl.useProgram(color.p);gl.uniform1i(color.casting,0);
      gl.uniformMatrix3fv(color.lightSpace,false,lightSpace);gl.uniformMatrix3fv(color.pose,false,pose);gl.uniformMatrix3fv(color.eye,false,view);

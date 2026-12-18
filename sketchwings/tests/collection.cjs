@@ -25,7 +25,7 @@ class Element {
   }
 }
 const $=s=>{if(!nodes.has(s))nodes.set(s,new Element());return nodes.get(s)};
-const document={addEventListener:noop,documentElement:{style:{setProperty:noop}},
+const document={addEventListener:noop,documentElement:{hasAttribute:()=>false,style:{setProperty:noop}},
   createElement:t=>t==='canvas'?createCanvas(360,250):new Element()};
 const scope=vm.createContext({Path2D,document,localStorage,$,$$:()=>[],SFX:{set:noop,play:noop},
   window:{startTraining(){training=true}},icon:()=>'',pic:()=>'',ink:'#192c43'});

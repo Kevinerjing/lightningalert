@@ -553,14 +553,38 @@ function setAuto(b){
  fireBtn.title=pc?.enabled?(b?'Auto fire on (V to toggle)':'Hold to fire (left click or Space). V toggles Auto fire.'):b?'Center a rival until the ring fills. Tap to switch to manual.':'Hold to fire (Space). Turn on auto fire in Pause.'
 }
 function text(el,msg){if(el.textContent!==msg)el.textContent=msg}
+// Compare the actual DOM state: other views can change controls during
+// replay, respawn and role handoff. Avoid invalidating styles every frame.
+function hidden(el,value){if(el.hidden!==value)el.hidden=value}
+function attr(el,name,value){
+ const next=String(value);
+ if(el.getAttribute(name)!==next)el.setAttribute(name,next)
+}
 function updateHud(){
  const p=sim.player,t=Math.ceil(sim.duration-sim.time),v=SeaRoles.vessel(sim,0);
  const naval=!!v,ship=naval&&!v.sub;
- shipControls.hidden=!ship;seaViewTools.hidden=!naval;findContactBtn.hidden=!ship;releaseContactBtn.hidden=!ship||contactId===null;findContactBtn.setAttribute('aria-pressed',String(ship&&contactId!==null));text(findContactBtn,contactId===null?'Find target':'Next target');radarToggle.setAttribute('aria-pressed',String(radarVisible));text(radarToggle,(v?.sub?'Sonar':'Radar')+(radarVisible?' on':' off'));power.min=ship?'-100':'45';
- seaControls.hidden=!v?.sub;scopeBtn.setAttribute('aria-pressed',String(!!(v?.sub&&cockpit)));scopeBtn.classList.toggle('active',!!(v?.sub&&cockpit));scopeBtn.setAttribute('aria-label',cockpit?'Lower periscope (C)':'Raise periscope (C)');text(scopeBtn.lastElementChild,cockpit?'Stow':'Scope');uturnBtn.setAttribute('aria-pressed',String(seaUTurn&&seaTurnTarget!==null));uturnBtn.classList.toggle('active',seaUTurn&&seaTurnTarget!==null);
- flareBtn.hidden=naval;trackBtn.hidden=naval;modeBtn.disabled=!!v?.sub;
+ hidden(shipControls,!ship);
+ hidden(seaViewTools,!naval);
+ hidden(findContactBtn,!ship);
+ hidden(releaseContactBtn,!ship||contactId===null);
+ attr(findContactBtn,'aria-pressed',ship&&contactId!==null);
+ text(findContactBtn,contactId===null?'Find target':'Next target');
+ attr(radarToggle,'aria-pressed',radarVisible);
+ text(radarToggle,(v?.sub?'Sonar':'Radar')+(radarVisible?' on':' off'));
+ const minimum=ship?'-100':'45';
+ if(power.min!==minimum)power.min=minimum;
+ const raised=!!(v?.sub&&cockpit),turning=seaUTurn&&seaTurnTarget!==null;
+ hidden(seaControls,!v?.sub);
+ attr(scopeBtn,'aria-pressed',raised);
+ scopeBtn.classList.toggle('active',raised);
+ attr(scopeBtn,'aria-label',cockpit?'Lower periscope (C)':'Raise periscope (C)');
+ text(scopeBtn.lastElementChild,cockpit?'Stow':'Scope');
+ attr(uturnBtn,'aria-pressed',turning);
+ uturnBtn.classList.toggle('active',turning);
+ hidden(flareBtn,naval);hidden(trackBtn,naval);
+ if(modeBtn.disabled!==!!v?.sub)modeBtn.disabled=!!v?.sub;
  if(v){
-   escapeBar.hidden=true;game.classList.remove('escaping');
+   hidden(escapeBar,true);game.classList.remove('escaping');
    const mh=SeaRoles.maxHp(v),left=NavalFleet.warmup(sim);
    if(navalFeedback&&navalFeedback.id===v.id){
      if(v.kills>navalFeedback.kills){SFX.play('pickup');message('Target destroyed · +100',1.5)}
@@ -572,32 +596,32 @@ function updateHud(){
    text(hud.hp,v.hp+' / '+mh);hud.bar.style.width=(v.hp/mh*100)+'%';
    hud.bar.style.background=v.hp>mh*.30?'#95d5c2':'#ff724e';
    text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
-   $('#fleetHud').hidden=false;text($('#fleetHud'),left>0?'Combat starts in '+Math.ceil(left)+'s':v.sub?'Submarine · Depth '+Math.round(-v.y):NavalFleet.types[v.type].name+' · Speed '+Math.round(v.speed||0));
-   text($('#throttleBox b'),ship?(+power.value<0?'ASTERN '+Math.abs(+power.value)+'%':+power.value===0?'STOP':'AHEAD '+power.value+'%'):Math.round(power.value)+'%');modeBtn.title=v.sub?'Torpedo launcher':'Switch deck gun / anti-air (Q)';fireBtn.title=v.sub?'Launch torpedo (Space)':'Fire selected weapon (Space)';text(modeBtn.lastElementChild,v.sub?'Torpedo':missileMode?'AA':'Gun');
+   hidden($('#fleetHud'),false);text($('#fleetHud'),left>0?'Combat starts in '+Math.ceil(left)+'s':v.sub?'Submarine · Depth '+Math.round(-v.y):NavalFleet.types[v.type].name+' · Speed '+Math.round(v.speed||0));
+   text($('#throttleBox b'),ship?(+power.value<0?'ASTERN '+Math.abs(+power.value)+'%':+power.value===0?'STOP':'AHEAD '+power.value+'%'):Math.round(power.value)+'%');attr(modeBtn,'title',v.sub?'Torpedo launcher':'Switch deck gun / anti-air (Q)');attr(fireBtn,'title',v.sub?'Launch torpedo (Space)':'Fire selected weapon (Space)');text(modeBtn.lastElementChild,v.sub?'Torpedo':missileMode?'AA':'Gun');
    text(fireBtn.lastElementChild,v.sub?'Launch':'Fire');text(brakeBtn.lastElementChild,'Stop');text(boostBtn.lastElementChild,'Full');
-   const danger=$('#incoming');danger.hidden=!SeaRoles.warn(sim,v)||v.hp<=0;
+   const danger=$('#incoming');hidden(danger,!SeaRoles.warn(sim,v)||v.hp<=0);
    if(!danger.hidden)text(danger,'⚠ Incoming torpedo — maneuver!');
-   hud.msg.hidden=sim.time>noticeEnd;return
+   hidden(hud.msg,sim.time>noticeEnd);return
  }
- modeBtn.title='Switch Gun / Missile (Q)';fireBtn.title='Hold to fire (left click or Space). V toggles Auto fire.';text(brakeBtn.lastElementChild,'Brake');text(boostBtn.lastElementChild,'Boost');
+ attr(modeBtn,'title','Switch Gun / Missile (Q)');attr(fireBtn,'title','Hold to fire (left click or Space). V toggles Auto fire.');text(brakeBtn.lastElementChild,'Brake');text(boostBtn.lastElementChild,'Boost');
  rescueHud(p);
  text($('#throttleBox b'),p.braking?'BRAKE':p.boosting?'BOOST':power.value+'%');
  if(course){
    text($('#ringsHud b'),course.count+' / '+course.rings.length+' rings');
    text($('#ringsHud span'),sim.time.toFixed(1)+'s');
-   hud.msg.hidden=sim.time>noticeEnd;return;
+   hidden(hud.msg,sim.time>noticeEnd);return;
  }
  flareHud(p);
  text(modeBtn.lastElementChild,missileMode?(p.missileWait>0?p.missileWait.toFixed(1)+'s':'Missile'):'Gun');
  modeBtn.style.setProperty('--charged',missileMode?100*(1-p.missileWait/p.missile.reload)+'%':'0%');
  const navalIncoming=sim.fleet?.rounds.some(r=>r.kind===1&&r.target===0),missileIncoming=sim.bullets.some(b=>b.missile&&b.lock===0&&b.team!==p.team);
- const warning=$('#incoming');warning.hidden=p.dead||(!navalIncoming&&!missileIncoming);if(!warning.hidden)text(warning,missileIncoming?'⚠ Incoming missile':'⚠ Naval AA fire');
- const navy=$('#fleetHud');navy.hidden=!sim.fleet;
+ const warning=$('#incoming');hidden(warning,p.dead||(!navalIncoming&&!missileIncoming));if(!warning.hidden)text(warning,missileIncoming?'⚠ Incoming missile':'⚠ Naval AA fire');
+ const navy=$('#fleetHud');hidden(navy,!sim.fleet);
  if(sim.fleet){const count=t=>sim.fleet.ships.filter(s=>s.team===t&&s.hp>0).length,aim=!p.dead&&!behind&&NavalFleet.aim(sim,p);text(navy,NavalFleet.launchStage(p,sim.time)||(NavalFleet.warmup(sim)>0?'Combat starts in '+Math.ceil(NavalFleet.warmup(sim))+'s':null)||('Fleet '+count(0)+' · '+count(1)+(aim?' · Target: '+NavalFleet.types[aim.ship.type].name:'')))}
  text(hud.hp,p.hp+' / '+p.maxHp);let progress=(p.hp/p.maxHp*100).toFixed(1)+'%';
  if(hud.bar.style.width!==progress){hud.bar.style.width=progress;hud.bar.style.background=p.hp>p.maxHp*.30?'#95d5c2':'#ff724e'}
  text(hud.b,''+sim.score[0]);text(hud.r,''+sim.score[1]);text(hud.timer,Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
- hud.msg.hidden=sim.time>noticeEnd||p.dead;
+ hidden(hud.msg,sim.time>noticeEnd||p.dead);
 }
 function vec(p,q){
  let dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z;

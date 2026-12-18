@@ -64,7 +64,17 @@ globalThis.Harbour=(()=>{
      const a=cx+f*p[0]/p[2],b=cy+f*p[1]/p[2];
      if(first)g.moveTo(a,b);else g.lineTo(a,b)
    }
+   // Reject only when all vertices lie outside the same frustum plane.
+   // Test before perspective division so near-plane crossings remain intact.
+   function outside(p,pad){
+     const d=p[2],u=f*p[0],v=f*p[1];
+     return (d<4?1:0)|(u<(-pad-cx)*d?2:0)|(u>(w+pad-cx)*d?4:0)|
+       (v<(-pad-cy)*d?8:0)|(v>(h+pad-cy)*d?16:0)
+   }
    function poly(color,...pts){
+     let mask=31;
+     for(const p of pts){mask&=outside(p,2);if(!mask)break}
+     if(mask)return;
      let a=pts.at(-1),empty=true;
      g.beginPath();
      for(const b of pts){
@@ -75,13 +85,16 @@ globalThis.Harbour=(()=>{
      if(!empty){g.closePath();g.fillStyle=color;g.fill()}
    }
    function line(a,b,c,size=1){
-     if(a[2]<4&&b[2]<4)return;
+     const pad=2+Math.abs(size);
+     if(outside(a,pad)&outside(b,pad))return;
      g.beginPath();vertex(a[2]<4?cut(a,b):a,true);vertex(b[2]<4?cut(b,a):b,false);
      g.strokeStyle=c;g.lineWidth=size;g.stroke()
    }
    function dot(p,r,c){
      if(p[2]<4)return;
-     g.beginPath();g.arc(cx+f*p[0]/p[2],cy+f*p[1]/p[2],max(.72,r*f/p[2]),0,tau);g.fillStyle=c;g.fill()
+     const radius=max(.72,r*f/p[2]);
+     if(outside(p,radius+2))return;
+     g.beginPath();g.arc(cx+f*p[0]/p[2],cy+f*p[1]/p[2],radius,0,tau);g.fillStyle=c;g.fill()
    }
    function flat(l,b,u,v,y,c){
      poly(c,point(l,y,u),point(b,y,u),point(b,y,v),point(l,y,v))

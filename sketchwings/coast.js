@@ -340,7 +340,9 @@ var drawCoast=(()=>{
     gc=canvas.getContext('2d');frame=gc.createImageData(R,S);rgba=new Uint32Array(frame.data.buffer);
     zBuf=new Float32Array(R*S);cache=null
    }
-   const stamp=preview?[x,y,z,f,yaw,pitch,roll,cx,cy,id].join(','):'';
+   // The software land texture has no animated inputs. Dynamic objects
+   // and bridge lighting are still drawn below on every frame.
+   const stamp=[x,y,z,f,yaw,pitch,roll,cx,cy,id,s].join(',');
    if(!stamp||cache!==stamp){
     cache=stamp;rgba.fill(0);zBuf.fill(0);
     for(const group of patches){
@@ -556,37 +558,56 @@ var drawCoast=(()=>{
  // Local, fogged terrain mesh. Clip against the near plane before drawing,
  // and use the same ground elevation as the collision system.
  render.seabed=seabed;
- render.underwater=(g,cam,w,h,project)=>{
-   const grid=16,radius=320,x0=floor(cam.x/grid)*grid,z0=floor(cam.z/grid)*grid,rows=[];
-   const n=radius/grid,verts=[];
+ // Retain one patch of the static seabed, including both triangle
+ // colours before distance fog. Reproject for every camera pose.
+ let bottomPatch;
+ function bottomGrid(x0,z0,grid,n){
+   const verts=[],tiles=[],stride=2*n+1;
    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
-     const x=x0+i*grid,z=z0+j*grid,y=seabed(x,z);
-     verts.push({x,y,z,p:project(x,y,z)})
+     const x=x0+i*grid,z=z0+j*grid;
+     verts.push({x,y:seabed(x,z),z,p:null})
    }
-   const stride=2*n+1;
+   function triangle(a,b,c){
+     const avg=(a.y+b.y+c.y)/3,slope=(max(a.y,b.y,c.y)-min(a.y,b.y,c.y))/grid;
+     const variation=sin(a.x*.27+a.z*.13)*3+cos(a.x*.09-a.z*.19)*2;
+     const light=sat(.72+(b.y-a.y)*.014-(c.y-b.y)*.022);
+     const rock=sat(slope*.9),shallowness=sat((avg+85)/80);
+     return {vs:[a,b,c],r:20+light*24+rock*14+variation,gr:54+light*30+shallowness*15+variation,bl:58+light*24+variation,depth:0,fog:0}
+   }
    for(let j=0;j<stride-1;j++)for(let i=0;i<stride-1;i++){
      const k=j*stride+i,a=verts[k],b=verts[k+1],c=verts[k+stride+1],d=verts[k+stride];
-     const dist=Math.hypot(a.x-cam.x,a.z-cam.z);
-     if(dist>radius||[a,b,c,d].every(v=>v.p.d<3))continue;
-     for(const vs of [[a,b,c],[a,c,d]]){
-       const p=vs.map(v=>v.p);if(p.every(q=>q.d>3)&&(p.every(q=>q.x<0)||p.every(q=>q.x>w)||p.every(q=>q.y<0)||p.every(q=>q.y>h)))continue;
-       rows.push({vs,dist,depth:p.reduce((n,q)=>n+q.d,0)/3})
+     tiles.push([triangle(a,b,c),triangle(a,c,d)])
+   }
+   return {x0,z0,verts,tiles}
+ }
+ render.underwater=(g,cam,w,h,project)=>{
+   const grid=16,radius=320,x0=floor(cam.x/grid)*grid,z0=floor(cam.z/grid)*grid,rows=[];
+   if(!bottomPatch||bottomPatch.x0!==x0||bottomPatch.z0!==z0)bottomPatch=bottomGrid(x0,z0,grid,radius/grid);
+   for(const v of bottomPatch.verts)v.p=project(v.x,v.y,v.z);
+   for(const tile of bottomPatch.tiles){
+     const anchor=tile[0].vs[0],dist=Math.hypot(anchor.x-cam.x,anchor.z-cam.z);
+     if(dist>radius)continue;
+     for(const face of tile){
+       const a=face.vs[0].p,b=face.vs[1].p,c=face.vs[2].p;
+       if(a.d<3&&b.d<3&&c.d<3)continue;
+       if(a.d>3&&b.d>3&&c.d>3&&(
+         (a.x<0&&b.x<0&&c.x<0)||(a.x>w&&b.x>w&&c.x>w)||
+         (a.y<0&&b.y<0&&c.y<0)||(a.y>h&&b.y>h&&c.y>h)))continue;
+       face.depth=(a.d+b.d+c.d)/3;face.fog=1-Math.exp(-dist/175);
+       rows.push(face)
      }
    }
    rows.sort((a,b)=>b.depth-a.depth);
    g.save();
-   for(const {vs,dist} of rows){
-     const ring=[];
+   const ring=[];
+   for(const {vs,r,gr,bl,fog} of rows){
+     ring.length=0;
      for(let i=0;i<3;i++){
        const a=vs[i],b=vs[(i+1)%3],ok=a.p.d>=3,next=b.p.d>=3;
        if(ok)ring.push(a.p);
        if(ok!==next){const u=(3.01-a.p.d)/(b.p.d-a.p.d);ring.push(project(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u))}
      }
      if(ring.length<3)continue;
-     const [a,b,c]=vs,avg=(a.y+b.y+c.y)/3,slope=(max(a.y,b.y,c.y)-min(a.y,b.y,c.y))/grid;
-     const variation=sin(a.x*.27+a.z*.13)*3+cos(a.x*.09-a.z*.19)*2;
-     const light=sat(.72+(b.y-a.y)*.014-(c.y-b.y)*.022),fog=1-Math.exp(-dist/175);
-     const rock=sat(slope*.9),shallowness=sat((avg+85)/80),r=20+light*24+rock*14+variation,gr=54+light*30+shallowness*15+variation,bl=58+light*24+variation;
      const color='rgb('+Math.round(r*(1-fog)+12*fog)+','+Math.round(gr*(1-fog)+49*fog)+','+Math.round(bl*(1-fog)+66*fog)+')';
      g.globalAlpha=1-fog*.38;g.fillStyle=color;g.strokeStyle=color;g.lineWidth=.7;
      g.beginPath();ring.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();g.stroke()
