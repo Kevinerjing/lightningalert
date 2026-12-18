@@ -531,7 +531,7 @@ globalThis.SeaRoles=(()=>{
    const x=sign*1.77;
    for(const [i,digit] of ['111101111101111','111001111100111'].entries()){
      for(let j=0;j<15;j++)if(digit[j]==='1'){
-       const z=3.48+i*1.23+(sign>0?2-j%3:j%3)*.315,y=7.36-Math.floor(j/3)*.31;
+       const z=3.48+(sign>0?i:1-i)*1.23+(sign>0?j%3:2-j%3)*.315,y=7.36-Math.floor(j/3)*.31;
        panel([[x,y,z],[x,y-.32,z],[x,y-.32,z+.32],[x,y,z+.32]],'#b4c4c5')
      }
    }
@@ -811,8 +811,12 @@ globalThis.SeaRoles=(()=>{
      const tor=fishPose(raw);
      if(!under&&tor.y<-8)continue;
      const sy=sin(tor.yaw),cy=cos(tor.yaw);
+     // Clip the mesh against the moving tube mouth during the initial release.
+     const source=tor.age<.26&&f.subs.find(v=>v.owner===tor.owner&&v.team===tor.team&&
+       hypot(raw.x-v.x-sy*(32+raw.age*52),raw.z-v.z-cy*(32+raw.age*52))<8);
+     const lip=source?30.65-(tor.x-source.x)*sy-(tor.z-source.z)*cy:-Infinity;
      for(let j=16;j>=0;j--){
-       const d=3.7+j*2.7;if(d>tor.age*52)continue;
+       const d=3.7+j*2.7;if(d>tor.age*52||-d<lip)continue;
        const point=[tor.x-sy*d,under?tor.y+.035*j*j+sin(j*3+t*6)*.16:0.12,tor.z-cy*d];if(!visible(...point))continue;const p=project(...point);
        if(p.d<3||p.x<0||p.y<0||p.x>W||p.y>H)continue;
        g.globalAlpha=(1-j/17)*.7;g.fillStyle=under?'#c1f0df':'#e5fbff';g.beginPath();g.ellipse(p.x,p.y,clamp(cam.f*(.45+j*.045)/p.d,.5,6),clamp(cam.f*.3/p.d,.5,4),0,0,T);g.fill()
@@ -825,9 +829,10 @@ globalThis.SeaRoles=(()=>{
          const roll=tor.age*22,cr=cos(roll),sr=sin(roll);
          const faces=[];
          for(const part of size>9?dart:distantDart){
-           if(tor.age<.19&&part.pts.every(p=>p[2]+tor.age*52-4.5*Math.max(0,1-tor.age/.22)**2< -1.42))continue;
+           if(source&&part.pts.every(p=>p[2]<=lip))continue;
            if(part.station&&[8,10].includes(part.station)&&cos(part.angle)*((cam.x-tor.x)*cy-(cam.z-tor.z)*sy)+sin(part.angle)*(cam.y-tor.y)<0)continue;
            const q=part.pts.map(([x,y,z])=>{
+             if(z<lip)z=lip;
              if(part.spin)[x,y]=[x*cr-y*sr,x*sr+y*cr];
              return project(tor.x+x*cy+sy*z,tor.y+y,tor.z-x*sy+cy*z)
            });
@@ -842,9 +847,9 @@ globalThis.SeaRoles=(()=>{
          const a=project(tor.x-sy*3,tor.y,tor.z-cy*3),b=project(tor.x+sy*3,tor.y,tor.z+cy*3);
          g.globalAlpha=.88;g.strokeStyle='#adbdbe';g.lineWidth=Math.max(1,size);g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
        }
-       if(size>1&&tor.age>.09)for(let i=0;i<36;i++){
+       if(size>1&&lip< -3.7&&tor.age>.09)for(let i=0;i<36;i++){
          const age=(tor.age+i*.017)%.6;if(age>tor.age-.09)continue;
-         const r=.19+age*1.58,b=i*2.4+age*4,d=3.68+age*30;
+         const r=.19+age*1.58,b=i*2.4+age*4,d=3.68+age*30;if(-d<lip)continue;
          const a=project(tor.x-sy*d+cy*r*cos(b),tor.y+r*sin(b)+age*age*6,tor.z-cy*d-sy*r*cos(b));
          if(a.d<3)continue;
          g.globalAlpha=.57*(1-age/.6);g.strokeStyle='#d2faff';g.lineWidth=.8;g.beginPath();g.arc(a.x,a.y,clamp(cam.f*.051/a.d,.55,4),0,T);g.stroke()

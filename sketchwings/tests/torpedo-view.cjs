@@ -24,7 +24,7 @@ function paint(age,name,eye){
 }
 paint(-1,'broad',{x:48,y:-11,z:-23,yaw:-1.124,pitch:-.19});
 paint(-1,'aft',{x:23,y:-6,z:-70,yaw:-.317,pitch:-.17});
-paint(.08,'tube');paint(.31,'side');paint(2,'chase');
+paint(.025,"early");paint(.08,'tube');paint(.31,'side');paint(2,'chase');
 for(const yaw of [0,Math.PI,.5,-1.3]){
  const q={x:33,y:-3,z:50,yaw,age:.3};
  assert.deepEqual(SeaRoles.fishPose(q),q);
