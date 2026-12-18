@@ -25,3 +25,15 @@ snapshot.planes[0][0]=100001;assert(!OnlineState.receive(guest,snapshot,0));
 Object.assign(sim.player,{x:20,z:20,y:Kanata.elevation(20,20)+1});
 sim.fly(sim.player,1/60,{});assert(sim.player.dead);
 console.log('Kanata relief, water, building, crash, return and guest bounds passed');
+const names=[];
+const ctx=new Proxy({measureText:s=>({width:s.length*6}),fillText:s=>names.push(s)},{get:(o,k)=>o[k]||(()=>{})});
+for(const radius of [64,90,120])for(let i=0;i<24;i++){
+  const yaw=i*Math.PI/12,c=Math.cos(yaw),s=Math.sin(yaw);
+  names.length=0;
+  Kanata.landmarks(ctx,p=>({x:(c*p.x-s*p.z)*radius/15000,y:-(s*p.x+c*p.z)*radius/15000}),radius,true);
+  assert.deepEqual(names,['SLPS','EOM','Walmart','CTC']);
+}
+names.length=0;
+Kanata.landmarks(ctx,(x,y,z)=>({x:250+x/4,y:230-z/12,d:1000}),0,false,{x:0,z:0},1100,700);
+assert(names.some(s=>s.startsWith('SLPS '))&&names.some(s=>s.startsWith('EOM '))&&names.some(s=>s.startsWith('Walmart ')));
+console.log('Kanata labels passed for 24 headings and flight distances');

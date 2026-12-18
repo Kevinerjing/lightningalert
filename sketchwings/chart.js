@@ -149,6 +149,7 @@ globalThis.FlightChart=(()=>{
    fan.addColorStop(0,'#c1fcff00');fan.addColorStop(1,'#eefbff45');
    g.beginPath();g.moveTo(me.x,me.y);g.lineTo(me.x-r*.55,me.y-r*.83);g.lineTo(me.x+r*.55,me.y-r*.83);
    g.closePath();g.fillStyle=fan;g.fill();
+   if(id===3)Kanata.landmarks(g,project,r,wide);
    if(course&&!course.complete){
      const gates=course.rings.slice(course.count).map(project);
      g.save();g.beginPath();g.moveTo(me.x,me.y);

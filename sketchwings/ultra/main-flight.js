@@ -1642,6 +1642,7 @@ function draw(exportFrame){
    return
  }
  frameCamera();scenery(sim.time);
+ if(flyMap===3)Kanata.landmarks(g,project,0,false,cam,W,H);
  labels=[];ribbons();drawWisps();drawFlares();shots();
  if(air)FlightAtmosphere.debris(g,cam,project,air,sim.time,W,H);
  if(course){

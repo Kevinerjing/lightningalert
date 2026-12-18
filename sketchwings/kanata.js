@@ -184,5 +184,45 @@ globalThis.Kanata=(()=>{
    g.save();g.font='11px sans-serif';g.textAlign='right';g.fillStyle='#102d39d9';
    g.fillRect(w-245,h-19,245,19);g.fillStyle='white';g.fillText('OpenFreeMap · © OpenMapTiles · © OSM contributors',w-5,h-6,235);g.restore();
  }
- return {load,render,impact,elevation,chart:()=>chart,get ready(){return !!draw}};
+ // Public POIs from the same OpenFreeMap extract as the terrain.
+ const places=[
+   {name:'SLPS',x:1962,z:-144,color:'#86f4ed'},
+   {name:'EOM',x:2520,z:-320,color:'#86f4ed'},
+   {name:'Walmart',x:1180,z:-1643,color:'#ffdf83'},
+   {name:'CTC',x:86,z:-3238,color:'#ffa794'}
+ ];
+ function landmarks(g,project,r=0,wide=false,cam,w,h){
+   const map=r>0,used=[];
+   g.save();g.textAlign='center';g.textBaseline='middle';
+   g.font=map?'bold 10px sans-serif':'bold 12px sans-serif';
+   for(const p of places){
+     const a=map?project(p):project(p.x,elevation(p.x,p.z)+12,p.z);
+     const dist=map?Math.hypot(a.x,a.y):Math.hypot(p.x-cam.x,p.z-cam.z);
+     if(map?dist>r-6:a.d<25||dist>4500||a.x<8||a.x>w-8||a.y<72||a.y>h-72)continue;
+     const text=map?p.name:p.name+'  '+(dist<1000?Math.round(dist)+' m':(dist/1000).toFixed(1)+' km');
+     const b=g.measureText(text).width/2+(map?3:6),t=map?7:10;
+     g.strokeStyle=p.color;g.lineWidth=1.15;
+     const angle=Math.atan2(a.y,a.x);
+     const offsets=map&&wide?[0,-.48,.48,-.96,.96,-1.5,1.5,-2,2,-2.5,2.5,3.14]:[0,1,-1,2,-2,3,-3];
+     for(const offset of offsets){
+       let x=a.x,y=a.y;
+       if(map&&wide){
+         const radius=Math.min(r*.64,r-b-11);
+         x=radius*Math.cos(angle+offset);y=radius*Math.sin(angle+offset);
+       }else{
+         x+=Math.sign(offset)*(Math.abs(offset)===3?b+57:b+6);y-=offset===0?t+9:Math.abs(offset)===1?0:2*t+7;
+       }
+       if(map?Math.hypot(Math.abs(x)+b,Math.abs(y)+t)>r-8||Math.hypot(x,y)<16:
+          x<b+4||x>w-b-4||y<86||y>h-80||Math.abs(x-w/2)<b+45&&Math.abs(y-h/2)<60)continue;
+       if(used.some(q=>Math.abs(q.x-x)<q.b+b+3&&Math.abs(q.y-y)<2*t+3))continue;
+       used.push({x,y,b});
+       g.beginPath();g.moveTo(a.x,a.y);g.lineTo(x,y);g.stroke();
+       g.fillStyle='#092635ef';g.beginPath();g.roundRect(x-b,y-t,b*2,t*2,4);g.fill();
+       g.fillStyle=p.color;g.fillText(text,x,y+.5);break;
+     }
+     g.fillStyle=p.color;g.strokeStyle='#102735';g.beginPath();g.arc(a.x,a.y,map?2.3:3.5,0,Math.PI*2);g.fill();g.stroke();
+   }
+   g.restore();
+ }
+ return {load,render,landmarks,impact,elevation,chart:()=>chart,get ready(){return !!draw}};
 })();
