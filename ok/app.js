@@ -1,0 +1,95 @@
+const $=s=>document.querySelector(s),id=s=>$('#'+s),on=(s,f)=>id(s).onclick=f
+const paths={wave:'M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 10v4',cast:'M2 7V4h20v16h-7M2 10a10 10 0 0 1 10 10M2 15a5 5 0 0 1 5 5M2 20h.1',tv:'M2 4h20v14H2zM8 21h8',expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',lyric:'M3 4h18v14H9l-5 4v-4H3zM7 9h10M7 13h6',repeat:'M16 2l4 4-4 4M20 6H7q-4 0-4 5M8 22l-4-4 4-4M4 18h13q4 0 4-5',prev:'M5 5v14M19 5L8 12l11 7z',next:'M19 5v14M5 5l11 7-11 7z',play:'M6 4l13 8-13 8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14',off:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',plus:'M12 4v16M4 12h16',remove:'M5 12h14',check:'M3 12l6 6L21 6'}
+function icon(k){return '<svg viewBox="0 0 24 24" fill="'+(' play pause next prev '.includes(' '+k+' ')?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i))
+const c=$('canvas').getContext('2d')
+function art(h){
+let g=c.createLinearGradient(0,0,0,900)
+;['#12143a','#453683','#ac63ac','#ffb28f','#69438f','#191539','#0c1024'].forEach((s,i)=>g.addColorStop(i/6,s))
+c.fillStyle=g;c.fillRect(0,0,1600,900)
+for(let i=0;i<480;i++){c.fillStyle='rgba(255,255,255,'+Math.random()*.9+')';c.fillRect(Math.random()*1600,Math.random()*383,3,3)}
+c.fillStyle='#fff2cf';c.shadowColor='#ffb197';c.shadowBlur=85;c.beginPath();c.arc(810,296,108,0,7);c.fill();c.shadowBlur=0
+for(let j=0;j<4;j++){
+c.fillStyle=['#8d5799','#654486','#3b3067','#231f4a'][j];c.beginPath();c.moveTo(0,493)
+for(let x=0;x<=1600;x+=3)c.lineTo(x,305+j*52+49*Math.sin(x/129+j)+25*Math.cos(x/75+j)+9*Math.sin(x/19)+Math.random()*6-Math.abs(x-800)*.115)
+c.lineTo(1600,493);c.fill()}
+for(let i=0;i<1900;i++){let y=Math.random()*407;c.fillStyle=i%4?'#ffceb32e':'#24194466';c.fillRect(800+(Math.random()-.5)*(i%3?150+y:1650),493+y,Math.random()*68,2)}
+for(let x=0;x<1600;x+=4){let d=Math.abs(x-800),y=850-d*.42+24*Math.sin(x/81),t=Math.random()*Math.pow(d/800,5)*390;c.fillStyle='#10122c';c.fillRect(x,y,5,400);for(let k=0;k<6;k++){c.beginPath();c.moveTo(x,y-t+k*t*.13);c.lineTo(x-t*.12,y-t*.65+k*t*.13);c.lineTo(x+t*.12,y-t*.65+k*t*.13);c.fill()}}
+$('canvas').style.filter='hue-rotate('+h+'deg)'}
+function demo(notes,lines){
+const rate=22050,beat=.5,n=rate*beat*notes.length,b=new ArrayBuffer(44+2*n),v=new DataView(b)
+for(let [i,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let k=0;k<s.length;k++)v.setUint8(i+k,s.charCodeAt(k))
+for(let [i,x] of [[4,36+n*2],[16,16],[24,rate],[28,rate*2],[40,n*2]])v.setUint32(i,x,true)
+for(let [i,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(i,x,true)
+for(let i=0;i<notes.length;i++){let f=[0,262,294,330,349,392,440,494][notes[i]];if(!f)continue
+for(let k=0;k<rate*beat*1.8&&i*rate*beat+k<n;k++){let t=k/rate,a=6.283*f*t,p=44+2*(i*rate*beat+k);v.setInt16(p,v.getInt16(p,true)+9000*(Math.sin(a)+.21*Math.sin(2*a)+.3*Math.sin(a/2))*Math.min(1,t*90)*Math.exp(-5*t),true)}}
+return {url:URL.createObjectURL(new Blob([b],{type:'audio/wav'})),lines:lines.map((s,i)=>[i*4,s]),artist:'钢琴示范 · 同步歌词'}}
+let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'iv8sgodqaZA'},{name:'Memories',artist:'Maroon 5',yt:'KSr0TJH5m-Q'},{name:'小星星',...demo('115566504433221055443320554433201155665044332210',['一闪一闪亮晶晶','满天都是小星星','挂在天上放光明','好像许多小眼睛','一闪一闪亮晶晶','满天都是小星星'])},{name:'两只老虎',...demo('123112313450345056543156543115011501'.replace('565431565431','5654301056543010'),['两只老虎，两只老虎','跑得快，跑得快','一只没有耳朵','一只没有尾巴','真奇怪，真奇怪'])}]
+let cur,q=[],queued=false,loop=false,m=$('video'),stage=id('stage'),vol=.8,player,ready=false,frame,timeout,hideTimer,toastTimer
+function notify(s){id('notice').hidden=false;id('notice').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>id('notice').hidden=true,3200)}
+function render(){
+id('queue').textContent='已点 ('+q.length+')'
+for(let k of ['library','queue'])id(k).classList.toggle('active',queued===(k==='queue'))
+let list=id('list');list.replaceChildren()
+for(let s of (queued?q:songs).filter(s=>(s.name+' '+s.artist).toLowerCase().includes($('input[type=search]').value.toLowerCase()))){
+let el=document.createElement('div');el.className='song '+(s===cur?'current':'')
+el.innerHTML='<button><span class="cover" style="filter:hue-rotate('+(-47*songs.indexOf(s))+'deg)"></span><span class="desc"><b></b><small></small></span></button><button></button>'
+el.querySelector('b').textContent=s.name;el.querySelector('small').textContent=s.artist
+el.firstChild.onclick=()=>select(s,true)
+let btn=el.lastChild;btn.innerHTML=icon(q.includes(s)?queued?'remove':'check':'plus');btn.title=q.includes(s)?'移出已点':'加入已点';btn.onclick=()=>{if(q.includes(s))q.splice(q.indexOf(s),1);else q.push(s);render()}
+list.append(el)}
+if(!list.children.length)list.textContent=queued&&!q.length?'在曲库点 ＋ 添加下一首':'未找到歌曲'}
+function select(s,start){
+clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();player=null;ready=false
+id('nextLine').onclick=null;cur=s;q=q.filter(a=>a!==s);render();art(-47*songs.indexOf(s))
+id('title').textContent=s.name;id('artist').textContent=s.artist;id('label').textContent=s.yt?'YouTube · KARAOKE':'♫  '+s.name
+id('lyrics').hidden=!!s.yt;id('source').hidden=!s.yt;id('source').href='https://www.youtube.com/watch?v='+s.yt
+stage.classList.toggle('online',!!s.yt);m.hidden=!s.video
+if(s.yt){id('line').textContent=s.name;id('nextLine').textContent='点击播放英文伴奏';if(start)embed()}
+else{m.src=s.url;if(start)playLocal()}
+tick()}
+function embed(){id('nextLine').onclick=null;id('nextLine').textContent='正在连接 YouTube…';
+frame=document.createElement('iframe');frame.title=cur.name;frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.src='https://www.youtube.com/embed/'+cur.yt+'?enablejsapi=1&playsinline=1&autoplay=1&origin='+encodeURIComponent(location.origin)
+stage.append(frame);connect();timeout=setTimeout(()=>{if(!ready)fallback()},7500)}
+function fallback(){clearTimeout(timeout);if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false;id('nextLine').textContent='网页内无法播放，点此在 YouTube 打开';id('nextLine').onclick=e=>{e.stopPropagation();id('source').click()}}
+function connect(){if(!frame||!window.YT?.Player||player)return
+let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol()}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===0)advance()}}})}
+window.onYouTubeIframeAPIReady=connect
+async function playLocal(){try{await m.play()}catch(e){if(e.name!=='AbortError')notify('无法播放，请检查文件格式或再次点击播放')}}
+function toggle(){if(cur.yt){if(!frame)embed();else if(ready)player.getPlayerState()===1?player.pauseVideo():player.playVideo();else notify('请点击视频内播放键，或打开原视频')}else m.paused?playLocal():m.pause()}
+function advance(manual=false){if(loop&&!manual){if(cur.yt){player.seekTo(0);player.playVideo()}else{m.currentTime=0;playLocal()}return}
+let s=q[0]||songs[songs.indexOf(cur)+1];if(s||manual)select(s||songs[0],true)}
+m.onended=()=>advance();m.onerror=()=>notify('当前浏览器无法读取此文件')
+function fmt(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')}
+function tick(){
+let t=cur.yt?ready?player.getCurrentTime():0:m.currentTime,d=cur.yt?ready?player.getDuration():0:m.duration||0,playing=cur.yt?ready&&player.getPlayerState()===1:!m.paused
+if(id('play').dataset.state!==String(playing)){id('play').dataset.state=playing;id('play').innerHTML=icon(playing?'pause':'play')}
+id('time').textContent=fmt(t);id('duration').textContent=d?fmt(d):'--:--';id('seek').max=d||1;id('seek').value=t
+if(cur.yt)return
+let a=cur.lines||[],i=a.findLastIndex(x=>x[0]+(cur.delay||0)<=t)
+id('line').textContent=a[i]?.[1]??(cur.video?'':cur.name);id('nextLine').textContent=a[i+1]?.[1]??(!a.length&&!cur.video?'可通过「歌词」添加 LRC':'')}
+function setVol(){m.volume=vol;if(ready){player.setVolume(vol*100);vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
+id('volume').oninput=e=>{vol=+e.target.value;setVol()};on('mute',()=>{vol=vol?0:.8;setVol()})
+id('seek').oninput=e=>{if(cur.yt){if(ready)player.seekTo(+e.target.value,true)}else if(m.duration)m.currentTime=+e.target.value}
+on('play',toggle);on('next',()=>advance(true));on('prev',()=>select(songs[(songs.indexOf(cur)+songs.length-1)%songs.length],true));on('repeat',()=>{loop=!loop;id('repeat').style.color=loop?'var(--mint)':'';notify(loop?'单曲循环':'顺序播放')})
+function wake(){stage.classList.remove('idle');clearTimeout(hideTimer);hideTimer=setTimeout(()=>stage.classList.add('idle'),2800)}
+function big(){let b=stage.classList.toggle('big');wake();if(b)stage.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()}
+document.onfullscreenchange=()=>{if(!document.fullscreenElement)stage.classList.remove('big')}
+stage.onpointermove=wake;stage.onclick=e=>{if(!e.target.closest('button,a')){wake();toggle()}}
+on('expand',big);on('tv',big);on('cast',()=>id('help').showModal())
+document.onkeydown=e=>{if(e.key==='Escape')stage.classList.remove('big');if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}}
+for(let k of ['library','queue'])on(k,()=>{queued=k==='queue';$('input[type=search]').value='';render()})
+$('input[type=search]').oninput=render
+function parse(s){let a=[];for(let l of s.split(/\r?\n/))for(let x of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))a.push([60*x[1]+Number(x[2]),l.replace(/\[.*?\]/g,'').trim()]);return a.sort((x,y)=>x[0]-y[0])}
+const base=f=>f.name.replace(/\.[^.]+$/,'')
+on('add',()=>id('files').click());id('files').onchange=async e=>{
+let fs=[...e.target.files],fresh=[];e.target.value=''
+for(let f of fs.filter(f=>! /\.lrc$/i.test(f.name))){
+let l=fs.find(x=>/\.lrc$/i.test(x.name)&&base(x)===base(f))
+fresh.push({name:base(f),artist:'本地文件',url:URL.createObjectURL(f),video:f.type.startsWith('video'),lines:l?parse(await l.text()):[]})}
+if(!fresh.length)return notify('请先选择音频或视频，再通过「歌词」导入 LRC')
+songs.push(...fresh);id('library').click();select(fresh[0],false)}
+function delay(x){cur.delay=(cur.delay||0)+x;id('delay').textContent=cur.delay+' 秒'}
+on('lyrics',()=>{delay(0);id('sync').showModal()});on('early',()=>delay(-.5));on('late',()=>delay(.5));on('attach',()=>id('lrc').click())
+id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length)s.lines=a;else notify('没有识别到 LRC 时间戳')}
+select(songs[0],false);setVol();setInterval(tick,150)
