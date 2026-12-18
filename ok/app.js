@@ -40,6 +40,95 @@ let btn=el.lastChild;btn.innerHTML=icon(q.includes(s)?queued?'remove':'check':'p
 list.append(el)}
 if(!list.children.length)list.textContent=queued&&!q.length?'在曲库点 ＋ 添加下一首':'未找到歌曲'}
 let mode='vocal'
+// Mic samples stay in the analyser. No monitor, recording or upload.
+let mic=null, requestId=0, asking=false, factor=1, holdUntil=0, streak=0
+const mixed=()=>!!cur.yt && mode==='vocal'
+const separate=()=>!!cur.guide && !mixed()
+function micUI(){
+ const full=mixed(),enabled=!!mic
+ id('smart').hidden=!full&&!separate()
+ id('listen').setAttribute('aria-pressed',String(enabled))
+ id('listen').textContent=asking?'取消授权请求':enabled?'关闭智能原唱':'开启智能原唱'
+ id('listen').classList.toggle('mint',enabled)
+ id('micControls').hidden=!enabled
+ id('scope').textContent=(full?'YouTube 整曲降音，伴奏也会变小。':'只降低独立带唱轨，伴奏音量不变。')+'麦克风仅在本机检测音量，不录音。外放误触时请调低灵敏度或戴耳机。'
+ id('micState').textContent=asking?'等待授权':enabled?'准备就绪':''
+}
+function applyFactor(x){
+ if(x===factor)return
+ factor=x
+ if(mixed()&&ready)player.setVolume(Math.round(vol*100*x))
+ if(separate())guideVolume()
+}
+function resetDuck(){
+ holdUntil=streak=0
+ applyFactor(1)
+}
+function stopMic(msg=''){
+ requestId++;asking=false
+ const old=mic;mic=null
+ if(old){
+  clearInterval(old.timer)
+  old.stream.getTracks().forEach(t=>t.stop())
+  old.context.close().catch(()=>{})
+ }
+ resetDuck();micUI()
+ if(msg){id('micState').textContent=msg;notify(msg)}
+}
+function sampleMic(){
+ const {analyser,buf,context}=mic
+ const playing=context.state==='running'&&(cur.yt?ready&&player.getPlayerState()===1:!m.paused)
+ analyser.getFloatTimeDomainData(buf)
+ let sum=0
+ for(const val of buf)sum+=val*val
+ const db=10*Math.log10(sum/buf.length+1e-10)
+ id('meter').value=Math.max(0,Math.min(60,60+db))
+ const now=performance.now()
+ if(!playing){
+  resetDuck()
+  id('micState').textContent=context.state==='running'?'等待播放':'麦克风已暂停'
+  return
+ }
+ const threshold=-19-Number(id('sensitivity').value)*.32
+ streak=db>threshold?streak+1:0
+ if(streak>=3)holdUntil=now+850
+ const active=now<holdUntil
+ const target=active?Number(id('depth').value)/100:1
+ const next=factor+(target-factor)*(target < factor ? .48 : .22)
+ applyFactor(Math.abs(next-target)<.006?target:next)
+ id('micState').textContent=active?'检测到声音 · 降音中':factor<1?'正在恢复':'原音量'
+}
+on('listen',async()=>{
+ if(mic||asking)return stopMic()
+ if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext)return stopMic('请用支持麦克风的 HTTPS 浏览器打开')
+ const token=++requestId
+ asking=true;micUI()
+ let stream,context
+ try{
+  context=new AudioContext()
+  context.resume().catch(()=>{})
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false},video:false})
+  if(token!==requestId||document.hidden){stream.getTracks().forEach(t=>t.stop());context.close();return}
+  const src=context.createMediaStreamSource(stream)
+  const filter=context.createBiquadFilter()
+  filter.type='highpass';filter.frequency.value=100
+  const analyser=context.createAnalyser()
+  analyser.fftSize=2048
+  src.connect(filter).connect(analyser)
+  const buf=new Float32Array(analyser.fftSize)
+  mic={stream,context,src,filter,analyser,buf,timer:setInterval(sampleMic,40)}
+  stream.getAudioTracks()[0].onended=()=>{if(mic?.stream===stream)stopMic('麦克风已断开')}
+  asking=false;micUI()
+ }catch(e){
+  stream?.getTracks().forEach(t=>t.stop())
+  context?.close().catch(()=>{})
+  if(token===requestId)stopMic(e.name==='NotAllowedError'?'麦克风权限未开启':'无法使用麦克风')
+ }
+})
+id('depth').oninput=()=>id('depthText').textContent=id('depth').value+'%'
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mic||asking))stopMic()})
+window.addEventListener('pagehide',()=>stopMic())
+
 const guide=new Audio()
 let ctx,gainNode,blocked=false
 function unlock(){
@@ -53,9 +142,11 @@ function unlock(){
 }
 function guideVolume(){
  id('percent').textContent=id('level').value+'%'
- if(gainNode)gainNode.gain.value=vol*Number(id('level').value)/100
+ if(gainNode)gainNode.gain.value=vol*Number(id('level').value)/100*(separate()?factor:1)
 }
 function guideUI(){
+ if(!mixed()&&!separate()&&(mic||asking))stopMic()
+ micUI()
  const has=!!cur.guide
  id('guideBox').hidden=!!cur.yt&&mode==='vocal'
  id('align').hidden=!has
@@ -91,11 +182,14 @@ const videoID=()=>mode==='vocal'?cur.vocal:cur.yt
 for(const k of ['vocal','backing'])on(k,()=>{
  if(!cur.yt)return
  if(mode===k){if(!frame)embed();return}
+ resetDuck()
  mode=k
  select(cur,true,true)
  notify('已切换至'+id(k).textContent+'，从头播放')
 })
 function select(s,start,keepMode=false){
+resetDuck()
+if(asking)stopMic()
 if(!keepMode)mode='vocal'
 hideStrip()
 clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false
@@ -118,7 +212,7 @@ tick()}
 function embed(){id('nextLine').onclick=null;id('nextLine').textContent='正在连接 YouTube…';
 frame=document.createElement('iframe');frame.title=cur.name;frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.src='https://www.youtube.com/embed/'+videoID()+'?enablejsapi=1&playsinline=1&autoplay=1&origin='+encodeURIComponent(location.origin)
 stage.append(frame);connect();timeout=setTimeout(()=>{if(!ready){id('source').textContent='YouTube ↗';notify('若视频未加载，请点 YouTube ↗ 打开')}},7500)}
-function fallback(){hideStrip();clearTimeout(timeout);if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false;id('nextLine').textContent='网页内无法播放，点此在 YouTube 打开';id('nextLine').onclick=e=>{e.stopPropagation();id('source').click()}}
+function fallback(){if(mic||asking)stopMic();hideStrip();clearTimeout(timeout);if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false;id('nextLine').textContent='网页内无法播放，点此在 YouTube 打开';id('nextLine').onclick=e=>{e.stopPropagation();id('source').click()}}
 function connect(){if(!frame||!window.YT?.Player||player)return
 let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol();loadStrip(cur,f)}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===0)advance()}}})}
 window.onYouTubeIframeAPIReady=connect
@@ -136,7 +230,7 @@ id('time').textContent=fmt(t);id('duration').textContent=d?fmt(d):'--:--';id('se
 if(cur.yt){scrollLyrics(t);return}
 let a=cur.lines||[],i=a.findLastIndex(x=>x[0]+(cur.delay||0)<=t)
 id('line').textContent=a[i]?.[1]??(cur.video?'':cur.name);id('nextLine').textContent=a[i+1]?.[1]??(!a.length&&!cur.video?'可通过「歌词」添加 LRC':'')}
-function setVol(){guideVolume();m.volume=vol;if(ready){player.setVolume(vol*100);vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
+function setVol(){guideVolume();m.volume=vol;if(ready){player.setVolume(Math.round(vol*100*(mixed()?factor:1)));vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
 id('volume').oninput=e=>{vol=+e.target.value;setVol()};on('mute',()=>{vol=vol?0:.8;setVol()})
 id('seek').oninput=e=>{if(cur.yt){if(ready)player.seekTo(+e.target.value,true)}else if(m.duration)m.currentTime=+e.target.value}
 on('play',toggle);on('next',()=>advance(true));on('prev',()=>select(songs[(songs.indexOf(cur)+songs.length-1)%songs.length],true));on('repeat',()=>{loop=!loop;id('repeat').style.color=loop?'var(--mint)':'';notify(loop?'单曲循环':'顺序播放')})
