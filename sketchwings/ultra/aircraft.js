@@ -862,7 +862,7 @@ class PlaneRenderer {
   const step=show?128:64;
   const res=Math.max(128,Math.min(model.ultra?(show?2560:1408):show?2176:1024,Math.ceil(span*37/24*Math.max(density*quality,1.91)/step)*step));
   const surface=high&&AlloyRenderer.draw(model,m,res,show,map,eye,env.damage||0,time,boost,env);
-  if(show&&model.ultra)document.querySelector('#ultraMode').textContent=surface?'ULTRA  /  WEBGL 2':'ULTRA  /  SOFTWARE';
+  if(show&&model.ultra)document.querySelector('#ultraMode').textContent=surface?'ULTRA  /  WEBGL 2':'ULTRA  /  CPU';
   if(!surface){
   const size=Math.min(res,show?(env.moving?1504:2048):864);
   if(size!==this.canvas.width||!this.image){
@@ -881,6 +881,7 @@ class PlaneRenderer {
   if(high){
     this.lastEye=eye.slice();this.lastMap=map;
     if(!this.light||this.light.length!==count*2)this.light=new Float32Array(count*2);
+    if(!model.normal)prepareSkinNormals(model);
     softwareAlloy(model,m,eye,map,this.light)
   }
   this.prevModel=model;this.prevPose=m.slice();this.prevSize=size;this.prevView=show;
@@ -1170,4 +1171,28 @@ function inspectionMesh(model,gear){
  const v=new Float32Array(model.v.length+r.v.length),tri=new Int32Array(model.tri.length+extra.length);
  v.set(model.v);v.set(r.v,model.v.length);tri.set(model.tri);tri.set(extra,model.tri.length);
  return variants[+gear]={...model,v,tri,normal:null,rig:null}
+}
+
+function prepareSkinNormals(model){
+ const n=model.v.length/6;
+ if(!model.normal){
+   // Only the paint mesh uses smooth normals in software. Do not allocate
+   // the expanded GPU stream or its flat-shaded triangles on CPU devices.
+   const v=model.v,t=model.tri,normal=model.normal=new Float32Array(n*3);
+   for(let i=0;i<t.length;i+=4){
+     if(t[i+3])continue;
+     const a=t[i]*6,b=t[i+1]*6,c=t[i+2]*6;
+     const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2],u=v[c]-v[a],h=v[c+1]-v[a+1],w=v[c+2]-v[a+2];
+     const A=y*w-z*h,B=z*u-x*w,C=x*h-y*u;
+     for(let j=i;j<i+3;j++){
+       const p=t[j]*3;normal[p]+=A;normal[p+1]+=B;normal[p+2]+=C
+     }
+   }
+   for(let p=0;p<n*3;p+=3){
+     const len=Math.sqrt(normal[p]**2+normal[p+1]**2+normal[p+2]**2);
+     if(len>1e-8){normal[p]/=len;normal[p+1]/=len;normal[p+2]/=len}
+     else normal[p+1]=1
+   }
+
+ }
 }
