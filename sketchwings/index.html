@@ -66,6 +66,8 @@
 #seaControls button[data-depth="-1"]{grid-row:3;grid-column:2}
 #seaControls button[data-depth="1"]{grid-row:1;grid-column:2}
 #seaControls #subUturn{grid-row:2;grid-column:2}
+#seaControls #subReverse{grid-row:3;grid-column:1}
+#seaControls #subAhead{grid-row:3;grid-column:3}
 #seaControls #fishView{grid-row:1;grid-column:1}
 #seaControls #subScope{grid-row:1;grid-column:3}
 @media(max-width:680px){#seaControls{bottom:max(94px,calc(env(safe-area-inset-bottom) + 78px));width:153px}#seaControls button{min-height:40px;font-size:10px}}
@@ -314,10 +316,12 @@
   <button type="button" id="subScope" aria-label="Raise periscope (C)" aria-pressed="false"><b>◉</b><span>Scope</span></button>
   <button type="button" id="subUturn" aria-label="Turn around (U)" aria-pressed="false"><b>↶</b>U-turn</button>
   <button type="button" data-turn="1" aria-label="Turn right (D)"><b>→</b>Right</button>
+  <button type="button" id="subReverse" aria-label="Reverse (X)"><b>⇓</b>Reverse</button>
+  <button type="button" id="subAhead" aria-label="Ahead (X)"><b>⇑</b>Ahead</button>
   <button type="button" data-depth="-1" aria-label="Dive (S)"><b>↓</b>Dive</button>
  </div>
  <button id="look" aria-label="Hold to look behind" title="Hold to look behind (R)"><i data-icon="eye"></i><span>Rear</span></button>
- <div id="throttleBox"><label for="power">THR <b>100%</b></label><input type="range" id="power" aria-label="Throttle" min="45" max="100" value="100"></div>
+ <div id="throttleBox"><label for="power"><span id="powerLabel">THR</span> <b>100%</b></label><input type="range" id="power" aria-label="Throttle" min="45" max="100" value="100"></div>
  <div id="incoming" role="status" hidden>⚠ Incoming missile</div>
  <div id="flightMsg" role="status" hidden></div>
 </section>
@@ -341,7 +345,7 @@
 <script src="dynamics.js?v=sky01"></script>
 <script src="weather.js?v=sky01"></script>
 <script src="naval.js?v=span01"></script>
-<script src="sea-roles.js?v=span01"></script>
+<script src="sea-roles.js?v=helm05"></script>
 <script src="dogfight.js?v=stores02"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=bank01"></script>
@@ -362,14 +366,14 @@
 <script src="studio.js?v=243ff99420"></script>
 <script src="online-state.js?v=stores02"></script>
 <script src="online-planes.js?v=size01"></script>
-<script src="online.js?v=stores02"></script>
+<script src="online.js?v=helm05"></script>
 <script src="accounts.js?v=teams01"></script>
  <script src="online-ui.js?v=teams01"></script>
 <script src="killcam.js?v=sky01"></script>
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=abyss04"></script>
+<script src="ultra/main-flight.js?v=helm05"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 

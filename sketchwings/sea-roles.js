@@ -269,14 +269,28 @@ globalThis.SeaRoles=(()=>{
  function steer(w,v,dt,cmd){
    const max=(v.sub?20:26)*.75,rate=v.sub?.90:.27;
    let a=pose(w,v);
-   const throttle=clamp(cmd.throttle??.75,v.sub?.45:-1,1);
+   const throttle=clamp(cmd.throttle??.75,-1,1);
    const desired=cmd.brake?0:throttle*max*(throttle<0?.45:cmd.boost?1.12:1);
    v.speed=mix(v.speed||0,desired,1-Math.exp(-dt*.62));
    if(Math.abs(v.speed)<.025&&desired===0)v.speed=0;
    const turn=clamp(cmd.turn||0,-1,1);
-   const nextYaw=angle(a.yaw+turn*rate*dt*(v.sub?.78+.22*v.speed/max:.4+.6*Math.abs(v.speed)/max));
+   const nextYaw=angle(a.yaw+turn*rate*dt*(v.sub?.78+.22*Math.abs(v.speed)/max:.4+.6*Math.abs(v.speed)/max));
    let next={...a,yaw:nextYaw};
    if(!blocked(w,v,a,next)){v.yaw=nextYaw;a=next}
+   else if(v.sub&&turn){
+     // When the centre pivot is obstructed, try swinging around either end.
+     // Sweep the entire hull and apply the same bridge limits as propulsion.
+     const {l,b}=dimensions(v);
+     for(const offset of [l,-l,0]){
+       const relief=(offset<0?1:-1)*(b+4)*Math.abs(angle(nextYaw-a.yaw));
+       const x=a.x+offset*(sin(a.yaw)-sin(nextYaw))+relief*sin(a.yaw);
+       const z=a.z+offset*(cos(a.yaw)-cos(nextYaw))+relief*cos(a.yaw);
+       const bridge=bridgeState(w,v,x,z,nextYaw);
+       if(bridge.pier)continue;
+       next={x,z,y:bridge.deck?Math.min(a.y,-6):a.y,yaw:nextYaw};
+       if(!blocked(w,v,a,next)){Object.assign(v,next);a=next;break}
+     }
+   }
    if(v.sub){
      let y=clamp(v.y+(cmd.climb||0)*7*dt,-60,-2);
      if(bridgeState(w,v,a.x,a.z,a.yaw).deck)y=Math.min(y,-6);
@@ -288,7 +302,7 @@ globalThis.SeaRoles=(()=>{
    if(v.sub&&bridge.deck)next.y=Math.min(next.y,-6);
    if(!blocked(w,v,a,next)&&(!bridge.pier||bridgeState(w,v,a.x,a.z,a.yaw).pier)){
      v.x=next.x;v.z=next.z;if(v.sub)v.y=next.y
-   }else {v.speed*=Math.exp(-dt*9)}
+   }else {v.speed=v.sub?0:v.speed*Math.exp(-dt*9)}
  }
  function enemy(w,v,mode){
    const a=ppos(v,w.time);let best=null,d=Infinity;
@@ -433,7 +447,7 @@ globalThis.SeaRoles=(()=>{
    const owners=[...p.s.map(r=>r?.[0]),...p.u.map(r=>r?.[11])].filter(n=>n>=0);
    if(new Set(owners).size!==owners.length)return false;
    return p.s.every(r=>arr(r,8)&&id(r[0])&&[0,1].includes(r[1])&&r[2]>=-12&&r[2]<=35&&hypot(r[5],r[6])<=1180&&Math.abs(r[7])<=PI)&&
-     p.u.every((r,i)=>arr(r,17)&&r[0]===10+i&&[0,1].includes(r[1])&&hypot(r[2],r[4])<=1180&&r[3]>=-60&&r[3]<=-2&&r[6]>=0&&r[6]<=180&&r[7]>=0&&r[7]<=30&&id(r[11]))&&
+     p.u.every((r,i)=>arr(r,17)&&r[0]===10+i&&[0,1].includes(r[1])&&hypot(r[2],r[4])<=1180&&r[3]>=-60&&r[3]<=-2&&r[6]>=0&&r[6]<=180&&r[7]>=-7&&r[7]<=30&&id(r[11]))&&
      p.t.every(r=>arr(r,9)&&hypot(r[0],r[2])<=1180&&r[1]>=-60&&r[1]<=-2&&[0,1].includes(r[4])&&id(r[5])&&r[6]>=0&&r[6]<=18&&r[7]>=0&&r[7]<=18&&r[8]>=-60&&r[8]<=-2)&&p.e.every(r=>arr(r,4))
  }
  function unpack(f,p,swap,id){
@@ -769,7 +783,7 @@ globalThis.SeaRoles=(()=>{
      const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||(center.d>48&&(center.x<-W||center.x>W*2)))continue;
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
      const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
-     const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(0,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
+     const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(-7,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
      const near=center.d>-32&&cam.f*62/Math.max(1,center.d)>245&&hypot(s.x-cam.x,s.z-cam.z)<245;
      const dt=old?t-old.t:0,rate=dt>0&&dt<.5?1/dt:0;
      const turn=clamp(angle(s.yaw-(old?.yaw??s.yaw))*rate,-1,1);
