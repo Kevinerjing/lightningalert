@@ -304,8 +304,10 @@ globalThis.Online=(()=>{
    const model=OnlinePlanes.decode(shape,id);
    if(!model)return false;
    model.missile=Missiles.decode(shape.missile);
+   if(Array.isArray(shape.stations)&&shape.stations.length<=6&&shape.stations.every(a=>
+     Array.isArray(a)&&a.length===3&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<=20)))model.stations=shape.stations;
    s.models[id]=model;
-   s.shapes[id]={flightScale:model.flightScale,missile:model.missile.code,lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint,badgeCode:PilotLog.badgeCode(shape.badgeCode),
+   s.shapes[id]={stations:model.stations,flightScale:model.flightScale,missile:model.missile.code,lines:shape.lines,col:shape.col,engines:shape.engines,paint:shape.paint,badgeCode:PilotLog.badgeCode(shape.badgeCode),
      pilotRank:PilotLog.rankName(shape.pilotRank)?shape.pilotRank:null};
    return true
  }
@@ -659,7 +661,7 @@ globalThis.Online=(()=>{
      if(!model){fail(s,'Draw or choose a plane first.');return}
      s.build=build({...blueprint,ports:model.ports,armament:model.armament});
      s.skin=OnlinePlanes.pack(model);
-     if(s.skin){s.skin.missile=Missiles.current.code;s.skin.badgeCode=PilotLog.equipped;s.skin.pilotRank=globalThis.PilotAccount?.level??PilotLog.level}
+     if(s.skin){s.skin.stations=model.racks?.rails;s.skin.missile=Missiles.current.code;s.skin.badgeCode=PilotLog.equipped;s.skin.pilotRank=globalThis.PilotAccount?.level??PilotLog.level}
      if(!s.build||!OnlinePlanes.decode(s.skin,0)){fail(s,'Check your plane before joining.');return}
      OnlineUI.status(room?'Joining room '+room+'…':'Finding an open '+s.teamSize+'v'+s.teamSize+' match…');find(s,s.target!=null)
    }catch{fail(s,'Multiplayer couldn’t start. Check your connection and try again.')}

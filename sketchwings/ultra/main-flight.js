@@ -253,7 +253,7 @@ function lensLight(v,id){
 }
 // Cosmetic effects only. All animation uses the replay or preview clock.
 // Temporary camera offsets never change the pilot's orbit or battle camera.
-let demoAt=-10,flashAt=-10,gunAt=-10,lastWait=0,fxWorld=null,showFX='',station=0,lastBeat=-1;
+let demoAt=-10,flashAt=-10,gunAt=-10,lastWait=0,fxWorld=null,showFX='',station=-1,lastBeat=-1;
 const wisps=[];
 const fxKeys=$$('[data-demo]');
 function endFX(){
@@ -1161,7 +1161,19 @@ function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
  if(p.id===0)renderer.render(ctx,Dynamics.damaged(model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr,airframe:p});
- else ChalkPilots.fly(ctx,Dynamics.damaged(p.recordedDesign||(online()?Online.aircraft(p):p.design),p.parts),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
+ else {
+   const skin=Dynamics.damaged(p.recordedDesign||(online()?Online.aircraft(p):p.design),p.parts);
+   ChalkPilots.fly(ctx,skin,q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
+   if(span>85&&m[7]>.08&&skin?.stations&&p.missile){
+     const k=span/24,aspect=Math.hypot(m[2],m[5]),angle=Math.atan2(m[2],m[5]);
+     const image=Ordnance.view(p.missile,aspect),size=k*2.75;
+     skin.stations.forEach(([x,y,z],i)=>{
+       if(p.missileWait>0&&p.mount===i+1||Math.abs(x)>1.6&&p.parts?.[x<0?0:1]>=100)return;
+       ctx.save();ctx.translate(q.x+k*(m[0]*x+m[1]*y+m[2]*z),q.y-k*(m[3]*x+m[4]*y+m[5]*z));
+       ctx.rotate(angle);ctx.drawImage(image,-size/2,-size/2,size,size);ctx.restore()
+     })
+   }
+ }
  if(!p.id&&ctx===g&&time===sim.time){
    if(time-flashAt<.17)hardpointFX(ctx,q.x,q.y,span,m,time-flashAt,'missile',p.mount-1,false);
    if(time-gunAt<.06)hardpointFX(ctx,q.x,q.y,span,m,time-gunAt,'gun',0,false)
@@ -1226,7 +1238,8 @@ function shots(bullets=sim.bullets){
     const size=clamp(15*cam.f/q.d,10,62);
     const dx=q.x-a.x,dy=q.y-a.y;
     const aspect=clamp(Math.hypot(dx,dy)*a.d/(cam.f*.023*Math.max(1,Math.hypot(b.vx,b.vy,b.vz))),.35,1);
-    const back=project(b.x-b.vx*.13,b.y-b.vy*.13,b.z-b.vz*.13);
+    const trailAge=clamp(b.missile.range/b.missile.speed-b.life,0,.13);
+    const back=project(b.x-b.vx*trailAge,b.y-b.vy*trailAge,b.z-b.vz*trailAge);
     if(back.d>4&&Math.hypot(back.x-q.x,back.y-q.y)>size*.66){
       const smoke=g.createLinearGradient(q.x,q.y,back.x,back.y);
       smoke.addColorStop(0,b.team?'#ff926d70':'#ffd29169');smoke.addColorStop(.42,'#cbc2c838');smoke.addColorStop(1,'#abc8d000');

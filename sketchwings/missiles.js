@@ -373,7 +373,8 @@ globalThis.Missiles=(()=>{
    return m.sprite=c
  }
  function draw(g,m,x,y,a,size,aspect=1){
-   const c=tile(m),k=size/Math.max(c.width,c.height),tail=c.height*k*.45*aspect;
+   const c=typeof Ordnance==='undefined'?tile(m):null;
+   const k=c?size/Math.max(c.width,c.height):0,tail=(c?c.height*k:size)*.45*aspect;
    g.save();g.translate(x,y);g.rotate(a);
    const len=size*aspect*1.7;
    g.globalCompositeOperation='lighter';

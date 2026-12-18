@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),{createCanvas,Path2D}=require('@napi-rs/canvas');
 process.chdir(require('node:path').join(__dirname,'..'));
 Object.assign(global,{Image:require('@napi-rs/canvas').Image,Path2D,document:{createElement:()=>createCanvas(720,500),getElementById:()=>null},read:(k,d)=>d,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),applyCut(){},paintDesign(c,list){for(const a of list)renderStroke(c,a)},board:null,openHull:new WeakSet(),ink:"#111",modelCuts:new WeakMap(),designCuts:new WeakMap(),parts:a=>a.pts?[a.pts]:[],starterColor:l=>l[0].c,mctx:createCanvas(360,250).getContext('2d')});mctx.scale(.5,.5)
-for(let path of ['plane','greenjet','hull','hull-detail','finish','ultra/aircraft','ultra/alloy','dynamics','builder']){
+for(let path of ['missiles','plane','greenjet','hull','hull-detail','finish','ultra/aircraft','ultra/alloy','dynamics','builder']){
 let code=fs.readFileSync(path+'.js','utf8');
 if(path==='builder')code=fs.readFileSync('chalk.js','utf8').split('\n')[2]+'\n'+code.slice(code.indexOf('function parts('),code.indexOf('function preview('))+code.slice(code.indexOf('function analyze('),code.indexOf('function position('))
 vm.runInThisContext(code,{filename:path})
@@ -45,6 +45,39 @@ for(const model of [m,inspectionMesh(m,false),inspectionMesh(m,true),list[4]]){
 }
 assert(inspectionMesh(m,true).tri.length>inspectionMesh(m,false).tri.length);
 // Validate binding of geometry, animation and shadow passes without a window.
+// Verify each physical rail, including both starboard slot IDs, and
+// confirm an empty station changes exactly the corresponding image region.
+global.drawVista={light:()=>[-.6,0,.8]};
+const gpuDraw=AlloyRenderer.draw;AlloyRenderer.draw=()=>null;
+const cpuRenderer=new PlaneRenderer(),ctx=createCanvas(740,740).getContext('2d');
+document.querySelector=()=>({});
+for(const model of [m,list[4]]){
+ assert.equal(model.racks.rails.length,4);
+ assert.equal(model.racks.guns.length,2);
+ const ids=new Set(Array.from((model.rig||model.weaponRig).motion).filter(x=>(x&255)===11).map(x=>((x>>8)&255)/6));
+ assert.deepEqual([...ids],[0,1,2,3]);
+ const paint=(slot,travel)=>{
+   ctx.clearRect(0,0,740,740);
+   cpuRenderer.render(ctx,model,370,370,560,basis(0,Math.PI/2),0,false,true,{slot,travel});
+   return ctx.getImageData(0,0,740,740).data
+ };
+ const full=paint(-1,0);
+ for(let slot=0;slot<4;slot++){
+   const empty=paint(slot,99),[x,y]=model.racks.rails[slot];
+   const at=370+x*560/24*78/(78+y);
+   let changed=0;
+   for(let i=0;i<full.length;i+=4)if(full[i]!==empty[i]){
+     assert(Math.abs((i/4)%740-at)<18);changed++
+   }
+   assert(changed>35);
+   assert.equal(hash(paint(-1,0)),hash(full))
+ }
+}
+const stock=Ordnance.round(Missiles.current,false),custom=Ordnance.round(Missiles.bot({style:'spire'},1),false);
+assert.notDeepEqual(stock.verts,custom.verts);
+assert.equal(Ordnance.view(Missiles.current,.45),Ordnance.view(Missiles.current,.45));
+console.log('Standard and Ultra release and restore all four stations independently. Custom geometry and view cache passed.');
+AlloyRenderer.draw=gpuDraw;
 const calls=[],gl=new Proxy({
  FRAMEBUFFER_COMPLETE:1,COMPILE_STATUS:2,LINK_STATUS:3,
  checkFramebufferStatus:()=>1,getProgramParameter:()=>true,getShaderParameter:()=>true,

@@ -860,8 +860,9 @@ class PlaneRenderer {
   const hardware=model.rig||model.weaponRig;
   if(hardware)model=inspectionMesh(model,env.gear>.5,!show);
   const moving=slot>=0&&hardware;
-  const dirty=this.slot!==slot||this.travel!==travel||this.drop!==drop;
-  this.slot=slot;this.travel=travel;this.drop=drop;
+  const torn=(p?.parts?.[0]>=100?1:0)|(p?.parts?.[1]>=100?2:0);
+  const dirty=this.torn!==torn||this.slot!==slot||this.travel!==travel||this.drop!==drop;
+  this.torn=torn;this.slot=slot;this.travel=travel;this.drop=drop;
   const vv=model.v,tt=model.tri,tex=model.pixels;
   if(!this.trans||this.trans.length!==vv.length/2)this.trans=new Float32Array(vv.length/2);
   const trans=this.trans,pix=this.image.data,zbuf=this.zbuf;
@@ -878,10 +879,12 @@ class PlaneRenderer {
   this.prevModel=model;this.prevPose=m.slice();this.prevSize=size;this.prevView=show;
   pix.fill(0);zbuf.fill(1e4);
   for(let a=0,j=0;a<vv.length;a+=6,j+=3){
-    const packed=moving?hardware.motion[a/6]:0;
+    const packed=hardware&&(moving||torn)?hardware.motion[a/6]:0;
+    if(torn&&((packed&255)===11||(packed&255)===13)&&Math.abs(vv[a])>1.6&&(torn&(vv[a]<0?1:2))){trans[j]=NaN;continue}
+    const latch=(packed&255)===13&&((packed>>16)&255)!==0&&((packed>>8)&255)===slot*6;
     const selected=(packed&255)===11&&((packed>>8)&255)===slot*6;
     if(selected&&travel===99){trans[j]=NaN;continue}
-    const x=vv[a],y=vv[a+1]-(selected?drop:0),z=vv[a+2]+(selected?travel:0),depth=m[6]*x+m[7]*y+m[8]*z,
+    const x=vv[a]+(latch?((packed<<8)>>24)/48*.085*Math.min(1,drop*8+Math.abs(travel)*2):0),y=vv[a+1]-(selected?drop:0),z=vv[a+2]+(selected?travel:0),depth=m[6]*x+m[7]*y+m[8]*z,
       k=unit*dz/(dz+depth);
     trans[j]=size*.5+k*(m[0]*x+m[1]*y+m[2]*z);
     trans[j+1]=size*.5-k*(m[3]*x+m[4]*y+m[5]*z);
@@ -1035,7 +1038,14 @@ function mechanicalParts({v,q,face,tag,model,sample,fans,axis,width,length,close
    }
  }
  point=(x,y,z)=>tag(v(x,y,z),13);
- Ordnance.fit(model,sample,axis,length,width,close,{v,tag,face,box,lathe});
+ Ordnance.fit(model,sample,axis,length,width,close,{v,tag,face,box,lathe,
+   clampJaw(x,y,z,slot,sign){
+     const original=point;
+     point=(a,b,c)=>tag(v(a,b,c),13,slot/8,sign);
+     box(x,y,z,.026,.084,.083,0x394350);
+     box(x,y-.064,z,.03,.018,.058,0xadb9c0);
+     point=original
+   }});
  point=v;
  if(!model.ultra)return;
  // Segmented flame holder, ceramic liner and the actuator clevises.
@@ -1251,7 +1261,7 @@ const Ordnance=(()=>{
    }
    return mesh.views[index]=el
  }
- function fit(model,sample,axis,length,width,detail,{v,tag,face,box,lathe}){
+ function fit(model,sample,axis,length,width,detail,{v,tag,face,box,lathe,clampJaw}){
    const scale=model.flightScale,art=globalThis.Missiles?.current,mesh=round(art,detail);
    const rails=[],guns=[];
    // Sample actual underside vertices, never a point on the upper skin.
@@ -1264,7 +1274,7 @@ const Ordnance=(()=>{
    }
    const candidates=model.ports.slice(1).map(([x,z])=>{
      const side=x/scale;
-     const stock=model.jet&&Math.abs(side)>3.5&&Math.abs(side)<7&&z/scale>0;
+     const stock=model.jet&&interceptor.naturalWidth&&Math.abs(side)>3.5&&Math.abs(side)<7&&z/scale>0;
      return [side,z/scale-(stock?2.38:.95)]
    });
    if(!candidates.length)candidates.push([axis,0]);
@@ -1276,7 +1286,9 @@ const Ordnance=(()=>{
      box(x,Y-.422,z,.069,.026,.79,0x243345);
      for(const sign of [-1,1]){
        box(x,Y-.487,z+sign*.46,.118,.066,.064,0x687984);
-       if(detail)for(const side of [-1,1]){
+       for(const side of [-1,1]){
+         clampJaw(x+side*.139,Y-.55,z+sign*.46,slot,side);
+         if(!detail)continue;
          box(x+side*.082,Y-.18,z+sign*.35,.017,.062,.064,0xbcc6cc);
          box(x+side*.14,Y-.351,z+sign*.62,.009,.031,.089,0xd49a49)
        }
@@ -1299,6 +1311,11 @@ const Ordnance=(()=>{
      const [x,,z,Y]=p,y=Y-.235;
      if(guns.some(a=>Math.abs(a[0]-x)<.24))continue;
      box(x,Y-.11,z,.167,.149,.59,0x536478);
+     box(x,Y-.07,z+.31,.183,.107,.106,0x394657);
+     if(detail)for(const side of [-1,1]){
+       box(x+side*.166,Y-.11,z-.12,.009,.077,.25,0x273341);
+       for(let j=0;j<4;j++)box(x+side*.179,Y-.112,z-.30+j*.115,.009,.052,.018,0x86979f)
+     }
      lathe(x,y,z,[[-.53,.146],[.41,.139,0x354154],[.49,.132,0xa2adb3],[.64,.107,0x243240],[1.01,.088,0x526474],[1.03,.106,0x9da9ad],[1.26,.106,0x394453],[1.26,.071,0xc5d1d3],[1.14,.061,0x101720],[1.14,0,0x0b1016]],detail?12:7);
      if(detail)for(let i=0;i<4;i++)box(x,y-.108,z+.135*i,.087,.016,.024,0x141f2a);
      guns.push([x,y,z+1.26])

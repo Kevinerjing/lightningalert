@@ -45,7 +45,7 @@ globalThis.OnlineState = (() => {
         milli(p.hurt), milli(p.shield), milli(p.respawn),
         (p.human ? 1 : 0) | (p.boosting ? 2 : 0) | (p.braking ? 4 : 0) |
         (p.returning ? 8 : 0) | (p.returnDir < 0 ? 16 : 0) |
-        (slots&&p.human&&p.armament&&p.missileWait>0?(p.mount&7)<<5:0),
+        (slots&&p.armament&&p.missileWait>0?(p.mount&7)<<5:0),
         callsign(p.name,p.id), milli(p.missileWait||0),
         p.charges,milli(p.flareReady),milli(p.refill),
         p.flare?[milli(p.flare.start),...position(p.flare),Math.round(angle(p.flare.yaw)*10000)]:null

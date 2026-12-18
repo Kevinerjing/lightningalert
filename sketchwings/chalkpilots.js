@@ -291,6 +291,9 @@ function design(id,plan,style){
    return {v:new Float32Array(verts),xy:new Float32Array(verts.length),faces}
  }
  bp.full=mesh(true);bp.small=mesh(false);
+ // Keep the procedural wing stations independent of the chin guns.
+ bp.stations=bp.ports.map(([x,z])=>[x,-.52*normalizer,z]);
+ bp.armament={rails:bp.stations,guns:[-1,1].map(side=>[side*body*.42*normalizer,-.61*normalizer,nose*.53*normalizer])};
  // Only a pilot that comes near the camera needs a shaped, reflective skin.
  // No new random draws here. Both meshes use the existing signed sketch.
  closeups.set(bp,{

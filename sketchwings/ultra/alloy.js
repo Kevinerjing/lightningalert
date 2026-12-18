@@ -343,13 +343,15 @@ const AlloyRenderer=(()=>{
      }else if(part==10){
        hidden=(d.x<0.?wear.x:wear.y)<.999;
      }else if(part==11){
-       hidden=wing>=.999;
+       hidden=wing>=.999&&abs(pos.x)>1.6;
        if(abs(d.x*8.-systems.z)<.1){
          hidden=hidden||releaseOffset.y>90.;
          pos.yz+=releaseOffset;
        }
      }else if(part==13){
-       hidden=wing>=.999;
+       hidden=wing>=.999&&abs(pos.x)>1.6;
+       if(abs(d.x*8.-systems.z)<.1&&abs(d.y)>.5)
+         pos.x+=d.y*.085*min(1.,abs(releaseOffset.x)*8.+abs(releaseOffset.y)*2.);
      }else if(part==12){
        hidden=systems.y<.01;
        mat2 drop=rotation(1.57*(1.-systems.y));

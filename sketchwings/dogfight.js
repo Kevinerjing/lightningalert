@@ -168,7 +168,8 @@
           design, name:design?.name||(id ? name : 'Kite'),
           ...stats(id,design?.hp ?? [102,95,110,101,105][id%5],
             design?.speed ?? (id ? random(102,125) : 112),design?.agility ?? (id ? random(1.25,1.60) : 1.45),
-            design?.rate ?? (id ? random(4.5,5.8) : 5.1),design?.ports?.length ? design.ports : botPorts)
+            design?.rate ?? (id ? random(4.5,5.8) : 5.1),design?.ports?.length ? design.ports : botPorts),
+          armament:design?.armament||null
         };
         const build = id ? this.bots[id] : {name,design:null,...playerStats({hp,speed,rate,ports,armament,agility})};
         return {
@@ -505,7 +506,14 @@
       // Keep the original volley budget. Only the launch transform changes.
       const layout=p.armament,stations=m?layout?.rails:layout?.guns;
       const ux=cy*sr-sy*sp*cr,uy=cp*cr,uz=-sy*sr-cy*sp*cr;
-      if(m)p.mount=(p.mount%(stations?.length||p.ports.length))+1;
+      if(m){
+        const count=stations?.length||p.ports.length;
+        for(let tries=0;tries<count;tries++){
+          p.mount=p.mount%count+1;
+          const side=stations?.[p.mount-1]?.[0]||0;
+          if(Math.abs(side)<1.6||!(p.parts?.[side<0?0:1]>=100))break
+        }
+      }
       for (let i=0; i<(m?1:p.ports.length); i++) {
         const j=m?p.mount-1:i;
         const port=stations?stations[j%stations.length]:p.ports[j];
