@@ -1577,6 +1577,7 @@ function drawSea(v){
      const q=projected(p);if(q.d>14&&q.x>-100&&q.x<W+100&&q.y>-100&&q.y<H+100)aircraft(p,q,flightSpan(p,q.d))
    }
  }
+ if(ocean?.enabled)ocean.grade(g,W,H,flyMap);
  if(scope){
    const cx=W/2,cy=H*.49,r=Math.min(W,H)*.39;
    g.save();g.fillStyle='#071013';g.beginPath();g.rect(0,0,W,H);g.moveTo(cx+r,cy);g.arc(cx,cy,r,0,PI*2,true);g.fill('evenodd');
@@ -1679,6 +1680,7 @@ function draw(exportFrame){
  }
  for(const pilot of sim.planes)if(pilot.rescue)drawEscape(pilot);
  burst();
+ if(ocean?.enabled&&flyMap<2)ocean.grade(g,W,H,flyMap);
  if(!air||air.wet<.4)lensLight(cam,flyMap);
  if(cockpit&&!behind&&!sim.player.dead){
    drawCockpit(g,W,H,sim.player,sim.time,Math.min(flyMap,1),cam);

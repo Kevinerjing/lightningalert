@@ -830,7 +830,18 @@ globalThis.NavalFleet=(()=>{
        // Irregular broken foam trails over the water, widening and fading aft.
        const tail=-d.length*.49,wake=clamp(Math.abs(s.speed??8)/16,0,1),flow=s.speed<0?-1:1,water=([x,y,z])=>[a.x+cy*x+sy*z*flow,y,a.z-sy*x+cy*z*flow];
        const noise=(i,j)=>sin(i*72.813+j*16.793+s.id*52.5)*.5+.5;
-       for(let j=0;j<20;j+=span>125?1:2){
+       const localFoam=globalThis.CinematicOcean?.enabled&&hypot(a.x-cam.x,a.z-cam.z,cam.y)<=560;
+       if(localFoam){
+         for(let j=0;j<12;j++){
+           const z=d.length*(.46-j*.08),r=d.width*(.5-.34*Math.pow(Math.abs(z/d.length)*2,4)),w=1+.52*sin(j*4+t*1.4);
+           for(const side of [-1,1]){
+             const x=r*side;
+             poly([[x,.06,z],[x+w*side,.06,z-.7],[x+1.6*w*side,.06,z-.082*d.length],[x,.06,z-.082*d.length]].map(water),'#092533',.31);
+             if(wake>.06)poly([[x,.09,z],[x+side*w*.52,.09,z-.55],[x+side*w*.84,.09,z-.05*d.length]].map(water),'#cffefa',.4*wake)
+           }
+         }
+       }
+       if(!localFoam)for(let j=0;j<20;j+=span>125?1:2){
          const z=tail-j*4.4,r=d.width*.24+j*.70,fade=(1-j/20)**1.6,drift=sin(t*.65+j*.33);
          poly([[-r,.055,z],[r,.055,z],[r+1.1,.055,z-5.1],[-r-1.1,.055,z-5.1]].map(water),'#568b95',.12*fade*wake);
          for(const side of [-1,1]){

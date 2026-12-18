@@ -167,6 +167,31 @@ globalThis.CinematicOcean=(()=>{
    try{renderer.render();g.drawImage(el,-X,top,X*2,Y-top);return true}
    catch{if(renderer.name==='WebGPU')fallback();else renderer=null;return false}
  }
+ // Feathered froth stamps have independent patterns for each trail sample.
+ const sprites=[];
+ function froth(index){
+   if(sprites[index])return sprites[index];
+   const el=canvas();el.width=96;el.height=96;
+   const g=el.getContext('2d'),im=g.createImageData(96,96);
+   let seed=index*541+17;
+   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let y=0;y<96;y++)for(let x=0;x<96;x++){
+     const u=(x-48)/48,v=(y-48)/48,k=(x+y*96)*4;
+     const a=u+.11*Math.sin(9*v+index)+.08*Math.sin(15*v+index*4);
+     const falloff=Math.max(0,1-a*a-v*v);
+     const cellular=Math.abs(Math.sin(17*a+Math.cos(v*11))+Math.sin(v*24+index+Math.cos(a*18)));
+     im.data.set([207,249,248,255*falloff*falloff*(.14+rand()*.8+.7*Math.max(0,1-4*cellular))],k)
+   }
+   g.putImageData(im,0,0);
+   return sprites[index]=el
+ }
+ function grade(g,w,h,id){
+   const tone=g.createLinearGradient(0,0,0,h);
+   tone.addColorStop(0,id?'#6a89ff12':'#ffb75812');
+   tone.addColorStop(.56,'#ffeacc00');
+   tone.addColorStop(1,id?'#071b431c':'#00667515');
+   g.fillStyle=tone;g.fillRect(0,0,w,h)
+ }
  // Render before shore depth compositing so distant wakes never cover islands.
  function wakes(g,cam,t,fleet,X,Y){
    if(!fleet)return;
@@ -196,10 +221,9 @@ globalThis.CinematicOcean=(()=>{
        for(const side of [-1,1]){
          const off=side*(r+.65*Math.sin(i*13+age*2)),p=point(b.x+off*b.dz,.12,b.z-off*b.dx);
          if(!p)continue;
-         const w=Math.min(92,p[2]*(1.7+age*.54)),h=Math.max(.5,w*Math.min(.8,cam.y*p[2]/cam.f+.07));
-         g.globalAlpha=fade*.34;g.beginPath();g.ellipse(p[0],p[1],w,h,0,0,6.284);g.fill();
-         g.globalAlpha=fade*.75;
-         for(let j=0;j<4;j++)g.fillRect(p[0]+w*Math.sin(b.t*16+j*23),p[1]+h*Math.cos(b.t*44+j*7),1+w*.16,1+h*.2)
+         const w=Math.min(145,p[2]*(3.5+age*1.75)),h=Math.max(.7,w*Math.min(.96,cam.y*p[2]/cam.f+.08));
+         g.globalAlpha=fade*.93;
+         g.drawImage(froth(Math.floor(b.t*13)&7),p[0]-w,p[1]-h,w*2,h*2)
        }
      }
      if(range>330||strength<.05)continue;
@@ -262,5 +286,5 @@ globalThis.CinematicOcean=(()=>{
    g.globalAlpha=1
  }
  return {get enabled(){return enabled},set enabled(v){enabled=!!v;if(!enabled){tracks=new WeakMap();slow=budget=0}},
-   get backend(){return renderer?.name||'Canvas'},draw,wakes,underwater,shore}
+   grade,get backend(){return renderer?.name||'Canvas'},draw,wakes,underwater,shore}
 })();

@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const run=f=>vm.runInThisContext(fs.readFileSync(require.resolve('../'+f+'.js'),'utf8'));
 const ops=[];
-const g={save(){},restore(){},beginPath(){},ellipse(){},arc(){},fill(){ops.push(1)},fillRect(){ops.push(1)},closePath(){},moveTo(){},lineTo(){},createLinearGradient(){return {addColorStop(){}}}};
-global.document={createElement(){return {getContext(){return null}}}};
+const g={drawImage(){ops.push(1)},putImageData(){},createImageData(){return {data:new Uint8ClampedArray(96*96*4)}},save(){},restore(){},beginPath(){},ellipse(){},arc(){},fill(){ops.push(1)},fillRect(){ops.push(1)},closePath(){},moveTo(){},lineTo(){},createLinearGradient(){return {addColorStop(){}}}};
+global.document={createElement(){return {getContext(type){return type==='2d'?g:null}}}};
 global.NavalFleet={pos:s=>s,types:[{length:70,width:12}]};
 run('ocean');
 const sea=CinematicOcean,cam={x:0,y:14,z:-120,f:450,yaw:0,pitch:-.2};
