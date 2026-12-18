@@ -449,7 +449,7 @@ globalThis.SeaRoles=(()=>{
    add([[a,y+h,d],[b,y+h,d],[b,y+h,e],[a,y+h,e]],'#74848a');
    add([[a,y,d],[b,y,d],[b,y+h,d],[a,y+h,d]],'#485961');add([[a,y,e],[a,y+h,e],[b,y+h,e],[b,y,e]],'#41535c')
  };
- box(0,3.1,5,3.8,5.8,10,'#34444b');box(0,8.8,6.3,1.05,.35,1.05,'#56666c');box(0,9.0,3,.38,2.2,.38,'#677880');
+ const bodyCount=hull.length;box(0,3.1,5,3.8,5.8,10,'#34444b');box(0,8.8,6.3,1.05,.35,1.05,'#56666c');box(0,9.0,3,.38,2.2,.38,'#677880');
  for(let j=-16;j<=16;j+=8){
    box(0,3.5,j,1.2,.18,1.8,'#718084')
  }
@@ -460,34 +460,67 @@ globalThis.SeaRoles=(()=>{
  }
  add([[0,1,-23],[0,8,-30],[0,8,-22],[0,2,-13]],'#4b5b64');
  add([[0,-1,-23],[0,-7,-30],[0,-7,-22],[0,-2,-13]],'#394851');
+ const fittings=hull.slice(bodyCount+5,-6);
+ // Tapered hydroplanes with upper and lower skins and separate trailing edges.
+ function foil(points,axis,width){
+   const colors=['#1a2c35','#253842','#46565f','#536773'];
+   const ring=u=>points.map((q,i)=>q.map((n,j)=>j===axis?n+u*width*(i===1||i===2?.38:1):n));
+   const lower=ring(-1),upper=ring(1);
+   fittings.push({pts:lower,c:'#25363e'},{pts:upper,c:'#41535c'});
+   for(let i=0;i<4;i++){
+     const k=(i+1)%4;
+     fittings.push({pts:[lower[i],upper[i],upper[k],lower[k]],c:colors[i]})
+   }
+   const stripe=(a,b)=>upper[a].map((n,j)=>mix(n,upper[b][j],.21)+(j===axis?.035:0));
+   fittings.push({pts:[upper[0],upper[1],stripe(1,2),stripe(0,3)],c:'#243742'})
+ }
+ for(const k of [-1,1]){
+   foil([[k*2,.4,-25],[k*8.6,.4,-26],[k*8.3,.4,-21],[k*2,.4,-15]],1,.33);
+   foil([[k*1.2,5.28,2],[k*5.7,5.28,1.3],[k*5.8,5.28,4.2],[k*1.2,5.28,6.1]],1,.17);
+   foil([[0,k,-26],[0,k*6.65,-27],[0,k*6.46,-22.7],[0,k,-16]],0,.35)
+ }
  // Recessed sail glazing, grab rails, ladder and escape hatch rims.
  // Built once in hull space and included only when the boat fills the view.
  const closeHull=[];
  const panel=(pts,c)=>closeHull.push({pts,c});
  for(const side of [-1,1]){
-   const x=1.93*side;
+   const x=1.59*side;
    for(let j=0;j<5;j++){
-     const z=6.25+j*.65;
-     panel([[x,7.73,z],[x,8.43,z],[x,8.43,z+.53],[x,7.73,z+.53]],'#0a202e');
-     panel([[x,8.26,z],[x,8.41,z],[x,8.41,z+.53],[x,8.26,z+.53]],'#8bb2b9')
+     const z=5.18+j*.52;
+     panel([[x,7.73,z],[x,8.43,z],[x,8.43,z+.43],[x,7.73,z+.43]],'#0a202e');
+     panel([[x,8.26,z],[x,8.41,z],[x,8.41,z+.43],[x,8.26,z+.43]],'#8bb2b9')
    }
-   for(const z of [1.25,2.18])panel([[x,4.08,z],[x,8.84,z],[x,8.84,z+.09],[x,4.08,z+.09]],'#9eaeac');
+   for(const z of [1.65,2.55])panel([[x,4.08,z],[x,8.84,z],[x,8.84,z+.09],[x,4.08,z+.09]],'#9eaeac');
    for(let j=0;j<9;j++){
      const y=4.35+j*.50;
-     panel([[x,y,1.25],[x,y+.10,1.25],[x,y+.10,2.27],[x,y,2.27]],'#91a6a9')
+     panel([[x,y,1.65],[x,y+.10,1.65],[x,y+.10,2.63],[x,y,2.63]],'#91a6a9')
    }
    for(let j=0;j<7;j++){
      const z=-9+j*1.23;
-     const pt=(a,b)=>{const r=4.6+.2*(b+10)/18+.035;return [side*r*cos(a),r*.83*sin(a),b]};
+     const pt=(a,b)=>{const r=4.87;return [side*r*cos(a),r*.83*sin(a),b]};
      panel([pt(.53,z),pt(.65,z),pt(.65,z+.87),pt(.53,z+.87)],'#142934')
    }
  }
  for(const z of [-12,14]){
-   const y=z<0?3.76:3.73;
+   const y=z<0?3.82:4.02;
    for(const [r,h,c] of [[1.04,0,'#89969a'],[.86,.035,'#26383d'],[.70,.065,'#647479']]){
      panel(Array.from({length:16},(_,j)=>[r*cos(T*j/16),y+h,z+r*sin(T*j/16)]),c)
    }
    panel([[-.5,y+.09,z-.08],[.5,y+.09,z-.08],[.5,y+.09,z+.08],[-.5,y+.09,z+.08]],'#dbb86c')
+ }
+ // Raised draft scales, sail numbers and hatch fasteners.
+ for(const sign of [-1,1]){
+   for(let i=0;i<9;i++){
+     const y=i*.32-1.24,x=sign*(4.61*Math.sqrt(1-(y/3.82)**2)+.04);
+     panel([[x,y,20],[x,y+.085,20],[x,y+.085,20+(i%2?.26:.56)],[x,y,20+(i%2?.26:.56)]],'#a4b9b9')
+   }
+   const x=sign*1.77;
+   for(const [i,digit] of ['111101111101111','111001111100111'].entries()){
+     for(let j=0;j<15;j++)if(digit[j]==='1'){
+       const z=3.48+i*1.23+(sign>0?2-j%3:j%3)*.315,y=7.36-Math.floor(j/3)*.31;
+       panel([[x,y,z],[x,y-.32,z],[x,y-.32,z+.32],[x,y,z+.32]],'#b4c4c5')
+     }
+   }
  }
  // Three curved, pitched matte steel blades, hub and shaft at the physical stern.
  const propeller=[];
@@ -530,6 +563,9 @@ globalThis.SeaRoles=(()=>{
    const darkness=clamp(depth/60,0,1);
    grad.addColorStop(0,'rgb('+Math.round(28-13*darkness)+','+Math.round(108-64*darkness)+','+Math.round(128-72*darkness)+')');grad.addColorStop(.40,'#0e3b51');grad.addColorStop(1,'#071c2b');g.fillStyle=grad;g.fillRect(0,0,W,H);
    g.save();
+   const bloom=g.createRadialGradient(W*.36,-H*.1,0,W*.36,-H*.1,H*.81);
+   bloom.addColorStop(0,'rgba(122,240,235,.38)');bloom.addColorStop(1,'rgba(60,150,188,0)');
+   g.globalAlpha=1-darkness*.8;g.fillStyle=bloom;g.fillRect(0,0,W,H);
    for(let i=0;i<8;i++){
      const x=(i/7)*W+sin(t*.32+i)*W*.07;
      const light=g.createLinearGradient(x,0,x+W*.20,0);light.addColorStop(0,'rgba(148,230,226,0)');light.addColorStop(.30,'rgba(148,230,226,.055)');light.addColorStop(.55,'rgba(148,230,226,.028)');light.addColorStop(1,'rgba(148,230,226,0)');
@@ -540,6 +576,73 @@ globalThis.SeaRoles=(()=>{
      g.globalAlpha=.12+i%4*.035;g.fillStyle='#baebed';g.beginPath();g.arc(x,y,.5+i%3*.35,0,T);g.fill();
    }
    g.restore()
+ }
+ // Close-range pressure hull. Bake curvature, anechoic panels and grazing highlights once.
+ const shell=[],sail=[];
+ const profile=[[-31,.52],[-29,1.23],[-26,2.15],[-23,3],[-19,3.8],[-15,4.33],[-11,4.58],[-7,4.7],[-3,4.76],[1,4.8],[5,4.8],[9,4.8],[13,4.78],[17,4.71],[21,4.55],[24,4.26],[26,3.9],[28,3.28],[29.3,2.58],[30,1.94],[30.55,1.01]];
+ function lathe(out,stations,n,shade,vertical=false){
+   const at=([z,r],a)=>vertical?[r*cos(a),z,4.7+3.36*r*sin(a)]:[r*cos(a),r*(out===shell?.83:1)*sin(a),z];
+   for(let j=1;j<stations.length;j++)for(let k=0;k<n;k++){
+     const a=T*k/n,b=T*(k+1)/n,l=stations[j-1],h=stations[j];
+     const pts=[at(l,a),at(l,b),at(h,b),at(h,a)],c=shade(j,(a+b)/2,k);
+     const f={pts,c};
+     if(out===shell){
+       const [x,y,z]=pts[0],slope=(l[1]-h[1])/(h[0]-l[0])*cos(PI/n);
+       const u=cos((a+b)/2),v=sin((a+b)/2)/.83;
+       f.plane=[u,v,slope,x*u+y*v+z*slope];
+       f.tile=j;f.sun=Math.max(0,v)
+     }
+     out.push(f)
+   }
+ }
+ const steel=l=>'rgb('+Math.round(l)+','+Math.round(l*1.12+7)+','+Math.round(l*1.18+12)+')';
+ lathe(shell,profile,32,(j,a,k)=>{
+   const light=Math.max(0,sin(a+.32)),wear=sin(17*j+39*k)*2;
+   return steel((j>17?.71:1)*(10+light*31+27*light**23+wear+(j===16?5:0)))
+ });
+ lathe(sail,[[3.32,2.12],[4.35,1.85],[5,1.67],[8.55,1.52],[8.91,1.39],[9,.01]],24,
+   (j,a)=>steel(19+12*(1+cos(a))+(j===4?15:j===5?31:0)),true);
+ const disk=(r,z,c,x=0,y=0,n=20)=>({pts:Array.from({length:n},(_,i)=>[x+r*cos(i*T/n),y+r*sin(i*T/n),z]),c});
+ function bow(open){
+   const parts=[disk(1.06,30.57,'#6b8185'),disk(.94,30.61,'#101e28'),disk(.81,30.63,'#030e16')];
+   for(const side of [-1,1]){
+     const pts=Array.from({length:13},(_,i)=>[side*(.9*sin(i*PI/12)+open*.98),.9*cos(i*PI/12),30.65-open*.28]);
+     parts.push({pts,c:side<0?'#364851':'#43545b'});
+   }
+   for(let j=0;j<8;j++)parts.push(disk(.049,30.7,'#b0bbba',.983*cos(j*T/8),.983*sin(j*T/8),6));
+   return parts
+ }
+ const doors=Array.from({length:13},(_,i)=>bow(i/12));
+ const dart=[];
+ lathe(dart,[[-3.7,.12],[-3.43,.26],[-3.22,.24],[-3.16,.36],[-2.38,.53],[-2.25,.54],[-2.16,.54],[-1.97,.54],[.72,.54],[.78,.54],[1.73,.54],[1.95,.54],[2.04,.54],[2.59,.52],[2.94,.43],[3.19,.24],[3.26,.01]],12,
+  (j,a)=>{
+   const l=.54+.46*sin(a+.44),v=Math.round(43+133*l+36*l**9);
+   if(j===6||j===11)return 'rgb('+v+','+Math.round(.69*v)+',42)';
+   return steel(v*([1,3,5,9,12].includes(j)?.28:j>=13?.41:j===4?.6:1))
+  });
+ dart.push(disk(.32,-3.18,'#23353b'),disk(.16,-3.71,'#ac9067'));
+ for(let i=0;i<4;i++){
+   const a=i*PI/2+.18,pt=(r,z,b=0)=>[r*cos(a+b),r*sin(a+b),z];
+   dart.push({pts:[pt(.31,-3.13),pt(1.01,-3.12),pt(.96,-2.8),pt(.51,-2.15)],c:i%2?'#415363':'#72868e'});
+   dart.push({pts:[pt(.13,-3.52),pt(.45,-3.59,.56),pt(.51,-3.47,1.1),pt(.2,-3.4,.72)],c:'#b49461',spin:true})
+ }
+ // Visual coordinates only. Keep the host's collision path and network packet intact.
+ function fishPose(q){
+   const back=4.5*Math.max(0,1-q.age/.22)**2;
+   return {...q,x:q.x-back*sin(q.yaw),z:q.z-back*cos(q.yaw)}
+ }
+ function chase(q,chart){
+   const p=fishPose(q),u=clamp((p.age-.26)/1.5,0,1),k=u*u*(3-2*u);
+   const side=14-9*k,back=-3+17*k,s=sin(p.yaw),c=cos(p.yaw);
+   const eye=safeCamera(chart,p,{x:p.x+c*side-s*back,y:Math.min(-1,p.y+2.7),z:p.z-s*side-c*back},true);
+   const dx=p.x-eye.x,dz=p.z-eye.z;
+   if(hypot(dx,dz)<4)return null;
+   return {...eye,yaw:atan2(dx,dz),pitch:atan2(p.y-eye.y,hypot(dx,dz))+.08*k}
+ }
+ // Backlighting and small pitch changes break up the previously flat blades.
+ for(let j=0;j<12;j++){
+   propeller[j*2].c=steel(46+20*sin(T*j/12));
+   propeller[j*2+1].c=steel(62+25*sin(T*j/12))
  }
  const propPhases=new Map();
  function render(g,f,t,project,cam,W,H,under=false,chart=null){
@@ -566,18 +669,26 @@ globalThis.SeaRoles=(()=>{
    const subs=f.subs.filter(s=>s.hp>0||t-s.deadAt<5).slice().sort((a,b)=>project(b.x,b.y,b.z).d-project(a.x,a.y,a.z).d);
    for(const s of subs){
      if(!under&&s.y<-10&&scopePose(s).y<0)continue;
-     const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||center.x<-W||center.x>W*2)continue;
+     const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||(center.d>48&&(center.x<-W||center.x>W*2)))continue;
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
      const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
      const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(0,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
-     const near=center.d>0&&cam.f*62/center.d>245;
+     const near=center.d>-32&&cam.f*62/Math.max(1,center.d)>245&&hypot(s.x-cam.x,s.z-cam.z)<245;
+     const dt=old?t-old.t:0,rate=dt>0&&dt<.5?1/dt:0;
+     const turn=clamp(angle(s.yaw-(old?.yaw??s.yaw))*rate,-1,1);
+     const dive=clamp((s.y-(old?.y??s.y))*rate*.13,-1,1);
+     const motion=propPhases.get(s.id);
+     Object.assign(motion,{yaw:s.yaw,y:s.y,turn:mix(old?.turn||0,turn,.27),dive:mix(old?.dive||0,dive,.27)});
+     const shot=near&&f.torpedoes.find(q=>q.age<1.15&&q.team===s.team&&q.owner===s.owner&&hypot(q.x-s.x-sy*(32+52*q.age),q.z-s.z-cy*(32+52*q.age))<46);
+     const open=shot?clamp(Math.min(.42+shot.age*9,(1.14-shot.age)*3),0,1):0;
+     const parts=near?[...shell,...sail,...fittings,...closeHull,...doors[Math.round(open*12)]]:hull;
      // Omit only back-facing panels of a fully submerged closed hull.
      // Periscope, appendages and cutaway surface views remain double sided.
      const dx=cam.x-s.x,dz=cam.z-s.z;
      const ex=dx*cy-dz*sy,ey=cam.y-s.y+sink,ez=dx*sy+dz*cy;
-     const cull=under&&center.d>36&&s.y-sink<-5;
+     const cull=under&&hypot(ex,ey,ez)>9&&s.y-sink<-5;
      const faces=[];
-     for(const f of [...hull,...scopeMesh(s),...propeller,...(near?closeHull:[])]){
+     for(const f of [...parts,...scopeMesh(s),...propeller]){
        if(cull&&f.plane){
          const n=f.plane;
          if(n[0]*ex+n[1]*ey+n[2]*ez<n[3]-.001)continue
@@ -585,18 +696,51 @@ globalThis.SeaRoles=(()=>{
        const p=[],screen=[];
        let depth=0,exposed=under;
        for(const q of f.pts){
-         const pt=transform(f.spin?[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]]:q);
+         let local=q;
+         if(f.spin)local=[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]];
+         else if(!f.plane&&q[2]<-21){
+           const arm=-21-q[2];
+           if(Math.abs(q[0])<.5&&Math.abs(q[1])>=1&&q[2]>-29)local=[motion.turn*arm*.36,q[1],q[2]];
+           else if(Math.abs(q[0])>=2&&Math.abs(q[1])<1)local=[q[0],q[1]+motion.dive*arm*.39,q[2]]
+         }
+         const pt=transform(local);
          const projected=project(pt[0],pt[1],pt[2]);
          if(pt[1]>-.5)exposed=true;
          depth+=projected.d;p.push(pt);screen.push(projected)
        }
-       if(exposed)faces.push({c:f.c,p,screen,d:depth/p.length})
+       if(exposed&&!screen.every(a=>a.x<0)&&!screen.every(a=>a.x>W)&&!screen.every(a=>a.y<0)&&!screen.every(a=>a.y>H))faces.push({c:f.c,p,screen,d:depth/p.length,tile:f.tile,sun:f.sun})
      }
      faces.sort((a,b)=>b.d-a.d);
      const checks=[-31,0,31].flatMap(z=>[0,8].map(y=>visible(...transform([0,y,z]))));
      if(!checks.some(Boolean))continue;
      const partial=!checks.every(Boolean);
-     for(const face of faces)if(!partial||faceVisible(face.p))polygon(g,project,face.p,face.c,W,H,under?.98:1,face.screen);
+     const haze=under?clamp((center.d-85)/370,0,.76):0;
+     for(const face of faces)if(!partial||faceVisible(face.p)){
+       polygon(g,project,face.p,face.c,W,H,1-haze,face.screen);
+       if(!face.tile||face.screen.some(a=>a.d<2))continue;
+       // Seal antialiased facet edges, then add an irregular moving light band.
+       g.strokeStyle=face.c;g.lineWidth=.81;g.stroke();
+       const [x,y,z]=face.p[0];
+       const band=sin(.57*z+.71*x+t)+sin(.83*x-.48*z+t*.65);
+       if(under&&face.sun&&band>1){
+         g.fillStyle='#82f5ea';g.globalAlpha=(band-1)*.16*face.sun*clamp(1+s.y/80,0,1);g.fill()
+       }
+       if(face.tile%2===0){
+         const [a,b]=face.screen;g.globalAlpha=.42;g.strokeStyle='#081722';g.lineWidth=.68;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
+       }
+     }
+     if(shot&&under&&near)for(let j=0;j<39;j++){
+       const u=shot.age,pt=transform([(1+u*3)*cos(j*2.4),sin(j*2.4)*(1+u)+u*u*(j%8),30.8+u*(j%6)]);
+       const a=project(...pt);if(a.d<3||!visible(...pt))continue;
+       g.globalAlpha=.68*(1-u/1.15);g.lineWidth=.85;g.strokeStyle='#bcf6ff';g.beginPath();g.arc(a.x,a.y,clamp(cam.f*(.025+j%5*.017)/a.d,.5,6),0,T);g.stroke()
+     }
+     if(near&&s.y>-4.4&&motion.dive>0&&!under){
+       for(let k=0;k<28;k++){
+         const h=(t*2+k*.37)%1,pt=transform([(k%2?1:-1)*(3.6+h),-s.y+1.6*(1-h),k*1.4-18]);
+         const a=project(...pt);if(a.d<3||!visible(...pt))continue;
+         g.globalAlpha=.32*(1-h);g.fillStyle='#c9efed';g.fillRect(a.x,a.y,1,cam.f/a.d*.5)
+       }
+     }
      for(let i=0;i<12&&s.speed>1;i++){
        const z=-34-i*2.4,x=sin(i*2.4+t*5)*1.3;
        const point=transform([x,under?i*.17:Math.max(0,-s.y),z]);if(!visible(...point))continue;const a=project(...point);
@@ -605,25 +749,61 @@ globalThis.SeaRoles=(()=>{
        }
      }
    }
-   for(const tor of f.torpedoes){
+   for(const raw of f.torpedoes){
+     const tor=fishPose(raw);
      if(!under&&tor.y<-8)continue;
      const sy=sin(tor.yaw),cy=cos(tor.yaw);
      for(let j=16;j>=0;j--){
-       const d=j*2.7;if(d>tor.age*52)continue;
-       const point=[tor.x-sy*d,under?tor.y:0.12,tor.z-cy*d];if(!visible(...point))continue;const p=project(...point);
+       const d=3.7+j*2.7;if(d>tor.age*52)continue;
+       const point=[tor.x-sy*d,under?tor.y+.035*j*j+sin(j*3+t*6)*.16:0.12,tor.z-cy*d];if(!visible(...point))continue;const p=project(...point);
        if(p.d<3||p.x<0||p.y<0||p.x>W||p.y>H)continue;
        g.globalAlpha=(1-j/17)*.7;g.fillStyle=under?'#c1f0df':'#e5fbff';g.beginPath();g.ellipse(p.x,p.y,clamp(cam.f*(.45+j*.045)/p.d,.5,6),clamp(cam.f*.3/p.d,.5,4),0,0,T);g.fill()
      }
      if(under&&visible(tor.x,tor.y,tor.z)){
-       const x=tor.x,z=tor.z,y=tor.y;
-       polygon(g,project,[[x+cy*.75,y,z-sy*.75],[x+sy*3,y,z+cy*3],[x-cy*.75,y,z+sy*.75],[x-sy*3,y,z-cy*3]],'#a3b4aa',W,H,.95);
-       const p=project(x,y,z);if(p.d>3){g.globalAlpha=1;g.fillStyle='#f9d38a';g.beginPath();g.arc(p.x,p.y,clamp(cam.f*.4/p.d,.7,4),0,T);g.fill()}
+       const center=project(tor.x,tor.y,tor.z);
+       if(center.d<1||center.x< -5*cam.f/center.d||center.x>W+5*cam.f/center.d||center.y< -5*cam.f/center.d||center.y>H+5*cam.f/center.d)continue;
+       const size=cam.f/center.d;
+       if(size>2.4){
+         const roll=tor.age*22,cr=cos(roll),sr=sin(roll);
+         const faces=[];
+         for(const part of dart){
+           if(tor.age<.19&&part.pts.every(p=>p[2]+tor.age*52-4.5*Math.max(0,1-tor.age/.22)**2< -1.42))continue;
+           const q=part.pts.map(([x,y,z])=>{
+             if(part.spin)[x,y]=[x*cr-y*sr,x*sr+y*cr];
+             return project(tor.x+x*cy+sy*z,tor.y+y,tor.z-x*sy+cy*z)
+           });
+           if(q.some(a=>a.d<2))continue;
+           faces.push({q,c:part.c,d:q.reduce((v,a)=>v+a.d,0)/q.length})
+         }
+         for(const {q,c} of faces.sort((a,b)=>b.d-a.d)){
+           if(q.every(a=>a.x<0)||q.every(a=>a.x>W)||q.every(a=>a.y<0)||q.every(a=>a.y>H))continue;
+           polygon(g,project,null,c,W,H,1,q);g.lineWidth=.62;g.strokeStyle=c;g.stroke()
+         }
+       }else{
+         const a=project(tor.x-sy*3,tor.y,tor.z-cy*3),b=project(tor.x+sy*3,tor.y,tor.z+cy*3);
+         g.globalAlpha=.88;g.strokeStyle='#adbdbe';g.lineWidth=Math.max(1,size);g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
+       }
+       if(size>1&&tor.age>.09)for(let i=0;i<36;i++){
+         const age=(tor.age+i*.017)%.6;if(age>tor.age-.09)continue;
+         const r=.19+age*1.58,b=i*2.4+age*4,d=3.68+age*30;
+         const a=project(tor.x-sy*d+cy*r*cos(b),tor.y+r*sin(b)+age*age*6,tor.z-cy*d-sy*r*cos(b));
+         if(a.d<3)continue;
+         g.globalAlpha=.57*(1-age/.6);g.strokeStyle='#d2faff';g.lineWidth=.8;g.beginPath();g.arc(a.x,a.y,clamp(cam.f*.051/a.d,.55,4),0,T);g.stroke()
+       }
      }
    }
    for(const e of f.splashes){
      const age=t-e.t;if(age<0||age>2)continue;
      if(!visible(e.x,under?e.y:0,e.z))continue;const p=project(e.x,under?e.y:0,e.z);if(p.d<3)continue;
      const r=clamp(cam.f*(3+age*24)/p.d,1,140);
+     if(under){
+       g.globalAlpha=.54*(1-age/2);g.strokeStyle='#a6f7f3';g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,r*1.4,r*.72,0,0,T);g.stroke();
+       for(let i=0;i<42;i++){
+         const a=i*2.4,pt=project(e.x+cos(a)*age*(3+i%9),e.y+age*(3+i%15),e.z+sin(a)*age*8);
+         if(pt.d>2){g.beginPath();g.arc(pt.x,pt.y,clamp(cam.f*.16/pt.d,.5,5),0,T);g.stroke()}
+       }
+       g.globalAlpha=1
+     }
      const glow=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);glow.addColorStop(0,age<.27?'#fff1aa':'rgba(214,244,248,.75)');glow.addColorStop(1,'rgba(167,219,234,0)');
      g.globalAlpha=1-age/2;g.fillStyle=glow;g.fillRect(p.x-r,p.y-r,r*2,r*2);
      for(let j=0;j<18;j++){const a=j*2.4,d=age*(4+j%6)*2.2;const q=project(e.x+cos(a)*d,(under?e.y:0)+sin(age*PI/2)*(under?3:8+j%5),e.z+sin(a)*d);if(q.d>3){g.fillStyle='#d9f3f2';g.beginPath();g.arc(q.x,q.y,clamp(cam.f*.7/q.d,.7,5),0,T);g.fill()}}
@@ -679,5 +859,5 @@ globalThis.SeaRoles=(()=>{
    g.lineWidth=3;g.strokeStyle='#071c27';g.strokeText(text,0,r+18);
    g.fillStyle='#fff';g.fillText(text,0,r+18);g.restore()
  }
- return {scopeMaxDepth,scopePose,scopeAllowed,configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,terrainAt,terrainVisible,safeCamera,render,underwater,sonar};
+ return {chase,fishPose,scopeMaxDepth,scopePose,scopeAllowed,configure,assign,release,available,vessel,role,maxHp,ppos,step,hit,warn,torpedo,pack,valid,unpack,enemy,water,waterLine,heading,bridgeState,overlap,pose,bedAt,terrainPenetration,terrainAt,terrainVisible,safeCamera,render,underwater,sonar};
 })();
