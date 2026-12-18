@@ -137,6 +137,13 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
  const model={ultra,pixels,flightScale,ports,pipes:[],jet,classic,col};
  // Build the upper skin, belly, and exposed edges of the actual drawn silhouette.
  const vs=[],tri=[];
+ // Motion metadata never enters the flight mesh, saved design or peer packet.
+ const motion=ultra?[]:null, fans=[];
+ function tag(i,type,x=0,y=0,z=0){
+   motion[i]=(type&255)|(clamp(Math.round(x*48),-127,127)&255)<<8|
+     (clamp(Math.round(y*48),-127,127)&255)<<16|(clamp(Math.round(z*48),-127,127)&255)<<24;
+   return i
+ }
  function v(x,y,z,s=1,u=0,l=0){vs.push(x,y,z,s,u,l);return vs.length/6-1}
  function face(a,b,c,color=0){tri.push(a,b,c,color)}
  function q(a,b,c,d,color=0){face(a,b,c,color);face(a,c,d,color)}
@@ -244,7 +251,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
      }
      t.restore()
    }
-   engraveSkin(t,finish,custom,jet,grid,nx,ny,ox,oy,gap);
+   engraveSkin(t,finish,custom,jet,grid,nx,ny,ox,oy,gap,ultra);
    const handled=custom?paintFairings(t,finish,list):new Set();
    // Keep hand-drawn details and added colors above the cosmetic paint.
    t.save();t.globalCompositeOperation='source-atop';
@@ -336,13 +343,14 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
  // Precompute the long section through the aircraft. Twin side ridges
  // flatten into the wing roots at mid-chord then feed the engine covers.
  // Distances to the leading and trailing edges of each continuous wing chord.
+ const chordLength=ultra?new Float32Array(nx*ny):null;
  const chord=ultra?new Float32Array(nx*ny):null;
  if(ultra)for(let i=0;i<nx;i++){
    let start=-1;
    for(let j=0;j<=ny;j++){
      if(j<ny&&grid[j*nx+i]){if(start<0)start=j;continue}
      if(start<0)continue;
-     for(let n=start;n<j;n++)chord[n*nx+i]=(n-start+.5)/(j-start);
+     for(let n=start;n<j;n++){chord[n*nx+i]=(n-start+.5)/(j-start);chordLength[n*nx+i]=(j-start)*gap*k}
      start=-1
    }
  }
@@ -438,6 +446,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    const shade=clamp(1.025+slope*.33+Math.min(0,dd-1.7)*.09,.52,1.26);
    let a=v(X,Y,Z,shade,x*2,y*2);v(X,-.22-Y*.51,Z,.61,x*2,y*2);vert.set(id,a);return a
  }
+ 
  const sideColor=finish?.hasCoat?finish.finColors[0]:custom?0x293941:jet&&col===2?0x1c3529:parseInt(palettes[jet||classic?col:(list.find(a=>a.t==='body')?.col??3)][1].slice(1),16);
  const rim=new Map();
  function side(a,b){
@@ -469,6 +478,19 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    if(!grid[id-1])side(d,a);if(!grid[id+1])side(b,c);
    if(!grid[id-nx])side(a,b);if(!grid[id+nx])side(c,d);
  }
+ if(ultra){
+   for(const [id,a] of vert){
+     const cell=chord[id]?id:chord[id-1]?id-1:chord[id-nx]?id-nx:id-nx-1;
+     const width=(vs[a*6]-(center-mx)*k),dist=Math.abs(width),u=chord[cell],len=chordLength[cell];
+     if(!u||dist<2.3||len<.55)continue;
+     const edge=ease((dist-2.3)/1.15),tail=vs[a*6+2]<-h*k*.28&&dist<6.8;
+     const lever=Math.min(1.8,Math.max(0,u-(tail?.65:.78))*len)*edge;
+     const slat=Math.max(0,.115-u)*Math.min(len,6)*edge;
+     const type=tail?3:dist>w*k*.32?1:2;
+     for(let i=a;i<=a+1;i++)tag(i,type,lever,slat,width*.18)
+   }
+ }
+ if(ultra)model.skinIndices=tri.length/4*3;
  // Relax the sampled contour along its own tangent, giving the edge of each
  // swept wing a continuous bevel without modifying the drawing's paint.
  const passes=ultra?19:detail>150?13:9;
@@ -587,7 +609,8 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
      const camber=(.022+.125*(1-a*.67)*Math.sqrt(Math.max(0,1-(2*b-1)**2)));
      const swell=.29*Math.max(0,1-a*4.28)**2*(1-(2*b-1)**2);
      const X=x+scale*(a*ht*dir*.29+n*(camber+swell+lift));
-     return v(X,root+a*ht*scale,z+sweep*scale);
+     const idx=v(X,root+a*ht*scale,z+sweep*scale);
+     return ultra?tag(idx,4,Math.max(0,b-.752)*(5.17-3.16*a)*scale):idx;
    }
    const ribs=[-.04,.02,.076,.12,.17,.26,.55,.78,.827,.926,.964,1];
    const seam=[0,.042,.11,.24,.5,.68,.746,.76,.975,1];
@@ -659,6 +682,7 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
        const a=rows[j-1],b=rows[j],color=[0,tone,tone,0x1f3035,tone,0x52615d,0x85918d,0x415055,0x202c31,0x070c10][j];
        for(let i=0;i<8;i++){const t=(i+1)%8;q(a[i],a[t],b[t],b[i],tint(color,shade[i]))}
      }
+     if(ultra)fans.push([X+sign*sz*1.89,-.752*sz,Z+.19*sz,sz,sign]);
      const end=rows.at(-1);
      for(let a=1;a<7;a++)face(end[0],end[a],end[a+1],0x060b0e);
    }
@@ -669,7 +693,9 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    const Y=-.102,segments=ultra?60:detail>=150?36:24;
    const vertex=(i,z,radius)=>{
      const a=i*2*Math.PI/segments;
-     return v(X+Math.cos(a)*radius*r,Y+Math.sin(a)*radius*r,Z+r*z)
+     const dx=Math.cos(a)*radius*r,dy=Math.sin(a)*radius*r;
+     const id=v(X+dx,Y+dy,Z+r*z);
+     return ultra?tag(id,5,dx,dy,Math.max(0,1-z/.99)):id
    };
    const stations=[
      [3.68,.78],[2.36,1.103,0x3e4b4c],[2.02,1.142,0x585b57],
@@ -808,6 +834,17 @@ function makePlane(detail=128,polished=false,list=visibleActions(),bp=blueprint,
    if(anchor&&best<20)model.lightPanels.push(anchor)
  }
  model.v=new Float32Array(vs);model.tri=new Int32Array(tri);
+ if(ultra&&finish){
+   const start=vs.length,first=tri.length;
+   function sample(x,z){
+     const i=Math.round((mx+x/k-ox)/gap),j=Math.round((my-z/k-oy)/gap);
+     if(i<0||i>=nx||j<0||j>=ny)return null;
+     const id=vert.get(j*nx+i);
+     return id==null?null:[vs[id*6],vs[id*6+1],vs[id*6+2],vs[id*6+7]]
+   }
+   mechanicalParts({v,q,face,tag,model,sample,fans,axis:(center-mx)*k,width:w*k,length:h*k,close:detail>=210});
+   model.rig={motion:Int32Array.from(motion),v:new Float32Array(vs.slice(start)),tri:new Int32Array(tri.slice(first))}
+ }
  return model;
 }
 // Small depth-buffered software renderer for the player's textured aircraft.
@@ -824,7 +861,7 @@ class PlaneRenderer {
   // Resize in steps so a subtle camera shift doesn't churn large buffers.
   const step=show?128:64;
   const res=Math.max(128,Math.min(model.ultra?(show?2560:1408):show?2176:1024,Math.ceil(span*37/24*Math.max(density*quality,1.91)/step)*step));
-  const surface=high&&AlloyRenderer.draw(model,m,res,show,map,eye,env.damage||0);
+  const surface=high&&AlloyRenderer.draw(model,m,res,show,map,eye,env.damage||0,time,boost,env);
   if(show&&model.ultra)document.querySelector('#ultraMode').textContent=surface?'ULTRA  /  WEBGL 2':'ULTRA  /  SOFTWARE';
   if(!surface){
   const size=Math.min(res,show?(env.moving?1504:2048):864);
@@ -930,6 +967,14 @@ class PlaneRenderer {
          const core=g.createRadialGradient(0,0,0,0,0,1);
          core.addColorStop(0,'#ffddaeaa');core.addColorStop(1,'#ffc9b300');
          g.fillStyle=core;g.fillRect(-1,-1,2,2);g.restore();
+         if(j===0&&model.ultra&&boost&&len>rad*2){
+           for(let i=0;i<5;i++){
+             const t=(.13+i*.161)*len;
+             g.fillStyle='rgba(130,206,255,'+(.34-i*.055)+')';
+             g.beginPath();g.moveTo(t-len*.082,0);g.lineTo(t,-rad*(.39-.046*i));
+             g.lineTo(t+len*.08,0);g.lineTo(t,rad*(.39-.046*i));g.fill()
+           }
+         }
        }
        g.restore()
      }
@@ -967,5 +1012,143 @@ class PlaneRenderer {
     }
   }
   g.restore();
+ }
+}
+
+// Append only to the GPU stream. All dimensions use the existing 24-unit mesh.
+function mechanicalParts({v,q,face,tag,model,sample,fans,axis,width,length,close}){
+ const tau=2*Math.PI,steel=0x85939a,lip=0xc2c8c5,rubber=0x131923,iron=0x384653,amber=0xe59c36;
+ let point=v;
+ function box(x,y,z,a,b,c,col){
+   const p=[];
+   for(const dz of [-c,c])for(const dy of [-b,b])for(const dx of [-a,a])p.push(point(x+dx,y+dy,z+dz));
+   for(const [a,b,c,d] of [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]])q(p[a],p[b],p[c],p[d],col)
+ }
+ function lathe(x,y,z,profile,n,axle=false){
+   let prev;
+   for(const [d,r,col] of profile){
+     const row=[];
+     for(let i=0;i<n;i++){
+       const u=r*Math.cos(i*tau/n),w=r*Math.sin(i*tau/n);
+       row.push(axle?point(x+d,y+u,z+w):point(x+u,y+w,z+d))
+     }
+     if(prev)for(let i=0;i<n;i++){const j=(i+1)%n;q(prev[i],prev[j],row[j],row[i],col)}
+     prev=row
+   }
+ }
+ // Segmented flame holder, ceramic liner and the actuator clevises.
+ for(const [x,y,z,R] of model.pipes){
+   const r=R/.875;
+   for(let i=0;i<20;i++){
+     const pin=(u,d,h,type=5)=>{
+       const a=tau*(i+u)/20,dx=r*h*Math.cos(a),dy=r*h*Math.sin(a);
+       return tag(v(x+dx,y+dy,z+r*d),type,dx,dy,Math.max(0,1-d/.99))
+     };
+     q(pin(.06,.435,.49,6),pin(.91,.435,.49,6),pin(.91,.36,.56,6),pin(.06,.36,.56,6),0xb75b31);
+     q(pin(.36,.43,.27),pin(.51,.43,.27),pin(.66,.32,.69),pin(.49,.32,.69),iron);
+     q(pin(.01,.035,.808),pin(.985,.035,.808),pin(.91,.20,.736),pin(.02,.20,.736),[0x544461,0x625356,0x415267,0x836653][i%4]);
+     if(close){
+       q(pin(.39,.19,1),pin(.59,.19,1),pin(.59,1.13,1.16),pin(.39,1.13,1.16),iron);
+       q(pin(.46,.35,1.04),pin(.54,.35,1.04),pin(.54,1.08,1.17),pin(.46,1.08,1.17),lip);
+       q(pin(.32,.88,1.15),pin(.67,.88,1.15),pin(.67,1.08,1.17),pin(.32,1.08,1.17),steel)
+     }
+   }
+ }
+ for(const [x,y,z,r,sign] of fans){
+   const blade=(a,h,d)=>{
+     const u=Math.cos(a)*h*r,w=Math.sin(a)*h*r;
+     return tag(v(x+u,y+w,z+d*r),7,u,w,sign)
+   };
+   for(let i=0;i<16;i++){
+     const a=i*tau/16;
+     q(blade(a,.08,0),blade(a+.36,.08,.035),blade(a+.67,.338,.03),blade(a+.40,.338,-.027),i%2?steel:iron)
+   }
+   lathe(x,y,z,[[-.13*r,.096*r],[.045*r,.10*r,iron],[.17*r,0,lip]],12)
+ }
+ // Choose actual, uninterrupted chords. Missing or erased roots get no hardware.
+ function station(dx,d){
+   const p=sample(axis+dx,d);
+   return p&&sample(axis+dx,d+.36)&&sample(axis+dx,d-.36)?p:null
+ }
+ if(width<6||length<8)return;
+ // Probe ahead of an intact radome. Do not bridge an eraser cut.
+ if(model.jet){
+   for(let z=length*.5;z>length*.43;z-=.12){
+     const p=sample(axis,z);
+     if(!p||!sample(axis,z-.45))continue;
+     const y=(p[1]+p[3])*.5;
+     lathe(axis,y,z,[[-.6,.068],[-.12,.085,iron],[.04,.066,steel],[.11,.052,amber],[.70,.023,lip],[.83,0,iron]],10);
+     break
+   }
+ }
+ for(const sign of [-1,1]){
+   const x=sign*width*.192;
+   const root=station(x,-length*.075)||station(x,0)||station(x,length*.09);
+   if(!root)continue;
+   const [X,Y,Z]=root;
+   // Dorsal airbrake with silver hinge barrel and a telescoping ram.
+   const edge=sample(X,Z-.83);
+   if(edge){
+     const hinge=Math.max(Y,edge[1])+.04;
+     point=(x,y,z)=>tag(v(x,y,z),8,Z-z,y-hinge);
+     box(X,hinge,Z-.41,.29,.038,.41,iron);
+     box(X,hinge+.044,Z-.43,.255,.012,.34,steel);
+     if(close)for(let j=0;j<5;j++)box(X,hinge+.061,Z-.22-j*.097,.19,.008,.016,rubber);
+     point=(x,y,z)=>tag(v(x,y,z),13);
+     box(X,Y,Z,.33,hinge-Y+.014,.065,iron);
+     for(const s of [-1,1])box(X+s*.20,hinge+.025,Z,.05,.044,.081,lip);
+     point=(x,y,z)=>tag(v(x,y,z),9,Math.max(0,y-Y+.2)*2);
+     box(X,Y-.09,Z-.57,.042,.11,.042,lip);
+     point=v
+   }
+   // Exposed rib ends and wiring follow the same cut line as Dynamics.
+   if(!globalThis.Dynamics)continue;
+   const shape=Dynamics.profile(model),reach=sign<0?shape.left:shape.right;
+   for(let j=-4;j<=4;j++){
+     const z=Z+j*.27,cut=sign*Math.max(shape.root,reach*.59+.24*Math.sin(6*z)+.11*Math.cos(13*z));
+     const p=sample(cut,z);
+     if(!p||!sample(cut+sign*.38,z))continue;
+     point=(x,y,z)=>tag(v(x,y,z),10,sign);
+     box(cut,0,z,.22,.035,.052,j%3?steel:amber);
+     if(close)box(cut+sign*.18,-.056,z,.14,.017,.017,j%2?0x923d23:rubber);
+     point=v
+   }
+ }
+ // Recessed rails and round bodies follow existing hardpoints.
+ for(let i=1;i<model.ports.length;i++){
+   const x=model.ports[i][0]/model.flightScale,z=model.ports[i][1]/model.flightScale-.97;
+   const p=station(x-axis,z)||station(x-axis,z-.65);
+   if(!p||Math.abs(x-axis)<1.55)continue;
+   const [, ,Z,Y]=p;
+   point=(x,y,z)=>tag(v(x,y,z),13);
+   box(x,Y-.14,Z,.076,.21,.58,iron);
+   box(x,Y-.34,Z,.125,.052,.77,steel);
+   const y=Y-.54;
+   point=(u,w,d)=>tag(v(u,w,d),11,i);
+   lathe(x,y,Z,[[-1.3,0],[-1.3,.11,rubber],[-1.18,.14,steel],[-.93,.14,lip],[-.86,.14,amber],[.63,.14,0xbcc6c6],[.72,.14,0xda7432],[.94,.134,lip],[1.32,.068,iron],[1.38,0,0x224b54]],close?12:7);
+   for(let j=0;j<4;j++){
+     const f=(r,d)=>point(x+r*Math.cos(j*tau/4),y+r*Math.sin(j*tau/4),Z+d);
+     q(f(.10,-.62),f(.33,-1),f(.33,-1.27),f(.10,-1.22),iron);
+     face(f(.10,.57),f(.235,.28),f(.10,.19),steel)
+   }
+   point=v
+ }
+ // Only fit a tricycle set if all three mounting locations exist.
+ const legs=[station(0,length*.235),station(-width*.105,-length*.092),station(width*.105,-length*.092)];
+ if(legs.every(Boolean))for(const [x,,z,y] of legs){
+   point=(X,Y,Z)=>tag(v(X,Y,Z),12,Y-y,Z-z);
+   const h=y-1.65;
+   box(x,y-.47,z,.098,.53,.10,steel);
+   box(x,y-1.25,z,.064,.43,.07,lip);
+   box(x,y-.89,z,.139,.09,.13,iron);
+   box(x-.12,y-.55,z,.021,.64,.02,rubber);
+   box(x+.20,y-.63,z,.028,.68,.32,0x74818c);
+   lathe(x,h,z,[[-.16,0],[-.16,.15,iron],[-.135,.21,steel],[-.138,.29,rubber],[-.09,.34,rubber],[.09,.34,0x242832],[.138,.29,rubber],[.135,.21,rubber],[.16,.15,steel],[.16,0,iron]],close?20:10,true);
+   if(close)for(let i=0;i<10;i++){
+     const a=tau*i/10;
+     box(x,h+.105*Math.cos(a),z+.105*Math.sin(a),.17,.015,.015,lip);
+     box(x,h+.337*Math.cos(a),z+.337*Math.sin(a),.094,.008,.008,rubber)
+   }
+   point=v
  }
 }

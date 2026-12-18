@@ -1,6 +1,6 @@
 // Surface treatment for the polished mesh. Coordinates are in chalk-board
 // space. None of this paint is written back to a saved sketch.
-function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap){
+function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap,hardware=false){
  const {axis,span,w,h,y0,y1,x0,x1,radius,seat,deep,accent,cream}=s;
  let seed=72439;
  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -69,6 +69,58 @@ function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap){
      if(i%15===4){
        seam(p.x,station(i,.746),p.x,station(i,.95),false);
        mark(p.x+sign*scale*2,station(i,.825),p.x+sign*scale*2,station(i,.89),silver+'a3',1.44)
+     }
+   }
+   if(hardware){
+     // Follow swept leading and trailing edges. Skip gaps and short chords.
+     for(let i=2;i<83;i++){
+       const p=sample[i],prev=sample[i-1];
+       if(p.len<.07*span||p.len>.51*h||!prev.len||Math.abs(prev.len-p.len)>span*.037)continue;
+       const x=p.x,a=station(i,.19),b=station(i,.775);
+       if(i%12===0){
+         seam(x,a,x,b,true);
+         mark(x-sign*scale,a,x-sign*scale,b,ink+'69',.62)
+       }
+       if(i%2===0){
+         mark(x,b,x+scale*.28,b,ink+'b9',1.18);
+         mark(x,b+.49*scale,x+scale*.28,b+.49*scale,silver+'d0',.65)
+       }
+       if(i%16===8&&p.len>.125*span){
+         const cy=station(i,.52),r=3.35*scale;
+         g.save();g.translate(x,cy);g.rotate(sign*.38);
+         g.fillStyle=ink+'34';g.strokeStyle=ink+'ad';g.lineWidth=.71*scale;
+         g.beginPath();g.roundRect(-r,-r*1.86,2*r,3.72*r,r*.58);g.fill();g.stroke();
+         for(const u of [-1,1])for(const w of [-1,1]){
+           mark(u*r*.68,w*r*1.5,u*r*.68+.22*scale,w*r*1.5,ink+'ca',1.1)
+         }
+         g.restore()
+       }
+     }
+     const stamp=(x,y,words,angle,size)=>{
+       if(!occupied(x,y))return;
+       g.save();g.translate(x,y);g.rotate(angle);
+       g.font='bold '+size*scale+'px monospace';g.textAlign='center';g.textBaseline='middle';
+       g.fillStyle='#e7ebda99';g.fillText(words,0,scale*.54);
+       g.fillStyle='#0c1a23cf';g.fillText(words,0,0);g.restore()
+     };
+     if(sample[41].len>span*.13)stamp(sample[41].x,station(41,.69),'NO STEP',sign*.44,4.4);
+     if(jet){
+       stamp(axis+sign*28,164,'RESCUE',sign*1.47,4.5);
+       stamp(axis+sign*43,217,'DANGER INTAKE',sign*1.33,3.95);
+       stamp(axis+sign*19,395,'JET BLAST',0,4);
+       for(let n=0;n<8;n++){
+         const y=260+n*19,x=axis+sign*(n%2?29:32);
+         seam(axis+sign*3,y,x,y+5);
+         if(n===7)break;
+         seam(x,y+5,axis+sign*(n%2?32:29),y+24,false);
+         if(n%3===0)for(let l=0;l<6;l++){
+           const a=y+6+l*2;
+           mark(axis+sign*9,a,axis+sign*20,a+1.5,ink+'a9',1.2);
+           mark(axis+sign*9,a+.5,axis+sign*20,a+2,silver+'b8',.57)
+         }
+       }
+       seam(axis+sign*3,238,axis+sign*3,404);
+       seam(axis,83,axis+sign*18,90);
      }
    }
    // Lapped rectangles, access panels and a recessed cooling grille.
@@ -171,16 +223,23 @@ function engraveSkin(g,s,custom,jet,grid,nx,ny,ox,oy,gap){
 // Build smooth normals for the curved skin. Flat surfaces use split vertices
 // so that a panel edge or thin metallic rim stays sharp from any angle.
 function alloyMesh(model){
- const v=model.v,t=model.tri,base=v.length/6,stride=12;
+ const rig=model.rig,stride=13;
+ let v=model.v,t=model.tri;
+ if(rig){
+   v=new Float32Array(model.v.length+rig.v.length);v.set(model.v);v.set(rig.v,model.v.length);
+   t=new Int32Array(model.tri.length+rig.tri.length);t.set(model.tri);t.set(rig.tri,model.tri.length)
+ }
+ const base=v.length/6;
  let count=0;
  for(let i=3;i<t.length;i+=4)if(t[i])count+=3;
  const data=new Float32Array((base+count)*stride),idx=new Uint32Array(t.length/4*3);
+ const tags=new Int32Array(data.buffer);
  function point(i,j,col){
    const p=i*6,q=j*stride;
    data[q]=v[p];data[q+1]=v[p+1];data[q+2]=v[p+2];
    data[q+6]=v[p+4]/1440;data[q+7]=v[p+5]/1000;
    data[q+8]=col?((col>>16)&255)/255:-1;data[q+9]=((col>>8)&255)/255;data[q+10]=(col&255)/255;
-   data[q+11]=v[p+3];
+   data[q+11]=v[p+3];if(rig)tags[q+12]=rig.motion[i]||0;
  }
  for(let i=0;i<base;i++)point(i,i,0);
  let j=base,k=0;
@@ -198,6 +257,24 @@ function alloyMesh(model){
    if(n>1e-8){data[i+3]/=n;data[i+4]/=n;data[i+5]/=n}
    else data[i+4]=1;
  }
+ // Group nearby skin patches to reuse transformed vertices. Preserve the
+ // original order of decals, fittings and all overlapping hard surfaces.
+ if(rig&&model.skinIndices){
+   const size=model.skinIndices,ids=new Uint16Array(size/3),bins=new Uint32Array(64*64*2);
+   const order=new Uint32Array(size);
+   for(let i=0;i<size;i+=3){
+     const a=t[i/3*4]*6;
+     const id=(Math.floor((v[a]+16)*2)&63)+64*(Math.floor((v[a+2]+16)*2)&63)+(t[i/3*4]&1)*4096;
+     ids[i/3]=id;bins[id]+=3
+   }
+   let offset=0;
+   for(let i=0;i<bins.length;i++){const n=bins[i];bins[i]=offset;offset+=n}
+   for(let i=0;i<size;i+=3){
+     const key=ids[i/3],p=bins[key];bins[key]+=3;
+     order[p]=idx[i];order[p+1]=idx[i+1];order[p+2]=idx[i+2]
+   }
+   idx.set(order)
+ }
  return {data,idx}
 }
 
@@ -214,15 +291,76 @@ const AlloyRenderer=(()=>{
  out vec3 nWorld,eyeDir,lightPos,local;
  out vec2 paintUV;
  out vec4 tint;
+ layout(location=4) in vec4 rig;
+ uniform vec4 controls; // bank, pitch, brake, nozzle aperture
+ uniform vec4 systems; // rotor angle, gear, unloaded station, flex
+ uniform vec4 wear; // port, starboard, rudder, turbine
+ out float burner;
+ mat2 rotation(float a){
+   float c=cos(a),s=sin(a);
+   return mat2(c,s,-s,c);
+ }
  void main(){
-   vec3 p=position*pose;
-   lightPos=position*lightSpace;
+   vec3 pos=position,n=normal;
+   int part=int(rig.x);
+   vec3 d=rig.yzw/48.;
+   bool hidden=false;
+   burner=0.;
+   if(part>0){
+     float wing=pos.x<0.?wear.x:wear.y;
+     if(part<=3){
+       float bank=controls.x*sign(d.z);
+       float deflect=part==1?.32*bank:part==2?-.34*controls.z+.09*bank:.38*controls.y;
+       deflect=mix(deflect,systems.w*.28-.22,wing);
+       float angle=d.y>0.?.16*controls.z:deflect;
+       if(d.x+d.y>0.){
+         mat2 turn=rotation(angle);
+         vec2 arm=vec2(0.,d.y-d.x);
+         pos.yz+=turn*arm-arm;
+         n.yz=turn*n.yz;
+       }
+       pos.y+=d.z*d.z*.012*systems.w*(1.-wing);
+     }else if(part==4&&d.x>0.){
+       mat2 yaw=rotation(-.32*controls.x*(1.-wear.z));
+       pos.xz+=yaw*vec2(0.,-d.x)+vec2(0.,d.x);
+       n.xz=yaw*n.xz;
+     }else if(part==5||part==6){
+       pos.xy+=d.xy*d.z*controls.w;
+       if(part==6)burner=(.65+controls.w*3.)*(1.-wear.w);
+     }else if(part==7){
+       mat2 spin=rotation(systems.x*d.z);
+       pos.xy+=spin*d.xy-d.xy;
+       n.xy=spin*n.xy;
+     }else if(part==8){
+       hidden=wing>=.999;
+       mat2 open=rotation(.84*controls.z);
+       vec2 arm=vec2(d.y,-d.x);
+       pos.yz+=open*arm-arm;n.yz=open*n.yz;
+     }else if(part==9){
+       hidden=wing>=.999;
+       pos.y+=d.x*controls.z;
+     }else if(part==10){
+       hidden=(d.x<0.?wear.x:wear.y)<.999;
+     }else if(part==11){
+       hidden=abs(d.x-systems.z)<.1||wing>=.999;
+     }else if(part==13){
+       hidden=wing>=.999;
+     }else if(part==12){
+       hidden=systems.y<.01;
+       mat2 drop=rotation(1.57*(1.-systems.y));
+       pos.yz+=drop*d.xy-d.xy;
+       pos.y+=.41*(1.-systems.y);
+       n.yz=drop*n.yz;
+     }
+   }
+   vec3 p=pos*pose;
+   lightPos=pos*lightSpace;
    local=position;
-   nWorld=eye*(normal*pose);
+   nWorld=eye*(n*pose);
    eyeDir=eye*(-p-vec3(0.,0.,focal));
    paintUV=uv;
    tint=albedo;
-   gl_Position=casting?vec4(lightPos,1.):vec4(p.xy/18.5,p.z/27.,1.+p.z/focal);
+   gl_Position=hidden?vec4(2.,2.,2.,1.):casting?vec4(lightPos,1.):vec4(p.xy/18.5,p.z/27.,1.+p.z/focal);
  }`;
  const fs=`#version 300 es
  precision highp float;
@@ -235,6 +373,8 @@ const AlloyRenderer=(()=>{
  uniform vec3 sun;
  uniform vec4 glass;
  uniform float dusk,damaged;
+ uniform vec4 controls,wear;
+ in float burner;
  uniform bool hasSky,ultra;
  uniform mat3 pose,eye;
  out vec4 frag;
@@ -303,12 +443,14 @@ const AlloyRenderer=(()=>{
    // Tint and transmission through the bubble vary with incidence angle.
    // The faint interruption across the surface is the canopy arch.
    float frame=abs(hood.y+.516-.105*hood.x*hood.x);
-   vec3 lens=base*.44+env*vec3(.68,.90,1.12)*(.41+.56*edge)+vec3(.002,.004,.007)+highlight;
+   vec3 lens=vec3(0.);
+   if(!ultra){
+   lens=base*.44+env*vec3(.68,.90,1.12)*(.41+.56*edge)+vec3(.002,.004,.007)+highlight;
    lens+=vec3(.22,.11,.025)*(1.-facing)*max(0.,reflectDir.y);
    lens+=vec3(.27,.37,.53)*pow(max(0.,1.-abs(reflectDir.y-.055)),36.)*(1.-.63*dusk);
    lens+=vec3(.48,.31,.13)*smoothstep(.81,.94,length(hood))*.35;
    lens=mix(base*.31,lens,smoothstep(.009,.033,frame));
-   if(ultra){
+   }else{
      // Separate dielectric clear coat, reflected sky and gloss on exposed metal.
      float nv=1.-facing;
      float fres=.044+.956*pow(nv,5.);
@@ -326,6 +468,10 @@ const AlloyRenderer=(()=>{
      paint+=clouds*(.095+.53*fres+metal*.074)*occlusion;
      paint+=highlight*.54+daylight*visible*coat*attenuation*.012;
      paint+=rim*edge*(.105+.20*visible*direct);
+     float seal=min(abs(length(hood)-.88),frame);
+     float width=clamp(fwidth(seal),.006,.051);
+     isGlass=(!flatPanel&&local.y>0.)?1.-smoothstep(.905,.96,length(hood)):0.;
+     if(isGlass>0.){
      // Refracted inset with a seat and instrument coaming behind the glass.
      vec3 localView=pose*transpose(eye)*v;
      vec2 p=hood+vec2(-localView.x,localView.z)*vec2(.32,.16);
@@ -334,16 +480,45 @@ const AlloyRenderer=(()=>{
      float cowl=smoothstep(.30,.39,-p.y+.21*p.x*p.x);
      vec3 inside=mix(vec3(.006,.018,.029),vec3(.043,.082,.093),cushion);
      inside=mix(inside,vec3(.013,.024,.037),cowl);
+     {
+       // Parallax cockpit insert. Keep the original arch, Fresnel and sun reflection.
+       vec2 h=p*vec2(1.,2.35);
+       float turn=controls.x*.095;
+       vec2 head=h-vec2(turn,.02);
+       float helmet=length(head*vec2(1.,.95));
+       vec2 torso=abs(h-vec2(0.,.49));
+       if(torso.x<.47&&torso.y<.34){
+         inside=vec3(.047,.065,.038);
+         float belt=abs(torso.x-.14-.43*torso.y);
+         if(belt<.061)inside=vec3(.22,.18,.098);
+         if(torso.x<.086&&torso.y<.065)inside=vec3(.40,.43,.42);
+         if(abs(torso.x-.38)<.033)inside=vec3(.19,.20,.22);
+       }
+       if(abs(h.x)<.46&&h.y<-.49&&h.y>-.95){
+         inside=vec3(.009,.013,.014);
+         vec2 lcd=abs(vec2(abs(h.x)-.21,h.y+.70));
+         if(lcd.x<.156&&lcd.y<.145)inside=vec3(.005,.085,.063)+vec3(.01,.28,.16)*step(lcd.y,.017);
+         if(lcd.x<.025)inside.g+=.14;
+       }
+       if(helmet<.34){
+         inside=vec3(.027,.036,.041);
+         if(helmet<.296)inside=vec3(.38,.42,.39)*(.91-head.x*1.6-helmet);
+         if(head.y<-.033&&helmet<.297)inside=vec3(.016,.050,.072)+vec3(.22,.46,.60)*(1.-smoothstep(0.,.05,abs(head.y+.14+.25*head.x)));
+         if(head.y<-.21&&abs(head.x)<.116)inside=vec3(.071,.084,.051);
+       }
+       float tube=length((head-vec2(.20,-.23))*vec2(1.,.74));
+       if(abs(tube-.20)<.029&&head.y<-.22)inside=vec3(.07+.03*cos(head.x*138.));
+       if(abs(h.x)<.25&&abs(h.y+1.08)<.015)inside=vec3(.04,.63,.38);
+     }
      float glassF=.13+.77*pow(nv,3.);
      lens=inside+clouds*vec3(.55,.91,1.17)*(glassF+.19)+highlight;
      lens+=vec3(.53,.86,1.)*.32*horizonBand;
      lens+=vec3(1.,.69,.36)*pow(max(dot(reflectDir,sun),0.),80.)*visible;
-     float seal=min(abs(length(hood)-.88),frame);
-     float width=clamp(fwidth(seal),.006,.051);
      lens=mix(vec3(.015,.026,.031)+highlight*.19,lens,smoothstep(.022,.022+width,seal));
-     isGlass=(!flatPanel&&local.y>0.)?1.-smoothstep(.905,.96,length(hood)):0.;
+     }
    }
    vec3 result=mix(paint,lens,isGlass);
+   if(burner>0.)result+=burner*vec3(1.,.265,.038);
    // Short filmic shoulder keeps a sun glint bright without flattening paint.
    vec3 peaks=max(vec3(0.),result-.68);
    result=result-peaks+peaks/(1.+peaks*3.125);
@@ -352,6 +527,21 @@ const AlloyRenderer=(()=>{
    float grit=grain(floor(local.xz*vec2(68.,32.)))-.5;
    result+=(ultra?.009:.033)*grit*(1.-isGlass);
    if(damaged>0.){
+     if(ultra&&!flatPanel){
+       vec2 cell=local.xz*1.55;
+       float id=grain(floor(cell));
+       float impact=length(fract(cell)-.5);
+       float section=local.x<0.?wear.x:wear.y;
+       if(id<.10*damaged+.075*section){
+         result*=.32+.68*smoothstep(.07,.28,impact);
+         if(impact<.118)result=vec3(.35,.31,.245)*smoothstep(.056,.097,impact);
+       }
+       if(isGlass>.45&&damaged>.46){
+         vec2 crack=hood-vec2(.24,-.26);
+         float seam=abs(sin(atan(crack.y,crack.x)*4.+sin(length(crack)*29.)*.24));
+         result+=vec3(.38)*(.85-smoothstep(.03,.62,length(crack))*.85)*(1.-smoothstep(.01,.075,seam));
+       }
+     }
      float scuff=grain(floor(local.xz*3.5));
      result*=1.-damaged*smoothstep(.48,.93,scuff)*.40*smoothstep(-1.,10.,-local.z);
    }
@@ -374,15 +564,16 @@ const AlloyRenderer=(()=>{
      const p=gl.createProgram();gl.attachShader(p,vertex);gl.attachShader(p,shader(gl.FRAGMENT_SHADER,src));gl.linkProgram(p);
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
      const props={};
-     for(const k of ['skin','sky','shadow','lightSpace','eye','pose','casting','sun','glass','dusk','damaged','hasSky','focal','ultra'])props[k]=gl.getUniformLocation(p,k);
+     for(const k of ['controls','systems','wear','skin','sky','shadow','lightSpace','eye','pose','casting','sun','glass','dusk','damaged','hasSky','focal','ultra'])props[k]=gl.getUniformLocation(p,k);
      return {p,...props}
    }
    const color=program(fs),depth=program(depthFS);
    const verts=gl.createBuffer(),indices=gl.createBuffer();
    gl.bindBuffer(gl.ARRAY_BUFFER,verts);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
    for(let i=0;i<4;i++){
-     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,[3,3,2,4][i],gl.FLOAT,false,48,[0,12,24,32][i])
+     gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,[3,3,2,4][i],gl.FLOAT,false,52,[0,12,24,32][i])
    }
+   gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.BYTE,false,52,48);
    function texture(unit){
      gl.activeTexture(gl.TEXTURE0+unit);const tex=gl.createTexture();
      gl.bindTexture(gl.TEXTURE_2D,tex);return tex
@@ -403,7 +594,31 @@ const AlloyRenderer=(()=>{
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
    gl.useProgram(color.p);gl.uniform1i(color.skin,0);gl.uniform1i(color.sky,1);gl.uniform1i(color.shadow,2);
    let current=null,environment=null,length=0;
-   function render(model,pose,size,show,map,view,hurt){
+   const actuators=new WeakMap();
+   function render(model,pose,size,show,map,view,hurt,time=0,boost=false,env={}){
+     const p=env.airframe,d=p?.parts,demo=env.demo?Math.sin(time*1.55):0;
+     let brake=p?.braking?1:Math.max(0,-demo);
+     const power=boost?1:Math.min(1,env.throttle??(.7+.27*demo));
+     let gear=env.gear??(p?.deckLaunch!=null?clamp((36-p.y)/17,0,1):0);
+     let nozzle=boost?.103:power*.12-.125;
+     if(p&&model.rig){
+       let a=actuators.get(p);
+       if(!a||a.life!==p.life||time<a.time||time-a.time>.5){
+         a={brake,gear,nozzle,time,life:p.life};actuators.set(p,a)
+       }
+       const step=1-Math.exp((a.time-time)*9);
+       brake=a.brake+=(brake-a.brake)*step;
+       gear=a.gear+=(gear-a.gear)*step;
+       nozzle=a.nozzle+=(nozzle-a.nozzle)*step;
+       a.time=time
+     }
+     const empty=p?.missileWait>0&&p.mount>0?(p.mount-1)%model.ports.length:-1;
+     function motion(program){
+       gl.uniform4f(program.controls,p?.roll??demo,(p?.pitch??demo*.36)*1.42,brake,nozzle);
+       gl.uniform4f(program.systems,env.still?0:time*6*(1-(d?.[3]||0)*.009),gear,empty,
+         env.still?0:Math.abs(p?.roll??demo)+Math.sin(time*33)*.14);
+       gl.uniform4f(program.wear,(d?.[0]||0)*.01,(d?.[1]||0)*.01,(d?.[2]||0)*.01,(d?.[3]||0)*.01)
+     }
      if(gl.isContextLost())return null;
      if(canvas.width!==size)canvas.width=canvas.height=size;
      if(model!==current){
@@ -428,11 +643,11 @@ const AlloyRenderer=(()=>{
      const horizontal=Math.hypot(l,r),a=horizontal<1e-6?1:r/horizontal,b=horizontal<1e-6?0:-l/horizontal;
      const lightSpace=[a,0,b,u*b,r*a-l*b,-u*a,-l,-u,-r].map(v=>v/17.8);
      gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,shadowSize,shadowSize);
-     gl.useProgram(depth.p);gl.uniformMatrix3fv(depth.lightSpace,false,lightSpace);gl.uniform1i(depth.casting,1);
+     gl.useProgram(depth.p);motion(depth);gl.uniformMatrix3fv(depth.lightSpace,false,lightSpace);gl.uniform1i(depth.casting,1);
      gl.uniform1f(depth.focal,67);gl.clear(gl.DEPTH_BUFFER_BIT);
      gl.drawElements(gl.TRIANGLES,length,gl.UNSIGNED_INT,0);
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,size,size);
-     gl.useProgram(color.p);gl.uniform1i(color.casting,0);
+     gl.useProgram(color.p);motion(color);gl.uniform1i(color.casting,0);
      gl.uniformMatrix3fv(color.lightSpace,false,lightSpace);gl.uniformMatrix3fv(color.pose,false,pose);gl.uniformMatrix3fv(color.eye,false,view);
      gl.uniform1f(color.focal,show?78:67);gl.uniform1f(color.dusk,map);gl.uniform3fv(color.sun,sun);
      gl.uniform1i(color.ultra,model.ultra?1:0);gl.uniform4fv(color.glass,model.glass);gl.uniform1i(color.hasSky,!!environment);gl.uniform1f(color.damaged,hurt);

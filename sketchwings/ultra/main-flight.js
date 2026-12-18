@@ -195,7 +195,7 @@ function setView(which){
  $$('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===which))
 }
 $$('[data-view]').forEach(b=>b.onclick=()=>{zoom=1;setView(b.dataset.view);SFX.play('tap')});
-if(matchMedia('(any-pointer: coarse)').matches)$('#previewHelp').lastChild.textContent='Drag or pinch';
+if(matchMedia('(any-pointer: coarse)').matches)$('#previewHelp').lastChild.textContent='Drag down for gear · Pinch to zoom';
 const orbitPoint=e=>({x:e.clientX,y:e.clientY,id:e.pointerId});
 const spread=()=>Math.max(6,Math.hypot(dragging.x-pinch.x,dragging.y-pinch.y));
 orbit.onpointerdown=e=>{
@@ -213,7 +213,7 @@ orbit.onpointermove=e=>{
    return
  }
  if(dragging.id!==e.pointerId)return;
- spin-=(e.clientX-dragging.x)*.010;tilt=clamp(tilt+(e.clientY-dragging.y)*.008,-PI/2,.48);
+ spin-=(e.clientX-dragging.x)*.010;tilt=clamp(tilt+(e.clientY-dragging.y)*.008,-PI/2,PI*.49);
  dragging.x=e.clientX;dragging.y=e.clientY
 };
 orbit.onpointerup=orbit.onpointercancel=orbit.onlostpointercapture=e=>{
@@ -346,7 +346,7 @@ function display(dt){
  }
  const bank=motion?-.104+.045*Math.sin(theta*2):0;
  const pose=motion?viewMatrix(basis(v.yaw,tilt,v.roll),basis(yaw,0,bank)):basis(spin,tilt);
- const settings={map:Math.min(1,place),view:eye,dpr,moving:motion||!!dragging};
+ const settings={map:Math.min(1,place),view:eye,dpr,moving:motion||!!dragging,gear:clamp((tilt-.04)*2.6,0,1),demo:motion&&!launching,still:lowMotion.matches};
  if(launching&&displayTime<1.47){
     const t=clamp(displayTime/.78,0,1),f=clamp((displayTime-.78)/.69,0,1),lift=f*f*(3-2*f);
     g.save();
@@ -1068,7 +1068,7 @@ function flightSpan(p,depth){
 function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
  if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
- if(p.id===0)renderer.render(ctx,Dynamics.damaged(model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr});
+ if(p.id===0)renderer.render(ctx,Dynamics.damaged(model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr,airframe:p});
  else ChalkPilots.fly(ctx,Dynamics.damaged(p.recordedDesign||(online()?Online.aircraft(p):p.design),p.parts),q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
  if(!p.id&&ctx===g&&time===sim.time)panels(ctx,q.x,q.y,span,m,time-flashAt,false);
  if(p.id>0)ctx.restore();
@@ -1862,7 +1862,7 @@ document.addEventListener('keydown',e=>{
    if(modal.open)return;
    if(e.code==='KeyH'&&!e.repeat||e.code==='Escape'&&clearView){hideControls(!clearView);return}
    if(e.code==='Escape')back();
-   if(e.key.startsWith('Arrow')){e.preventDefault();setView('');spin+=e.code==='ArrowLeft'?.14:e.code==='ArrowRight'?-.14:0;tilt=clamp(tilt+(e.code==='ArrowUp'?-.09:e.code==='ArrowDown'?.09:0),-PI*.5,.48)}
+   if(e.key.startsWith('Arrow')){e.preventDefault();setView('');spin+=e.code==='ArrowLeft'?.14:e.code==='ArrowRight'?-.14:0;tilt=clamp(tilt+(e.code==='ArrowUp'?-.09:e.code==='ArrowDown'?.09:0),-PI*.5,PI*.49)}
    return
  }
  if(state==='pause'&&e.code==='KeyP'&&!e.repeat){resume();return}
