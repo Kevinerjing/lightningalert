@@ -868,6 +868,9 @@ class PlaneRenderer {
   if(size!==this.canvas.width||!this.image){
     this.canvas.width=this.canvas.height=size;this.image=this.g.createImageData(size,size);this.zbuf=new Float32Array(size*size);
   }
+  // Keep the CPU battle budget unchanged. In the hangar, add the same
+  // static hardware and deploy the gear when inspecting the underside.
+  if(show&&model.rig)model=inspectionMesh(model,env.gear>.5);
   const vv=model.v,tt=model.tri,tex=model.pixels;
   if(!this.trans||this.trans.length!==vv.length/2)this.trans=new Float32Array(vv.length/2);
   const trans=this.trans,pix=this.image.data,zbuf=this.zbuf;
@@ -1151,4 +1154,20 @@ function mechanicalParts({v,q,face,tag,model,sample,fans,axis,width,length,close
    }
    point=v
  }
+}
+
+const inspectionCache=new WeakMap();
+function inspectionMesh(model,gear){
+ let variants=inspectionCache.get(model);
+ if(!variants){variants=[];inspectionCache.set(model,variants)}
+ if(variants[+gear])return variants[+gear];
+ const r=model.rig,extra=[];
+ for(let i=0;i<r.tri.length;i+=4){
+   const type=r.motion[r.tri[i]]&255;
+   if(type===10||type===12&&!gear)continue;
+   extra.push(r.tri[i],r.tri[i+1],r.tri[i+2],r.tri[i+3])
+ }
+ const v=new Float32Array(model.v.length+r.v.length),tri=new Int32Array(model.tri.length+extra.length);
+ v.set(model.v);v.set(r.v,model.v.length);tri.set(model.tri);tri.set(extra,model.tri.length);
+ return variants[+gear]={...model,v,tri,normal:null,rig:null}
 }

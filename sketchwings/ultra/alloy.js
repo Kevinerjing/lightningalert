@@ -675,8 +675,24 @@ const AlloyRenderer=(()=>{
 function softwareAlloy(model,m,view,map,light){
  const n=model.v.length/6;
  if(!model.normal){
-   const mesh=alloyMesh(model).data;model.normal=new Float32Array(n*3);
-   for(let i=0;i<n;i++)for(let j=0;j<3;j++)model.normal[i*3+j]=mesh[i*12+3+j]
+   // Only the paint mesh uses smooth normals in software. Do not allocate
+   // the expanded GPU stream or its flat-shaded triangles on CPU devices.
+   const v=model.v,t=model.tri,normal=model.normal=new Float32Array(n*3);
+   for(let i=0;i<t.length;i+=4){
+     if(t[i+3])continue;
+     const a=t[i]*6,b=t[i+1]*6,c=t[i+2]*6;
+     const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2],u=v[c]-v[a],h=v[c+1]-v[a+1],w=v[c+2]-v[a+2];
+     const A=y*w-z*h,B=z*u-x*w,C=x*h-y*u;
+     for(let j=i;j<i+3;j++){
+       const p=t[j]*3;normal[p]+=A;normal[p+1]+=B;normal[p+2]+=C
+     }
+   }
+   for(let p=0;p<n*3;p+=3){
+     const len=Math.sqrt(normal[p]**2+normal[p+1]**2+normal[p+2]**2);
+     if(len>1e-8){normal[p]/=len;normal[p+1]/=len;normal[p+2]/=len}
+     else normal[p+1]=1
+   }
+
  }
  const normals=model.normal,v=model.v,s=drawVista.light(map),glass=model.glass;
  const [x,y,z]=[0,3,6].map(i=>view[i]*s[0]+view[i+1]*s[1]+view[i+2]*s[2]);

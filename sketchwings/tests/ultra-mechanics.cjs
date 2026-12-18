@@ -36,6 +36,14 @@ for(const model of list){
  if(model.rig&&model.jet)assert.deepEqual([...new Set(Array.from(model.rig.motion,x=>x&255))].sort((a,b)=>a-b),Array.from({length:14},(_,i)=>i));
  if(!model.ultra)assert.equal(model.rig,undefined)
 }
+global.drawVista={light:()=>[-.6,.0,.8]};
+for(const model of [m,inspectionMesh(m,false),inspectionMesh(m,true),list[4]]){
+ const mesh=alloyMesh(model),n=model.v.length/6,light=new Float32Array(n*2);
+ softwareAlloy(model,basis(.2,-.3),basis(0),0,light);
+ assert(light.every(Number.isFinite));
+ for(let i=0;i<n;i++)for(let j=0;j<3;j++)assert.equal(model.normal[i*3+j],mesh.data[i*13+j+3]);
+}
+assert(inspectionMesh(m,true).tri.length>inspectionMesh(m,false).tri.length);
 // Validate binding of geometry, animation and shadow passes without a window.
 const calls=[],gl=new Proxy({
  FRAMEBUFFER_COMPLETE:1,COMPILE_STATUS:2,LINK_STATUS:3,
