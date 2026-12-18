@@ -136,7 +136,7 @@
     // A quick sketch favors repeated passes, broad wings favor turning,
     // and heavy builds stay stable through a climb.
     const tendency = cruise>=116 ? 1 : maxHp>=109 ? 2 : agility>=1.47 ? 0 : id%3;
-    return {maxHp,cruise,agility,rate,ports,tendency,
+    return {maxHp,cruise:cruise*.75,agility,rate,ports,tendency,
       inertia:clamp(1+(maxHp-98)*.0035,.85,1.29)};
   }
   function playerStats({hp=95, speed=65, rate=4.5, ports=[], agility}) {

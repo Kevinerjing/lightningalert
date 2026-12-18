@@ -252,7 +252,7 @@ globalThis.SeaRoles=(()=>{
  // Arcade steering remains responsive at low speed; each axis is checked
  // separately so a stopped hull can reverse course or safely change depth.
  function steer(w,v,dt,cmd){
-   const max=v.sub?20:26,rate=v.sub?.90:.27;
+   const max=(v.sub?20:26)*.75,rate=v.sub?.90:.27;
    let a=pose(w,v);
    const throttle=clamp(cmd.throttle??.75,v.sub?.45:-1,1);
    const desired=cmd.brake?0:throttle*max*(throttle<0?.45:cmd.boost?1.12:1);
