@@ -35,3 +35,13 @@ const wall={size:64,unit:1,bed:Float32Array.from({length:4096},(_,i)=>i%64>34?0:
 const test={x:0,y:-16,z:0,yaw:0,age:.25};
 assert(SeaRoles.chase(test,wall).x<0,'camera swaps sides when a cliff obscures the release');
 assert.equal(SeaRoles.chase(test,{...wall,bed:new Float32Array(4096)}),null);
+// The native-density layer is reused only while the exterior camera is locked.
+global.document={createElement:()=>createCanvas(1,1)};
+let copies=0;
+const draw=g.drawImage.bind(g);
+g.drawImage=(...args)=>{assert(args[3]>0&&args[4]>0);copies++;draw(...args)};
+const aft={x:23,y:-6,z:-70,yaw:-.317,pitch:-.17,roll:0,cx:420,cy:240};
+paint(-1,'locked',aft);paint(-.98,'locked2',aft);
+assert.equal(copies,2);
+paint(.06,'release');
+assert.equal(copies,2);

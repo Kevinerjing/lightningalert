@@ -619,7 +619,9 @@ globalThis.SeaRoles=(()=>{
        const [x,y,z]=pts[0],slope=(l[1]-h[1])/(h[0]-l[0])*cos(PI/n);
        const u=cos((a+b)/2),v=sin((a+b)/2)/.83;
        f.plane=[u,v,slope,x*u+y*v+z*slope];
-       f.tile=j;f.sun=Math.max(0,v)
+       f.tile=j;f.sun=Math.max(0,v);
+       const rgb=c.match(/\d+/g).map(Number);
+       f.colors=Array.from({length:8},(_,i)=>'rgb('+rgb.map((x,k)=>x+i*[2,4,4][k]).join(',')+')')
      }
      out.push(f)
    }
@@ -642,6 +644,7 @@ globalThis.SeaRoles=(()=>{
    return parts
  }
  const doors=Array.from({length:13},(_,i)=>bow(i/12));
+ const closeParts=doors.map(pair=>[...shell,...sail,...fittings,...closeHull,...pair]);
  const dart=[];
  lathe(dart,[[-3.7,.12],[-3.43,.26],[-3.22,.24],[-3.16,.36],[-2.38,.53],[-2.25,.54],[-2.16,.54],[-1.97,.54],[.72,.54],[.78,.54],[1.73,.54],[1.95,.54],[2.04,.54],[2.59,.52],[2.94,.43],[3.19,.24],[3.26,.01]],24,
   (j,a)=>{
@@ -699,6 +702,31 @@ globalThis.SeaRoles=(()=>{
    simpleProp.push({pts:[at(.56,-.19),at(2.85,-.57),at(3.8,-.37),at(3.74,-.13),at(2,.38),at(.56,.38)],c:'#6b7b7d',spin:true})
  }
  const propPhases=new Map();
+ // A locked chase camera sees an invariant silhouette. Cache one transparent
+ // layer at native pixel density. Never cache the screw, spray or projectiles.
+ let chaseLayer=null;
+ function layerFor(g,W,H,cam,s,ex,ey,ez,t,motion){
+   if(typeof document==='undefined'||!g.getTransform||s.owner!==0||s.hp<=0||ez> -52||
+     Math.abs(ex)>28||Math.abs(ey)>22||Math.abs(motion.turn)+Math.abs(motion.dive)>.015)return null;
+   const tr=g.getTransform(),r=tr.a;
+   if(tr.b||tr.c||tr.d!==r||tr.e||tr.f||r<=0||W*H*r*r>3600000)return null;
+   const key=[W,H,r,cam.cx,cam.cy,cam.f,cam.pitch,cam.roll,angle(cam.yaw-s.yaw),ex,ey,ez,s.scope||0].map(v=>Math.round(v*10000)).join('/');
+   if(!chaseLayer){
+     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+     if(!ctx)return null;
+     chaseLayer={canvas,ctx}
+   }
+   const layer=chaseLayer,w=Math.round(W*r),h=Math.round(H*r);
+   layer.reuse=layer.key===key&&t>=layer.t&&t-layer.t<.16;
+   if(!layer.reuse){
+     if(layer.canvas.width!==w||layer.canvas.height!==h){layer.canvas.width=w;layer.canvas.height=h}
+     layer.ctx.setTransform(r,0,0,r,0,0);
+     layer.ctx.clearRect(0,0,W,H);
+     layer.t=t;layer.key=key
+   }
+   layer.r=r;
+   return layer
+ }
  function render(g,f,t,project,cam,W,H,under=false,chart=null){
    if(!f?.subs)return;
    const visible=(x,y,z)=>terrainVisible(chart,cam,x,y,z);
@@ -735,58 +763,79 @@ globalThis.SeaRoles=(()=>{
      Object.assign(motion,{yaw:s.yaw,y:s.y,turn:mix(old?.turn||0,turn,.27),dive:mix(old?.dive||0,dive,.27)});
      const shot=near&&f.torpedoes.find(q=>q.age<1.15&&q.team===s.team&&q.owner===s.owner&&hypot(q.x-s.x-sy*(32+52*q.age),q.z-s.z-cy*(32+52*q.age))<46);
      const open=shot?clamp(Math.min(.42+shot.age*9,(1.14-shot.age)*3),0,1):0;
-     const parts=near?[...shell,...sail,...fittings,...closeHull,...doors[Math.round(open*12)]]:hull;
+     const parts=near?closeParts[Math.round(open*12)]:hull;
      // Omit only back-facing panels of a fully submerged closed hull.
      // Periscope, appendages and cutaway surface views remain double sided.
      const dx=cam.x-s.x,dz=cam.z-s.z;
      const ex=dx*cy-dz*sy,ey=cam.y-s.y+sink,ez=dx*sy+dz*cy;
      const cull=under&&hypot(ex,ey,ez)>9&&s.y-sink<-5;
-     const faces=[];
-     for(const f of [...parts,...scopeMesh(s),...(near?propeller:simpleProp)]){
-       if(cull&&f.plane){
-         const n=f.plane;
-         if(n[0]*ex+n[1]*ey+n[2]*ez<n[3]-.001)continue
-       }
-       const p=[],screen=[];
-       let depth=0,exposed=under;
-       for(const q of f.pts){
-         let local=q;
-         if(f.spin)local=[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]];
-         else if(!f.plane&&q[2]<-21){
-           const arm=-21-q[2];
-           if(Math.abs(q[0])<.5&&Math.abs(q[1])>=1&&q[2]>-29)local=[motion.turn*arm*.36,q[1],q[2]];
-           else if(Math.abs(q[0])>=2&&Math.abs(q[1])<1)local=[q[0],q[1]+motion.dive*arm*.39,q[2]]
-         }
-         const pt=transform(local);
-         const projected=project(pt[0],pt[1],pt[2]);
-         if(pt[1]>-.5)exposed=true;
-         depth+=projected.d;p.push(pt);screen.push(projected)
-       }
-       if(exposed&&!screen.every(a=>a.x<0)&&!screen.every(a=>a.x>W)&&!screen.every(a=>a.y<0)&&!screen.every(a=>a.y>H))faces.push({c:f.c,p,screen,d:depth/p.length,tile:f.tile,sun:f.sun})
-     }
-     faces.sort((a,b)=>b.d-a.d);
      const checks=[-31,0,31].flatMap(z=>[0,8].map(y=>visible(...transform([0,y,z]))));
      if(!checks.some(Boolean))continue;
      const partial=!checks.every(Boolean);
-     const haze=under?clamp((center.d-85)/370,0,.76):0;
-     for(const face of faces)if(!partial||faceVisible(face.p)){
-       polygon(g,project,face.p,face.c,W,H,1-haze,face.screen);
-       if(!face.tile||face.screen.some(a=>a.d<2))continue;
-       // Seal antialiased facet edges, then add an irregular moving light band.
-       g.strokeStyle=face.c;g.lineWidth=.81;g.stroke();
-       if(near&&face.sun>.01){
-         const [a,b,c]=face.screen;
-         g.lineWidth=.45;g.globalAlpha=.28;g.strokeStyle='#071720';g.beginPath();g.moveTo(b.x,b.y);g.lineTo(c.x,c.y);g.stroke()
+     const layer=near&&cull&&!partial&&!shot&&layerFor(g,W,H,cam,s,ex,ey,ez,t,motion);
+     function drawParts(g,geometry){
+       const faces=[];
+       const recording=layer&&g===layer.ctx;
+       let left=W,top=H,right=0,bottom=0;
+       for(const f of geometry){
+         if(cull&&f.plane){
+           const n=f.plane;
+           if(n[0]*ex+n[1]*ey+n[2]*ez<n[3]-.001)continue
+         }
+         const p=[],screen=[];
+         let depth=0,exposed=under,mask=15;
+         for(const q of f.pts){
+           let local=q;
+           if(f.spin)local=[q[0]*cs-q[1]*sn,q[0]*sn+q[1]*cs,q[2]];
+           else if(!f.plane&&q[2]<-21){
+             const arm=-21-q[2];
+             if(Math.abs(q[0])<.5&&Math.abs(q[1])>=1&&q[2]>-29)local=[motion.turn*arm*.36,q[1],q[2]];
+             else if(Math.abs(q[0])>=2&&Math.abs(q[1])<1)local=[q[0],q[1]+motion.dive*arm*.39,q[2]]
+           }
+           const pt=transform(local);
+           const projected=project(pt[0],pt[1],pt[2]);
+           if(pt[1]>-.5)exposed=true;
+           if(recording){
+             left=Math.min(left,projected.x);right=Math.max(right,projected.x);
+             top=Math.min(top,projected.y);bottom=Math.max(bottom,projected.y)
+           }
+           mask&=(projected.x<0?1:projected.x>W?2:0)|(projected.y<0?4:projected.y>H?8:0);
+           depth+=projected.d;p.push(pt);screen.push(projected)
+         }
+         if(exposed&&!mask)faces.push({c:f.c,p,screen,d:depth/p.length,tile:f.tile,sun:f.sun,colors:f.colors})
        }
-       const [x,y,z]=face.p[0];
-       const band=sin(.57*z+.71*x+t)+sin(.83*x-.48*z+t*.65);
-       if(under&&face.sun&&band>1){
-         g.fillStyle='#82f5ea';g.globalAlpha=(band-1)*.16*face.sun*clamp(1+s.y/80,0,1);g.fill()
+       if(recording){
+         const r=layer.r;
+         layer.x=Math.max(0,Math.floor(left*r)-2);layer.y=Math.max(0,Math.floor(top*r)-2);
+         layer.w=Math.min(layer.canvas.width,Math.ceil(right*r)+2)-layer.x;
+         layer.h=Math.min(layer.canvas.height,Math.ceil(bottom*r)+2)-layer.y
        }
-       if(face.tile%2===0){
-         const [a,b]=face.screen;g.globalAlpha=.42;g.strokeStyle='#081722';g.lineWidth=.68;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()
+       faces.sort((a,b)=>b.d-a.d);
+       const haze=under?clamp((center.d-85)/370,0,.76):0;
+       for(const face of faces)if(!partial||faceVisible(face.p)){
+         // The screen bounds were tested during projection. Fill once per panel,
+         // folding shaft light into the material instead of overpainting edges.
+         const pts=face.screen;
+         if(pts.some(a=>a.d<2))continue;
+         let color=face.c;
+         if(under&&face.sun){
+           const [x,y,z]=face.p[0];
+           const band=sin(.57*z+.71*x+t)+sin(.83*x-.48*z+t*.65);
+           if(band>1)color=face.colors[Math.min(7,Math.floor((band-1)*face.sun*clamp(1+s.y/80,0,1)*8))]
+         }
+         g.globalAlpha=1-haze;g.fillStyle=color;g.beginPath();
+         g.moveTo(pts[0].x,pts[0].y);
+         for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);
+         g.closePath();g.fill()
        }
      }
+     if(layer){
+       if(!layer.reuse)drawParts(layer.ctx,[...parts,...scopeMesh(s)]);
+       g.globalAlpha=1;
+       const {x,y,w,h,r}=layer;
+       if(w>0&&h>0)g.drawImage(layer.canvas,x,y,w,h,x/r,y/r,w/r,h/r);
+       drawParts(g,propeller)
+     }else drawParts(g,[...parts,...scopeMesh(s),...(near?propeller:simpleProp)]);
      if(shot&&under&&near)for(let j=0;j<39;j++){
        const u=shot.age,pt=transform([(1+u*3)*cos(j*2.4),sin(j*2.4)*(1+u)+u*u*(j%8),30.8+u*(j%6)]);
        const a=project(...pt);if(a.d<3||!visible(...pt))continue;
