@@ -466,6 +466,14 @@ globalThis.NavalFleet=(()=>{
        for(const q of [-1,1]){pipe([x+q*1.65,y,z],[x,y+h*.58,z],.11,'#88989b',5);pipe([x+q*2.3,y+h*.77,z],[x+q*2.3,y+h*.77+1.8,z],.045,'#b9c5c4',4)}
        for(const [dx,dz] of [[-1.55,1.2],[1.55,1.2]]){pipe([x,y+h*.40,z],[x+dx,y+h*.40,z+dz],.12,'#7d8b90',6);tube([x+dx,y+h*.40,z+dz],[x+dx,y+h*.40+.55,z+dz],.32,.45,'#abb5b4',8);tube([x+dx,y+h*.40+.55,z+dz],[x+dx,y+h*.40+1.09,z+dz],.45,.10,'#c0c9c7',8)}
      });
+     // Port and starboard lenses, backed by a bracket at each yardarm.
+     use(fine,()=>{
+       for(const side of [-1,1]){
+         const u=x+side*2.3,v=y+h*.77;
+         solid(u,z,v,.40,.36,.15,'#455961','#889a9c');
+         solid(u,z,v+.15,.28,.26,.28,side<0?'#dd523c':'#39bc95',side<0?'#ffad87':'#a5ffdd')
+       }
+     });
      // Rotating fictional scanning panel purely for scenery, not a simulated radar.
      use(fine,()=>{
        for(const q of [-1,1]){pipe([x,y+h+1.7,z],[x+q*2.2,y+h*.77,z],.028,'#849598',4);pipe([x+q*2.15,y+h*.77,z],[x+q*1.65,y+h*.22,z-.6],.028,'#849598',4)}
@@ -484,7 +492,23 @@ globalThis.NavalFleet=(()=>{
          tube([dx*size,.44*size,(aa?2.22:2.82)*size],[dx*size,.44*size,(aa?2.30:2.92)*size],(aa?.116:.18)*size,(aa?.116:.18)*size,'#4c5b61',10);
        }
        solid(0,-.28*size,.78*size,.52*size,.60*size,.12*size,'#5c6a6d','#89989a',.25);
-     });moving.push({kind:aa?'aa':'main',x,y:y+.48*size,z,geom,park:0})
+     });
+     const trim=[];
+     use(trim,()=>{
+       const plate=(a,b,c,d,color)=>add([[a,.905,b],[c,.905,b],[c,.905,d],[a,.905,d]].map(p=>p.map(n=>n*size)),color);
+       plate(-.17,-.49,.17,-.07,'#36454c');
+       for(let j=0;j<4;j++)plate(-.15,-.46+j*.10,.15,-.42+j*.10,'#adbcbf');
+       for(const side of [-1,1]){
+         const X=side*.61*size;
+         pipe([X,.79*size,-.65*size],[X,.79*size,.30*size],.038,'#c1caca',4);
+         for(const z of [-.6,.24])pipe([X,.65*size,z*size],[X,.79*size,z*size],.04,'#495a61',4)
+       }
+       for(const dx of (aa?[-.21,.21]:[0])){
+         const r=(aa?.074:.128)*size;
+         add(Array.from({length:10},(_,i)=>[dx*size+r*cos(i*T/10),.44*size+r*sin(i*T/10),(aa?2.305:2.925)*size]),'#19242a')
+       }
+     });
+     moving.push({trim,kind:aa?'aa':'main',x,y:y+.48*size,z,geom,park:0})
    };
    // Five continuous hull bands: keel, bilge, oxide paint, boot stripe, freeboard.
    const sections=[[-1,.53],[-.96,.75],[-.87,.91],[-.70,.98],[-.45,1],[-.15,1],[.14,1],[.39,.96],[.59,.85],[.76,.63],[.90,.34],[1,.025]];
@@ -822,7 +846,7 @@ globalThis.NavalFleet=(()=>{
        // fictional projectile for this vessel, without changing game logic.
        const r=m.kind==='radar'?null:f.rounds.slice().reverse().find(r=>r.source===s.id&&(m.kind==='aa')===(r.kind===1));
        const yaw=m.kind==='radar'?t*.72+s.id:r?atan2(r.to[0]-r.from[0],r.to[2]-r.from[2])-s.yaw:m.park||0,c=cos(yaw),k=sin(yaw);
-       for(const e of m.geom){
+       for(const e of near&&m.trim?m.geom.concat(m.trim):m.geom){
          if(!medium&&e.area<.15)continue;
          const at=([x,y,z])=>[m.x+c*x+k*z,m.y+y,m.z-k*x+c*z];
          moving.push({pts:e.pts.map(at),center:at(e.center),c:e.c})

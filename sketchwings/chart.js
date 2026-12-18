@@ -64,7 +64,7 @@ globalThis.FlightChart=(()=>{
    if(fill){g.fillStyle=fill;g.fill()}
    if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke()}
  }
- function coast(g,id,cx,cz,yaw,scale,r,returning){
+ function coast(g,id,cx,cz,yaw,scale,r,returning,sea=false){
    const map=charts[id]??(charts[id]=bake(id));
    g.save();g.rotate(-yaw);g.scale(scale,-scale);g.translate(-cx,-cz);
    if(map)g.drawImage(map.canvas,map.origin,map.origin,map.span,map.span);
@@ -73,18 +73,23 @@ globalThis.FlightChart=(()=>{
    for(let i=Math.ceil((cx-side)/250)*250;i<cx+side;i+=250){g.moveTo(i,cz-side);g.lineTo(i,cz+side)}
    for(let j=Math.ceil((cz-side)/250)*250;j<cz+side;j+=250){g.moveTo(cx-side,j);g.lineTo(cx+side,j)}
    g.lineWidth=.6/scale;g.strokeStyle='#d2fff622';g.stroke();
+   // The flight return circle does not constrain naval movement.
+   if(!sea){
    // The dashed line follows the same return boundary used in flight.
    g.beginPath();g.rect(cx-side,cz-side,side*2,side*2);g.moveTo(977,0);g.arc(0,0,977,0,tau);
    g.fillStyle='#04152a58';g.fill('evenodd');
+   }
    if(map?.bridge){
      const [[x0,z0],[x1,z1]]=map.bridge;
      g.beginPath();g.moveTo(x0,z0);g.lineTo(x1,z1);
      g.lineWidth=2.5/scale;g.strokeStyle='#142b3d';g.stroke();
      g.lineWidth=1.1/scale;g.strokeStyle='#dde3d3';g.stroke()
    }
-   if(wide&&map?.lights)for(const [x,,z] of map.lights)disk(g,x,z,1.4/scale,'#ffdc9d','#554638',.6/scale);
+   if(!sea&&wide&&map?.lights)for(const [x,,z] of map.lights)disk(g,x,z,1.4/scale,'#ffdc9d','#554638',.6/scale);
+   if(!sea){
    g.setLineDash([4/scale,3/scale]);
    disk(g,0,0,977,null,returning?'#ffcd66':'#efdfb38c',(returning?1.75:1)/scale);
+   }
    g.restore()
  }
  function rim(g,r,yaw){
@@ -193,14 +198,17 @@ globalThis.FlightChart=(()=>{
      g.restore()
    }
    g.restore();rim(g,r,yaw);
-   g.save();g.translate(me.x,me.y);
-   const a=small?6:8;
-   g.beginPath();g.moveTo(0,-a-2);g.lineTo(a*.78,a);g.lineTo(0,a*.58);g.lineTo(-a*.78,a);g.closePath();
-   g.fillStyle='#fff';g.strokeStyle='#081a2c';g.lineWidth=1.65;g.fill();g.stroke();g.restore();
+   ownship(g,me.x,me.y,small);
    // A visible handle advertises that tapping the map changes its scale.
    g.translate(b,b);disk(g,0,0,br,'#102938','#cce6eecc',1.15);
    g.strokeStyle='#fff';g.lineWidth=1.8;g.lineCap='round';g.beginPath();
    g.moveTo(-4,0);g.lineTo(4,0);if(!wide){g.moveTo(0,-4);g.lineTo(0,4)}g.stroke();g.restore()
  }
- return Object.freeze({draw,frame,contains,tap,toggle})
+ function ownship(g,x,y,small){
+   g.save();g.translate(x,y);
+   const a=small?6:8;
+   g.beginPath();g.moveTo(0,-a-2);g.lineTo(a*.78,a);g.lineTo(0,a*.58);g.lineTo(-a*.78,a);g.closePath();
+   g.fillStyle='#fff';g.strokeStyle='#081a2c';g.lineWidth=1.65;g.fill();g.stroke();g.restore();
+ }
+ return Object.freeze({draw,frame,contains,tap,toggle,rim,coast,ownship})
 })();
