@@ -73,6 +73,7 @@ const codes=new Map();
 async function pilot(name,room,BroadcastChannel,options={},expected){
   let failure;
   const tab=vm.createContext({
+    Kanata:{ready:!options.cold,async load(){this.ready=true}},
     Missiles:{current:{code:'a'},decode:()=>({code:'a'})},PilotLog:{badgeCode:noop,rankName:noop},Peer,Dogfight,OnlineState,SeaRoles,NavalFleet,ChalkPilots,BroadcastChannel,window:{addEventListener:noop},
     crypto:{getRandomValues:a=>a.map(()=>++seed + Math.floor(seed/32))},performance:{now:()=>time},
     setTimeout:schedule,setInterval:(run,ms)=>schedule(run,ms,ms),clearTimeout:clear,clearInterval:clear,
@@ -82,16 +83,22 @@ async function pilot(name,room,BroadcastChannel,options={},expected){
   });
   source.runInContext(tab);
   const game=tab.Online;
-  game.setup({map:()=>0,fleetEnabled:()=>options.fleetEnabled===true,subEnabled:()=>options.subEnabled===true,role:()=>options.role||'pilot',prepare:()=>({ports:[[0,8]]}),note:noop,start:(world,map)=>{
+  game.setup({map:()=>options.map||0,fleetEnabled:()=>options.fleetEnabled===true,subEnabled:()=>options.subEnabled===true,role:()=>options.role||'pilot',prepare:()=>({ports:[[0,8]]}),note:noop,start:(world,map)=>{
     NavalFleet.configure(world,map,world.fleetEnabled);
     if(world.fleet){SeaRoles.configure(world,world.subEnabled);if(world.time<.1&&world.roleRequest!=='pilot'&&!SeaRoles.vessel(world,0))SeaRoles.assign(world,0,world.roleRequest)}
   }});
   await game.join(name,room,options);advance();if(!game.active&&BroadcastChannel)advance(350);
+  if(options.cold){await new Promise(resolve=>setImmediate(resolve));advance(160)}
   if(expected){assert.match(failure,expected);assert(!game.active);return}
   assert(!failure,failure);assert(game.active);return game
 }
 const humans=game=>game.world.planes.filter(p=>p.human).length;
 (async()=>{
+  const k1=await pilot('North','KANATA',null,{map:3,fleetEnabled:true});
+  const k2=await pilot('South','KANATA',null,{cold:true});
+  assert(k1.world.kanata&&k2.world.kanata&&!k1.world.fleet&&!k2.world.fleet);
+  assert.equal(humans(k2),2);
+  k2.stop();k1.stop();
   // Two anonymous quick matches share one arena. Private codes stay separate.
   const host=await pilot('Lark'),guest=await pilot('Piper');
   assert(host.hosting&&!guest.hosting);

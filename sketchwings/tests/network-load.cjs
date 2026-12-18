@@ -8,8 +8,11 @@ const {wire,broadcast}=vm.runInNewContext(src.replace("catch{c.close()}","catch(
 let seed=42;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 const make=n=>new Dogfight({teamSize:n/2,hp:95,speed:65,rate:5,ports:[[1,1],[-1,1]]});
-for(const mode of ['air','fleet','mixed'])for(const n of [2,4,6,10]){
+const gis=process.argv.includes('--kanata');
+if(gis)require('./kanata.cjs');
+for(const mode of (gis?['air']:['air','fleet','mixed']))for(const n of (gis?[10]:[2,4,6,10])){
  const w=make(n),cmd=[],links=new Map(),s={links},bytes=[],times=[];
+ if(gis){w.kanata=true;w.surface=Kanata.impact}
  Dynamics.configure(w,false,1,42);
  NavalFleet.configure(w,0,mode!=='air');SeaRoles.configure(w,true);
  let total=0,raw=0,frames=0;
@@ -18,8 +21,9 @@ for(const mode of ['air','fleet','mixed'])for(const n of [2,4,6,10]){
    assert(w.setHuman(id,'飞行员_'+id,{hp:95,speed:65,rate:5,ports:[[1,1],[-1,1]]}));
    if(mode==='mixed'&&id%5<2)assert(SeaRoles.assign(w,id,id%5?'sub':'ship'));
    cmd[id]={turn:.45,climb:0,fire:true,throttle:.6};
+   if(gis){p.x+=8300;p.z-=8200}
    if(!id)continue;
-   const guest=make(n);
+   const guest=make(n);guest.kanata=gis;
    links.set(id,{open:true,compact:true,dataChannel:{bufferedAmount:0},send(data){
      assert(data instanceof ArrayBuffer);
      const msg=wire.decode(data,this.prev);

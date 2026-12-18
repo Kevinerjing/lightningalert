@@ -49,7 +49,8 @@ globalThis.Rescue=(()=>{
    for(let i=0;i<n;i++){
      c.x+=dx/n;c.z+=dz/n;c.y=max(0,c.y-dy/n);
      const r=hypot(c.x,c.z);
-     if(r>1180){c.x*=1180/r;c.z*=1180/r}
+     if(world.kanata){c.x=max(-9999,min(9999,c.x));c.z=max(-9999,min(9999,c.z))}
+     else if(r>1180){c.x*=1180/r;c.z*=1180/r}
      const ground=surface?.(c.x,c.y,c.z,1)||(c.y<=1?'Ground':null);
      if(ground){
        c.land=surfaces.indexOf(ground);
@@ -81,9 +82,9 @@ globalThis.Rescue=(()=>{
    const c=p.rescue;
    return c?[c.age,c.wx,c.wy,c.wz,+c.ended,c.t,c.x,c.y,c.z,c.fall,c.holes,c.kick,c.land,+c.bonus].map(v=>Math.round(v*1000)/1000):null
  }
- function valid(r){
+ function valid(r,extent=1600){
    return r===null||Array.isArray(r)&&r.length===14&&
-     [8,1600,560,1600,2.1,5,1600,580,1600,170,3,1,4,1].every((m,i)=>
+     [8,extent,560,extent,2.1,5,extent,580,extent,170,3,1,4,1].every((m,i)=>
        Number.isFinite(r[i])&&r[i]<=m&&r[i]>=([1,3,6,8].includes(i)?-m:[5,11].includes(i)?-1:0))&&
      [10,12,13].every(i=>Number.isInteger(r[i]))
  }

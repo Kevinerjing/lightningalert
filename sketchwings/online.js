@@ -288,7 +288,7 @@ globalThis.Online=(()=>{
  function beginWorld(s){
    const pilots=ChalkPilots.squad(s.seed);
    const world=new Dogfight({...s.build,pilots,botArt:Missiles.bot,teamSize:s.teamSize,goal:s.teamSize<=2?6:12,duration:s.teamSize<=2?90:180,difficulty:'normal'});
-   world.fleetEnabled=s.fleetEnabled;world.subEnabled=s.subEnabled;world.roleRequest=s.role;
+   world.kanata=s.map===3;world.fleetEnabled=s.fleetEnabled;world.subEnabled=s.subEnabled;world.roleRequest=s.role;
    return world
  }
  function skin(s,id,shape){
@@ -485,11 +485,16 @@ globalThis.Online=(()=>{
    const introduce=()=>{if(valid())send(c,{type:'join',wire:1,target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,role:s.role,build:s.build,skin:s.skin})};
    c.on('open',introduce);
    c.on('close',lost);c.on('error',lost);
-   c.on('data',data=>{
+   c.on('data',function receiveGuest(data){
      if(!valid())return;
      const msg=typeof data==='string'?readMessage(data):c.admitted&&wire.decode(data,c.lastFrame);
      if(!msg){
        if(c.admitted&&typeof data!=='string'&&!c.waiting){c.waiting=true;send(c,{type:'resync'})}
+       return
+     }
+     if(c.loadingMap){
+       // A fresh full snapshot is requested after the map is ready.
+       if(msg.type==='skin'&&seat(msg.id))c.loadingMap.set(msg.id,data);
        return
      }
      if(!c.admitted){
@@ -503,7 +508,21 @@ globalThis.Online=(()=>{
          if(nextMatch())return;
          fail(s,'That room is full or finishing. Try another room.');return
        }
-       if(msg.type!=='welcome'||!seat(msg.id)||!msg.id||!Number.isInteger(msg.seed)||![0,1,2].includes(msg.map))return;
+       if(msg.type!=='welcome'||!seat(msg.id)||!msg.id||!Number.isInteger(msg.seed)||![0,1,2,3].includes(msg.map))return;
+       if(msg.map===3&&!Kanata.ready){
+         c.loadingMap=new Map();clearTimeout(s.probe);OnlineUI.status('Loading Kanata Lakes…');
+         const keep=setTimeout(()=>{if(valid())send(c,{type:'input'})},7800);
+         Kanata.load().then(()=>{
+           if(!valid())return;
+           const skins=c.loadingMap;c.loadingMap=null;
+           receiveGuest(data);
+           if(!c.admitted)return;
+           for(const packet of skins.values())receiveGuest(packet);
+           send(c,{type:'resync'});
+         },()=>{if(valid())fail(s,'Kanata Lakes requires WebGL 2 and a map download.')})
+         .finally(()=>clearTimeout(keep));
+         return;
+       }
        s.locked=!!msg.locked;s.resume=typeof msg.resume==='string'?msg.resume.slice(0,18):'';
        if(!validSize(msg.teamSize)||msg.id%5>=msg.teamSize||(!s.room&&msg.teamSize!==s.teamSize)){fail(s,'Incompatible team size.');return}
         s.entry='';s.self=msg.id;s.seed=msg.seed;s.map=msg.map;s.teamSize=msg.teamSize;
@@ -624,6 +643,7 @@ globalThis.Online=(()=>{
    s.timeout=setTimeout(()=>fail(s,'The match didn’t respond. Try again or choose a different room.'),16000);
    try{
      await library();if(session!==s)return;
+     if(s.map===3&&!Kanata.ready){await Kanata.load();if(session!==s)return}
      const model=hooks.prepare();
      if(!model){fail(s,'Draw or choose a plane first.');return}
      s.build=build({...blueprint,ports:model.ports});

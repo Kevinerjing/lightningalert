@@ -402,14 +402,15 @@
     fly(p,dt,cmd) {
       let turn=clamp(cmd.turn || 0),climb=clamp(cmd.climb || 0),boost=!!cmd.boost;
       let throttle=clamp(cmd.throttle??1,.45,1), brake=!!(cmd.brake||cmd.airbrake);
-      const r = Math.hypot(p.x,p.z);
-      if (r>977 && !p.returning && p.x*p.vx+p.z*p.vz>0) {
+      const r=this.kanata?Math.max(Math.abs(p.x),Math.abs(p.z)):Math.hypot(p.x,p.z);
+      if (r>(this.kanata?9750:977) && !p.returning && (this.kanata?
+          (Math.abs(p.x)>9750&&p.x*p.vx>0||Math.abs(p.z)>9750&&p.z*p.vz>0):p.x*p.vx+p.z*p.vz>0)) {
         p.returning=true;
         p.returnDir = Math.abs(p.roll)>.20 ? Math.sign(p.roll) : Math.sign(angle(Math.atan2(-p.x,-p.z)-p.yaw)) || 1;
       }
       if (p.returning) {
         const error=angle(Math.atan2(-p.x,-p.z)-p.yaw);
-        if (r<971 && Math.abs(error)<.72) p.returning=false;
+        if (r<(this.kanata?9744:971) && Math.abs(error)<.72) p.returning=false;
         else {
           turn=Math.abs(error)>2.35 ? p.returnDir : clamp(error*2.74);
           boost=brake=false; throttle=.86;
@@ -420,6 +421,10 @@
       const ratio=p.speed/p.cruise;
       const aero=this.climate&&!this.training?Dynamics.loads(this,p,dt,turn,climb):null;
       if(aero){turn=aero.turn;climb=aero.climb}
+      if(this.kanata&&!p.human&&p.y<155){
+        const floor=Kanata.elevation(p.x+p.vx*1.3,p.z+p.vz*1.3);
+        climb=Math.max(climb,clamp((floor+42-p.y)/30));
+      }
       const response=(time)=>1-Math.exp(-dt/(time*p.inertia*(aero?.response??1)));
       // Roll into a turn before the heading changes. At high speed the
       // aircraft flies a wider arc, with best handling near cruise.
@@ -444,8 +449,10 @@
       const x0=p.x,y0=p.y,z0=p.z;
       p.x+=p.vx*dt; p.y=clamp(p.y+p.vy*dt,this.training?90:0,560); p.z+=p.vz*dt;
       const radius=Math.hypot(p.x,p.z);
-      if (radius>1180) { p.x*=1180/radius; p.z*=1180/radius; }
-      if(!this.training && Math.min(y0,p.y)<90 && this.surface){
+      if(this.kanata){
+        p.x=clamp(p.x,-9999,9999);p.z=clamp(p.z,-9999,9999);
+      }else if (radius>1180) { p.x*=1180/radius; p.z*=1180/radius; }
+      if(!this.training && Math.min(y0,p.y)<(this.kanata?210:90) && this.surface){
         // Sample the full move so fast dives cannot skip a thin deck.
         const r=2.5*(this.flightModel?.(p)?.flightScale??1);
         const steps=Math.max(1,Math.ceil(p.speed*dt/1.5));

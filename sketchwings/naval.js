@@ -89,7 +89,7 @@ globalThis.NavalFleet=(()=>{
  // and never creates a launch countdown, fleet projectiles or ship hitboxes.
  function configure(w,map,enabled=true){
    w.fleetEnabled=enabled!==false;
-   if(w.training||map===2||!w.fleetEnabled){w.fleet=null;return null}
+   if(w.training||map===3||map===2||!w.fleetEnabled){w.fleet=null;return null}
    if(!w.fleet){w.fleet=create();startLaunch(w)}
    return w.fleet
  }

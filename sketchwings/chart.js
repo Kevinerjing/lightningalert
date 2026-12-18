@@ -23,6 +23,7 @@ globalThis.FlightChart=(()=>{
  // Bake small shaded-relief charts only once. Average the flight mesh's
  // elevation samples. A two-pass shore distance gives water depth bands.
  function bake(id){
+   if(id===3)return Kanata.chart();
    if(id===2)return Harbour.chart();
    const data=globalThis.drawCoast?.chart?.();
    if(!data)return null;
@@ -74,7 +75,7 @@ globalThis.FlightChart=(()=>{
    for(let j=Math.ceil((cz-side)/250)*250;j<cz+side;j+=250){g.moveTo(cx-side,j);g.lineTo(cx+side,j)}
    g.lineWidth=.6/scale;g.strokeStyle='#d2fff622';g.stroke();
    // The dashed line follows the same return boundary used in flight.
-   g.beginPath();g.rect(cx-side,cz-side,side*2,side*2);g.moveTo(977,0);g.arc(0,0,977,0,tau);
+   g.beginPath();g.rect(cx-side,cz-side,side*2,side*2);if(id===3)g.rect(-9750,-9750,19500,19500);else{g.moveTo(977,0);g.arc(0,0,977,0,tau)}
    g.fillStyle='#04152a58';g.fill('evenodd');
    if(map?.bridge){
      const [[x0,z0],[x1,z1]]=map.bridge;
@@ -84,7 +85,8 @@ globalThis.FlightChart=(()=>{
    }
    if(wide&&map?.lights)for(const [x,,z] of map.lights)disk(g,x,z,1.4/scale,'#ffdc9d','#554638',.6/scale);
    g.setLineDash([4/scale,3/scale]);
-   disk(g,0,0,977,null,returning?'#ffcd66':'#efdfb38c',(returning?1.75:1)/scale);
+   if(id===3){g.lineWidth=1.3/scale;g.strokeStyle=returning?'#ffcd66':'#efdfb38c';g.strokeRect(-9750,-9750,19500,19500)}
+   else disk(g,0,0,977,null,returning?'#ffcd66':'#efdfb38c',(returning?1.75:1)/scale);
    g.restore()
  }
  function rim(g,r,yaw){
@@ -127,7 +129,7 @@ globalThis.FlightChart=(()=>{
    const p=sim.player,yaw=p.yaw,s=sin(yaw),c=cos(yaw);
    const small=r<=54,br=small?9:11,b=(r+br*2.08)*.7071;
    hit={x,y,r,bx:x+b,by:y+b,touch:br+7};
-   const range=wide?1230:870,scale=(r-5)/range;
+   const range=wide?(id===3?14200:1230):870,scale=(r-5)/range;
    const cx=wide?0:p.x,cz=wide?0:p.z;
    const project=q=>{
      const a=q.x-cx,b=q.z-cz;

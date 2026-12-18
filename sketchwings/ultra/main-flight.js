@@ -335,7 +335,8 @@ function display(dt){
    yaw:yaw+spin,pitch:inclination,roll:motion?-.049+.046*Math.sin(theta*2):0,
    f:Math.max(H*.95,W*.65),cx:W*.5,cy:H*y};
  const eye=basis(v.yaw,v.pitch,v.roll);
- if(place===2)Harbour.render(g,v,W,H,displayTime);
+ if(place===3)Kanata.render(g,v,W,H);
+ else if(place===2)Harbour.render(g,v,W,H,displayTime);
  else {
  drawVista(g,v,W,H,displayTime,true,place);
  drawAir(g,v,W,H,displayTime,(x,y,z)=>{
@@ -357,17 +358,18 @@ function display(dt){
  panels(g,W*.5+dx,H*y+dy,span,pose,displayTime-demoAt,true);
  lensLight(v,place)
 }
-const maps=['Sunset Isles','Aurora Fjord','Neon Harbour'];
+const maps=['Sunset Isles','Aurora Fjord','Neon Harbour','Kanata Lakes'];
 let crazy=!!read('crazy',false),weatherMode=read('weatherMode',1),air=null;
 let fleetEnabled=read('fleetEnabled',true)!==false,subEnabled=read('subEnabled',false)===true;
 let roleChoice=read('roleChoice','pilot');if(!['pilot','ship','sub'].includes(roleChoice))roleChoice='pilot';
 if(![0,1,2].includes(weatherMode))weatherMode=1;
 const savedMap=read('map',0);
-let place=[0,1,2].includes(savedMap)?savedMap:0;
+let place=[0,1,2,3].includes(savedMap)?savedMap:0;
 let difficulty=read('difficulty','normal');
 if(!['rookie','normal','ace'].includes(difficulty))difficulty='normal';
 let goal=read('goal',12)===6?6:12;
 let teamSize=read('teamSize',5);if(![1,2,3,4,5].includes(teamSize))teamSize=5;
+if(place===3)Kanata.load().catch(()=>{place=0;displayLocation()});
 let assists=0,lastTag=[],course=null,trainingId=-1,flyMap=0,arrivals=[],draft=null,initialCustom=false;
 let ghostOn=!!read('ghost',true),gentle=!!read('gentle',false),steady=!!read('steady',matchMedia('(prefers-reduced-motion: reduce)').matches);
 const closeX='<button class="close" aria-label="Close">'+icon('close')+'</button>';
@@ -394,8 +396,15 @@ function optionsMenu(){
  '<p class="shorthelp">'+assistTip(read('autoMode',false),effectiveRole())+'</p>'+
  '<button class="action apply">Save settings</button>',()=>modal.close());
  $('.arenaPick label:nth-child(3) span').style.backgroundImage=Harbour.thumbnail();
+ $('.arenaPick label:nth-child(4) span').style.backgroundImage='linear-gradient(transparent 25%,#052337ee),url(kanata/preview.webp)';
+ const info=document.createElement('small');
+ info.innerHTML='20 × 20 km · Air combat only · WebGL 2 · <a style="color:inherit" target="_blank" href="kanata/credits.html">Map credits</a>';
+ $('.arenaPick').after(info);
  const syncRoles=()=>{
-   const sea=$('input[name="place"]:checked').value!=='2'&&$('input[name="fleet"]:checked').value==='1';
+   info.hidden=$('input[name="place"]:checked').value!=='3';
+   const airOnly=+$('input[name="place"]:checked').value>=2;
+   for(const r of $$('input[name="fleet"]'))r.disabled=airOnly;
+   const sea=!airOnly&&$('input[name="fleet"]:checked').value==='1';
    const sub=$('input[name="subs"]:checked').value==='1';
    for(const r of $$('input[name="subs"]'))r.disabled=!sea;
    for(const r of $$('input[name="role"]')){
@@ -410,8 +419,16 @@ function optionsMenu(){
  for(const r of $$('input[name="place"],input[name="fleet"],input[name="subs"],input[name="role"]'))r.onchange=syncRoles;
  syncRoles();
  $('.close').onclick=()=>modal.close();
- $('.apply').onclick=()=>{
+ $('.apply').onclick=async event=>{
    const which=k=>$('input[name="'+k+'"]:checked').value;
+   if(+which('place')===3&&!Kanata.ready){
+     const btn=event.currentTarget;btn.disabled=true;btn.textContent='Loading Kanata Lakes…';
+     try{await Kanata.load()}catch(e){
+       btn.disabled=false;btn.textContent='Retry or save another map';
+       info.hidden=false;info.textContent='Kanata Lakes unavailable. Check WebGL 2 and your connection.';return
+     }
+     if(!btn.isConnected||!modal.open)return;
+   }
    crazy=which('physics')==='1';weatherMode=+which('weather');fleetEnabled=which('fleet')==='1';subEnabled=which('subs')==='1';roleChoice=which('role');
    teamSize=+which('teamSize');place=+which('place');goal=+which('goal');pace=+which('battlePace');difficulty=which('skill');
    gentle=$('#easy').checked;steady=$('#steady').checked;
@@ -422,10 +439,10 @@ function optionsMenu(){
 function toggle(id,label,value){
  return '<label class="autos"><input type="checkbox" id="'+id+'"'+(value?' checked':'')+'>'+label+'</label>'
 }
-function effectiveRole(){return place===2||!fleetEnabled||roleChoice==='sub'&&!subEnabled?'pilot':roleChoice}
+function effectiveRole(){return place>=2||!fleetEnabled||roleChoice==='sub'&&!subEnabled?'pilot':roleChoice}
 function displayLocation(){
  $('#battleName span').textContent=maps[place]+' · '+teamSize+'v'+teamSize+' · '+({pilot:'Pilot',ship:'Warship',sub:'Submarine'}[effectiveRole()]);
- $('#battleName').title='Match settings · '+maps[place]+' · Fleet '+(place!==2&&fleetEnabled?'On':'Off')+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
+ $('#battleName').title='Match settings · '+maps[place]+' · Fleet '+(place<2&&fleetEnabled?'On':'Off')+' · '+difficulty+' · '+pace+'% · '+['Clear','Dynamic','Storm'][weatherMode]+(crazy?' · Crazy Physics':'');
 }
 displayLocation();$('#battleName').onclick=optionsMenu;
 function flightSchool(){
@@ -466,10 +483,14 @@ function setBattleSurface(map){
    SeaRoles.configure(sim,sim.subEnabled??subEnabled);
    if(sim.time<.1&&!SeaRoles.vessel(sim,0)&&sim.roleRequest&&sim.roleRequest!=='pilot')SeaRoles.assign(sim,0,sim.roleRequest);
  }
- const terrain=map===2?Harbour.impact:drawCoast.impact;
+ sim.kanata=map===3;
+ const terrain=sim.kanata?Kanata.impact:map===2?Harbour.impact:drawCoast.impact;
  sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||terrain(x,y,z,r);
 }
 function start(which=-1,world=null,map=0){
+ if(!world&&which<0&&place===3&&!Kanata.ready){
+   Kanata.load().then(()=>start(which)).catch(()=>alert('Kanata Lakes unavailable. Select another map.'));return
+ }
  if(!world&&!createModel())return;
  if(state==='end'&&which<0)reroll();
  KillCam.newMatch();
@@ -1205,10 +1226,11 @@ function crashEffect(a,p){
  const yaw=p.yaw||0,dirX=Math.sin(yaw),dirZ=Math.cos(yaw);
  const plunge=clamp(Math.abs(p.vy||0)/Math.max(1,p.speed||150),.12,1);
  let y=water?.12:Math.max(.15,a.y-2.5*scale);
- if(cause==='Ground'&&flyMap!==2){
+ if(cause==='Ground'&&flyMap<2){
    const c=drawCoast.chart(),ix=Math.floor(c.size/2+a.x/c.unit),iz=Math.floor(c.size/2+a.z/c.unit);
    if(ix>=0&&iz>=0&&ix<c.size&&iz<c.size)y=c.height[iz*c.size+ix]+.3;
  }
+ if(flyMap===3&&(water||cause==='Ground'))y=Kanata.elevation(a.x,a.z)+.25;
  if(cause==='Ground'&&flyMap===2)y=.25;
  let seed=(Math.imul(Math.round(a.x*10),73856093)^Math.imul(Math.round(a.z*10),19349663)^p.id)>>>0;
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -1501,7 +1523,11 @@ function instruments(){
 }
 function scenery(time){
  const sky=skyLayer();
- if(flyMap===2)Harbour.render(sky,cam,W,H,time);
+ if(flyMap===3){
+   cam.y=Math.max(cam.y,Kanata.elevation(cam.x,cam.z)+1.5);
+   Kanata.render(sky,cam,W,H);
+ }
+ else if(flyMap===2)Harbour.render(sky,cam,W,H,time);
  else {drawVista(sky,cam,W,H,time,false,flyMap);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
  if(sim.fleet){NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team,time===sim.time?sim.planes:[]);SeaRoles.render(g,sim.fleet,time,project,cam,W,H,false,sim.seaChart)}

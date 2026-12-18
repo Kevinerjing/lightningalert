@@ -56,26 +56,27 @@ globalThis.OnlineState = (() => {
     };
   }
 
-  const inArena = (x,y,z) => int(x,-11800,11800) && int(y,0,5600) && int(z,-11800,11800)
+  const inArena = (x,y,z,large) => large ? int(x,-100000,100000)&&int(y,0,5600)&&int(z,-100000,100000) : int(x,-11800,11800) && int(y,0,5600) && int(z,-11800,11800)
     && Math.hypot(x,z) <= 11801;
   const velocity = (r,n) => int(r[3],-n,n) && int(r[4],-n,n) && int(r[5],-n,n);
-  function validPlane(r) {
+  function validPlane(r,large) {
     return array(r,27) && int(r[23],0,3) && int(r[24],0,1e7) && int(r[25],0,1e7)
       && (r[26]===null || (array(r[26],5) && int(r[26][0],0,1e7)
-        && inArena(r[26][1],r[26][2],r[26][3]) && int(r[26][4],-31416,31416))) && int(r[22],0,11000) && inArena(r[0],r[1],r[2]) && velocity(r,3000)
+        && inArena(r[26][1],r[26][2],r[26][3],large) && int(r[26][4],-31416,31416))) && int(r[22],0,11000) && inArena(r[0],r[1],r[2],large) && velocity(r,3000)
       && int(r[6],-31416,31416) && int(r[7],-700,700) && int(r[8],-1120,1120) && int(r[9],-3000,3000)
       && int(r[10],0,3000) && int(r[11],450,1000) && int(r[13],1,200) && int(r[12],0,r[13])
       && int(r[14],0,1000) && int(r[15],0,1000) && int(r[16],1,1001)
       && int(r[17],0,1000) && int(r[18],0,1250) && int(r[19],0,4650) && int(r[20],0,31)
       && typeof r[21] === 'string' && r[21].length <= 32 && r[21] === callsign(r[21],0);
   }
-  function validBullet(r) {
-    return array(r,10) && int(r[9],0,1) && int(r[0],-22000,22000) && int(r[1],0,16000) && int(r[2],-22000,22000)
+  function validBullet(r,large) {
+    const limit=large?122000:22000;
+    return array(r,10) && int(r[9],0,1) && int(r[0],-limit,limit) && int(r[1],0,16000) && int(r[2],-limit,limit)
       && velocity(r,7800) && slot(r[6]) && (r[7] === -1 || slot(r[7]) && team(r[7]) !== team(r[6]))
       && int(r[8],0,r[9]?3200:1150);
   }
-  function validEvent(r) {
-    if (!array(r,6) || !int(r[0],0,types.length-1) || !slot(r[1]) || !inArena(r[3],r[4],r[5])) return false;
+  function validEvent(r,large) {
+    if (!array(r,6) || !int(r[0],0,types.length-1) || !slot(r[1]) || !inArena(r[3],r[4],r[5],large)) return false;
     if (['spawn','crash'].includes(types[r[0]])) return r[1] === r[2];
     if (types[r[0]] === 'shot' && r[2] === -1) return true;
     return slot(r[2]) && team(r[1]) !== team(r[2]);
@@ -91,13 +92,13 @@ globalThis.OnlineState = (() => {
       && (s.fleet===undefined||globalThis.NavalFleet?.valid(s.fleet))
       && (s.launches===undefined||s.fleet&&array(s.launches,count)&&validList(s.launches,count,n=>n===null||int(n,0,sim.teamSize-1)))
       && (s.dynamics===undefined||Dynamics.valid(s.dynamics))
-      && (!s.rescues || array(s.rescues,count)&&validList(s.rescues,count,r=>r===null||Rescue.valid(r)))
+      && (!s.rescues || array(s.rescues,count)&&validList(s.rescues,count,r=>r===null||Rescue.valid(r,sim.kanata?10400:1600)))
       && (!s.saved || array(s.saved,count)&&validList(s.saved,count,n=>int(n,0,1)))
       && array(s.score,2) && int(s.score[0],0,sim.goal) && int(s.score[1],0,sim.goal)
       && (s.winner === null || int(s.winner,0,2))
-      && array(s.planes,count) && validList(s.planes,count,validPlane)
+      && array(s.planes,count) && validList(s.planes,count,sim.kanata?r=>validPlane(r,true):validPlane)
        && s.planes.every((r,i)=>i%5<sim.teamSize||r[12]===0&&!(r[20]&1)&&r[19]===0)
-      && validList(s.bullets,maxBullets,validBullet) && validList(s.events,maxEvents,validEvent);
+      && validList(s.bullets,maxBullets,sim.kanata?r=>validBullet(r,true):validBullet) && validList(s.events,maxEvents,sim.kanata?r=>validEvent(r,true):validEvent);
   }
   const coords = (r,i=0) => ({x:r[i]/10, y:r[i+1]/10, z:r[i+2]/10});
   const speed = r => ({vx:r[3]/10, vy:r[4]/10, vz:r[5]/10});
@@ -180,7 +181,8 @@ globalThis.OnlineState = (() => {
       p.roll += (a.roll-p.roll)*blend;
       p.y = Math.min(560, Math.max(0,p.y));
       const radius = Math.hypot(p.x,p.z);
-      if (radius>1180) { p.x *= 1180/radius; p.z *= 1180/radius; }
+      if(sim.kanata){p.x=Math.max(-9999,Math.min(9999,p.x));p.z=Math.max(-9999,Math.min(9999,p.z))}
+      else if (radius>1180) { p.x *= 1180/radius; p.z *= 1180/radius; }
     }
     let alive = 0;
     for (const b of sim.bullets) {
