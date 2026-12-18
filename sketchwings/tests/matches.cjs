@@ -182,7 +182,7 @@ function play(i,mode,difficulty){
     assert.equal(p.design,draft);
     assert.equal(p.maxHp,draft.hp);
     assert.equal(p.agility,draft.agility);
-    assert.equal(p.cruise,draft.speed);
+    assert.equal(p.cruise,draft.speed*.75);
     assert.equal(p.rate,draft.rate);
     assert.equal(p.ports,draft.ports);
   }

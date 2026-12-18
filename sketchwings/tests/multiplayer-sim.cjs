@@ -55,7 +55,7 @@ try{
     assert.ok(sim.setBot(id));
     assert.ok(!p.human&&!p.dead&&p.shield>0&&p.life===life+1);
     assert.equal(p.design,pilots[id]);assert.equal(p.name,pilots[id].name);
-    assert.equal(p.maxHp,pilots[id].hp);assert.equal(p.cruise,pilots[id].speed);
+    assert.equal(p.maxHp,pilots[id].hp);assert.equal(p.cruise,pilots[id].speed*.75);
     assert.equal(p.ports,pilots[id].ports);
     assert.ok(!sim.bullets.some(b=>b.owner===id));
     assert.ok(sim.setBot(id));assert.equal(p.life,life+1)

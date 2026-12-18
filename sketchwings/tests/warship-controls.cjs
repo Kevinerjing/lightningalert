@@ -9,7 +9,8 @@ Object.assign(v,{x:0,z:0,yaw:0,speed:0,mobile:true});
 function tick(seconds,cmd){for(let i=0;i<Math.round(seconds*60);i++)SeaRoles.step(w,1/60,[cmd])}
 tick(3,{throttle:1});const fore=v.z;assert(fore>25&&v.speed>0);
 tick(.3,{throttle:-1});assert(v.speed>0,'reverse should coast down first');
-tick(5,{throttle:-1});assert(v.speed< -8&&v.z<fore,'ship failed to reverse');
+tick(5,{throttle:-1});assert(v.speed< -7.7&&v.z<fore,'ship did not reverse at reduced cruise');
+tick(2,{throttle:-1});assert(v.speed< -8&&v.z<fore,'ship failed to reverse');
 const wire=OnlineState.pack(w),guest=new Dogfight({teamSize:1});
 assert(OnlineState.receive(guest,wire,5));assert.equal(SeaRoles.vessel(guest,5).speed,v.speed);
 const bad=structuredClone(wire);bad.fleet.m.s[v.id][2]=-100;assert(!OnlineState.receive(guest,bad,5),'out-of-range reverse speed accepted');

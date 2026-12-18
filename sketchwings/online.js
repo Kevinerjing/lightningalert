@@ -21,9 +21,189 @@ globalThis.Online=(()=>{
    });
    return loading
  }
+ // Versioned, lossless snapshots on ordered reliable channels. A delta refers
+ // only to the previous broadcast. A newly joined or backlogged peer gets
+ // a full frame before it rejoins the shared stream.
+ const wire=(()=>{
+   const keys='fleet launches dynamics rescues saved v teamSize t score winner planes downs bullets events c m s r u e p'.split(' ');
+   const scratch=new DataView(new ArrayBuffer(48000));
+   function encode(state,seq,base){
+     let i=0;
+     function byte(n){scratch.setUint8(i++,n)}
+     function uint(n){while(n>=128){byte(n|128);n>>>=7}byte(n)}
+     function write(v,old){
+       if(v==null){byte(0);return}
+       if(typeof v==='number'){
+         const d=v-(Number.isInteger(old)?old:0);
+         if(Number.isInteger(v)&&Math.abs(v)<=2147483647&&Math.abs(d)<268435456){
+           uint(8+(d<0?-2*d-1:2*d));return
+         }
+         byte(1);scratch.setFloat64(i,v);i+=8;return
+       }
+       if(typeof v==='string'){
+         if(v.length>64)throw Error('string');
+         byte(2);byte(v.length);
+         for(let j=0;j<v.length;j++)uint(v.charCodeAt(j));
+         return
+       }
+       if(Array.isArray(v)){
+         byte(3);uint(v.length);
+         const prev=Array.isArray(old)?old:null;
+         for(let j=0;j<v.length;){
+           if(prev&&v[j]===prev[j]&&typeof v[j]!=='object'){
+             const start=j++;
+             while(j<v.length&&v[j]===prev[j]&&typeof v[j]!=='object')j++;
+             byte(4);uint(j-start)
+           }else{write(v[j],prev?.[j]);j++}
+         }
+         return
+       }
+       if(typeof v!=='object')throw Error('type');
+       byte(5);
+       for(const key of Object.keys(v)){
+         if(v[key]===undefined)continue;
+         const k=keys.indexOf(key);if(k<0)throw Error('field');
+         byte(k);write(v[key],old?.[key])
+       }
+       byte(255)
+     }
+     byte(83);byte(base?1:0);byte(seq);write(state,base);
+     return scratch.buffer.slice(0,i)
+   }
+   function decode(data,last){
+     if(!data||data.byteLength>48000)return;
+     try{
+       const src=new DataView(data);
+       let i=0,budget=12000;
+       function byte(){return src.getUint8(i++)}
+       function uint(){
+         let n=0;
+         for(let shift=0;shift<=28;shift+=7){
+           const b=byte();n+=(b&127)*2**shift;if(b<128)return n
+         }
+         throw Error('integer')
+       }
+       function read(old,depth){
+         if(depth>8||--budget<0)throw Error('size');
+         const tag=uint();
+         if(tag>=8){
+           const d=tag-8;
+           return (Number.isInteger(old)?old:0)+(d%2?-(d+1)/2:d/2)
+         }
+         if(tag===0)return null;
+         if(tag===1){const n=src.getFloat64(i);i+=8;if(!Number.isFinite(n))throw Error('float');return n}
+         if(tag===2){
+           let s='',n=byte();if(n>64)throw Error('string');
+           while(n--)s+=String.fromCharCode(uint());return s
+         }
+         if(tag===3){
+           const a=[],n=uint(),prev=Array.isArray(old)?old:null;
+           if(n>512)throw Error('array');
+           while(a.length<n){
+             if(src.getUint8(i)!==4){a.push(read(prev?.[a.length],depth+1));continue}
+             i++;let count=uint();
+             if(!count||!prev||a.length+count>Math.min(n,prev.length)||(budget-=count)<0)throw Error('run');
+             while(count--){
+               const v=prev[a.length];if(typeof v==='object')throw Error('copy');
+               a.push(v)
+             }
+           }
+           return a
+         }
+         if(tag===5){
+           const obj={};
+           for(let k=byte();k!==255;k=byte()){
+             if(k>=keys.length||Object.hasOwn(obj,keys[k]))throw Error('key');
+             obj[keys[k]]=read(old?.[keys[k]],depth+1)
+           }
+           return obj
+         }
+         throw Error('tag')
+       }
+       if(byte()!==83)return;
+       const delta=byte(),seq=byte();
+       if(delta>1||delta&&(!last||seq!==((last.seq+1)&255)))return;
+       const state=read(delta?last.state:null,0);
+       if(i===data.byteLength)return {type:'world',seq,state}
+     }catch{} // Truncated or malformed packets never replace the baseline.
+   }
+   return {encode,decode}
+ })();
+ function broadcast(s,state){
+   const seq=s.seq=((s.seq??-1)+1)&255,final=state.winner!==null;
+   let full,delta,json;
+   for(const c of s.links.values()){
+     // Hysteresis keeps one congested channel from repeatedly queuing
+     // expensive keyframes. Other seats retain full update frequency.
+     const queued=c.dataChannel?.bufferedAmount||0;
+     if(!final&&queued>(c.draining?3000:12000)){
+       c.draining=true;c.skips=(c.skips||0)+1;c.synced=false;continue
+     }
+     c.draining=false
+     if(c.compact){
+       const base=c.synced&&seq%30?s.previous:null;
+       try{
+         const packet=base?(delta??=wire.encode(state,seq,base)):(full??=wire.encode(state,seq));
+         c.synced=send(c,packet);continue
+       }catch{} // A future schema can still use the original JSON transport.
+     }
+     c.synced=false;
+     send(c,json??=JSON.stringify({type:'world',state}))
+   }
+   s.previous=state
+ }
+ // F8 is local only. Count rendered updates and probe over the actual game
+ // channel. A missed echo is a timeout, not a measurement of IP packet loss.
+ let panel;
+ window.addEventListener('keydown',e=>{
+   if(e.code!=='F8'||e.repeat||!session?.world)return;
+   e.preventDefault();
+   if(panel){
+     panel.remove();panel=null;
+     for(const c of session.self===0?session.links.values():[session.link])if(c)c.probe=null;
+     return
+   }
+   panel=document.createElement('output');
+   panel.style.cssText='position:fixed;top:8%;left:50%;transform:translateX(-50%);background:#061923dd;color:#adffe2;font:12px monospace;padding:5px;z-index:99999;pointer-events:none';
+   panel.textContent='Measuring…';
+   (document.fullscreenElement||document.body).append(panel)
+ });
+ function monitor(s,t){
+   if(!s.sample){s.sample=t;s.frames=0}
+   s.frames++;
+   const elapsed=t-s.sample;
+   if(elapsed<1000)return;
+   s.fps=Math.round(s.frames*1000/elapsed);s.frames=0;s.sample=t;
+   if(!panel)return;
+   const links=s.self===0?[...s.links.values()]:[s.link];
+   let ping=0,skips=0;
+   for(const c of links){
+     if(!c?.compact)continue;
+     if(c.probe!=null&&c.echo!==c.probe)c.timeouts=(c.timeouts||0)+1;
+     else if(c.rtt)ping=Math.max(ping,c.rtt);
+     skips+=c.skips||0;
+     c.probe=Math.round(t);send(c,{type:'ping',t:c.probe})
+   }
+   panel.textContent=s.fps+' FPS · '+(s.self===0?'Host · max ':'')+(ping?ping+' ms':'RTT —')+(s.self===0?' · '+skips+' skipped':'')+' · '+links.reduce((n,c)=>n+(c?.timeouts||0),0)+' late pings · F8'
+ }
+ function probe(c,msg){
+   if(msg.type==='ping'&&Number.isSafeInteger(msg.t)){
+     if(!c.echoAt||now()-c.echoAt>500){c.echoAt=now();send(c,{type:'pong',t:msg.t})}
+     return true
+   }
+   if(msg.type==='pong'&&msg.t===c.probe&&Number.isSafeInteger(msg.t)){
+     c.echo=msg.t;c.rtt=Math.max(1,Math.round(now()-msg.t));return true
+   }
+ }
+ function visibility(c){
+   if(c.compact)send(c,{type:'visibility',hidden:!!globalThis.document?.hidden})
+ }
+ globalThis.document?.addEventListener?.('visibilitychange',()=>{
+   if(session?.self===0)for(const c of session.links.values())visibility(c)
+ });
  function send(c,msg,transient=false){
    if(!c?.open||transient&&c.dataChannel?.bufferedAmount>12000)return;
-   try{c.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{c.close()}
+   try{c.send(typeof msg==='string'||msg instanceof ArrayBuffer?msg:JSON.stringify(msg));return true}catch{c.close()}
  }
  function readMessage(data){
    if(typeof data!=='string'||data.length>48000)return;
@@ -49,7 +229,7 @@ globalThis.Online=(()=>{
  }
  function stop(finished=false){
    const s=session;if(!s)return;
-   session=null;OnlineUI.hide();globalThis.PilotAccount?.presence?.('hangar');
+   panel?.remove();panel=null;session=null;OnlineUI.hide();globalThis.PilotAccount?.presence?.('hangar');
    if(s.self>0)send(s.link,{type:'leave'});
    if(s.self===0&&!finished)for(const conn of s.links.values())send(conn,{type:'retire'});
    teardown(s,finished?500:80)
@@ -90,7 +270,7 @@ globalThis.Online=(()=>{
    world.player.missile=Missiles.decode(s.skin.missile);
    world.player.badgeCode=s.skin.badgeCode;
    world.player.pilotRank=s.skin.pilotRank;
-   s.world=world;s.recover=false;s.last=now();s.sent=0;s.cmd={};s.lastCmd=0;
+   s.world=world;s.recover=false;s.last=now();s.sent=0;s.lastInput=null;s.cmd={};s.lastCmd=0;
    if(!resuming)OnlineUI.playing(s.name,s.room);
    hostControls(s);
    hooks.start(world,s.map,resuming);
@@ -149,8 +329,8 @@ globalThis.Online=(()=>{
    sim.setHuman(id,name,stats);if(requested!=='pilot')SeaRoles.assign(sim,id,requested);sim.planes[id].missile=s.models[id].missile;sim.planes[id].badgeCode=s.shapes[id].badgeCode;
    sim.planes[id].pilotRank=s.shapes[id].pilotRank;
    s.inputs[id]={};s.heard[id]=now();
-   c.slot=id;s.links.set(id,c);
-   send(c,{type:'welcome',id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,teamSize:s.teamSize,state:OnlineState.pack(sim)});
+   c.compact=msg.wire===1;c.slot=id;s.links.set(id,c);
+   send(c,{type:'welcome',wire:1,hidden:!!globalThis.document?.hidden,id,locked:!!s.pin,resume:s.resume,seed:s.seed,map:s.map,teamSize:s.teamSize,state:OnlineState.pack(sim)});
    for(const [idx,conn] of s.links){
      if(idx!==id)send(conn,{type:'skin',id,skin:s.shapes[id]});
      else for(let k=0;k<10;k++)if(k!==id&&s.shapes[k])send(c,{type:'skin',id:k,skin:s.shapes[k]})
@@ -185,6 +365,8 @@ globalThis.Online=(()=>{
        if(!c.rejected&&msg.type==='join')enter(s,c,msg);else drop();
        return
      }
+     if(probe(c,msg))return;
+     if(msg.type==='resync'){c.synced=false;return}
      if(msg.type==='flare'){
        if(msg.life===s.world.planes[c.slot].life)s.world.deploy(c.slot);
        return
@@ -219,10 +401,12 @@ globalThis.Online=(()=>{
  function recover(s){
    if(session!==s||s.recover||!s.world||s.world.winner!==null)return;
    s.recover=true;globalThis.PilotAccount?.presence?.('battle');
+   // Let visible tabs with spare frame time try first during host migration.
    const prior=s.self;
+   const penalty=globalThis.document?.hidden?1000:s.fps&&s.fps<30?850:s.fps&&s.fps<50?350:0;
    teardown(s);s.link=null;s.models=[];s.shapes=[];
    hooks.note('Host left. Reconnecting…',3);
-   s.retry=setTimeout(()=>{if(session===s)find(s)},420+prior*90);
+   s.retry=setTimeout(()=>{if(session===s)find(s)},420+prior*90+penalty);
    s.timeout=setTimeout(()=>fail(s),12000)
  }
  // A pair of tabs in the same browser can share a direct data channel
@@ -298,12 +482,16 @@ globalThis.Online=(()=>{
      if(s.recover)fail(s);else recover(s)
    };
    if(!s.world&&!s.room)s.probe=setTimeout(()=>{if(valid()&&!c.admitted)nextMatch()},6500);
-   const introduce=()=>{if(valid())send(c,{type:'join',target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,role:s.role,build:s.build,skin:s.skin})};
+   const introduce=()=>{if(valid())send(c,{type:'join',wire:1,target:s.world?s.seed:s.target,pin:s.entry,resume:s.resume,name:s.name,role:s.role,build:s.build,skin:s.skin})};
    c.on('open',introduce);
    c.on('close',lost);c.on('error',lost);
    c.on('data',data=>{
      if(!valid())return;
-     const msg=readMessage(data);if(!msg)return;
+     const msg=typeof data==='string'?readMessage(data):c.admitted&&wire.decode(data,c.lastFrame);
+     if(!msg){
+       if(c.admitted&&typeof data!=='string'&&!c.waiting){c.waiting=true;send(c,{type:'resync'})}
+       return
+     }
      if(!c.admitted){
        if(msg.type==='closed'){fail(s,'That match ended. Refresh the room list.');return}
        if(msg.type==='locked'){
@@ -327,9 +515,11 @@ globalThis.Online=(()=>{
        if(!OnlineState.receive(world,msg.state,s.self)||!world.player.human){
          fail(s,'Incompatible match. Refresh and try again.');return
        }
-       c.admitted=true;s.received=now();s.name=world.player.name;
+       c.compact=msg.wire===1;c.hostHidden=msg.hidden===true;c.admitted=true;s.received=now();s.name=world.player.name;
        launch(s,world);return
      }
+     if(probe(c,msg))return;
+     if(msg.type==='visibility'){c.hostHidden=msg.hidden===true;return}
      if(msg.type==='access'&&typeof msg.resume==='string'){s.locked=!!msg.locked;s.resume=msg.resume.slice(0,18);return}
      if(msg.type==='retire'){recover(s);return}
      if(msg.type==='skin'&&seat(msg.id)&&msg.id!==s.self){
@@ -341,7 +531,12 @@ globalThis.Online=(()=>{
        }
        return
      }
-     if(msg.type==='world'&&OnlineState.receive(s.world,msg.state,s.self)){
+     if(msg.type==='world'){
+       if(!OnlineState.receive(s.world,msg.state,s.self)){
+         if(typeof data!=='string'&&!c.waiting){c.waiting=true;send(c,{type:'resync'})}
+         return
+       }
+       c.waiting=false;c.lastFrame=typeof data==='string'?null:msg;
        s.received=now();badge(s)
      }
    });
@@ -404,8 +599,7 @@ globalThis.Online=(()=>{
      if(t-s.sent>60||w.winner!==null){
        if(s.links.size){
          const state=OnlineState.pack({...w,events:s.events});
-         const data=JSON.stringify({type:'world',state});
-         for(const c of s.links.values())send(c,data,w.winner===null)
+         broadcast(s,state)
        }
        s.events=[];s.sent=t
      }
@@ -413,8 +607,13 @@ globalThis.Online=(()=>{
    }else{
      if(t-s.received>8200){recover(s);return}
      if(t-s.sent<16)return;
-     send(s.link,{type:'input',eject:cmd.eject,turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
-       boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,missile:cmd.missile,scope:cmd.scope,aim:cmd.aim,aimRange:cmd.aimRange,lock:OnlineState.remote(cmd.lock?.id,s.self)},true);
+     const input=JSON.stringify({type:'input',eject:cmd.eject,turn:cmd.turn,climb:cmd.climb,throttle:cmd.throttle,
+       boost:cmd.boost,brake:cmd.brake,fire:cmd.fire,missile:cmd.missile,scope:cmd.scope,aim:cmd.aim,aimRange:cmd.aimRange,lock:OnlineState.remote(cmd.lock?.id,s.self)});
+     // Send every change immediately. Keep a heartbeat below the host timeout
+     // and retain full cadence while a background host depends on guest ticks.
+     if(s.link.compact&&input===s.lastInput&&t-s.sent<100&&!s.link.hostHidden)return;
+     if(!send(s.link,input,true))return;
+     s.lastInput=input;
      s.sent=t;// Keep held fire in the latest control state; update() releases it.
    }
  }
@@ -443,6 +642,7 @@ globalThis.Online=(()=>{
  }
  function update(cmd,dt){
    const s=session;if(!s?.world||s.recover)return;
+   monitor(s,now());
    s.cmd={...cmd,fire:!!cmd.fire};s.lastCmd=now();
    if(s.self>0)OnlineState.smooth(s.world,dt)
  }

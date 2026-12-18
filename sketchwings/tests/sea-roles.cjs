@@ -24,22 +24,24 @@ assert(Math.hypot(s.x-start.x,s.z-start.z)>15&&s.yaw!==start.yaw);assert(a.y<dep
 w.setBot(5);assert.equal(SeaRoles.role(w,5),'pilot');
 const off=world(1,false);assert(!SeaRoles.available(off,0,'sub'));assert(SeaRoles.available(off,0,'ship'));
 const calm=new Dogfight();NavalFleet.configure(calm,0,false);assert(!SeaRoles.available(calm,0,'ship'));
-function duel(dodge){
+function duel(dodge,distance=300){
  const w=world(1);w.seaChart=null;w.time=w.fleet.readyAt+1;
  // isolate target and launcher from unrelated AI fire.
  w.fleet.ships.forEach(s=>{s.hp=0;s.deadAt=w.time});
  const sub=w.fleet.subs[0],target=w.fleet.ships[6];w.fleet.subs.forEach(s=>{if(s!==sub)s.hp=0});
  Object.assign(sub,{x:0,z:0,y:-5,yaw:0,next:0,owner:0});
- Object.assign(target,{x:0,z:200,yaw:Math.PI/2,hp:220,mobile:true,speed:0,owner:dodge?5:-1,home:[0,200,Math.PI/2]});
+ Object.assign(target,{x:0,z:distance,yaw:Math.PI/2,hp:220,mobile:true,speed:0,owner:dodge?5:-1,home:[0,distance,Math.PI/2]});
  w.setHuman(5,'Target');
  assert(SeaRoles.torpedo(w,sub,target,true));assert.equal(w.fleet.torpedoes.length,1);
  // Frozen target baseline uses a brake-holding human seat, dodger full throttle.
  target.owner=5;
  const start=target.hp;
  for(let i=0;i<360;i++){w.time+=1/60;SeaRoles.step(w,1/60,[{brake:true},{},{},{},{},dodge?{throttle:1,boost:true}:{brake:true}])}
- assert.equal(w.fleet.torpedoes.length,dodge?1:0);
+ assert.equal(w.fleet.torpedoes.length,dodge&&distance===300?1:0);
  return start-target.hp
 }
+// At 75% travel speed the ship needs more warning. Check both distances.
+assert(duel(false,200)>0&&duel(true,200)>0,'short-range torpedo missed');
 assert(duel(false)>0,'stationary hull not hit');assert.equal(duel(true),0,'maneuver did not avoid torpedo');
 // AI vessels can take manual control, then recover after death.
 const resp=world(1);SeaRoles.assign(resp,0,'sub');const own=SeaRoles.vessel(resp,0);resp.time=resp.fleet.readyAt+1;

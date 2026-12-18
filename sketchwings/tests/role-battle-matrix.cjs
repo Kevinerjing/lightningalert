@@ -27,7 +27,7 @@ function run(n,map,fleet,subs,role,guestRole){
  Dynamics.configure(w,false,1,seed);
  if(role!=='pilot')assert(SeaRoles.assign(w,0,role));
  w.setHuman(5,'QA guest');if(guestRole!=='pilot')assert(SeaRoles.assign(w,5,guestRole));
- const guest=new Dogfight({teamSize:n});
+ const guest=new Dogfight({teamSize:n,duration:w.duration,goal:w.goal});
  if(!w.fleet)assert.equal(NavalFleet.warmup(w),0);
  if(map!==2)w.surface=(x,y,z,r)=>NavalFleet.surface(w,x,y,z,r)||drawCoast.impact(x,y,z,r);
  const v=SeaRoles.vessel(w),start=v?{x:v.x,z:v.z}:null;
