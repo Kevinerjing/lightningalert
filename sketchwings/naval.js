@@ -826,8 +826,9 @@ globalThis.NavalFleet=(()=>{
      for(const x of [-d.width*.5,d.width*.5])for(const z of [-d.length*.35,d.length*.35])for(const y of [0,d.deck])samples.push(visible(a.x+sy*z+cy*x,y,a.z+cy*z-sy*x));
      if(!samples.some(Boolean))continue;
      partial=!samples.every(Boolean);
-     const tilt=sink*.24+sin(t*.9+s.id)*.013;
-     const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x,a.z-sy*x+cy*z];
+     const motion=globalThis.Marine?.trim(s,a,t);
+     const tilt=sink*.24+(motion?.roll??sin(t*.9+s.id)*.013),heave=motion?.h||0,pitch=motion?.pitch||0;
+     const world=([x,y,z])=>[a.x+cy*x+sy*z,y-d.deck*1.9*sink+tilt*x+heave+pitch*z,a.z-sy*x+cy*z];
      if(!sink){
        // Irregular broken foam trails over the water, widening and fading aft.
        const tail=-d.length*.49,wake=clamp(Math.abs(s.speed??8)/16,0,1),flow=s.speed<0?-1:1,water=([x,y,z])=>[a.x+cy*x+sy*z*flow,y,a.z-sy*x+cy*z*flow];

@@ -10,6 +10,7 @@ globalThis.SeaRoles=(()=>{
  const maxHp=v=>v.sub?180:NavalFleet.types[v.type].hp;
  function configure(w,enabled){
    const f=w.fleet;if(!f)return;
+   globalThis.Marine?.start();
    if(f.subs!==undefined)return;
    f.subs=[];f.torpedoes=[];f.splashes=[];
    if(!enabled)return;
@@ -136,7 +137,13 @@ globalThis.SeaRoles=(()=>{
  function hullCollision(w,v,before,after){
    for(const o of [...w.fleet.ships,...(w.fleet.subs||[])]){
      if(o===v||o.hp<=0)continue;
-     const q=pose(w,o),d=overlap(after,v,q,o);
+     // Cheap broad phase before crossing the JS/WASM boundary. Exact SAT
+     // depth resolves grazing contact and permits separation after migration.
+     if((o.sub||o.mobile)&&(Math.abs(o.x-after.x)>190||Math.abs(o.z-after.z)>190))continue;
+     const q=pose(w,o),A=dimensions(v),B=dimensions(o);
+     if((after.x-q.x)**2+(after.z-q.z)**2>(A.l+A.b+B.l+B.b)**2)continue;
+     if(globalThis.Marine?.ready&&!Marine.intersects(after,A,q,B))continue;
+     const d=overlap(after,v,q,o);
      if(d>1e-5&&d>=overlap(before,v,q,o)-1e-6)return true
    }
    return false
@@ -264,11 +271,38 @@ globalThis.SeaRoles=(()=>{
    }
    return cam
  }
+ // Only repair already-invalid states (old snapshots, spawn or migration).
+ // A flat bank can have identical peak height over several metres. Search
+ // outward for the closest clear footprint without crossing a higher ridge,
+ // a pier or another hull. Never relocate a legal vessel on coast contact.
+ const retry=new WeakMap();
+ function recover(w,v,a){
+   const depth=terrainPenetration(w,v,a);
+   if(depth<=1e-5||w.time<(retry.get(v)??-1))return a;
+   retry.set(v,w.time+.5);
+   const dirs=[];
+   for(let i=0;i<16;i++){
+     const h=a.yaw+Math.PI+i*Math.PI/8;dirs.push([sin(h),cos(h)])
+   }
+   for(let r=1;r<=48&&dirs.length;r++){
+     for(let i=dirs.length-1;i>=0;i--){
+       const [dx,dz]=dirs[i],p={x:a.x+dx*r,z:a.z+dz*r,y:a.y,yaw:a.yaw};
+       const d=terrainPenetration(w,v,p);
+       if(d>depth+1e-5||bridgeState(w,v,p.x,p.z,p.yaw).pier||hullCollision(w,v,p,p)){
+         dirs.splice(i,1);continue
+       }
+       if(d<=1e-5){
+         v.x=p.x;v.z=p.z;v.speed=0;retry.delete(v);return p
+       }
+     }
+   }
+   return a
+ }
  // Arcade steering remains responsive at low speed; each axis is checked
  // separately so a stopped hull can reverse course or safely change depth.
  function steer(w,v,dt,cmd){
    const max=(v.sub?20:26)*.75,rate=v.sub?.90:.27;
-   let a=pose(w,v);
+   let a=recover(w,v,pose(w,v));
    const throttle=clamp(cmd.throttle??.75,-1,1);
    const desired=cmd.brake?0:throttle*max*(throttle<0?.45:cmd.boost?1.12:1);
    v.speed=mix(v.speed||0,desired,1-Math.exp(-dt*.62));
@@ -276,8 +310,8 @@ globalThis.SeaRoles=(()=>{
    const turn=clamp(cmd.turn||0,-1,1);
    const nextYaw=angle(a.yaw+turn*rate*dt*(v.sub?.78+.22*Math.abs(v.speed)/max:.4+.6*Math.abs(v.speed)/max));
    let next={...a,yaw:nextYaw};
-   if(!blocked(w,v,a,next)){v.yaw=nextYaw;a=next}
-   else if(v.sub&&turn){
+   if(!turn||!blocked(w,v,a,next)){v.yaw=nextYaw;a=next}
+   else if(turn&&(v.sub||terrainPenetration(w,v,next)>0)){
      // When the centre pivot is obstructed, try swinging around either end.
      // Sweep the entire hull and apply the same bridge limits as propulsion.
      const {l,b}=dimensions(v);
@@ -288,21 +322,37 @@ globalThis.SeaRoles=(()=>{
        const bridge=bridgeState(w,v,x,z,nextYaw);
        if(bridge.pier)continue;
        next={x,z,y:bridge.deck?Math.min(a.y,-6):a.y,yaw:nextYaw};
-       if(!blocked(w,v,a,next)){Object.assign(v,next);a=next;break}
+       if(!blocked(w,v,a,next)){v.x=x;v.z=z;v.yaw=nextYaw;if(v.sub)v.y=next.y;a=next;break}
      }
    }
    if(v.sub){
      let y=clamp(v.y+(cmd.climb||0)*7*dt,-60,-2);
      if(bridgeState(w,v,a.x,a.z,a.yaw).deck)y=Math.min(y,-6);
      next={...a,y};
-     if(!blocked(w,v,a,next)){v.y=y;a=next}
+     if(y!==a.y&&!blocked(w,v,a,next)){v.y=y;a=next}
    }
    next={...a,x:a.x+sin(a.yaw)*v.speed*dt,z:a.z+cos(a.yaw)*v.speed*dt};
    const bridge=bridgeState(w,v,next.x,next.z,a.yaw);
    if(v.sub&&bridge.deck)next.y=Math.min(next.y,-6);
    if(!blocked(w,v,a,next)&&(!bridge.pier||bridgeState(w,v,a.x,a.z,a.yaw).pier)){
      v.x=next.x;v.z=next.z;if(v.sub)v.y=next.y
-   }else {v.speed=v.sub?0:v.speed*Math.exp(-dt*9)}
+   }else {
+     // Preserve open-water braking/contact behaviour. Sliding along a
+     // moving opponent would change combat and force extra network deltas.
+     if(terrainPenetration(w,v,next)<=1e-5){
+       v.speed=v.sub?0:v.speed*Math.exp(-dt*9);return
+     }
+     // Release residual forward thrust immediately so reverse responds on
+     // the next tick. Permit a glancing slide only along a swept safe axis.
+     for(const key of Math.abs(next.x-a.x)>Math.abs(next.z-a.z)?['x','z']:['z','x']){
+       const p={...a,[key]:next[key]};
+       if(Math.abs(p[key]-a[key])<Math.abs(v.speed*dt)*.25||!v.speed)continue;
+       const state=bridgeState(w,v,p.x,p.z,p.yaw);
+       if(state.pier||state.deck&&p.y>-6||blocked(w,v,a,p))continue;
+       v[key]=p[key];v.speed*=Math.exp(-dt*5);return
+     }
+     v.speed=0
+   }
  }
  function enemy(w,v,mode){
    const a=ppos(v,w.time);let best=null,d=Infinity;
@@ -767,7 +817,8 @@ globalThis.SeaRoles=(()=>{
      for(const {s,a} of hulls){
        if(hypot(a.x-cam.x,a.z-cam.z)>350)continue;
        const d=NavalFleet.types[s.type],L=d.length/2,B=d.width/2,c=cos(s.yaw),k=sin(s.yaw),q=[[-B*.68,-L],[-B,-L*.8],[-B,L*.44],[-B*.68,L*.78],[0,L],[B*.68,L*.78],[B,L*.44],[B,-L*.8],[B*.68,-L]];
-       const at=(x,y,z)=>[a.x+c*x+k*z,y,a.z-k*x+c*z],faces=[];
+       const m=globalThis.Marine?.trim(s,a,t);
+       const at=(x,y,z)=>[a.x+c*x+k*z,y+(m?m.h+m.roll*x+m.pitch*z:0),a.z-k*x+c*z],faces=[];
        for(let i=0;i<q.length;i++){
          const [x,z]=q[i],[X,Z]=q[(i+1)%q.length];
          faces.push({p:[at(x,0,z),at(X,0,Z),at(X*.75,-d.draft,Z),at(x*.75,-d.draft,z)],c:i%2?'#494a46':'#3a4444'})
@@ -782,7 +833,8 @@ globalThis.SeaRoles=(()=>{
      if(!under&&s.y<-10&&scopePose(s).y<0)continue;
      const center=project(s.x,s.y,s.z);if(center.d<-45||center.d>1600||(center.d>48&&(center.x<-W||center.x>W*2)))continue;
      const sy=sin(s.yaw),cy=cos(s.yaw),sink=s.hp<=0?(t-s.deadAt)*4:0;
-     const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink,s.z-x*sy+z*cy];
+     const m=globalThis.Marine?.trim(s,s,t);
+     const transform=([x,y,z])=>[s.x+x*cy+z*sy,s.y+y-sink+(m?m.h+m.roll*x+m.pitch*z:0),s.z-x*sy+z*cy];
      const old=propPhases.get(s.id),spin=((old&&t>=old.t?old.spin+Math.min(.2,t-old.t)*Math.min(24,Math.max(-7,s.speed||0))*.12:0))%T,cs=cos(spin),sn=sin(spin);propPhases.set(s.id,{spin,t});
      const near=center.d>-32&&cam.f*62/Math.max(1,center.d)>245&&hypot(s.x-cam.x,s.z-cam.z)<245;
      const dt=old?t-old.t:0,rate=dt>0&&dt<.5?1/dt:0;

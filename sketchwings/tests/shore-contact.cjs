@@ -58,7 +58,7 @@ for(const type of [0,1,2,3,4]){
  }
 }
 // Low bridge must stop ships yet allow submerged transit.
-({w,s,tick}=world(1));Object.assign(s,{x:0,z:-205,yaw:0,speed:26});
+({w,s,tick}=world(1,{...chart,crossing:null}));Object.assign(s,{x:0,z:-205,yaw:0,speed:26});
 for(let i=0;i<480;i++)tick(1/60,{throttle:1});
 assert(s.z<-164,'surface ship passed through bridge');assert.equal(SeaRoles.terrainPenetration(w,s,SeaRoles.pose(w,s)),0);
 const sub=world(1,chart,true);Object.assign(sub.s,{x:0,z:-200,y:-18,yaw:0,speed:20});
