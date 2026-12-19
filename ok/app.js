@@ -24,14 +24,26 @@ for(let [i,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(i,x,true)
 for(let i=0;i<notes.length;i++){let f=[0,262,294,330,349,392,440,494][notes[i]];if(!f)continue
 for(let k=0;k<rate*beat*1.8&&i*rate*beat+k<n;k++){let t=k/rate,a=6.283*f*t,p=44+2*(i*rate*beat+k);v.setInt16(p,v.getInt16(p,true)+9000*(Math.sin(a)+.21*Math.sin(2*a)+.3*Math.sin(a/2))*Math.min(1,t*90)*Math.exp(-5*t),true)}}
 return {url:URL.createObjectURL(new Blob([b],{type:'audio/wav'})),lines:lines.map((s,i)=>[i*4,s]),artist:'Piano demo · Synced lyrics'}}
-let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'Eiz3rhnlH94',vocal:'YrDLI57ubU0',lrcID:5142036},{name:'Memories',artist:'Maroon 5',yt:'KSr0TJH5m-Q',vocal:'OYrTO7slaAE',lrcID:7862714},{name:'萤火虫',artist:'伊能静 · Annie Yi',alias:'螢火蟲 伊能靜 Firefly yinghuochong',yt:'7baTI3S7Et4',vocal:'7baTI3S7Et4',originalOnly:true},{name:'Two Tigers',...demo('123112313450345056543156543115011501'.replace('565431565431','5654301056543010'),['Two little tigers, two little tigers','Running fast, running fast','One of them has no ears','One of them has no tail','How strange, how strange!'])}]
+let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'Eiz3rhnlH94',vocal:'YrDLI57ubU0',lrcID:5142036},{name:'Memories',artist:'Maroon 5',yt:'KSr0TJH5m-Q',vocal:'OYrTO7slaAE',lrcID:7862714},{name:'萤火虫',artist:'伊能静 · Annie Yi',alias:'螢火蟲 伊能靜 Firefly yinghuochong',yt:'7baTI3S7Et4',vocal:'7baTI3S7Et4',originalOnly:true},{"name":"Blinding Lights","artist":"The Weeknd","vocal":"fHI8X4OXluQ","yt":"Cj4hcXZs3Lc","alias":"the weekend"},
+{"name":"Save Your Tears","artist":"The Weeknd","vocal":"u6lihZAcy4s","yt":"n4dG93qt0B8","alias":"the weekend"},
+{"name":"Something Just Like This","artist":"The Chainsmokers & Coldplay","vocal":"FM7MFYoylVs","yt":"1FE7rNOZjC8","alias":"somthing just like this","lookupArtist":"The Chainsmokers"},
+{"name":"On écrit sur les murs","artist":"Kids United","vocal":"VV5oVYVGfNc","yt":"i6mnNR3RiDU"},
+{"name":"L’Oiseau et l’Enfant","artist":"Kids United","vocal":"DQH1HlQeHdo","yt":"cHKyor9_FGM"},
+{"name":"Tout le bonheur du monde","artist":"Kids United","vocal":"oco37TG2LOM","yt":"dQpHsJNJH1g"},
+{"name":"Mama Africa","artist":"Kids United","vocal":"Nn1Zs_ijOZA","yt":"Nn1Zs_ijOZA","originalOnly":true},
+{"name":"Le Monde nous appartiendra","artist":"Kids United","vocal":"MJqm-vyj2qo","yt":"MJqm-vyj2qo","originalOnly":true},
+{"name":"Chante (Love Michel Fugain)","artist":"Kids United","vocal":"8OHkHRDOars","yt":"8OHkHRDOars","originalOnly":true},
+{"name":"Les Lacs du Connemara","artist":"Kids United","vocal":"ayab7J9vZNs","yt":"ayab7J9vZNs","originalOnly":true},
+{name:'Two Tigers',...demo('123112313450345056543156543115011501'.replace('565431565431','5654301056543010'),['Two little tigers, two little tigers','Running fast, running fast','One of them has no ears','One of them has no tail','How strange, how strange!'])}]
 let cur,q=[],queued=false,loop=false,m=$('video'),stage=id('stage'),vol=.8,player,ready=false,frame,timeout,hideTimer,toastTimer
 function notify(s){id('notice').hidden=false;id('notice').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>id('notice').hidden=true,3200)}
+const normalizeTitle=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
+function matchesSong(s,query){return normalizeTitle([s.name,s.artist,s.alias||''].join(' ')).includes(normalizeTitle(query))}
 function render(){
 id('queue').textContent='Queue ('+q.length+')'
 for(let k of ['library','queue'])id(k).classList.toggle('active',queued===(k==='queue'))
 let list=id('list');list.replaceChildren()
-for(let s of (queued?q:songs).filter(s=>(s.name+' '+s.artist+' '+(s.alias||'')).toLowerCase().includes($('input[type=search]').value.toLowerCase()))){
+for(let s of (queued?q:songs).filter(s=>matchesSong(s,$('input[type=search]').value))){
 let el=document.createElement('div');el.className='song '+(s===cur?'current':'')
 el.innerHTML='<button><span class="cover" style="filter:hue-rotate('+(-47*songs.indexOf(s))+'deg)"></span><span class="desc"><b></b><small></small></span></button><button></button>'
 el.querySelector('b').textContent=s.name;el.querySelector('small').textContent=s.artist
@@ -262,12 +274,20 @@ function hideStrip(){
  lineIndex=-2
 }
 async function loadStrip(song,owner){
- if(mode!=='vocal'||(!song.lrcID&&!song.originalOnly))return
+ if(mode!=='vocal'||!song.vocal)return
  try{
   if(!song.timed){
-   const res=await fetch(song.originalOnly?'https://lrclib.net/api/search?'+new URLSearchParams({track_name:'螢火蟲',artist_name:'伊能靜'}):'https://lrclib.net/api/get/'+song.lrcID,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+   const firefly=song.name==='萤火虫'
+   const res=await fetch(!song.lrcID?'https://lrclib.net/api/search?'+new URLSearchParams({track_name:firefly?'螢火蟲':song.name.split(' (')[0].replaceAll('’',"'"),artist_name:firefly?'伊能靜':song.lookupArtist||song.artist}):'https://lrclib.net/api/get/'+song.lrcID,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
    if(!res.ok)throw Error()
-   const payload=await res.json(), data=song.originalOnly?payload.find(r=>r.syncedLyrics&&/^(萤火虫|螢火蟲)$/.test(r.trackName)&&/伊能[静靜]|Annie Yi/i.test(r.artistName)&&Math.abs(r.duration-player.getDuration())<10):payload
+   const payload=await res.json()
+   const duration=player.getDuration()
+   const data=song.lrcID?payload:payload.filter(r=>{
+    if(!r.syncedLyrics||!r.trackName||!r.artistName)return false
+    if(firefly)return /^(萤火虫|螢火蟲)$/.test(r.trackName)&&/伊能[静靜]|Annie Yi/i.test(r.artistName)&&Math.abs(r.duration-duration)<10
+    const title=normalizeTitle(r.trackName.split(/ [(]| - | feat[.]/i)[0])
+    return title===normalizeTitle(song.name.split(' (')[0])&&normalizeTitle(r.artistName).includes(normalizeTitle(song.lookupArtist||song.artist))&&Math.abs(r.duration-duration)<10
+   }).sort((a,b)=>Math.abs(a.duration-duration)-Math.abs(b.duration-duration))[0]
    if((song.lrcID&&data.id!==song.lrcID)||!data?.syncedLyrics)throw Error()
    const lines=parse(data.syncedLyrics).filter(x=>x[1])
    if(!lines.length)throw Error()
@@ -283,7 +303,7 @@ async function loadStrip(song,owner){
   id('strip').hidden=false
   stage.classList.add('roll')
   scrollLyrics(player.getCurrentTime())
- }catch(e){if(owner===frame)notify('Scrolling lyrics unavailable. Follow the lyrics in the video.')}
+ }catch(e){if(owner===frame)notify('Synced lyrics unavailable for this recording.')}
 }
 function centerVerse(){
  const row=id('track').querySelector('.now')
