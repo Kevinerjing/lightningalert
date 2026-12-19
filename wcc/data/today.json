@@ -1,25 +1,25 @@
 {
-  "boardDate": "2026-12-18",
-  "generatedAt": "2026-12-18T16:53:09.710Z",
+  "boardDate": "2026-12-19",
+  "generatedAt": "2026-12-19T16:00:44.697Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 0,
-      "maxC": 1,
+      "temperatureC": -4,
+      "maxC": -3,
       "minC": -5,
-      "summary": "Snow"
+      "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
     {
-      "title": "Record rainfall in Florida and snowfall in China after earthquake cause chaos",
-      "whatHappened": "Tornadoes swept across eastern US, while blizzards in Gansu province added to challenges for displaced people A big storm system swept across the eastern US on...",
+      "title": "Landslide kills 21 in Peru as El Niño causes havoc in Latin America",
+      "whatHappened": "Separate flooding also kills 11 in Ecuador and displaces more than 30,000 households in Paraguay A landslide has killed more than 20 people in Peru while...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
+      "keyWord": "drought: a long time with very little rain",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/news/2026/dec/18/record-rainfall-florida-snow-china-chaos-earthquake",
-      "publishedAt": "2026-12-18T11:17:06.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/18/landslide-kills-20-in-peru-as-el-nino-continues-to-devastate-latin-america",
+      "publishedAt": "2026-12-19T06:49:56.000Z"
     },
     {
       "title": "Eight people die as floods hit Tanzania's main city",
@@ -69,6 +69,24 @@
       "publishedAt": "2026-12-15T16:00:01.000Z"
     },
     {
+      "title": "Landslide kills 21 in Peru as El Niño causes havoc in Latin America",
+      "whatHappened": "Separate flooding also kills 11 in Ecuador and displaces more than 30,000 households in Paraguay A landslide has killed more than 20 people in Peru while...",
+      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/18/landslide-kills-20-in-peru-as-el-nino-continues-to-devastate-latin-america",
+      "publishedAt": "2026-12-19T06:49:56.000Z"
+    },
+    {
+      "title": "Scientists discover first new land mammal in the US for 88 years",
+      "whatHappened": "Tiny shrew has probably been around since Pleistocene era, scientists say, and is thriving in Colorado mountains Scientists have discovered the first new US land mammal...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/18/new-shrew-species-discovered",
+      "publishedAt": "2026-12-18T22:38:28.000Z"
+    },
+    {
       "title": "Illinois accuses Bayer of fraud over sales of insecticide-coated seeds",
       "whatHappened": "Action focuses on neonicotinoid chemicals, which critics say harm bees and other pollinators and possibly humans Bayer has engaged in consumer fraud in its sales and...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -85,37 +103,9 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/c699eeg377vgo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-17T16:38:34.000Z"
-    },
-    {
-      "title": "US Forest Service buys vast Lake Tahoe plot in ‘landmark’ conservation deal",
-      "whatHappened": "Move hailed by advocates who had rallied to save 7,539 acres of open space from developers to build luxury homes The US Forest Service has acquired...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/17/us-forest-service-lake-tahoe-conservation-deal",
-      "publishedAt": "2026-12-17T14:00:41.000Z"
-    },
-    {
-      "title": "Jumbo squid may invade California waters warmed by El Niño",
-      "whatHappened": "Scientists near Monterey Bay have spotted at least one large group of the voracious eaters, which can weigh as much as a small person The last...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/15/jumbo-squid-california-el-nino",
-      "publishedAt": "2026-12-15T13:00:09.000Z"
     }
   ],
-  "weatherTech": [
-    {
-      "title": "Leaked specs reveal a better processor and battery life for the Google Pixel 11a",
-      "whatHappened": "An Australian electronics retailer appears to have leaked details about Google's next midrange Pixel phone.",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "battery: a device that stores energy for later use",
-      "source": "The Verge",
-      "url": "https://www.theverge.com/tech/1059042/google-pixel-11a-tensor-g6-processor-battery-life-leak",
-      "publishedAt": "2026-12-18T14:18:28.000Z"
-    }
-  ],
+  "weatherTech": [],
   "universityNews": [
     {
       "title": "November Research Roundup: Select Papers",
@@ -163,6 +153,15 @@
       "publishedAt": "2026-09-04T14:35:10.000Z"
     },
     {
+      "title": "Advancing managed retreat conversations in Canada",
+      "whatHappened": "Fri, 18 Dec 2026 12:00:00 +0000 Members of the Retreating from Risk (RFR) team from the University of Waterloo’s Faculty of Environment participated in the Adaptation...",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "Waterloo Environment",
+      "url": "https://uwaterloo.ca/environment/news/advancing-managed-retreat-conversations-canada",
+      "publishedAt": "2026-12-18T12:00:00.000Z"
+    },
+    {
       "title": "Study Links a La Niña-Like Pacific Ocean Trend to Western Wildfire Growth",
       "whatHappened": "A persistent La Niña-like shift in Pacific temperatures may have contributed to the over 300 percent increase in annual area burned across the western U.S.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
@@ -190,13 +189,22 @@
       "publishedAt": "2026-11-24T16:30:00.000Z"
     },
     {
-      "title": "Comparing spatial interpolation approaches for mapping peatlands",
-      "whatHappened": "Fri, 30 Oct 2026 12:00:00 +0000 Victoria Steblaj, a graduate student in the Department of Geography and Environmental Management, has always been interested in wetlands and...",
+      "title": "Photos: Toy drives, a public speaking showdown and a laurel-crowned debate",
+      "whatHappened": "Happy Friday, Huskies!",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "Northeastern Global News",
+      "url": "https://news.northeastern.edu/2026/12/18/photos-toy-drives-a-public-speaking-showdown-and-a-laurel-crowned-debate/",
+      "publishedAt": "2026-12-18T19:43:33.000Z"
+    },
+    {
+      "title": "Carbon credits could help pay for wildfire prevention, study suggests",
+      "whatHappened": "Researchers at UBC have developed a way to estimate the carbon savings of Indigenous cultural burning, a possible path to carbon credits that fund wildfire prevention.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
       "keyWord": "research: careful study used to discover new knowledge",
-      "source": "Waterloo Environment",
-      "url": "https://uwaterloo.ca/environment/news/comparing-spatial-interpolation-approaches-mapping-peatlands",
-      "publishedAt": "2026-10-30T12:00:00.000Z"
+      "source": "UBC News",
+      "url": "https://news.ubc.ca/2026/12/carbon-credits-could-help-pay-for-wildfire-prevention-study-suggests/",
+      "publishedAt": "2026-12-18T18:21:18.000Z"
     },
     {
       "title": "2026 WARF Innovation Award winners advance cancer care, solar energy",
@@ -206,24 +214,6 @@
       "source": "University of Wisconsin News",
       "url": "https://www.warf.org/news/2026-warf-innovation-award-winners-advance-cancer-care-solar-energy/",
       "publishedAt": "2026-12-18T15:02:57.000Z"
-    },
-    {
-      "title": "A snow drought has hit much of the US thanks to El Niño",
-      "whatHappened": "El Niño could bring rain, but temperatures may be too warm for snowy holidays thanks to the weather phenomenon.",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "Northeastern Global News",
-      "url": "https://news.northeastern.edu/2026/12/17/snow-drought-super-el-nino/",
-      "publishedAt": "2026-12-17T18:50:37.000Z"
-    },
-    {
-      "title": "The era of action for the energy transition",
-      "whatHappened": "At MITEI’s Fall Colloquium, GE Vernova’s Roger Martella shared his optimism about the future of energy innovation and investments, and highlighted MIT’s role in that transition.",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "MIT Climate & Sustainability",
-      "url": "https://news.mit.edu/2026/era-action-energy-transition-roger-martella-1215",
-      "publishedAt": "2026-12-15T16:00:00.000Z"
     }
   ]
 }
