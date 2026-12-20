@@ -1,25 +1,25 @@
 {
-  "boardDate": "2026-12-19",
-  "generatedAt": "2026-12-19T16:00:44.697Z",
+  "boardDate": "2026-12-20",
+  "generatedAt": "2026-12-20T16:17:08.740Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": -4,
-      "maxC": -3,
-      "minC": -5,
+      "temperatureC": -3,
+      "maxC": -2,
+      "minC": -7,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
     {
-      "title": "Landslide kills 21 in Peru as El Niño causes havoc in Latin America",
-      "whatHappened": "Separate flooding also kills 11 in Ecuador and displaces more than 30,000 households in Paraguay A landslide has killed more than 20 people in Peru while...",
+      "title": "Wales' longest drought in 20 years comes to an end",
+      "whatHappened": "Parts of the country were under drought status for a total of 148 days.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "drought: a long time with very little rain",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/18/landslide-kills-20-in-peru-as-el-nino-continues-to-devastate-latin-america",
-      "publishedAt": "2026-12-19T06:49:56.000Z"
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cqy7r7jmyjp3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19T19:17:14.000Z"
     },
     {
       "title": "Eight people die as floods hit Tanzania's main city",
@@ -60,24 +60,6 @@
       "publishedAt": "2026-12-16T11:01:36.000Z"
     },
     {
-      "title": "US environment agency shutting down key tool to fight climate crisis and pollution",
-      "whatHappened": "Researchers, historians and activists are calling on EPA to reverse its decision to ‘retire’ huge public archive of records The US Environmental Protection Agency (EPA) is...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/ng-interactive/2026/dec/15/epa-shutting-down-web-archive",
-      "publishedAt": "2026-12-15T16:00:01.000Z"
-    },
-    {
-      "title": "Landslide kills 21 in Peru as El Niño causes havoc in Latin America",
-      "whatHappened": "Separate flooding also kills 11 in Ecuador and displaces more than 30,000 households in Paraguay A landslide has killed more than 20 people in Peru while...",
-      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/18/landslide-kills-20-in-peru-as-el-nino-continues-to-devastate-latin-america",
-      "publishedAt": "2026-12-19T06:49:56.000Z"
-    },
-    {
       "title": "Scientists discover first new land mammal in the US for 88 years",
       "whatHappened": "Tiny shrew has probably been around since Pleistocene era, scientists say, and is thriving in Colorado mountains Scientists have discovered the first new US land mammal...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -103,9 +85,37 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/c699eeg377vgo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-17T16:38:34.000Z"
+    },
+    {
+      "title": "US Forest Service buys vast Lake Tahoe plot in ‘landmark’ conservation deal",
+      "whatHappened": "Move hailed by advocates who had rallied to save 7,539 acres of open space from developers to build luxury homes The US Forest Service has acquired...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/17/us-forest-service-lake-tahoe-conservation-deal",
+      "publishedAt": "2026-12-17T14:00:41.000Z"
+    },
+    {
+      "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
+      "whatHappened": "In Tabasco, Mexico, local communities are restoring coastal ecosystems to strengthen resilience and reduce the risk of disasters.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168912",
+      "publishedAt": "2026-12-02T12:00:00.000Z"
     }
   ],
-  "weatherTech": [],
+  "weatherTech": [
+    {
+      "title": "Sellafield nuclear waste dump cleanup cost jumps £40bn in a year",
+      "whatHappened": "Bill for decommissioning Cumbria site now forecast to cost £190.7bn with completion put back from 2120 to 2145 The cost of cleaning up the vast Sellafield...",
+      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
+      "keyWord": "forecast: a prediction about future weather conditions",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/business/2026/dec/20/sellafield-nuclear-waste-dump-cleanup-cost-jumps-40bn-in-a-year",
+      "publishedAt": "2026-12-20T07:00:02.000Z"
+    }
+  ],
   "universityNews": [
     {
       "title": "November Research Roundup: Select Papers",
