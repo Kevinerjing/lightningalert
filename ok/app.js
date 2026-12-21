@@ -28,6 +28,8 @@ let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'Eiz3rhnlH94',voca
 {"name":"Save Your Tears","artist":"The Weeknd","vocal":"u6lihZAcy4s","yt":"n4dG93qt0B8","alias":"the weekend"},
 {"name":"Something Just Like This","artist":"The Chainsmokers & Coldplay","vocal":"FM7MFYoylVs","yt":"1FE7rNOZjC8","alias":"somthing just like this","lookupArtist":"The Chainsmokers"},
 {"name":"Perfect","artist":"Ed Sheeran","vocal":"iKzRIweSBLA","yt":"sPMA1tqWuf4"},
+{"name":"All I Want for Christmas Is You","artist":"Mariah Carey","vocal":"NrGGIoDL6U4","yt":"S2oL0DD4Vvo","alias":"Christmas"},
+{"name":"Feliz Navidad","artist":"José Feliciano","vocal":"N8NcQzMQN_U","yt":"3qTDEpO7k8s","alias":"Feliz navies Christmas"},
 {"name":"On écrit sur les murs","artist":"Kids United","vocal":"VV5oVYVGfNc","yt":"i6mnNR3RiDU"},
 {"name":"L’Oiseau et l’Enfant","artist":"Kids United","vocal":"DQH1HlQeHdo","yt":"cHKyor9_FGM"},
 {"name":"Tout le bonheur du monde","artist":"Kids United","vocal":"oco37TG2LOM","yt":"dQpHsJNJH1g"},
