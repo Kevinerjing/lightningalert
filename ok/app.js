@@ -27,6 +27,7 @@ return {url:URL.createObjectURL(new Blob([b],{type:'audio/wav'})),lines:lines.ma
 let songs=[{name:'500 Miles',artist:'Peter, Paul and Mary',yt:'Eiz3rhnlH94',vocal:'YrDLI57ubU0',lrcID:5142036},{name:'Memories',artist:'Maroon 5',yt:'KSr0TJH5m-Q',vocal:'OYrTO7slaAE',lrcID:7862714},{name:'萤火虫',artist:'伊能静 · Annie Yi',alias:'螢火蟲 伊能靜 Firefly yinghuochong',yt:'7baTI3S7Et4',vocal:'7baTI3S7Et4',originalOnly:true},{"name":"Blinding Lights","artist":"The Weeknd","vocal":"fHI8X4OXluQ","yt":"Cj4hcXZs3Lc","alias":"the weekend"},
 {"name":"Save Your Tears","artist":"The Weeknd","vocal":"u6lihZAcy4s","yt":"n4dG93qt0B8","alias":"the weekend"},
 {"name":"Something Just Like This","artist":"The Chainsmokers & Coldplay","vocal":"FM7MFYoylVs","yt":"1FE7rNOZjC8","alias":"somthing just like this","lookupArtist":"The Chainsmokers"},
+{"name":"Perfect","artist":"Ed Sheeran","vocal":"iKzRIweSBLA","yt":"sPMA1tqWuf4"},
 {"name":"On écrit sur les murs","artist":"Kids United","vocal":"VV5oVYVGfNc","yt":"i6mnNR3RiDU"},
 {"name":"L’Oiseau et l’Enfant","artist":"Kids United","vocal":"DQH1HlQeHdo","yt":"cHKyor9_FGM"},
 {"name":"Tout le bonheur du monde","artist":"Kids United","vocal":"oco37TG2LOM","yt":"dQpHsJNJH1g"},
