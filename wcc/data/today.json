@@ -1,17 +1,35 @@
 {
-  "boardDate": "2026-12-22",
-  "generatedAt": "2026-12-22T18:09:43.182Z",
+  "boardDate": "2026-12-23",
+  "generatedAt": "2026-12-23T18:06:02.859Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": -1,
-      "maxC": -1,
-      "minC": -6,
+      "temperatureC": 3,
+      "maxC": 7,
+      "minC": -2,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
+    {
+      "title": "A New Orleans backyard staple, almost erased by Hurricane Katrina, stages a comeback",
+      "whatHappened": "After the storm drowned the mirliton vines that once flourished throughout the city, residents are working to keep the vegetable, and tradition, alive Download Feast ,...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/23/mirliton-squash-new-orleans-hurricane-katrina",
+      "publishedAt": "2026-12-23T15:00:37.000Z"
+    },
+    {
+      "title": "Severe storm to cause major holiday disruption in the US",
+      "whatHappened": "Heavy rain, snowfall and flash flooding are all likely as the storm pushes east across the United States states during the Christmas travel period.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/videos/cvwyy98zn3yeo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-22T19:30:55.000Z"
+    },
     {
       "title": "California faces more destructive king tides, peaking over holiday weekend",
       "whatHappened": "Advisory warns of waves up to 35ft while rain forecast in San Francisco Bay Area could exacerbate flooding California is facing another round of potentially destructive...",
@@ -22,69 +40,42 @@
       "publishedAt": "2026-12-22T14:00:08.000Z"
     },
     {
-      "title": "At least 23 killed in second deadly mudslide in Peru",
-      "whatHappened": "It comes just five days after at least 25 people were killed in another landslide in the country.",
+      "title": "Severe weather threatens busy US holiday travel",
+      "whatHappened": "Powerful winter storms are hitting much of the US this week, bringing heavy rain and snow ahead of Christmas.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c8755641ylxeo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22T17:43:13.000Z"
+      "url": "https://www.bbc.co.uk/news/articles/crn88j3z3w00o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-23T12:54:11.000Z"
     },
     {
-      "title": "Winter storm threatens holiday travel in US",
-      "whatHappened": "After Washington state was hit by a snowstorm over the weekend, the winter weather is expected to move eastward hitting parts of the Midwest and East...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/videos/ck244pj0lv3eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-21T18:03:26.000Z"
-    },
-    {
-      "title": "Oil dislodged from 1953 shipwreck prompts big rescue effort of seabirds",
-      "whatHappened": "Recent storms have caused the SS Jacob Luckenbach to discharge oil, affecting birds from Monterey to Sonoma Hundreds of seabirds across the northern California coast have...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/21/storms-northern-california-shipwreck-oil-seabirds",
-      "publishedAt": "2026-12-21T17:08:38.000Z"
-    },
-    {
-      "title": "Crack in California cliffside amid record tides prompts emergency repair work",
-      "whatHappened": "Ritz-Carlton, Laguna Nigel, which is perched on top of the cliff, owns the slope where the crack appeared An alarming crack in a southern California cliffside...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/17/california-cliffside-crack-el-nino-ritz-carlton",
-      "publishedAt": "2026-12-18T00:04:50.000Z"
-    },
-    {
-      "title": "El Niño threatens more than 2 million children in Burundi",
-      "whatHappened": "In Burundi, more than two million children face growing threats from El Niño-driven flooding, displacement and disease.",
+      "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
+      "whatHappened": "San Francisco and the Bay Area could see some of the coldest temperatures the region has ever recorded Millions of Californians are bracing for a major...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "flood: water covering land that is usually dry",
-      "source": "UN Climate",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168996",
-      "publishedAt": "2026-12-14T12:00:00.000Z"
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/23/california-king-tides-flooding-cold-snap-weather",
+      "publishedAt": "2026-12-23T11:00:30.000Z"
+    },
+    {
+      "title": "Dozens killed in second deadly mudslide in Peru in a week",
+      "whatHappened": "The mudslides come during increased rain and flooding linked to this year's strongest-ever El Niño phenomenon.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/c8755641ylxeo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-23T10:18:51.000Z"
     }
   ],
   "climate": [
     {
-      "title": "Tough new rules for water firms could blow £4bn hole in public finances, No 10 told",
-      "whatHappened": "Exclusive: Treasury warns liabilities for England and Wales’s water sector will be added to government balance sheet Greater state control of water companies and tough new...",
+      "title": "Widespread alarm over US plan to ‘erase’ part of public lands management",
+      "whatHappened": "Interior secretary Doug Burgum launches reorganization of frontline agencies managing parks and conservation Public lands advocates are raising deep concerns over a new plan from the...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/business/2026/dec/22/tough-new-rules-for-water-firms-could-blow-4bn-hole-in-public-finances-no-10-told",
-      "publishedAt": "2026-12-22T18:00:09.000Z"
-    },
-    {
-      "title": "Hydropower project threatens one of India's richest biodiversity hotspots",
-      "whatHappened": "A push for clean energy is raising concerns over the future of forests and communities in the Western Ghats.",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cqkgr84npymno?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22T12:25:25.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/22/trump-public-land-management",
+      "publishedAt": "2026-12-22T21:15:51.000Z"
     },
     {
       "title": "He was a climate change warrior in the Senate. Then he championed Trump’s permitting law",
@@ -96,6 +87,15 @@
       "publishedAt": "2026-12-21T12:00:35.000Z"
     },
     {
+      "title": "Santiago governor says Anglo American should lose mining licence over toxic chemical spill",
+      "whatHappened": "Claudio Orrego says ‘nobody believes’ what firm says about pollution from copper mine contaminating Mapocho River The governor of Santiago has told the Guardian he wants...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/business/2026/dec/23/chile-charges-anglo-american-executives-over-copper-mine-spill",
+      "publishedAt": "2026-12-23T15:37:13.000Z"
+    },
+    {
       "title": "US bans Chinese cars for 15 years despite global shift to electric vehicles",
       "whatHappened": "While intended to protect US automakers from competition, critics say it leaves Americans paying more for cars while undermining efforts to tackle the climate crisis The...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -103,15 +103,6 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/business/2026/dec/22/us-bans-chinese-electric-cars-impacts",
       "publishedAt": "2026-12-22T13:00:04.000Z"
-    },
-    {
-      "title": "Scientists discover first new land mammal in the US for 88 years",
-      "whatHappened": "Tiny shrew has probably been around since Pleistocene era, scientists say, and is thriving in Colorado mountains Scientists have discovered the first new US land mammal...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/18/new-shrew-species-discovered",
-      "publishedAt": "2026-12-18T22:38:28.000Z"
     },
     {
       "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
@@ -125,6 +116,15 @@
   ],
   "weatherTech": [
     {
+      "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
+      "whatHappened": "San Francisco and the Bay Area could see some of the coldest temperatures the region has ever recorded Millions of Californians are bracing for a major...",
+      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
+      "keyWord": "forecast: a prediction about future weather conditions",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/23/california-king-tides-flooding-cold-snap-weather",
+      "publishedAt": "2026-12-23T11:00:30.000Z"
+    },
+    {
       "title": "California faces more destructive king tides, peaking over holiday weekend",
       "whatHappened": "Advisory warns of waves up to 35ft while rain forecast in San Francisco Bay Area could exacerbate flooding California is facing another round of potentially destructive...",
       "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
@@ -132,15 +132,6 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/us-news/2026/dec/22/california-king-tides-high-surf-flooding",
       "publishedAt": "2026-12-22T14:00:08.000Z"
-    },
-    {
-      "title": "Hydropower project threatens one of India's richest biodiversity hotspots",
-      "whatHappened": "A push for clean energy is raising concerns over the future of forests and communities in the Western Ghats.",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cqkgr84npymno?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22T12:25:25.000Z"
     }
   ],
   "universityNews": [
@@ -226,15 +217,6 @@
       "publishedAt": "2026-12-22T05:00:00.000Z"
     },
     {
-      "title": "Photos: Toy drives, a public speaking showdown and a laurel-crowned debate",
-      "whatHappened": "Happy Friday, Huskies!",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "Northeastern Global News",
-      "url": "https://news.northeastern.edu/2026/12/18/photos-toy-drives-a-public-speaking-showdown-and-a-laurel-crowned-debate/",
-      "publishedAt": "2026-12-18T19:43:33.000Z"
-    },
-    {
       "title": "Carbon credits could help pay for wildfire prevention, study suggests",
       "whatHappened": "Researchers at UBC have developed a way to estimate the carbon savings of Indigenous cultural burning, a possible path to carbon credits that fund wildfire prevention.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
@@ -251,6 +233,15 @@
       "source": "University of Wisconsin News",
       "url": "https://www.warf.org/news/2026-warf-innovation-award-winners-advance-cancer-care-solar-energy/",
       "publishedAt": "2026-12-18T15:02:57.000Z"
+    },
+    {
+      "title": "Planet Blue Ambassadors: 15 years of building a culture of sustainability at U-M",
+      "whatHappened": "For 15 years, the Planet Blue Ambassador program has helped members of the U-M community find opportunities to choose sustainability wherever they live, work, learn, and...",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "sustainability: using resources in a way that can last over time",
+      "source": "University of Michigan Record",
+      "url": "https://record.umich.edu/articles/planet-blue-ambassadors-15-years-of-building-a-culture-of-sustainability-at-u-m/",
+      "publishedAt": "2026-12-07T08:07:00.000Z"
     }
   ]
 }
