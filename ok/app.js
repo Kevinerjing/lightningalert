@@ -63,12 +63,14 @@ const mixed=()=>!!cur.yt && mode==='vocal'
 const separate=()=>!!cur.guide && !mixed()
 function micUI(){
  const full=mixed(),enabled=!!mic
- id('smart').hidden=!full&&!separate()
+ id('smart').hidden=false
+ id('autoSet').hidden=!full&&!separate()
+ id('depthSetting').hidden=!id('autoDuck').checked||(!full&&!separate())
  id('listen').setAttribute('aria-pressed',String(enabled))
- id('listen').textContent=asking?'Cancel request':enabled?'Disable Smart Volume':'Enable Smart Volume'
+ id('listen').textContent=asking?'Cancel request':enabled?'Turn mic off':'Enable mic & scoring'
  id('listen').classList.toggle('mint',enabled)
  id('micControls').hidden=!enabled
- id('scope').textContent=(full?'When you sing, the entire YouTube track gets quieter, including the instruments. ':'When you sing, only the guide vocal gets quieter. ')+'Your mic measures sound levels on this device. Nothing is recorded. If the speakers trigger it, lower the sensitivity or use headphones.'
+ id('scope').textContent=(id('autoDuck').checked?(full?'Smart Volume lowers the whole mix. ':separate()?'Only the guide vocal gets quieter. ':''):'')+'Mic analysis stays on this device. No recording or mic playback.'
  id('micState').textContent=asking?'Waiting for permission':enabled?'Ready':''
 }
 function applyFactor(x){
@@ -89,7 +91,7 @@ function stopMic(msg=''){
   old.stream.getTracks().forEach(t=>t.stop())
   old.context.close().catch(()=>{})
  }
- resetDuck();micUI()
+ resetDuck();micUI();window.classicScore?.inactive()
  if(msg){id('micState').textContent=msg;notify(msg)}
 }
 function sampleMic(){
@@ -102,11 +104,18 @@ function sampleMic(){
  id('meter').value=Math.max(0,Math.min(60,60+db))
  const now=performance.now()
  if(!playing){
+  if(window.classicScore?.testing())window.classicScore.inactive()
   resetDuck()
   id('micState').textContent=context.state==='running'?'Waiting for playback':'Microphone paused'
   return
  }
  const threshold=-19-Number(id('sensitivity').value)*.32
+ window.classicScore?.sample(db,buf,context.sampleRate,threshold)
+ if(!id('autoDuck').checked||(!mixed()&&!separate())||window.classicScore?.testing()){
+  if(factor!==1)resetDuck()
+  id('micState').textContent=db>threshold?'Mic active':'Listening'
+  return
+ }
  streak=db>threshold?streak+1:0
  if(streak>=3)holdUntil=now+850
  const active=now<holdUntil
@@ -162,7 +171,7 @@ function guideVolume(){
  if(gainNode)gainNode.gain.value=vol*Number(id('level').value)/100*(separate()?factor:1)
 }
 function guideUI(){
- if(!mixed()&&!separate()&&(mic||asking))stopMic()
+ if(!mixed()&&!separate())resetDuck()
  micUI()
  const has=!!cur.guide
  id('guideBox').hidden=!!cur.yt&&mode==='vocal'
@@ -178,10 +187,10 @@ id('guideFile').onchange=e=>{
  e.target.value=''
  guide.pause()
  if(cur.guide)URL.revokeObjectURL(cur.guide)
- cur.guide=URL.createObjectURL(file);cur.shift=0
+ cur.guide=URL.createObjectURL(file);cur.shift=0;cur.guideFile=file;window.classicScore?.refresh()
  guide.src=cur.guide;blocked=false;guideUI()
 }
-on('clearGuide',()=>{guide.pause();guide.removeAttribute('src');guide.load();URL.revokeObjectURL(cur.guide);delete cur.guide;guideUI()})
+on('clearGuide',()=>{guide.pause();guide.removeAttribute('src');guide.load();URL.revokeObjectURL(cur.guide);delete cur.guide;delete cur.guideFile;window.classicScore?.refresh();guideUI()})
 for(const [k,n] of [['earlier',-1],['later',1]])on(k,()=>{cur.shift+=n;guideUI();syncGuide(true)})
 id('level').oninput=guideVolume
 guide.onerror=()=>{if(cur.guide){blocked=true;notify('Unable to play the guide vocal. Choose another audio file.')}}
@@ -210,7 +219,7 @@ if(asking)stopMic()
 if(!keepMode||s.originalOnly)mode='vocal'
 hideStrip()
 clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false
-id('nextLine').onclick=null;cur=s;q=q.filter(a=>a!==s);render();art(-47*songs.indexOf(s))
+id('nextLine').onclick=null;cur=s;window.classicScore?.restart();q=q.filter(a=>a!==s);render();art(-47*songs.indexOf(s))
 guide.pause();blocked=false
 if(s.guide)guide.src=s.guide
 else guide.removeAttribute('src')
@@ -234,12 +243,18 @@ function connect(){if(!frame||!window.YT?.Player||player)return
 let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol();loadStrip(cur,f)}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===0)advance()}}})}
 window.onYouTubeIframeAPIReady=connect
 async function playLocal(){try{await m.play()}catch(e){if(e.name!=='AbortError')notify('Check the file format or tap Play again.')}}
-function toggle(){if(cur.yt){if(!frame)embed();else if(ready)player.getPlayerState()===1?player.pauseVideo():player.playVideo();else notify('Tap Play in the video or open it on YouTube.')}else m.paused?playLocal():m.pause()}
-function advance(manual=false){if(loop&&!manual){if(cur.yt){player.seekTo(0);player.playVideo()}else{m.currentTime=0;playLocal()}return}
+function toggle(){if(window.classicScore?.interrupt())return;if(cur.yt){if(!frame)embed();else if(ready)player.getPlayerState()===1?player.pauseVideo():player.playVideo();else notify('Tap Play in the video or open it on YouTube.')}else m.paused?playLocal():m.pause()}
+function advance(manual=false){
+ if(!manual&&window.classicScore)return window.classicScore.ended(()=>advanceNow(false))
+ window.classicScore?.removeBreak()
+ advanceNow(manual)
+}
+function advanceNow(manual){if(loop&&!manual){if(cur.yt){player.seekTo(0);player.playVideo()}else{m.currentTime=0;playLocal()}return}
 let s=q[0]||songs[songs.indexOf(cur)+1];if(s||manual)select(s||songs[0],true)}
 m.onended=()=>advance();m.onerror=()=>notify('This browser cannot play that file.')
 function fmt(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function tick(){
+window.classicScore?.check()
 syncGuide()
 let t=cur.yt?ready?player.getCurrentTime():0:m.currentTime,d=cur.yt?ready?player.getDuration():0:m.duration||0,playing=cur.yt?ready&&player.getPlayerState()===1:!m.paused
 if(id('play').dataset.state!==String(playing)){id('play').dataset.state=playing;id('play').innerHTML=icon(playing?'pause':'play')}
@@ -247,7 +262,7 @@ id('time').textContent=fmt(t);id('duration').textContent=d?fmt(d):'--:--';id('se
 if(cur.yt){scrollLyrics(t);return}
 let a=cur.lines||[],i=a.findLastIndex(x=>x[0]+(cur.delay||0)<=t)
 id('line').textContent=a[i]?.[1]??(cur.video?'':cur.name);id('nextLine').textContent=a[i+1]?.[1]??(!a.length&&!cur.video?'Select Lyrics to add an LRC file.':'')}
-function setVol(){guideVolume();m.volume=vol;if(ready){player.setVolume(Math.round(vol*100*(mixed()?factor:1)));vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
+function setVol(){if(!vol)window.classicScore?.stopEffect();guideVolume();m.volume=vol;if(ready){player.setVolume(Math.round(vol*100*(mixed()?factor:1)));vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
 id('volume').oninput=e=>{vol=+e.target.value;setVol()};on('mute',()=>{vol=vol?0:.8;setVol()})
 id('seek').oninput=e=>{if(cur.yt){if(ready)player.seekTo(+e.target.value,true)}else if(m.duration)m.currentTime=+e.target.value}
 on('play',toggle);on('next',()=>advance(true));on('prev',()=>select(songs[(songs.indexOf(cur)+songs.length-1)%songs.length],true));on('repeat',()=>{loop=!loop;id('repeat').style.color=loop?'var(--mint)':'';notify(loop?'Repeat on':'Repeat off')})
@@ -270,7 +285,7 @@ if(!fresh.length)return notify('Select an audio or video file first, then add an
 songs.push(...fresh);id('library').click();select(fresh[0],false)}
 function delay(x){cur.delay=(cur.delay||0)+x;id('delay').textContent=cur.delay+'s'}
 on('lyrics',()=>{delay(0);id('sync').showModal()});on('early',()=>delay(-.5));on('late',()=>delay(.5));on('attach',()=>id('lrc').click())
-id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length)s.lines=a;else notify('No LRC timestamps found.')}
+id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length){s.lines=a;window.classicScore?.restart()}else notify('No LRC timestamps found.')}
 let lineIndex=-2
 function hideStrip(){
  stage.classList.remove('roll')
@@ -306,7 +321,7 @@ async function loadStrip(song,owner){
   })
   id('track').replaceChildren(...nodes)
   id('strip').hidden=false
-  stage.classList.add('roll')
+  stage.classList.add('roll');window.classicScore?.draw()
   scrollLyrics(player.getCurrentTime())
  }catch(e){if(owner===frame)notify('Synced lyrics unavailable for this recording.')}
 }
