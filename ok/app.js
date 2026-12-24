@@ -1,4 +1,6 @@
-const $=s=>document.querySelector(s),id=s=>$('#'+s),on=(s,f)=>id(s).onclick=f
+// The player stays here. The existing controls can live in a second window.
+let controlDocument=null
+const $=s=>document.querySelector(s) || controlDocument?.querySelector(s),id=s=>$('#'+s),on=(s,f)=>id(s).onclick=f
 const paths={wave:'M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 10v4',cast:'M2 7V4h20v16h-7M2 10a10 10 0 0 1 10 10M2 15a5 5 0 0 1 5 5M2 20h.1',tv:'M2 4h20v14H2zM8 21h8',expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',lyric:'M3 4h18v14H9l-5 4v-4H3zM7 9h10M7 13h6',repeat:'M16 2l4 4-4 4M20 6H7q-4 0-4 5M8 22l-4-4 4-4M4 18h13q4 0 4-5',prev:'M5 5v14M19 5L8 12l11 7z',next:'M19 5v14M5 5l11 7-11 7z',play:'M6 4l13 8-13 8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14',off:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',plus:'M12 4v16M4 12h16',remove:'M5 12h14',check:'M3 12l6 6L21 6'}
 function icon(k){return '<svg viewBox="0 0 24 24" fill="'+(' play pause next prev '.includes(' '+k+' ')?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i))
