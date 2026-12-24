@@ -15,7 +15,11 @@
   const time=2*r.hits/(r.target+r.sung||1),pitch=r.accuracy/(r.hits||1)
   const min=line?5:40,hits=line?2:15
   const enough=pitchMode?r.target>=min&&r.hits>=hits:r.expected>=min&&r.joined>=hits
-  const points=Math.round(100*(pitchMode?(.7*pitch+.3*time)*Math.pow(cov,family() ? .35 : .5):cov))
+  const relaxed=family()
+  const base=pitchMode?(.7*pitch+.3*time)*Math.pow(cov,relaxed ? .35 : .5):cov
+  // At fixed pitch, halve both point losses before rounding, including their interaction.
+  const ceiling=pitchMode ? .7*pitch+.3 : 1
+  const points=Math.round(100*(relaxed&&enough?(base+ceiling)/2:base))
   return {cov,time,pitch,enough,points}
  }
  let current=null,previous='',finished=0,history=[],lastSignal=0
@@ -347,4 +351,3 @@ function party(c,kind,t){
   }}
  reset()
 })()
-
