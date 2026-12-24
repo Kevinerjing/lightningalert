@@ -83,8 +83,23 @@ let mode='vocal'
 let mic=null, requestId=0, asking=false, factor=1, holdUntil=0, streak=0
 const mixed=()=>!!cur.yt && mode==='vocal'
 const separate=()=>!!cur.guide && !mixed()
+const localMix=()=>!cur.yt&&!cur.guide
+const micPref='wanChang.classic.autoMic'
+let autoMic=true,autoFailed=false
+try{autoMic=localStorage.getItem(micPref)!=='off'}catch{}
+function rememberMic(value){
+ autoMic=value
+ autoFailed=false
+ if(id('autoMic'))id('autoMic').checked=value
+ try{localStorage.setItem(micPref,value?'on':'off')}catch{}
+}
+function autoStartMic(){
+ if(document.hidden||!autoMic||autoFailed||asking)return
+ if(mic){if(mic.context.state==='suspended')mic.context.resume().catch(()=>{});return}
+ id('listen').click()
+}
 function micUI(){
- const full=mixed(),enabled=!!mic
+ const full=mixed()||localMix(),enabled=!!mic
  id('smart').hidden=false
  id('autoSet').hidden=false
  id('depthSetting').hidden=!id('autoDuck').checked||(!full&&!separate())
@@ -94,13 +109,14 @@ function micUI(){
  id('micControls').hidden=!enabled
  const smartHint=!id('autoDuck').checked?'':!full&&!separate()
   ?'Add a guide vocal to use Smart Volume with this track. '
-  :(!enabled&&!asking?'Enable the mic to use Smart Volume. ':'')+(full?'Singing lowers the whole mix. ':'Singing lowers only the guide vocal. ')
+  :(!enabled&&!asking?(autoMic&&!autoFailed?'Mic & scoring start on playback. ':'Enable the mic to use Smart Volume. '):'')+(full?'Singing lowers the whole mix. ':'Singing lowers only the guide vocal. ')
  id('scope').textContent=smartHint+'Mic analysis stays on this device. No recording or mic playback.'
  id('micState').textContent=asking?'Waiting for permission':enabled?'Ready':''
 }
 function applyFactor(x){
  if(x===factor)return
  factor=x
+ if(localMix())m.volume=vol*x
  if(mixed()&&ready)player.setVolume(Math.round(vol*100*x))
  if(separate())guideVolume()
 }
@@ -136,7 +152,7 @@ function sampleMic(){
  }
  const threshold=-19-Number(id('sensitivity').value)*.32
  window.classicScore?.sample(db,buf,context.sampleRate,threshold)
- if(!id('autoDuck').checked||(!mixed()&&!separate())||window.classicScore?.testing()){
+ if(!id('autoDuck').checked||(!mixed()&&!separate()&&!localMix())||window.classicScore?.testing()){
   if(factor!==1)resetDuck()
   id('micState').textContent=db>threshold?'Mic active':'Listening'
   return
@@ -149,9 +165,14 @@ function sampleMic(){
  applyFactor(Math.abs(next-target)<.006?target:next)
  id('micState').textContent=active?'Sound detected · Volume lowered':factor<1?'Restoring volume':'Normal volume'
 }
+if(id('autoMic')){
+ id('autoMic').checked=autoMic
+ on('autoMic',()=>{rememberMic(id('autoMic').checked);if(!autoMic)stopMic();else micUI()})
+}
 on('listen',async()=>{
- if(mic||asking)return stopMic()
- if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext)return stopMic('Open this page over HTTPS in a browser with microphone support.')
+ if(mic||asking){rememberMic(false);return stopMic()}
+ rememberMic(true)
+ if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext){autoFailed=true;return stopMic('Open this page over HTTPS in a browser with microphone support.')}
  const token=++requestId
  asking=true;micUI()
  let stream,context
@@ -173,11 +194,20 @@ on('listen',async()=>{
  }catch(e){
   stream?.getTracks().forEach(t=>t.stop())
   context?.close().catch(()=>{})
-  if(token===requestId)stopMic(e.name==='NotAllowedError'?'Microphone access denied':'Microphone unavailable')
+  if(token===requestId){autoFailed=true;stopMic(e.name==='NotAllowedError'?'Microphone access denied':'Microphone unavailable')}
  }
 })
 id('depth').oninput=()=>id('depthText').textContent=id('depth').value+'%'
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mic||asking))stopMic()})
+let resumeMic=false
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  resumeMic=!!mic&&autoMic
+  if(mic||asking)stopMic()
+ }else if(resumeMic){
+  resumeMic=false
+  if(cur.yt?ready&&player.getPlayerState()===1:!m.paused&&!m.ended)autoStartMic()
+ }
+})
 window.addEventListener('pagehide',()=>stopMic())
 
 const guide=new Audio()
@@ -196,7 +226,8 @@ function guideVolume(){
  if(gainNode)gainNode.gain.value=vol*Number(id('level').value)/100*(separate()?factor:1)
 }
 function guideUI(){
- if(!mixed()&&!separate())resetDuck()
+ if(!cur.yt)m.volume=vol*(localMix()?factor:1)
+ if(!mixed()&&!separate()&&!localMix())resetDuck()
  micUI()
  const has=!!cur.guide
  id('guideBox').hidden=!!cur.yt&&mode==='vocal'
@@ -240,7 +271,6 @@ for(const k of ['vocal','backing'])on(k,()=>{
 })
 function select(s,start,keepMode=false){
 resetDuck()
-if(asking)stopMic()
 if(!keepMode||s.originalOnly)mode='vocal'
 hideStrip()
 clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false
@@ -260,15 +290,15 @@ stage.classList.toggle('online',!!s.yt);m.hidden=!s.video
 if(s.yt){id('line').textContent=s.name;id('nextLine').textContent='Tap to play · '+id(mode).textContent;if(start)embed()}
 else{m.src=s.url;if(start)playLocal()}
 tick()}
-function embed(){id('nextLine').onclick=null;id('nextLine').textContent='Connecting to YouTube…';
+function embed(){autoStartMic();id('nextLine').onclick=null;id('nextLine').textContent='Connecting to YouTube…';
 frame=document.createElement('iframe');frame.title=cur.name;frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.src='https://www.youtube.com/embed/'+videoID()+'?enablejsapi=1&hl=en&playsinline=1&autoplay=1&origin='+encodeURIComponent(location.origin)
 stage.append(frame);connect();timeout=setTimeout(()=>{if(!ready){id('source').textContent='YouTube ↗';notify('If the video does not load, tap YouTube ↗.')}},7500)}
 function fallback(){if(mic||asking)stopMic();hideStrip();clearTimeout(timeout);if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false;id('nextLine').textContent='Tap here to watch on YouTube instead.';id('nextLine').onclick=e=>{e.stopPropagation();id('source').click()}}
 function connect(){if(!frame||!window.YT?.Player||player)return
-let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol();loadStrip(cur,f)}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===0)advance()}}})}
+let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol();loadStrip(cur,f)}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===1)autoStartMic();if(frame===f&&e.data===0)advance()}}})}
 window.onYouTubeIframeAPIReady=connect
-async function playLocal(){try{await m.play()}catch(e){if(e.name!=='AbortError')notify('Check the file format or tap Play again.')}}
-function toggle(){if(window.classicScore?.interrupt())return;if(cur.yt){if(!frame)embed();else if(ready)player.getPlayerState()===1?player.pauseVideo():player.playVideo();else notify('Tap Play in the video or open it on YouTube.')}else m.paused?playLocal():m.pause()}
+async function playLocal(){try{const playing=m.play();autoStartMic();await playing}catch(e){if(e.name!=='AbortError')notify('Check the file format or tap Play again.')}}
+function toggle(){if(window.classicScore?.interrupt())return;if(cur.yt){if(!frame)embed();else if(ready)player.getPlayerState()===1?player.pauseVideo():(autoStartMic(),player.playVideo());else notify('Tap Play in the video or open it on YouTube.')}else m.paused?playLocal():m.pause()}
 function advance(manual=false){
  if(!manual&&window.classicScore)return window.classicScore.ended(()=>advanceNow(false))
  window.classicScore?.removeBreak()
@@ -276,7 +306,7 @@ function advance(manual=false){
 }
 function advanceNow(manual){if(loop&&!manual){if(cur.yt){player.seekTo(0);player.playVideo()}else{m.currentTime=0;playLocal()}return}
 let s=q[0]||songs[songs.indexOf(cur)+1];if(s||manual)select(s||songs[0],true)}
-m.onended=()=>advance();m.onerror=()=>notify('This browser cannot play that file.')
+m.onplaying=autoStartMic;m.onended=()=>advance();m.onerror=()=>notify('This browser cannot play that file.')
 function fmt(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function tick(){
 window.classicScore?.check()
@@ -287,7 +317,7 @@ id('time').textContent=fmt(t);id('duration').textContent=d?fmt(d):'--:--';id('se
 if(cur.yt){scrollLyrics(t);return}
 let a=cur.lines||[],i=a.findLastIndex(x=>x[0]+(cur.delay||0)<=t)
 id('line').textContent=a[i]?.[1]??(cur.video?'':cur.name);id('nextLine').textContent=a[i+1]?.[1]??(!a.length&&!cur.video?'Select Lyrics to add an LRC file.':'')}
-function setVol(){if(!vol)window.classicScore?.stopEffect();guideVolume();m.volume=vol;if(ready){player.setVolume(Math.round(vol*100*(mixed()?factor:1)));vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
+function setVol(){if(!vol)window.classicScore?.stopEffect();guideVolume();m.volume=vol*(localMix()?factor:1);if(ready){player.setVolume(Math.round(vol*100*(mixed()?factor:1)));vol?player.unMute():player.mute()}id('volume').value=vol;id('mute').innerHTML=icon(vol?'sound':'off')}
 id('volume').oninput=e=>{vol=+e.target.value;setVol()};on('mute',()=>{vol=vol?0:.8;setVol()})
 id('seek').oninput=e=>{if(cur.yt){if(ready)player.seekTo(+e.target.value,true)}else if(m.duration)m.currentTime=+e.target.value}
 on('play',toggle);on('next',()=>advance(true));on('prev',()=>select(songs[(songs.indexOf(cur)+songs.length-1)%songs.length],true));on('repeat',()=>{loop=!loop;id('repeat').style.color=loop?'var(--mint)':'';notify(loop?'Repeat on':'Repeat off')})
