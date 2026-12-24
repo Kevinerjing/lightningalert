@@ -28,11 +28,11 @@ const FlightAir=(()=>{
    const dx=Math.sin(angle)*r*.27,dy=Math.cos(angle*1.23)*r*.26;
    g.drawImage(grey?soot:haze,x-r+dx,y-r+dy,2*r,2*r)
  }
- function wake(g,history,planes,cam,project,t,inside,model,W,H,flightModel){
+ function wake(g,history,planes,cam,project,t,inside,model,W,H,flightModel,viewer=0){
    g.save();g.lineCap='round';g.lineJoin='round';
    for(const p of planes){
      const past=history[p.id];
-     if(!past?.length||(!p.id&&inside))continue;
+     if(!past?.length||(p.id===viewer&&inside))continue;
      const scale=flightModel?.(p)?.flightScale??1;
      let lastA,lastB;
      for(let i=0;i<past.length;i++){
@@ -49,7 +49,7 @@ const FlightAir=(()=>{
        if(load<.16||reduce?.matches||size<.68){lastA=lastB=null;continue}
        const m=basis(a.yaw,a.pitch,a.roll);
        const pos=(side)=>{
-         const tip=!p.id?model.beacons?.[side===1?1:0]:null;
+         const tip=p.human?(flightModel?.(p)||model).beacons?.[side===1?1:0]:null;
          const width=p.design?p.design.width*p.design.normalizer*.45:9;
          const torn=p.parts?.[side<0?0:1]===100;
          const x=(tip?.[0]??side*width)*scale*(torn?.59:1),y=(tip?.[1]??.35)*scale,z=(tip?.[2]??-3)*scale+5;

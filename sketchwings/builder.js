@@ -29,6 +29,8 @@ function currentPlaneName(){
  return !list[0].jet?'Classic':starterColor(list)===2?'Green Comet':'Comet'
 }
 function rememberSketch(){
+ // Guest edits live in a separate slot. Never autosave them over the hangar.
+ if(document.getElementById('hangar').classList.contains('pairEdit'))return true;
  // Keep one prior design for Undo, without duplicating a gallery of old snapshots.
  let start=actions.findLastIndex(a=>['starter','clear','old'].includes(a.t));
  const prior=actions.slice(0,Math.max(0,start)).findLastIndex(a=>['starter','clear','old'].includes(a.t));

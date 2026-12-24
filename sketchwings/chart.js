@@ -175,8 +175,8 @@ globalThis.FlightChart=(()=>{
    }
    const list=[],edge=[],size=small?3.6:wide?5.4:4.35,limit=r-(small?10:12);
    for(const q of sim.planes){
-     if(!q.id||q.dead)continue;
-     const o=project(q);o.team=q.team;o.hot=q===focus;
+     if(q.id===p.id||q.dead)continue;
+     const o=project(q);o.team=q.team;o.hostile=q.team!==p.team;o.hot=q===focus;
      if(!wide&&hypot(o.x,o.y)>limit){o.angle=Math.atan2(o.y,o.x);edge.push(o)}
      list.push(o)
    }
@@ -189,7 +189,7 @@ globalThis.FlightChart=(()=>{
        g.beginPath();g.moveTo(0,-size-1);g.lineTo(size,2.7);g.lineTo(-size,2.7)
      }else{
        g.translate(o.x,o.y);g.beginPath();
-       if(o.team){
+       if(o.hostile){
          g.moveTo(0,-size-1);g.lineTo(size,0);g.lineTo(0,size+1);g.lineTo(-size,0)
        }else{
          g.moveTo(-size-1,-size*.58);g.lineTo(0,-.8);g.lineTo(size+1,-size*.58);

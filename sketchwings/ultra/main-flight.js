@@ -54,13 +54,13 @@ const WingPads=(()=>{
  }
  button.onclick=()=>{
    if(match||engine.busy())return;
-   delete mode.dataset.manual;panel.showModal();refresh();
+   delete mode.dataset.manual;engine.prepare();panel.showModal();refresh();
  };
  mode.onchange=()=>{mode.dataset.manual='1';refresh()};
  find('#padClose').onclick=()=>panel.close();
  setup.onsubmit=e=>{
    e.preventDefault();refresh();
-   if(!engine.start()){find('#padWarning').hidden=false;return}
+   if(!engine.start())return;
    const ids=devices.map(p=>p.key);
    match={layout:mode.value,ids:mode.value==='keys'?[]:ids.slice(0,mode.value==='two'?2:1)};
    panel.close();arena.hidden=false;finished=false;lost=false;run();
@@ -73,7 +73,7 @@ const WingPads=(()=>{
    reset();poll();paused=false;pauseBox.hidden=true;last=performance.now();token=requestAnimationFrame(tick);
  }
  function stop(title,end=false){
-   cancelAnimationFrame(token);reset();paused=true;finished=end;pauseBox.hidden=false;
+   cancelAnimationFrame(token);engine.silence();reset();paused=true;finished=end;pauseBox.hidden=false;
    find('#duelTitle').textContent=title;find('#duelResume').textContent=end?'Rematch':'Resume';
    find('#duelResume').focus({preventScroll:true});
  }
@@ -83,7 +83,7 @@ const WingPads=(()=>{
  find('#duelLeave').onclick=leave;
  find('#duelResume').onclick=()=>{
    if(!match||!paused)return;
-   if(finished){engine.start();finished=false}
+   if(finished){if(!engine.start())return;finished=false}
    if(lost){
      const list=poll();
      if(list.length<match.ids.length||match.layout==='split'&&list[0]?.axes.length<4)return;
@@ -100,7 +100,9 @@ const WingPads=(()=>{
    return {turn:clamp((c.turn||0)+(p.x||0)+(i?k('ArrowRight')-k('ArrowLeft'):k('KeyD')-k('KeyA'))),
      climb:clamp((c.climb||0)+(p.y||0)+(i?k('ArrowUp')-k('ArrowDown'):k('KeyW')-k('KeyS'))),
      fire:c.fire||p.fire||k(i?'Enter':'Space'),special:c.special||p.special||k(i?'KeyM':'KeyQ'),
-     boost:c.boost||k(i?'KeyN':'ShiftLeft'),brake:c.brake,flare:c.flare||k(i?'KeyJ':'KeyF'),pause:c.pause};
+     boost:c.boost||k(i?'KeyN':'ShiftLeft'),brake:c.brake||k(i?'KeyU':'KeyB'),flare:c.flare||k(i?'KeyJ':'KeyF'),pause:c.pause,
+     camera:c.camera||k(i?'KeyI':'KeyC')||p.camera,track:c.track||k(i?'KeyL':'KeyT'),
+     eject:k(i?'KeyO':'KeyE')||c.fire||p.fire, power:c.power||0};
  }
  function tick(now){
    if(!match||paused)return;
@@ -420,8 +422,8 @@ for(const b of fxKeys)b.onclick=()=>{
  for(const button of fxKeys)button.setAttribute('aria-pressed',button===b);
  SFX.play('tap');display(0)
 };
-function hardpointFX(ctx,x,y,span,m,age,kind,slot,preview,travel=0,drop=0){
- const racks=model.racks;
+function hardpointFX(ctx,x,y,span,m,age,kind,slot,preview,travel=0,drop=0,modelOverride=model){
+ const racks=modelOverride.racks;
  if(!racks||span<32||age<0)return;
  const dz=preview?78:67;
  function at(a,b,c){
@@ -1221,13 +1223,13 @@ function drawEscape(p){
  try{paintEscape(p)}
  catch(error){
    failedRescueLife.set(p,p.life);
-   if(!p.id)skipLife=p.life;
+   if(p.id===sim.player.id)skipLife=p.life;
    console.warn('Skipping rescue artwork for this life',error)
  }finally{g.restore()}
 }
 function paintEscape(p){
  const c=p.rescue;
- if(!c||(!p.id&&skipLife===p.life))return;
+ if(!c||(p.id===sim.player.id&&skipLife===p.life))return;
  if(!c.ended){
    const q=project(c.wx,c.wy,c.wz);
    if(q.d>12){
@@ -1244,7 +1246,7 @@ function paintEscape(p){
    const q=project(c.wx,c.wy,c.wz);
    if(q.d>5)FlightAir.burst(g,q.x,q.y,Math.min(165,18*cam.f/q.d),clamp((c.age-c.ended)*2,0,1),p.id)
  }
- if(c.t<0||(!p.id&&skipLife===p.life))return;
+ if(c.t<0||(p.id===sim.player.id&&skipLife===p.life))return;
  drawRescueRig(g,p,project,cam,W,H,flyMap===2,steady)
 }
 
@@ -1346,8 +1348,9 @@ function flightSpan(p,depth){
 }
 function aircraft(p,q,span,time=sim.time,ctx=g){
  const m=viewMatrix(view,basis(p.yaw,p.pitch,p.roll));
- if(p.id>0){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
- if(p.id===0)renderer.render(ctx,Dynamics.damaged(model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr,airframe:p});
+ const guest=sim.localSeats?.[p.id],other=p.id!==sim.player.id;
+ if(other){ctx.save();ctx.globalAlpha*=1-.45*clamp((q.d-120)/1170,0,1)}
+ if(guest||p.id===0)(guest?.renderer||renderer).render(ctx,Dynamics.damaged(guest?.model||model,p.parts),q.x,q.y,span,m,time,p.boosting,false,{view,map:Math.min(flyMap,1),damage:1-p.hp/p.maxHp,throttle:p.braking?.3:p.throttle,dpr,airframe:p});
  else {
    const skin=Dynamics.damaged(p.recordedDesign||(online()?Online.aircraft(p):p.design),p.parts);
    ChalkPilots.fly(ctx,skin,q.x,q.y,span,m,time,p.boosting,{map:Math.min(flyMap,1),view});
@@ -1361,14 +1364,16 @@ function aircraft(p,q,span,time=sim.time,ctx=g){
      })
    }
  }
- if(!p.id&&ctx===g&&time===sim.time){
-   if(time-flashAt<.17)hardpointFX(ctx,q.x,q.y,span,m,time-flashAt,'missile',p.mount-1,false);
-   if(time-gunAt<.06)hardpointFX(ctx,q.x,q.y,span,m,time-gunAt,'gun',0,false)
+ if((guest||!p.id)&&ctx===g&&time===sim.time){
+   const firedAt=guest?.launch??flashAt,shotAt=guest?.gun??gunAt;
+   const skin=guest?.model||model;
+   if(time-firedAt<.17)hardpointFX(ctx,q.x,q.y,span,m,time-firedAt,'missile',p.mount-1,false,0,0,skin);
+   if(time-shotAt<.06)hardpointFX(ctx,q.x,q.y,span,m,time-shotAt,'gun',0,false,0,0,skin)
  }
- if(p.id>0)ctx.restore();
+ if(other)ctx.restore();
  // Transient protection is still shown, as small brackets instead of
  // glowing bubbles that hide the wingtip shape.
- if(ctx===g&&p.shield>.01&&p.id&&span>13){
+ if(ctx===g&&p.shield>.01&&other&&span>13){
    const r=span*.57;
    g.save();g.globalAlpha=.55*clamp(p.shield*2,0,1);
    for(const k of [-1,1])line(q.x+r*k,q.y-r*.15,q.x+r*k,q.y+r*.15,'#dcf0ff',1.2);
@@ -1376,7 +1381,7 @@ function aircraft(p,q,span,time=sim.time,ctx=g){
  }
 }
 function ribbons(){
- FlightAir.wake(g,trail,sim.planes,cam,project,sim.time,cockpit&&!behind,model,W,H,sim.flightModel)
+ FlightAir.wake(g,trail,sim.planes,cam,project,sim.time,cockpit&&!behind,model,W,H,sim.flightModel,sim.player.id)
 }
 // Reconstruct short, curling trails from one shared burst origin.
 function drawFlares(){
@@ -1443,7 +1448,7 @@ function shots(bullets=sim.bullets){
  g.restore()
 }
 function processEvents(dt){
- const sea=SeaRoles.vessel(sim,0),ownPilot=!sea;
+ const sea=SeaRoles.vessel(sim,0),ownPilot=!sea&&!sim.localSeats;
  sampleFX();
  for(const p of sim.planes){
   const tail=trail[p.id];for(let f of tail)f.t-=dt;
@@ -1452,6 +1457,7 @@ function processEvents(dt){
  }
  for(const a of sim.events){
   SFX.event(sim,sea,a,KillCam.active);
+  if(sim.localSeats)localEvent(a);
   if(a.type==='spawn'){arrivals[a.actor]=sim.time;trail[a.actor]=[];if(!a.actor&&ownPilot){focus=null;message('Back in the air',1.15);SFX.play('wave')}}
   if(a.type==='shot'&&!a.actor&&ownPilot){
     if(sim.time===flashAt)SFX.play('rocket');
@@ -1464,7 +1470,7 @@ function processEvents(dt){
   if(a.type==='hit'){
     if(!a.target&&ownPilot){SFX.play('hurt');flash=.23}
     if(!a.actor&&ownPilot){SFX.play('hit');fading=.17;lastTag[a.target]=sim.time}
-    if(!a.actor||Math.random()<.25)effects.push({...a,t:.24,duration:.24,size:3.7});
+    if(sim.localSeats||!a.actor||Math.random()<.25)effects.push({...a,t:.24,duration:.24,size:3.7});
   }
   if(a.type==='crash'){
     if(focus?.id===a.target)setTracking(false);
@@ -1652,7 +1658,7 @@ function nameTag(p,q,y,r,hot){
  }
 }
 function markTarget(p,q,span){
- const hot=p===focus,hostile=p.team===1,r=clamp(span*.64,hot?19:10,96),c=teams[p.team];
+ const hot=p===focus,hostile=p.team!==sim.player.team,r=clamp(span*.64,hot?19:10,96),c=teams[p.team];
  if(!hostile&&W<550&&q.d>820)return;
  labels.push({p,x:q.x,y:q.y,r});
  g.save();g.translate(q.x,q.y);g.lineCap='round';g.lineJoin='round';
@@ -1697,21 +1703,21 @@ function offscreen(p,q){
  labels.push({x:sx,y:sy,p,r:18});
  g.save();g.translate(sx,sy);g.rotate(theta);
  circle(0,0,18,'#112235a1','#ffffff88',1.5);
- g.beginPath();g.moveTo(10,0);g.lineTo(-5,-8);g.lineTo(-2,0);g.lineTo(-5,8);g.closePath();g.fillStyle=tracking?'#ffdb49':'#ff615c';g.fill();g.restore();
+ g.beginPath();g.moveTo(10,0);g.lineTo(-5,-8);g.lineTo(-2,0);g.lineTo(-5,8);g.closePath();g.fillStyle=tracking?'#ffdb49':teams[p.team];g.fill();g.restore();
  if(W>600&&sy+36<H-(small?70:98))label(Math.round(v.distance)+' m',sx,sy+30,'white',13);
 }
 function instruments(){
  const p=sim.player,compact=W<680||H<495,{x,y,r}=FlightChart.frame(W,H);
- if(!escapeBar.hidden)return;
+ if(!escapeBar.hidden&&!sim.localSeats)return;
  FlightChart.draw(g,x,y,r,sim,course,flyMap,focus,tracking);
  if(air&&!p.dead){
    const speed=Math.round(Math.hypot(air.wx,air.wz)),wet=air.wet;
    const cond=wet<.05?'CLEAR':wet<.26?'CLOUD':flyMap===1?'SNOW':wet>.7?'STORM':'RAIN';
    const text=(sim.climate.mode?'CRAZY  ·  ':'')+cond+(speed?'   '+speed+' m/s':'');
-   const dy=compact?14:17,top=compact?(W<530?151:115):86;
-   const cx=compact?W/2:W-134;
+   const dy=compact?14:17,top=sim.localSeats?65:compact?(W<530?151:115):86;
+   const cx=sim.localSeats?W-90:compact?W/2:W-134;
    const hurt=p.parts.some(Boolean);
-   if(!compact)shadowBox(cx-113,top-12,226,hurt?42:24,5,'#101b24ac');
+   if(!compact&&!sim.localSeats)shadowBox(cx-113,top-12,226,hurt?42:24,5,'#101b24ac');
    label(text,cx,top,'#d9f1ff',compact?11:13);
    if(speed){
      g.save();g.translate(cx-g.measureText(text).width*.5-12,top);
@@ -1752,7 +1758,7 @@ function instruments(){
     if(fading>0){g.rotate(PI*.25);for(let i=0;i<4;i++){line(0,-s-7,0,-s-14,ret,2.5);g.rotate(PI*.5)}}
     g.restore()
  }
- if(!compact)feeds.forEach((a,i)=>{
+ if(!compact&&!sim.localSeats)feeds.forEach((a,i)=>{
    let xx=W-W*.021,yy=87+26*i;
    g.globalAlpha=clamp(a.t,0,1);
    shadowBox(xx-172,yy-11,172,23,4,'#00152c92');
@@ -1773,7 +1779,7 @@ function instruments(){
    circle(pointer.x,pointer.y,s,'#06162630','#f2ffff85',2);
    circle(pointer.x+pointer.dx,pointer.y+pointer.dy,21,'#e1f5ff85','#fff',2)
  }
- if(p.dead){
+ if(p.dead&&!(sim.localSeats&&p.rescue)){
    const downY=p.down?.crash?H*.82:H*.43;
    shadowBox(W*.5-126,downY-39,252,75,14,'#08172bdc','#ffffff6e');
    label('Returning in '+Math.ceil(p.respawn*(online()?1:100/pace)),W*.5,downY-9,'white',21,'center','block');
@@ -1935,7 +1941,7 @@ function draw(exportFrame){
      if(q.d<4||q.x<-150||q.y<-150||q.x>W+150||q.y>H+150)continue;
      const span=flightSpan(p,q.d);
      if(p.id===clip.target)KillCam.outline(g,q,span,label,
-       (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),exportFrame?'':clip.winning?sim.planes[p.id].name:'YOU');
+       (ctx,c)=>aircraft(p,{x:c,y:c,d:q.d},span,clip.time,ctx),sim.localSeats?sim.planes[p.id].name:exportFrame?'':clip.winning?sim.planes[p.id].name:'YOU');
      else aircraft(p,q,span,clip.time)
    }
    if(sim.climate)FlightAtmosphere.rain(g,cam,W,H,Dynamics.weather(sim.climate,clip.time,cam.x,cam.y,cam.z),clip.time,flyMap,false,lowMotion.matches);
@@ -1965,7 +1971,7 @@ function draw(exportFrame){
   if(q.d<14||q.x<-110||q.y<-100||q.x>W+110||q.y>H+120)continue;
   const sz=flightSpan(p,q.d);
   aircraft(p,q,sz);
-  if(escapeBar.hidden&&p.id&&q.x>10&&q.x<W-10&&q.y>18&&q.y<H-14)visible.push({p,q,sz})
+  if((escapeBar.hidden||sim.localSeats)&&p.id!==sim.player.id&&q.x>10&&q.x<W-10&&q.y>18&&q.y<H-14)visible.push({p,q,sz})
  }
  for(const pilot of sim.planes)if(pilot.rescue)drawEscape(pilot);
  burst();
@@ -2170,7 +2176,7 @@ function openControls(){
 }
 if(pc)$('#flightKeys').onclick=openControls;
 document.addEventListener('keydown',e=>{
- if(globalThis.BodyEditor?.active||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ if(hangar.classList.contains('pairEdit')||globalThis.BodyEditor?.active||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
  if((state==='fly'||state==='victory')&&KillCam.active&&!modal.open&&e.code==='Space'){
    e.preventDefault();if(!e.repeat)KillCam.skip();return
  }
@@ -2238,80 +2244,234 @@ function lostFocus(){
  else pause()
 }
 window.addEventListener('blur',lostFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus()});
-// Two views of a single local simulation. Keep local scores outside online progression.
-let duelPilots,duelTime;
-function startDuel(){
- if(!createModel())return false;
- clearControls();KillCam.reset();course=null;flyMap=0;air=null;effects=[];flash=0;
- const build={...blueprint,ports:model.ports,armament:model.armament};
- sim=new Dogfight({...build,pilots,teamSize:1,goal:3,duration:180});
- sim.setHuman(5,'Red',build);
- duelPilots=[sim.player,sim.planes[5]];
- for(const p of duelPilots){p.missile=Missiles.current;sim.place(p,true)}
- sim.events.length=0;sim.flightModel=()=>model;sim.fleetEnabled=false;setBattleSurface(0);
- duelTime=-2;hangar.hidden=true;SFX.reset();SFX.play('tap');
+// Local slots borrow the regular studio while keeping its undo stack and disk draft isolated.
+const cards=[...document.querySelectorAll('.pairCards>div')],pairMap=$('#pairMap'),pairFleet=$('#pairFleet');
+const pairSlots=[0,1].map(i=>read('pairPlane'+i,null));
+let editing=null,local=null;
+maps.forEach(name=>pairMap.add(new Option(name)));
+function pairWarning(text=''){
+ const b=$('#padWarning');b.textContent=text;b.hidden=!text
+}
+function selectMap(){
+ $('#pairSea').hidden=pairMap.selectedIndex>=2;
+ $('#duelStart').disabled=false;pairWarning();
+ if(pairMap.selectedIndex===3&&!Kanata.ready){
+   $('#duelStart').disabled=true;pairWarning('Loading Kanata Lakes…');
+   Kanata.load().then(()=>{if(pairMap.selectedIndex===3){pairWarning();$('#duelStart').disabled=false}})
+   .catch(()=>{if(pairMap.selectedIndex===3)pairWarning('Kanata Lakes unavailable. Choose another map.')})
+ }
+}
+pairMap.onchange=selectMap;
+function slotArt(i){
+ const slot=pairSlots[i];
+ if(Array.isArray(slot)&&slot.length)return slot;
+ return i?[{t:'starter',c:0,jet:true}]:blueprint?visibleActions():[starter]
+}
+function previewSlot(i){
+ const card=cards[i],list=slotArt(i),src=document.createElement('canvas');
+ src.width=1440;src.height=1000;
+ const pen=src.getContext('2d',{willReadFrequently:true});pen.scale(2,2);paintDesign(pen,list);
+ const bp=analyze(list,list[0]?.t==='starter',src);
+ const ctx=card.querySelector('canvas').getContext('2d');
+ ctx.clearRect(0,0,288,160);ctx.drawImage(src,29,0,230,160);
+ card.querySelector('output').textContent=bp?bp.hp+' HP · Speed '+bp.speed:'Draw a plane';
+ return bp
+}
+function preparePair(){
+ pairMap.selectedIndex=place;$('#pairSky').selectedIndex=weatherMode;pairFleet.checked=fleetEnabled;
+ selectMap();cards.forEach((_,i)=>previewSlot(i))
+}
+function storeSlot(i){
+ if(!blueprint){pairWarning('Finish a plane first.');return false}
+ pairSlots[i]=structuredClone(visibleActions());
+ pairWarning(save('pairPlane'+i,pairSlots[i])?'':'Storage full. This plane is available for this session only.');
  return true
 }
+function editSlot(i){
+ const next=structuredClone(slotArt(i));
+ editing={i,actions,future,mirror,erase,color};
+ $('#padPanel').close();hangar.classList.add('pairEdit');
+ actions=next;future=[];mirror=true;syncColor();rebuild();
+ $('#pairDone').textContent=i?'Save Red':'Save Blue';
+ $('#toHangar span').textContent='Cancel';$('#toHangar').setAttribute('aria-label','Cancel drawing');
+ Studio.open()
+}
+function finishSlot(accept){
+ if(!editing||cur||Studio.shaping||modal.open)return;
+ if(accept&&!blueprint){tip('Draw a plane to save, or choose Cancel.');return}
+ const i=editing.i;
+ if(accept)storeSlot(i);
+ Studio.close();
+ ({actions,future,mirror,erase,color}=editing);editing=null;
+ reflect();rebuild();hangar.classList.remove('pairEdit');
+ $('#toHangar span').textContent='Hangar';$('#toHangar').setAttribute('aria-label','Back to hangar');
+ previewSlot(i);$('#padPanel').showModal()
+}
+cards.forEach((card,i)=>{
+ const [edit,use]=card.querySelectorAll('button');
+ edit.onclick=()=>editSlot(i);
+ use.onclick=()=>{if(storeSlot(i))previewSlot(i)}
+});
+$('#pairDone').onclick=()=>finishSlot(true);
+$('#toHangar').addEventListener('click',e=>{if(editing){e.stopImmediatePropagation();finishSlot(false)}},true);
+window.addEventListener('keydown',e=>{
+ if(editing&&e.code==='Escape'&&!modal.open&&!Studio.shaping){e.stopImmediatePropagation();e.preventDefault();finishSlot(false)}
+},true);
+
+function startDuel(){
+ if(pairMap.selectedIndex===3&&!Kanata.ready)return false;
+ const seats=cards.map((_,i)=>{
+   const bp=previewSlot(i),list=slotArt(i);
+   if(!bp)return null;
+   const mesh=makePlane(detailFor(polished,false),true,list,bp,polished);
+   return {model:mesh,renderer:new PlaneRenderer(),build:{...bp,ports:mesh.ports,armament:mesh.armament},
+     prop:list[0]?.t==='starter'&&!list[0].jet,rig:null,cabin:false,track:false,throttle:1,
+     launch:-10,gun:-10,wait:0,flash:0,hit:0,clip:null,was:{},warning:false};
+ });
+ if(seats.some(s=>!s)){pairWarning('Both pilots need a plane.');return false}
+ clearControls();KillCam.newMatch();course=null;flyMap=pairMap.selectedIndex;
+ effects=[];feeds=[];lastTag=[];focus=null;tracking=false;flash=fading=0;skipLife=0;pilotClose=false;
+ air=null;FlightAtmosphere.reset();escapeBar.hidden=true;
+ local={seats,frames:[],time:-2,final:null,impact:0,scale:1,slow:0,fast:0};
+ sim=new Dogfight({...seats[0].build,pilots,teamSize:1,goal:3,duration:180});
+ sim.setHuman(5,'Red',seats[1].build);sim.localSeats={0:seats[0],5:seats[1]};
+ sim.flightModel=p=>sim.localSeats[p.id]?.model||p.design;
+ seats.forEach((s,i)=>{
+   const p=s.p=sim.planes[i*5];p.name=i?'Red':'Blue';p.missile=Missiles.current;sim.place(p,true)
+ });
+ sim.events.length=0;trail=sim.planes.map(()=>[]);arrivals=sim.planes.map(()=>0);
+ sim.fleetEnabled=pairFleet.checked;sim.subEnabled=subEnabled;sim.roleRequest='pilot';
+ sim.rescueEnabled=true;sim.rescuePace=pace/100;
+ Dynamics.configure(sim,crazy,$('#pairSky').selectedIndex,Math.floor(Math.random()*4294967296));
+ setBattleSurface(flyMap);if(sim.fleet)local.time=0;
+ hangar.hidden=true;SFX.reset();SFX.takeoff(sim,flyMap,'pilot');
+ return true
+}
+function localEvent(a){
+ const from=sim.localSeats[a.actor],victim=sim.localSeats[a.target];
+ if(a.type==='shot'&&from){
+   const m=from.p.missileWait>from.wait+.04;
+   if(m)from.launch=sim.time;else from.gun=sim.time;
+   SFX.play(m?'rocket':'shoot')
+ }
+ if(a.type==='hit'){
+   if(victim)victim.flash=.23;
+   if(from)from.hit=.17;
+   SFX.play('hit')
+ }
+ if(a.type==='kill')SFX.play('pickup');
+ if(a.type==='spawn'&&from){from.rig=null;from.clip=null;from.track=false;from.wait=0}
+}
+// Keep one shared recording, with independent replay cursors for the two seats.
+function recordPair(){
+ if(!KillCam.enabled)return;
+ const frames=local.frames,kills=sim.events.filter(e=>e.type==='kill'&&sim.localSeats[e.actor]&&sim.localSeats[e.target]);
+ if(!frames.length||sim.time-frames.at(-1).time>=1/25||kills.length)KillCam.record(sim,frames);
+ for(const event of kills){
+   const seat=sim.localSeats[event.target],winning=sim.winner!==null&&sim.score[sim.winner]>=sim.goal;
+   const clip={actor:event.actor,target:event.target,winning,start:Math.max(frames[0].time,sim.time-(winning?1.6:5)),
+     end:sim.time,frames:frames.slice(),duration:3.6,remaining:3.6};
+   if(winning){local.final=clip;local.impact=.56}else seat.clip=clip
+ }
+}
+function pairCommand(s,i,c,dt){
+ const p=s.p,q=local.seats[1-i].p,delta=vec(p,q);
+ if(c.camera&&!s.was.camera)s.cabin=!s.cabin;
+ if(c.track&&!s.was.track)s.track=!s.track;
+ if(c.flare&&!s.was.flare)sim.deploy(p.id);
+ if(p.dead||q.dead||delta.distance>markRange)s.track=false;
+ if(gentle){
+   const curve=n=>n*(.48+.34*Math.abs(n));
+   c.turn=curve(c.turn);c.climb=curve(c.climb)
+ }
+ s.throttle=clamp(s.throttle+(c.power||0)*dt*.65,.45,1);s.was={...c};
+ const m=c.special?p.missile:null;
+ const warm=sim.fleet&&NavalFleet.warmup(sim)>0;
+ const lock=!warm&&!p.dead&&!q.dead&&!q.shield&&!p.returning&&delta.distance<(m?m.range:642)&&delta.error<(m?m.angle:.24)?q:null;
+ s.aim=!!lock;s.wait=p.missileWait;
+ return {...c,throttle:s.throttle,fire:!warm&&!p.dead&&!!(c.fire||c.special),missile:!!m,lock,
+   eject:c.eject&&Rescue.ready(p.rescue)?p.life:0}
+}
+function pairOverlay(s,i,clip){
+ const p=s.p,c=teams[p.team],left=Math.ceil(sim.duration-sim.time);
+ g.save();
+ shadowBox(0,0,W,51,0,'#051928cc');
+ g.fillStyle=c;g.fillRect(0,48,W*clamp(p.hp/p.maxHp,0,1),3);
+ label(p.name.toUpperCase()+'   '+sim.score[i]+' / 3',W*.24,16,c,15);
+ label(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'),W*.74,16,'#fff',15);
+ label(Math.ceil(p.hp)+' HP   ·   '+Math.round(p.speed)+' m/s   ·   '+p.charges+' flares',W/2,36,'#e3f0f6',12);
+ let msg='';
+ if(local.time<0&&!sim.fleet)msg=String(Math.ceil(-local.time));
+ else if(clip)msg=(clip.winning?'WINNING POINT':'KILL CAM')+'  ·  '+sim.planes[clip.actor].name;
+ else if(Rescue.ready(p.rescue))msg='Eject · '+(i?'O':'E')+' / Fire';
+ else if(p.dead)msg=p.rescue?.t>=0&&!p.rescue.land?'Steer parachute':'Returning in '+Math.ceil(p.respawn*100/pace);
+ else if(s.warning)msg='INCOMING MISSILE';
+ else if(feeds.length&&feeds[0].t>1.5)msg=feeds[0].first+' downed '+feeds[0].second;
+ if(msg){
+   shadowBox(W/2-105,88,210,27,8,'#091a30ce');
+   label(msg,W/2,102,s.warning&&!clip?'#ffab91':'#fff',14)
+ }
+ g.restore()
+}
+// Only the view changes below. No event consumption, simulation or sound per camera.
 function duelView(canvas,i){
- const p=duelPilots[i],other=duelPilots[1-i];
+ const s=local.seats[i],p=s.p,q=local.seats[1-i].p;
  W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
- dpr=Math.min(devicePixelRatio||1,1.5,Math.sqrt(620000/(W*H)));
+ dpr=Math.min(devicePixelRatio||1,1.6,Math.sqrt(940000/(W*H)))*local.scale;
  const cw=Math.round(W*dpr),ch=Math.round(H*dpr);
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
  g=canvas.getContext('2d',{alpha:false});g.setTransform(dpr,0,0,dpr,0,0);
- const f=Math.min(.96*H,.94*W),dist=24*(model.flightScale||1)*f/Math.min(.44*W,.46*H);
- view=basis(p.yaw,p.pitch,0);
- cam={x:p.x-dist*view[6],y:p.y-dist*view[7]+13,z:p.z-dist*view[8],yaw:p.yaw,pitch:p.pitch,roll:0,cx:W/2,cy:H*.43,f};
- scenery(sim.time);shots();drawFlares();
- const target=projected(other),v=vec(p,other),here=projected(p);
- for(const plane of [other,p]){
-   const q=plane===p?here:target;
-   if(plane.dead||q.d<3||q.x< -160||q.x>W+160||q.y< -160||q.y>H+160)continue;
-   // Both players fly the current drawing and have identical handling.
-   aircraft(plane.id===5?{...plane,id:0}:plane,q,flightSpan(plane,q.d));
- }
- g.save();g.lineWidth=2;g.textAlign='center';
- const blue='#7ceaff',red='#ff968a',color=i?red:blue;
- const textAt=(str,x,y,size=14,c='white')=>{
-   g.font='bold '+size+'px system-ui';g.fillStyle=c;g.shadowColor='#061627';g.shadowBlur=4;g.fillText(str,x,y);g.shadowBlur=0;
- };
- if(!other.dead){
-   const inView=target.d>3&&target.x>35&&target.x<W-35&&target.y>75&&target.y<H-58;
-   const x=inView?target.x:clamp(W/2+v.bearing*W*.65,38,W-38);
-   const y=inView?target.y:clamp(H*.43-(v.pitch-p.pitch)*H,88,H-74);
-   g.strokeStyle=i?blue:red;
-   if(inView){g.beginPath();g.arc(x,y,Math.max(14,flightSpan(other,target.d)*.57),0,T);g.stroke()}
-   else textAt(Math.abs(v.bearing)>.45?(v.bearing<0?'◀':'▶'):v.pitch>p.pitch?'▲':'▼',x,y,22,g.strokeStyle);
-   textAt(Math.round(v.distance)+' m',x,y-19,13);
- }
- g.strokeStyle='#ffffffdb';g.beginPath();g.arc(cam.cx,cam.cy,10,0,T);g.stroke();
- g.fillStyle='#051928bc';g.fillRect(0,0,W,55);
- g.fillStyle=color;g.fillRect(0,52,W*p.hp/p.maxHp,3);
- const left=Math.ceil(sim.duration-sim.time);
- textAt((i?'RED':'BLUE')+'  '+sim.score[i]+' / 3',W*.23,23,15,color);
- textAt(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'),W*.74,23,15);
- textAt(Math.ceil(p.hp)+' HP   ·   '+Math.round(p.speed)+' m/s   ·   '+p.charges+' flares',W/2,43,12);
- const msg=duelTime<0?Math.ceil(-duelTime):p.dead?'Respawn · '+Math.ceil(p.respawn):p.returning?'Returning to arena':p.shield?'Shield active':'';
- if(msg)textAt(msg,W/2,H*.32,23);
- g.restore()
+ const world=sim;
+ // Read-only perspective on the shared world. Keep the authoritative player unchanged.
+ sim=Object.create(world);sim.player=p;
+ try{
+   cameraRig=s.rig;cockpit=s.cabin;air=s.weather;focus=q.dead?null:q;
+   flash=s.flash;fading=s.hit;aimed=s.aim;tracking=s.track;
+   let clip=local.impact>0?null:local.final;
+   if(!local.final&&!clip&&s.clip&&p.dead&&(!p.rescue||p.rescue.ended&&p.rescue.t<0)){
+     clip=s.clip;
+     if(!clip.started){clip.started=true;clip.duration=Math.max(.1,p.respawn)}
+     clip.remaining=p.respawn
+   }
+   draw(clip?KillCam.sample(clip.remaining,clip,clip.frames):undefined);
+   s.rig=cameraRig;pairOverlay(s,i,clip)
+ }finally{sim=world}
 }
 function stepDuel(dt,inputs,canvases){
- duelTime+=dt;
- if(duelTime>=0){
-   const commands=[];
-   duelPilots.forEach((p,i)=>{
-     const c=inputs[i],q=duelPilots[1-i],v=vec(p,q),m=c.special?p.missile:null;
-     if(c.flare)sim.deploy(p.id);
-     commands[p.id]={...c,fire:!!(c.fire||c.special),missile:!!m,
-       lock:!q.dead&&!q.shield&&v.distance<(m?m.range:642)&&v.error<(m?m.angle:.24)?q:null};
-   });
-   sim.step(dt,commands);
-   for(const event of sim.events){SFX.event(sim,null,event,false);if(event.type==='shot'&&!event.actor)SFX.play('shoot')}
-   sim.events.length=0;
+ const end=()=>['Blue wins','Red wins','Draw'][sim.winner]+'  ·  '+sim.score.join(' – ');
+ local.slow=dt>.055?local.slow+1:0;local.fast=dt<.028?local.fast+1:0;
+ if(local.slow>=12){local.scale=Math.max(.62,local.scale-.09);local.slow=0}
+ if(local.fast>=100){local.scale=Math.min(1,local.scale+.04);local.fast=0}
+ local.time+=dt;
+ if(local.final){
+   if(local.impact>0){
+     local.impact-=dt;
+     for(const fx of effects)fx.t-=dt*.65;
+     effects=effects.filter(fx=>fx.t>0)
+   }else local.final.remaining-=dt;
+   if(local.final.remaining<=0)return end()
+ }else{
+   const elapsed=local.time<0?0:dt*pace/100,commands=[];
+   local.seats.forEach((s,i)=>{if(elapsed)commands[s.p.id]=pairCommand(s,i,inputs[i],dt)});
+   if(elapsed)sim.step(elapsed,commands);
+   recordPair();processEvents(elapsed);
+   for(const s of local.seats){
+     const p=s.p;s.weather=Dynamics.weather(sim.climate,sim.time,p.x,p.y,p.z);
+     s.hit-=elapsed;s.flash-=elapsed;
+     s.warning=!p.dead&&sim.bullets.some(b=>sim.lockedOn(p,b))
+   }
+   const blue=local.seats[0],red=local.seats[1],p=blue.p;
+   FlightAtmosphere.sample(sim,blue.weather);
+   SFX.frame(sim,null,p.dead?0:clamp(.11+p.speed/260,.15,.98),blue.cabin,blue.weather,
+     local.seats.some(s=>s.aim&&s.was.special),blue.warning||red.warning,flyMap,blue.prop);
+   if(local.final)SFX.engine(0)
  }
- canvases.forEach(duelView);
- return sim.winner===null?null:(['Blue wins','Red wins','Draw'][sim.winner]+'  ·  '+sim.score.join(' – '));
+ const saved={cockpit,auto,tracking,focus,cameraRig,air,aimed,flash,fading};
+ try{auto=false;canvases.forEach(duelView)}
+ finally{({cockpit,auto,tracking,focus,cameraRig,air,aimed,flash,fading}=saved)}
+ return sim.winner!==null&&!local.final?end():null
 }
-WingPads.bind({busy:()=>state!=='edit'||modal.open||draft||online(),flying:()=>state==='fly',resume:()=>{if(state==='pause'&&$('.resume'))resume()},
- start:startDuel,step:stepDuel,leave(){duelPilots=null;sim=null;change('edit')}});
+WingPads.bind({busy:()=>state!=='edit'||modal.open||editing||draft||online(),flying:()=>state==='fly',
+ resume:()=>{if(state==='pause'&&$('.resume'))resume()},prepare:preparePair,silence:()=>SFX.reset(),
+ start:startDuel,step:stepDuel,leave(){local=null;sim=null;fxWorld=null;effects=[];trail=[];feeds=[];FlightAtmosphere.reset();change('edit')}});
 })();

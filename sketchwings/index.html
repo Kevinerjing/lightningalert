@@ -137,6 +137,7 @@
 #padSetup select,#padSetup #duelStart{display:block;width:100%;margin:7px 0 12px}
 #padSetup #duelStart,#duel #duelResume{background:#ffdb68;color:#082132}
 #padSetup #padClose{float:right;padding:4px 12px;font-size:21px}
+#padSetup #duelStart{position:relative;box-shadow:0 5px 10px #07172288}
 #padSetup #padNames{overflow-wrap:anywhere;color:#aacad6;margin-bottom:2px}
 #padTest{font:12px monospace;color:#9beeb5;min-height:16px}
 #duel:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;grid-template-columns:1fr 1fr;gap:3px;touch-action:none;user-select:none}
@@ -151,6 +152,28 @@
 @media(orientation:portrait){#duel:not([hidden]){grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
 @media(max-width:1140px){#hangar #status{display:none}}
 @media(max-width:650px){#hangar #localPlay{padding-inline:7px}#localPlay span{display:none}#hangar #roll{font-size:0;gap:0;padding-inline:5px}#hangar #roll i{display:block}}
+#padPanel{width:min(95vw,540px)}
+#padSetup{padding:18px 22px}
+#padSetup h2{text-align:left;font-size:26px}
+.pairCards,.pairMaps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.pairCards>div{display:grid;min-width:0;border:1px solid #71dafa73;border-radius:12px;padding:9px;background:#09212e;color:#8de7ff;text-align:center}
+.pairCards>div+div{color:#ffac9c;border-color:#ffa69680}
+.pairCards canvas{width:100%;height:88px;object-fit:contain}
+.pairCards output{font:600 12px system-ui;color:#d5e9ec;margin:3px 0 8px}
+#padSetup .pairCards button{padding:7px 3px;display:block}
+#padSetup .pairCards button+button{background:none;border:none;font-size:12px;color:#c5e0ec;padding-bottom:1px}
+#padSetup .pairMaps select{font-size:14px;padding:7px 4px;margin-bottom:0}
+#pairSea[hidden]{display:none!important}
+#pairSea{display:flex;align-items:center;gap:7px;margin:5px 0 12px}
+#pairFleet{width:18px;height:18px;accent-color:#75dafb}
+#padSetup #padWarning{color:#ffb49f}
+#hangar:not(.pairEdit) #pairDone,#hangar.pairEdit .launch button:not(#pairDone){display:none!important}
+#hangar.pairEdit #pairDone{display:flex;background:#ffda6a;color:#092835;padding:0 14px;border-radius:10px;font-weight:bold}
+#hangar.pairEdit #toHangar{color:#ffdf9a}
+#duel [data-push=camera]{right:180px}
+@media(max-width:880px){#duel [data-push]{font-size:12px;padding:8px;right:6px}#duel [data-push=special]{right:57px}#duel [data-push=camera]{right:124px}}
+@media(max-width:700px),(max-height:510px){#duel [data-push]{font-size:12px;padding:8px;right:6px}#duel [data-push=special]{right:57px}#duel [data-push=camera]{right:124px}}
+@media(max-height:690px){.pairCards canvas{height:52px}#padSetup{padding:12px 16px}}
 </style>
 </head>
 <body>
@@ -246,7 +269,7 @@
    <button id="cancelDraft">Cancel changes</button><button id="applyDraft"><i data-icon="plane"></i>Back to battle</button>
    <button id="see3d"><i data-icon="cube"></i>Ultra 3D</button>
    <button id="training"><i data-icon="rings"></i>Training</button>
-   <button id="fly"><i data-icon="plane"></i>Battle!</button>
+   <button type="button" id="pairDone">Save plane</button><button id="fly"><i data-icon="plane"></i>Battle!</button>
   </div>
  </section>
  <aside class="squad red">
@@ -361,8 +384,14 @@
   <button type="button" id="padClose" aria-label="Close">×</button>
   <small>SKETCH WINGS  /  LOCAL PLAY</small>
   <h2 id="padTitle">Split screen</h2>
-  <p>Two pilots, one screen. Fly the same sketch over Sunset Isles. First to 3 or highest score after 3 minutes wins.</p>
-  <label for="padLayout">Choose your controls</label>
+  <p>Draw one plane at a time. First to 3 wins · 3 minutes</p>
+  <div class="pairCards">
+ <div><strong>01 · BLUE</strong><canvas width="288" height="160"></canvas><output></output><button type="button">Draw Blue</button><button type="button">Use hangar plane</button></div>
+ <div><strong>02 · RED</strong><canvas width="288" height="160"></canvas><output></output><button type="button">Draw Red</button><button type="button">Use hangar plane</button></div>
+ </div>
+ <div class="pairMaps"><label>Map<select id="pairMap"></select></label><label>Weather<select id="pairSky"><option>Clear</option><option>Dynamic</option><option>Storm</option></select></label></div>
+ <label id="pairSea"><input type="checkbox" id="pairFleet"> Fleet combat · carrier takeoff</label>
+ <label for="padLayout">Choose your controls</label>
   <select id="padLayout">
    <option value="keys">Shared keyboard / touch</option>
    <option value="mixed">Keyboard + controller</option>
@@ -371,16 +400,17 @@
   </select>
   <div id="padGuide"></div>
   <small>STEER · FIRE / SPECIAL / BOOST / FLARES</small>
-  <p id="padNames"></p><div id="padTest"></div>
+
   <p id="padWarning" hidden>Finish drawing a plane before takeoff.</p>
   <button id="duelStart">Start 1 vs 1</button>
+  <p id="padNames"></p><div id="padTest"></div>
   <p><b>Standard controller</b> · Left stick steers. ZR fires, ZL uses special, R boosts, L brakes. Bottom face button releases flares. + pauses.</p>
-  <p>For solo play, close this panel and choose Battle! Right face button tracks, top switches camera, left changes mode. D-pad ↑ ↓ adjusts power.</p>
+  <p>Camera C / I · Eject E / O or Fire · Brake B / U · Track T / L. For solo play, close this panel and choose Battle! Right face button tracks, top switches camera, left changes mode. D-pad ↑ ↓ adjusts power.</p>
  </form>
 </dialog>
 <section id="duel" hidden aria-label="Local split screen">
- <div><canvas aria-label="Blue pilot"></canvas><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
- <div><canvas aria-label="Red pilot"></canvas><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
+ <div><canvas aria-label="Blue pilot"></canvas><button data-push="camera" aria-label="Camera">Cam</button><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
+ <div><canvas aria-label="Red pilot"></canvas><button data-push="camera" aria-label="Camera">Cam</button><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
  <button id="duelStop" aria-label="Pause duel">Ⅱ</button>
  <aside id="duelPause" hidden><h2 id="duelTitle"></h2><button id="duelResume">Resume</button><button id="duelLeave">Hangar</button></aside>
 </section>
@@ -393,7 +423,7 @@
 <script src="chalk.js?v=3b1cc305a1"></script>
 <script src="hull.js?v=139dd4e9d3"></script>
 <script src="hull-detail.js?v=a7c2cffaa3"></script>
-<script src="builder.js?v=seo01"></script>
+<script src="builder.js?v=twin4"></script>
 <script src="transfer.js?v=5253041d15"></script>
 <script src="desktop.js?v=drop01"></script>
 <script src="finish.js?v=7ad38f3fa5"></script>
@@ -412,13 +442,13 @@
 <script src="coast.js?v=span01"></script>
 <script src="kanata.js?v=poi01"></script>
 <script src="harbour.js?v=crash01"></script>
-<script src="chart.js?v=poi01"></script>
+<script src="chart.js?v=twin4"></script>
 <script src="ocean.js?v=surf02"></script>
 <script src="vista.js?v=surf02"></script>
 <script src="logbook.js?v=drop01"></script>
 <script src="chalkfx.js?v=702733c020"></script>
 <script src="courses.js?v=fbabb9ee5e"></script>
-<script src="wake.js?v=sky01"></script>
+<script src="wake.js?v=twin4"></script>
 <script src="freehand.js?v=e909b80e00"></script>
 <script src="body-preview.js?v=429afdefdf"></script>
 <script src="body-editor.js?v=76fa6a236b"></script>
@@ -429,11 +459,11 @@
 <script src="online.js?v=b2462f76a0"></script>
 <script src="accounts.js?v=teams01"></script>
  <script src="online-ui.js?v=teams01"></script>
-<script src="killcam.js?v=sky01"></script>
+<script src="killcam.js?v=twin4"></script>
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=pair2"></script>
+<script src="ultra/main-flight.js?v=twin4"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 
