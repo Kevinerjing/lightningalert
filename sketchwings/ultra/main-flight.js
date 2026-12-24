@@ -94,7 +94,7 @@ function clearControls(){
 function change(mode){
  cancelAnimationFrame(frame);clearControls();
  if(modal.open)modal.close();
- SFX.engine(0);state=mode;
+ SFX.reset();state=mode;
  hangar.hidden=mode!=='edit';document.body.classList.toggle('flying',mode!=='edit');
  preview.hidden=mode!=='view';game.hidden=mode!=='fly';resize();
  if(mode==='edit'){$('#cursor').hidden=true;SFX.play('tap');return}
@@ -164,7 +164,7 @@ function viewPlane(){
  hideControls(false);
  if(!createModel(188))return;
  reflectFinish();$('#planeName').textContent=currentPlaneName();
- demoAt=-10;displayTime=orbitPhase=0;zoom=1.10;setView('');spin=-2.46;tilt=-.43;launching=false;change('view');SFX.play('launch')
+ demoAt=-10;displayTime=orbitPhase=0;zoom=1.10;setView('');spin=-2.46;tilt=-.43;launching=false;change('view');SFX.play('assemble')
 }
 Livery.setup(()=>{
  if(state!=='view')return;
@@ -558,6 +558,8 @@ function setBattleSurface(map){
  const terrain=sim.kanata?Kanata.impact:map===2?Harbour.impact:drawCoast.impact;
  sim.surface=(x,y,z,r)=>NavalFleet.surface(sim,x,y,z,r)||terrain(x,y,z,r);
 }
+let propSound=false;
+function isPropeller(){const a=visibleActions()[0];return a?.t==='starter'&&!a.jet}
 function start(which=-1,world=null,map=0){
  if(!world&&which<0&&place===3&&!Kanata.ready){
    Kanata.load().then(()=>start(which)).catch(()=>alert('Kanata Lakes unavailable. Select another map.'));return
@@ -592,7 +594,7 @@ function start(which=-1,world=null,map=0){
  effects=[];trail=sim.planes.map(()=>[]);feeds=[];labels=[];focus=null;watch=0;tracking=false;
  flash=0;fading=0;chain=0;navalFeedback=null;auto=activeRole==='pilot'&&read('autoMode',false);aimed=false;hud.msg.hidden=true;noticeEnd=-1;
  setTracking(false);setAuto(auto);change('fly');window.dispatchEvent(new Event('sw-takeoff'));
- SFX.engine(.38);SFX.play('launch');updateHud();
+ propSound=isPropeller();SFX.takeoff(sim,flyMap,activeRole);updateHud();
  const steer=pc?.enabled?(pc.mouse?'Mouse or WASD':'WASD or arrows'):'Drag to steer';
  const fire=auto?'Auto fire when centered':pc?.enabled?'Click or Space to fire':'Hold Fire to shoot';
  const vessel=SeaRoles.vessel(sim,0);
@@ -1287,15 +1289,15 @@ function processEvents(dt){
   if(!p.dead&&(!tail.length||tail.at(-1).t<.955))tail.push({x:p.x-p.vx*.07,y:p.y-p.vy*.07,z:p.z-p.vz*.07,t:1,stamp:sim.time,yaw:p.yaw,pitch:p.pitch,roll:p.roll,boost:p.boosting,smoke:p.hp<.34*p.maxHp})
  }
  for(const a of sim.events){
+  SFX.event(sim,sea,a,KillCam.active);
   if(a.type==='spawn'){arrivals[a.actor]=sim.time;trail[a.actor]=[];if(!a.actor&&ownPilot){focus=null;message('Back in the air',1.15);SFX.play('wave')}}
   if(a.type==='shot'&&!a.actor&&ownPilot){
-    if(sim.time===flashAt)SFX.play('launch');
+    if(sim.time===flashAt)SFX.play('rocket');
     else{gunAt=sim.time;SFX.play('shoot')}
   }
   if(a.type==='burst'){
     const m=sim.planes[a.actor].missile||Missiles.current;
     effects.push({...a,t:.62,duration:.62,size:m.radius,pattern:m.style});
-    if(vec(sim.player,a).distance<480)SFX.play('boom')
   }
   if(a.type==='hit'){
     if(!a.target&&ownPilot){SFX.play('hurt');flash=.23}
@@ -1307,7 +1309,6 @@ function processEvents(dt){
     if(centered?.id===a.target||!a.target)clearAim();
     lastTag[a.target]=undefined;
     if(!a.target&&ownPilot){chain=0;setTracking(false);rear(false)}
-    if(vec(sim.player,a).distance<480)SFX.play('boom');
     if(['Collision','Naval fire'].includes(sim.planes[a.target].down?.cause))effects.push({...a,t:1.72,duration:1.72,size:27});
     else effects.push(crashEffect(a,sim.planes[a.target]));
   }
@@ -1317,7 +1318,6 @@ function processEvents(dt){
     if(a.actor===0&&ownPilot){SFX.play('pickup');message('Downed '+sim.planes[a.target].name+'  +100',1.42);chain++}
     else if(ownPilot&&a.target>=5&&sim.time-lastTag[a.target]<=6){assists++;SFX.play('ring');message('Team assist  +50',1.25)}
     lastTag[a.target]=undefined;
-    if(vec(sim.player,a).distance<480)SFX.play('boom');
     if(!a.target&&ownPilot){chain=0;setTracking(false);rear(false)}
     const pilot=sim.planes[a.actor],other=sim.planes[a.target];
     feeds.unshift({first:pilot.name,second:other.name,team:pilot.team,t:3.4});feeds.length=Math.min(feeds.length,3);
@@ -1764,6 +1764,7 @@ function draw(exportFrame){
  const sea=SeaRoles.vessel(sim,0);if(sea&&!exportFrame){drawSea(sea);return}
  if(exportFrame||KillCam.active){
    const clip=exportFrame||KillCam.sample(sim.player.respawn);
+   if(!exportFrame)SFX.replay(clip);
    cam=KillCam.camera(clip,W,H);
    view=basis(cam.yaw,cam.pitch,cam.roll);
    scenery(clip.time);shots(clip.bullets);
@@ -1854,7 +1855,7 @@ function loop(now){
     message(course.count+' / '+course.rings.length+' rings'+(Number.isFinite(delta)&&!course.guided?(delta<=0?' · Ahead by ':' · Behind by ')+Math.abs(delta).toFixed(2)+'s':''),.78);
   }
   updateHud();
-  const v=SeaRoles.vessel(sim,0);SFX.engine(v?(v.hp>0?clamp(.12+(v.speed||0)/120,.12,.40):0):sim.player.dead?0:clamp(.11+sim.player.speed/260,.15,.98),sim.player,cockpit&&!behind);
+  const v=SeaRoles.vessel(sim,0);if(!KillCam.active)SFX.frame(sim,v,v?(v.hp>0?clamp(.12+(v.speed||0)/120,.12,.40):0):sim.player.dead?0:clamp(.11+sim.player.speed/260,.15,.98),cockpit&&!behind,air,aimed&&missileMode,!$('#incoming').hidden,flyMap,propSound);
   draw();
   if(course?.complete){finishTraining();return}
   if(sim.winner!==null){
@@ -1873,7 +1874,7 @@ function back(){
  if(flight){globalThis.Studio?.close();if(!course)reroll()}
 }
 function suspend(){
- cancelAnimationFrame(frame);SFX.engine(0);clearControls();manualDown=false;fireBtn.classList.remove("active")
+ cancelAnimationFrame(frame);SFX.reset();clearControls();manualDown=false;fireBtn.classList.remove("active")
 }
 function resume(){
  if(state!=='pause')return;
@@ -1906,7 +1907,7 @@ function endDraft(apply){
     reflect();rebuild()
  }
  draft=null;hangar.classList.remove('refitting');
- change('fly');updateHud();SFX.play(apply?'launch':'tap');
+ propSound=isPropeller();change('fly');updateHud();SFX.play(apply?'launch':'tap');
  message(apply?'New design in flight':'Original design kept',1.2)
 }
 $('#cancelDraft').onclick=()=>endDraft(false);
@@ -1928,6 +1929,7 @@ function pause(){
      message('Speed set to '+pace+'%',.9);displayLocation()
    }
  };
+ SFX.panel($('.resume'));
  $('#ambient').onchange=e=>{sound=e.target.checked;updateSound();save('sound',sound);if(sound){SFX.unlock();SFX.play('tap')}};
  if(!naval){$('#steady').onchange=e=>{steady=e.target.checked;save('steady',steady)};
  $('#easy').onchange=e=>{gentle=e.target.checked;save('gentle',gentle)};
