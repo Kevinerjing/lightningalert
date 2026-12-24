@@ -1,0 +1,28 @@
+#hangar #localPlay{color:#90edff;white-space:nowrap;border-color:#87eaff80;gap:6px}
+#localPlay.paired:before{content:"";width:7px;height:7px;border-radius:50%;background:#a0f482}
+.refitting #localPlay{display:none}
+#padPanel,#duel{font:500 15px/1.4 system-ui,sans-serif;color:#ebf9ff;background:#0d2834}
+#padPanel{margin:auto;width:min(94vw,490px);max-height:94dvh;padding:0;border:1px solid #6fcde277;border-radius:20px;overflow:auto}
+#padPanel::backdrop{background:#031420cf}
+#padSetup{padding:22px;text-align:left;display:block}
+#padSetup h2,#duel h2{font:bold 30px/1.2 system-ui;margin:6px 0;color:white}
+#padSetup p{font:inherit;font-size:14px;color:#bfd2dc;margin:10px 0}
+#padSetup small{font:bold 11px system-ui;letter-spacing:1px;color:#86e4ff}
+#padSetup select,#padSetup button,#duel button{font:700 15px system-ui;border-radius:10px;padding:11px 14px;color:white;background:#20485d;border:1px solid #7fe7ff55;cursor:pointer}
+#padSetup select,#padSetup #duelStart{display:block;width:100%;margin:7px 0 12px}
+#padSetup #duelStart,#duel #duelResume{background:#ffdb68;color:#082132}
+#padSetup #padClose{float:right;padding:4px 12px;font-size:21px}
+#padSetup #padNames{overflow-wrap:anywhere;color:#aacad6;margin-bottom:2px}
+#padTest{font:12px monospace;color:#9beeb5;min-height:16px}
+#duel:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;grid-template-columns:1fr 1fr;gap:3px;touch-action:none;user-select:none}
+#duel>div{position:relative;min-width:0;min-height:0}
+#duel canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#duelStop{position:absolute;top:10px;left:50%;transform:translateX(-50%)}
+#duelPause:not([hidden]){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-direction:column;background:#041621cf;text-align:center}
+#duelPause button{min-width:190px}
+#duel [data-push]{position:absolute;bottom:14px;right:14px;background:#061e34aa;touch-action:none}
+#duel [data-push=special]{right:84px}
+#duel [data-push].pressed{background:#ab5912}
+@media(orientation:portrait){#duel:not([hidden]){grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+@media(max-width:1140px){#hangar #status{display:none}}
+@media(max-width:650px){#hangar #localPlay{padding-inline:7px}#localPlay span{display:none}#hangar #roll{font-size:0;gap:0;padding-inline:5px}#hangar #roll i{display:block}}

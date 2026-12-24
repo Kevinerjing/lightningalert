@@ -856,8 +856,17 @@ for(const b of seaControls.querySelectorAll('[data-turn],[data-depth]')){
  b.onclick=e=>{if(e.detail===0&&horizontal){const v=SeaRoles.vessel(sim,0);if(v?.sub){seaUTurn=false;seaTurnTarget=ang(v.yaw+value*PI/6)}}};
 }
 function neutralY(){return H*(cockpit?.455:.425)}
+let controller={};
 function input(dt=1/60){
- const p=sim.player,key=k=>+(keys.has(k)),dx=key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),dy=key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown');
+ const pad=controller;
+ if(pad.camera)swapCamera();
+ if(pad.track){if(SeaRoles.vessel(sim,0))findContact();else toggleTracking()}
+ if(pad.flare)useFlares();
+ if(pad.mode)switchMode();
+ if(pad.power)power.value=+power.value+pad.power*Math.max(1,Math.round(65*dt));
+ if(!course&&!SeaRoles.vessel(sim,0)&&(pad.fire||pad.special)&&missileMode!==!!pad.special)switchMode();
+
+ const p=sim.player,key=k=>+(keys.has(k)),dx=(pad.turn||0)+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft'),dy=(pad.climb||0)+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown');
  let turn=bound(dx+(manual?.turn||0)),climb=bound(dy+(manual?.climb||0));
  if(dx||dy||(manual&&Math.hypot(turn,climb)>.06)){if(guiding())setTracking(false)}
  if(dx||dy||manual)mousePoint=null;
@@ -870,7 +879,7 @@ function input(dt=1/60){
    const curve=n=>n*(.48+.34*Math.abs(n));
    turn=curve(turn);climb=curve(climb)
  }
- const motion={turn,climb,throttle:power.value/100,brake:braking||!!key('KeyB'),boost:boost||!!key('ShiftLeft')||!!key('ShiftRight')};
+ const motion={turn,climb,throttle:power.value/100,brake:pad.brake||braking||!!key('KeyB'),boost:pad.boost||boost||!!key('ShiftLeft')||!!key('ShiftRight')};
  const vessel=SeaRoles.vessel(sim,0);
  if(vessel){
    if(vessel.sub){
@@ -884,10 +893,10 @@ function input(dt=1/60){
    }
    const gunView=!vessel.sub&&!behind;let tracked=null;
    if(!vessel.sub){
-     motion.turn=bound(key('KeyD')-key('KeyA')+shipSteer);motion.climb=0;
-     if(gunView){const precision=cockpit?.55:1;rotateShipSight((key('ArrowRight')-key('ArrowLeft'))*1.45*dt*precision,(key('ArrowUp')-key('ArrowDown'))*1.2*dt*precision);tracked=refreshContact(vessel)}
+     motion.turn=bound((pad.turn||0)+key('KeyD')-key('KeyA')+shipSteer);motion.climb=0;
+     if(gunView){const precision=cockpit?.55:1;rotateShipSight(((pad.pan||0)+key('ArrowRight')-key('ArrowLeft'))*1.45*dt*precision,((pad.tilt||0)+key('ArrowUp')-key('ArrowDown'))*1.2*dt*precision);tracked=refreshContact(vessel)}
    }
-   const fire=tapFire||manualDown||mouseFire||!!key('Space');tapFire=false;
+   const fire=pad.fire||pad.special||tapFire||manualDown||mouseFire||!!key('Space');tapFire=false;
    return {...motion,aim:gunView?[gunPan,gunTilt]:undefined,aimRange:tracked?.range,scope:!!(vessel.sub&&cockpit),lock:null,fire:vessel.hp>0&&!behind&&NavalFleet.warmup(sim)<=0&&fire,missile:missileMode}
  }
  if(course)return tracking?course.guide(p):motion;
@@ -903,7 +912,7 @@ function input(dt=1/60){
  if(tracking&&(!focus||focus.dead||vec(p,focus).distance>markRange))setTracking(false);
  if(!tracking)focus=target();
  // A quick tap between two slow frames should count exactly once.
- const firing=tapFire||manualDown||mouseFire||!!key('Space');
+ const firing=pad.fire||pad.special||tapFire||manualDown||mouseFire||!!key('Space');
  tapFire=false;
  const m=missileMode?p.missile:null;
  let lock=null,err=m?m.angle*(auto?.72:1):auto?.11:.24;
@@ -1838,6 +1847,9 @@ function loop(now){
    draw()
  }else if(state==='view'){if(!modal.open)display(Math.min(.18,Math.max(0,span)))}
  else if(state==='fly'){
+  controller=WingPads.solo();
+  if(controller.pause){pause();return}
+  if(KillCam.active&&controller.fire)KillCam.skip();
   // One clock for both teams and their effects. Input still runs every frame.
   const elapsed=online()?dt:dt*pace/100;
   if(online())Online.update(input(dt),elapsed);
@@ -2073,5 +2085,80 @@ function lostFocus(){
  else pause()
 }
 window.addEventListener('blur',lostFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus()});
+// Two views of a single local simulation. Keep local scores outside online progression.
+let duelPilots,duelTime;
+function startDuel(){
+ if(!createModel())return false;
+ clearControls();KillCam.reset();course=null;flyMap=0;air=null;effects=[];flash=0;
+ const build={...blueprint,ports:model.ports,armament:model.armament};
+ sim=new Dogfight({...build,pilots,teamSize:1,goal:3,duration:180});
+ sim.setHuman(5,'Red',build);
+ duelPilots=[sim.player,sim.planes[5]];
+ for(const p of duelPilots){p.missile=Missiles.current;sim.place(p,true)}
+ sim.events.length=0;sim.flightModel=()=>model;sim.fleetEnabled=false;setBattleSurface(0);
+ duelTime=-2;hangar.hidden=true;SFX.reset();SFX.play('tap');
+ return true
+}
+function duelView(canvas,i){
+ const p=duelPilots[i],other=duelPilots[1-i];
+ W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
+ dpr=Math.min(devicePixelRatio||1,1.5,Math.sqrt(620000/(W*H)));
+ const cw=Math.round(W*dpr),ch=Math.round(H*dpr);
+ if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+ g=canvas.getContext('2d',{alpha:false});g.setTransform(dpr,0,0,dpr,0,0);
+ const f=Math.min(.96*H,.94*W),dist=24*(model.flightScale||1)*f/Math.min(.44*W,.46*H);
+ view=basis(p.yaw,p.pitch,0);
+ cam={x:p.x-dist*view[6],y:p.y-dist*view[7]+13,z:p.z-dist*view[8],yaw:p.yaw,pitch:p.pitch,roll:0,cx:W/2,cy:H*.43,f};
+ scenery(sim.time);shots();drawFlares();
+ const target=projected(other),v=vec(p,other),here=projected(p);
+ for(const plane of [other,p]){
+   const q=plane===p?here:target;
+   if(plane.dead||q.d<3||q.x< -160||q.x>W+160||q.y< -160||q.y>H+160)continue;
+   // Both players fly the current drawing and have identical handling.
+   aircraft(plane.id===5?{...plane,id:0}:plane,q,flightSpan(plane,q.d));
+ }
+ g.save();g.lineWidth=2;g.textAlign='center';
+ const blue='#7ceaff',red='#ff968a',color=i?red:blue;
+ const textAt=(str,x,y,size=14,c='white')=>{
+   g.font='bold '+size+'px system-ui';g.fillStyle=c;g.shadowColor='#061627';g.shadowBlur=4;g.fillText(str,x,y);g.shadowBlur=0;
+ };
+ if(!other.dead){
+   const inView=target.d>3&&target.x>35&&target.x<W-35&&target.y>75&&target.y<H-58;
+   const x=inView?target.x:clamp(W/2+v.bearing*W*.65,38,W-38);
+   const y=inView?target.y:clamp(H*.43-(v.pitch-p.pitch)*H,88,H-74);
+   g.strokeStyle=i?blue:red;
+   if(inView){g.beginPath();g.arc(x,y,Math.max(14,flightSpan(other,target.d)*.57),0,T);g.stroke()}
+   else textAt(Math.abs(v.bearing)>.45?(v.bearing<0?'◀':'▶'):v.pitch>p.pitch?'▲':'▼',x,y,22,g.strokeStyle);
+   textAt(Math.round(v.distance)+' m',x,y-19,13);
+ }
+ g.strokeStyle='#ffffffdb';g.beginPath();g.arc(cam.cx,cam.cy,10,0,T);g.stroke();
+ g.fillStyle='#051928bc';g.fillRect(0,0,W,55);
+ g.fillStyle=color;g.fillRect(0,52,W*p.hp/p.maxHp,3);
+ const left=Math.ceil(sim.duration-sim.time);
+ textAt((i?'RED':'BLUE')+'  '+sim.score[i]+' / 3',W*.23,23,15,color);
+ textAt(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'),W*.74,23,15);
+ textAt(Math.ceil(p.hp)+' HP   ·   '+Math.round(p.speed)+' m/s   ·   '+p.charges+' flares',W/2,43,12);
+ const msg=duelTime<0?Math.ceil(-duelTime):p.dead?'Respawn · '+Math.ceil(p.respawn):p.returning?'Returning to arena':p.shield?'Shield active':'';
+ if(msg)textAt(msg,W/2,H*.32,23);
+ g.restore()
+}
+function stepDuel(dt,inputs,canvases){
+ duelTime+=dt;
+ if(duelTime>=0){
+   const commands=[];
+   duelPilots.forEach((p,i)=>{
+     const c=inputs[i],q=duelPilots[1-i],v=vec(p,q),m=c.special?p.missile:null;
+     if(c.flare)sim.deploy(p.id);
+     commands[p.id]={...c,fire:!!(c.fire||c.special),missile:!!m,
+       lock:!q.dead&&!q.shield&&v.distance<(m?m.range:642)&&v.error<(m?m.angle:.24)?q:null};
+   });
+   sim.step(dt,commands);
+   for(const event of sim.events){SFX.event(sim,null,event,false);if(event.type==='shot'&&!event.actor)SFX.play('shoot')}
+   sim.events.length=0;
+ }
+ canvases.forEach(duelView);
+ return sim.winner===null?null:(['Blue wins','Red wins','Draw'][sim.winner]+'  ·  '+sim.score.join(' – '));
+}
+WingPads.bind({busy:()=>state!=='edit'||modal.open||draft||online(),flying:()=>state==='fly',resume:()=>{if(state==='pause'&&$('.resume'))resume()},
+ start:startDuel,step:stepDuel,leave(){duelPilots=null;sim=null;change('edit')}});
 })();
-
