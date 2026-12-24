@@ -44,16 +44,38 @@ let cur,q=[],queued=false,loop=false,m=$('video'),stage=id('stage'),vol=.8,playe
 function notify(s){id('notice').hidden=false;id('notice').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>id('notice').hidden=true,3200)}
 const normalizeTitle=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
 function matchesSong(s,query){return normalizeTitle([s.name,s.artist,s.alias||''].join(' ')).includes(normalizeTitle(query))}
+const bieberCatalog=['Baby','Sorry','Love Yourself','What Do You Mean?','Ghost','Anyone','As Long As You Love Me','Mistletoe']
+ .map(name=>({name,artist:'Justin Bieber',alias:'贾斯汀比伯'}))
+function attachRecording(song){
+ const picker=document.createElement('input')
+ picker.type='file'
+ picker.accept='audio/*,video/*'
+ picker.onchange=()=>{
+  const file=picker.files[0]
+  if(!file||song.url)return
+  Object.assign(song,{url:URL.createObjectURL(file),video:file.type.startsWith('video'),lines:[]})
+  songs.push(song)
+  select(song,true)
+  if(innerWidth<=860)stage.scrollIntoView({block:'start'})
+ }
+ picker.click()
+}
 function render(){
 id('queue').textContent='Queue ('+q.length+')'
 for(let k of ['library','queue'])id(k).classList.toggle('active',queued===(k==='queue'))
 let list=id('list');list.replaceChildren()
-for(let s of (queued?q:songs).filter(s=>matchesSong(s,$('input[type=search]').value))){
+for(let s of (queued?q:songs.concat(bieberCatalog.filter(s=>!s.url))).filter(s=>matchesSong(s,$('input[type=search]').value))){
 let el=document.createElement('div');el.className='song '+(s===cur?'current':'')
 el.innerHTML='<button><span class="cover" style="filter:hue-rotate('+(-47*songs.indexOf(s))+'deg)"></span><span class="desc"><b></b><small></small></span></button><button></button>'
 el.querySelector('b').textContent=s.name;el.querySelector('small').textContent=s.artist
 el.firstChild.onclick=()=>{select(s,true);if(innerWidth<=860)stage.scrollIntoView({block:'start'})}
 let btn=el.lastChild;btn.innerHTML=icon(q.includes(s)?queued?'remove':'check':'plus');btn.title=q.includes(s)?'Remove from queue':'Add to queue';btn.onclick=()=>{if(q.includes(s))q.splice(q.indexOf(s),1);else q.push(s);render()}
+if(!s.yt&&!s.url){
+ el.querySelector('small').textContent=s.artist+' · Choose local file'
+ btn.title='Select audio or video for '+s.name+' for this session'
+ btn.setAttribute('aria-label',btn.title)
+ el.firstChild.onclick=btn.onclick=()=>attachRecording(s)
+}
 list.append(el)}
 if(!list.children.length)list.textContent=queued&&!q.length?'Tap + in the Library to queue a song.':'No songs found'}
 let mode='vocal'
