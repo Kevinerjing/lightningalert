@@ -7,6 +7,26 @@ globalThis.CinematicOcean=(()=>{
  let enabled=false,renderer,started=false,last=0,slow=0,budget=0,tracks=new WeakMap();
  // Shared arithmetic for WGSL and GLSL ES. Rays are in the unrolled camera
  // frame. The renderer below supplies the texture lookups and entry points.
+ // Four groups of deep-water waves. Pack four phases into each vector so
+ // both backends share the same directions, dispersion and phase offsets.
+ // Entries are wavelength (metres), bearing (degrees), amplitude and phase.
+ const spectrum=[
+   [[67,11,.192,3.1],[47,39,.158,.7],[36,-16,.107,1.7],[30,61,.084,5.3]],
+   [[23,26,.081,2.3],[19,-39,.059,4.6],[15,7,.054,.3],[12.6,68,.041,3.9]],
+   [[10.4,-12,.033,5.1],[8.2,45,.03,1.4],[6.7,3,.026,4.8],[5.3,-53,.017,2.2]],
+   [[4.45,83,.014,3.8],[3.73,19,.013,.9],[2.85,-27,.011,5.7],[2.21,41,.009,2.9]]
+ ];
+ function band(i,coord,label){
+   const values=spectrum[i].map(([length,bearing,height,offset])=>{
+     const k=2*Math.PI/length,angle=bearing*Math.PI/180;
+     return [k*Math.sin(angle),k*Math.cos(angle),Math.sqrt(9.81*k),height,offset]
+   });
+   const v=j=>'vec4('+values.map(row=>row[j].toFixed(7)).join(',')+')';
+   const a=label+i;
+   return 'vec4 '+a+'='+v(0)+'*'+coord+'.x+'+v(1)+'*'+coord+'.y-'+v(2)+'*t+'+v(4)+';\n'+
+     'float h'+a+'=dot(sin('+a+'),'+v(3)+');\n'+
+     (label==='pre'?'':'vec4 d'+a+'=cos('+a+')*'+v(3)+';\nvec2 grad'+i+'=vec2(dot(d'+a+','+v(0)+'),dot(d'+a+','+v(1)+'));\n')
+ }
  const surface=`
  float t=A.w;
  float eye=A.y;
@@ -16,31 +36,34 @@ globalThis.CinematicOcean=(()=>{
  vec2 ray=vec2(C.w*screen.x*depth+C.z*flatZ,C.w*flatZ-C.z*screen.x*depth);
  vec2 p=A.xz+ray;
  vec3 look=normalize(vec3(-ray.x,eye,-ray.y));
- // Refine the projected intersection with two moving swell bands. Dampen
- // displacement at grazing incidence to avoid folds in the ray solution.
  if(E.x>0.5){
    float incidence=clamp(eye/depth,0.001,1.0);
    float nearFactor=1.0-smoothstep(90.0,740.0,depth);
-   vec2 wind=vec2(0.39,0.92);
-   vec2 crossWind=vec2(-0.84,0.54);
-   float lift=0.39*sin(dot(p,wind)*0.165-t*1.24)+0.18*sin(dot(p,crossWind)*0.31-t*1.72);
-   vec2 first=p-ray*(lift/max(eye,2.0))*smoothstep(0.025,0.23,incidence);
-   float displacement=0.39*sin(dot(first,wind)*0.165-t*1.24)+0.18*sin(dot(first,crossWind)*0.31-t*1.72);
-   vec2 atSea=p-ray*(displacement/max(eye,2.0))*smoothstep(0.025,0.23,incidence);
+   // Approximate the ray intersection with the broad swell first. At
+   // grazing angles, fade displacement to keep the horizon continuous.
+   ${band(0,'p','pre')}${band(1,'p','pre')}
+   float lift=(hpre0+hpre1)*smoothstep(0.028,0.24,incidence);
+   vec2 atSea=p-ray*(lift/max(eye,2.4));
    float shoreDepth=bed(atSea);
    float shoal=smoothstep(-19.0,-0.8,shoreDepth);
-   vec2 low=sampleMap(atSea/1250.0-vec2(0.0013,0.0047)*t).gb-vec2(0.5);
-   vec2 warp=atSea+low*2.7;
-   float a=dot(warp,wind)*0.165-t*1.24+low.y*1.4;
-   float b=dot(warp,crossWind)*0.31-t*1.72+low.x*2.0;
-   float c=dot(warp,vec2(0.58,0.67))-t*2.83;
-   float crest=sin(a)*0.52+sin(b)*0.32+sin(c)*0.16;
-   vec2 longWave=wind*0.064*cos(a)+crossWind*0.056*cos(b)+vec2(0.021,0.025)*cos(c);
-   vec2 seaMid=sampleMap(warp/485.0-vec2(0.003,0.007)*t).gb-vec2(0.5);
-   vec2 shortWave=sampleMap(warp.yx/141.0-vec2(0.015,-0.003)*t).bg-vec2(0.5);
-   vec2 capillary=sampleMap(warp/48.0-vec2(-0.012,0.029)*t).gb-vec2(0.5);
-   float clarity=smoothstep(0.018,0.22,incidence)*nearFactor;
-   vec2 normalXZ=(-longWave*0.62+low*0.22+seaMid*0.18+shortWave*(0.071+0.116*clarity)+capillary*0.105*clarity)*(0.48+0.52*nearFactor);
+   vec2 low=sampleMap(atSea/3100.0-vec2(0.00064,0.0011)*t).gb-vec2(0.5);
+   vec2 oblique=vec2(0.8*atSea.x+0.6*atSea.y,0.8*atSea.y-0.6*atSea.x);
+   vec2 flow=sampleMap(oblique/1730.0-vec2(0.0017,0.00043)*t).bg-vec2(0.5);
+   float gust=smoothstep(-0.23,0.23,low.x+flow.y*0.7);
+   vec2 warp=atSea+low*0.92+flow*0.54;
+   ${spectrum.map((_,i)=>band(i,i<2?'atSea':'warp','sea')).join('')}
+   float clarity=smoothstep(0.02,0.19,incidence)*nearFactor;
+   float height=(hsea0+hsea1)*1.52+hsea2*2.8+hsea3*3.7;
+   float crest=clamp(height,-1.0,1.0);
+   vec2 longWave=grad0+grad1+grad2*(0.53+0.47*nearFactor)+grad3*nearFactor;
+   vec2 seaMid=sampleMap(warp/534.0-vec2(0.003,0.007)*t).gb-vec2(0.5);
+   vec2 chopUV=vec2(0.61*warp.x-0.7924*warp.y,0.7924*warp.x+0.61*warp.y);
+   vec2 chopSlope=sampleMap(chopUV/178.0-vec2(-0.006,0.013)*t).gb-vec2(0.5);
+   vec2 shortWave=vec2(0.61*chopSlope.x+0.7924*chopSlope.y,0.61*chopSlope.y-0.7924*chopSlope.x);
+   vec2 capillary=sampleMap(warp/61.7-vec2(0.009,0.027)*t).gb-vec2(0.5);
+   float roughness=0.58+0.59*gust+0.17*crest;
+   vec2 textureWave=seaMid*0.15+shortWave*(0.055+0.125*clarity)+capillary*0.113*clarity;
+   vec2 normalXZ=(-longWave*(0.83+0.22*crest)+textureWave*roughness)*(0.43+0.57*nearFactor);
    vec3 normalSea=normalize(vec3(normalXZ.x,1.0,normalXZ.y));
    vec3 reflection=reflect(-look,normalSea);
    float falloff=pow(1.0-clamp(dot(normalSea,look),0.0,1.0),4.4);
@@ -53,7 +76,7 @@ globalThis.CinematicOcean=(()=>{
    float coverB=max(bed(atSea+reflection.xz*127.0)-rise*127.0,bed(atSea+reflection.xz*205.0)-rise*205.0);
    float shadow=smoothstep(0.0,5.0,max(coverA,coverB));
    vec3 reflectedSky=mix(air,vec3(0.09,0.145,0.14),shadow);
-   vec3 deep=mix(vec3(0.019,0.118,0.171),vec3(0.045,0.238,0.26),0.45+0.39*crest+low.y*0.35);
+   vec3 deep=mix(vec3(0.019,0.118,0.171),vec3(0.045,0.238,0.26),0.42+0.32*crest+low.y*0.25+0.1*gust+seaMid.y*0.32);
    vec3 reef=mix(vec3(0.05,0.34,0.34),vec3(0.36,0.56,0.47),smoothstep(-5.8,0.0,shoreDepth+low.y));
    vec3 body=mix(deep,reef,shoal);
    vec3 water=mix(body,reflectedSky,0.095+0.8*falloff);
@@ -61,9 +84,15 @@ globalThis.CinematicOcean=(()=>{
    vec3 day=water+vec3(1.0,0.79,0.51)*glitter*(1.0-shadow);
    vec3 moon=water*vec3(0.18,0.38,0.62)+vec3(0.24,0.54,0.80)*glitter*(1.0-shadow);
    float breakup=sampleMap(warp/215.0-vec2(0.006,0.011)*t).a;
-   float wash=abs(shoreDepth+1.8+0.92*sin(t*1.4+low.y*3.0)+seaMid.y*1.6);
+   float wash=abs(shoreDepth+1.8+1.65*height+low.y*2.3+seaMid.y*1.6);
    float surf=(1.0-smoothstep(0.0,2.6,wash))*smoothstep(0.16,0.76,breakup+0.25*shortWave.y);
-   float spindrift=smoothstep(0.74,1.0,crest+seaMid.y*0.28)*smoothstep(0.37,0.74,breakup)*nearFactor;
+   // White water occurs in broken streaks along the steep, windward
+   // shoulder. Use two advected scales to tear holes through broad crests.
+   vec2 foamUV=chopUV+seaMid*0.52+shortWave*0.21;
+   float froth=sampleMap(foamUV/49.0-vec2(-0.021,0.043)*t).a;
+   float lace=smoothstep(0.41,0.72,0.42*breakup+0.58*froth+shortWave.x*0.42);
+   float lip=height+seaMid.y*0.68+gust*0.18+dot(longWave,vec2(0.9,1.85));
+   float spindrift=smoothstep(0.64,1.09,lip)*lace*nearFactor;
    vec3 bubbles=mix(vec3(0.84,0.9,0.87),vec3(0.31,0.52,0.62),D.w);
    vec3 finish=mix(mix(day,moon,D.w),bubbles,max(surf*0.91,spindrift*0.66));
    float veil=smoothstep(0.19,1.0,depth/B.w);
