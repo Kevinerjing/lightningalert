@@ -89,7 +89,7 @@ async function saveLocal(s){
  if(!s.mediaFile||!s.keep||s.removing)return
  s.saving=true;localStatus('Saving on this device…')
  try{
-  await mediaOp(db=>db.put({key:s.diskKey,file:s.mediaFile,name:s.name,artist:s.artist,alias:s.alias,lines:s.lines,delay:s.delay||0,added:s.added}))
+  await mediaOp(db=>db.put({key:s.diskKey,file:s.mediaFile,name:s.name,artist:s.artist,alias:s.alias,lines:s.originalLines||s.lines,delay:s.delay||0,added:s.added}))
   s.saved=true
   localStatus('Saved in this browser · '+localItems().filter(t=>t.saved).length+' songs')
  }catch{
@@ -135,7 +135,7 @@ async function importMedia(fs,entry=null){
    s=bindFile(entry||{name:base(f),artist:'Local file'},f)
    s.lines=[];s.added=Date.now();songs.push(s)
   }
-  if(l){const lines=parse(await l.text());if(lines.length)s.lines=lines}
+  if(l){const lines=parse(await l.text());if(lines.length){s.lines=lines;if(s.pref)s.originalLines=lines}}
   s.keep=!s.linkedFolder&&(s.saved||keep)
   s.restoreSplit=false
   if(!items.includes(s))items.push(s)
@@ -167,7 +167,12 @@ if(!s.yt&&!s.url){
  el.firstChild.onclick=btn.onclick=()=>attachRecording(s)
 }
 if(s.mediaFile){
- el.querySelector('small').textContent=s.linkedFolder?'Folder · MP4'+(s.lines?.length?' + LRC':''):s.artist+' · '+(s.saving?'Saving…':s.saved?'Saved':'Session')
+ el.querySelector('small').textContent=s.linkedFolder?'Folder · '+s.mediaFile.name.split('.').pop().toUpperCase()+(s.lyricState?' · '+s.lyricState:s.lines?.length?' + LRC':''):s.artist+' · '+(s.saving?'Saving…':s.saved?'Saved':'Session')
+ if(window.folderLrc){
+  const edit=document.createElement('button')
+  edit.className='editLrc';edit.textContent='LRC';edit.title='Lyrics & timing for '+s.name
+  edit.setAttribute('aria-label',edit.title);edit.onclick=()=>openLyrics(s);el.append(edit)
+ }
  if(!queued&&!s.linkedFolder){
   const remove=document.createElement('button')
   remove.type='button';remove.textContent='×';remove.className='removeMedia'
@@ -440,9 +445,27 @@ on('add',()=>id('files').click());id('files').onchange=async e=>{
 const files=[...e.target.files];e.target.value=''
 await importMedia(files)}
 if(id('localTab'))on('localTab',()=>{queued=false;localView=true;$('input[type=search]').value='';render()})
-function delay(x){cur.delay=(cur.delay||0)+x;id('delay').textContent=cur.delay+'s';if(x)saveLocal(cur)}
-on('lyrics',()=>{delay(0);id('sync').showModal()});on('early',()=>delay(-.5));on('late',()=>delay(.5));on('attach',()=>id('lrc').click())
-id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length){s.lines=a;saveLocal(s);window.classicScore?.restart()}else notify('No LRC timestamps found.')}
+let editingSong
+function delay(x){
+ const s=editingSong
+ s.delay=x===null?0:(s.delay||0)+x
+ id('delay').textContent=s.delay+'s'
+ if(x!==0){window.folderLrc?.timing(s);saveLocal(s)}
+}
+function openLyrics(s){
+ editingSong=s;delay(0);window.folderLrc?.open(s);id('sync').showModal()
+}
+on('lyrics',()=>openLyrics(cur));on('early',()=>delay(-.5));on('late',()=>delay(.5));on('attach',()=>id('lrc').click())
+if(id('zeroDelay'))on('zeroDelay',()=>delay(null))
+id('lrc').onchange=async e=>{
+ const s=editingSong,file=e.target.files[0];if(!file)return
+ e.target.value=''
+ const raw=await file.text(),a=parse(raw)
+ if(!a.some(x=>x[1]))return notify('No LRC timestamps found.')
+ if(s.mediaFile&&window.folderLrc)window.folderLrc.choose(s,raw,file.name)
+ else{s.lines=a;saveLocal(s);if(s===cur)window.classicScore?.restart()}
+ id('sync').close()
+}
 let lineIndex=-2
 function hideStrip(){
  stage.classList.remove('roll')
