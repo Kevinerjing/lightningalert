@@ -82,8 +82,8 @@ let mode='vocal'
 // Mic samples stay in the analyser. No monitor, recording or upload.
 let mic=null, requestId=0, asking=false, factor=1, holdUntil=0, streak=0
 const mixed=()=>!!cur.yt && mode==='vocal'
-const separate=()=>!!cur.guide && !mixed()
-const localMix=()=>!cur.yt&&!cur.guide
+const separate=()=>(!!cur.guide && !mixed())||!!window.stemPlayer?.split()
+const localMix=()=>!cur.yt&&!cur.guide&&!window.stemPlayer?.split()&&!window.stemPlayer?.waiting()
 const micPref='wanChang.classic.autoMic'
 let autoMic=true,autoFailed=false
 try{autoMic=localStorage.getItem(micPref)!=='off'}catch{}
@@ -108,8 +108,8 @@ function micUI(){
  id('listen').classList.toggle('mint',enabled)
  id('micControls').hidden=!enabled
  const smartHint=!id('autoDuck').checked?'':!full&&!separate()
-  ?'Add a guide vocal to use Smart Volume with this track. '
-  :(!enabled&&!asking?(autoMic&&!autoFailed?'Mic & scoring start on playback. ':'Enable the mic to use Smart Volume. '):'')+(full?'Singing lowers the whole mix. ':'Singing lowers only the guide vocal. ')
+  ?(window.stemPlayer?.waiting()?'Original audio plays until separation finishes. ':'Add a guide vocal to use Smart Volume with this track. ')
+  :(!enabled&&!asking?(autoMic&&!autoFailed?'Mic & scoring start on playback. ':'Enable the mic to use Smart Volume. '):'')+(full?'Singing lowers the whole mix. ':window.stemPlayer?.split()?'Singing lowers only the original vocal. ':'Singing lowers only the guide vocal. ')
  id('scope').textContent=smartHint+'Mic analysis stays on this device. No recording or mic playback.'
  id('micState').textContent=asking?'Waiting for permission':enabled?'Ready':''
 }
@@ -222,15 +222,17 @@ function unlock(){
  ctx.resume()
 }
 function guideVolume(){
+ window.stemPlayer?.volume()
  id('percent').textContent=id('level').value+'%'
  if(gainNode)gainNode.gain.value=vol*Number(id('level').value)/100*(separate()?factor:1)
 }
 function guideUI(){
+ window.stemPlayer?.attach()
  if(!cur.yt)m.volume=vol*(localMix()?factor:1)
  if(!mixed()&&!separate()&&!localMix())resetDuck()
  micUI()
  const has=!!cur.guide
- id('guideBox').hidden=!!cur.yt&&mode==='vocal'
+ id('guideBox').hidden=(!!cur.yt&&mode==='vocal')||!!window.stemPlayer?.split()||!!window.stemPlayer?.waiting()
  id('align').hidden=!has
  id('importGuide').textContent=has?'Replace vocal':'+ Guide vocal'
  id('hint').textContent=has?'Adjust the guide vocal without changing the backing track. Set it to zero to mute it.':'Choose a vocal track that matches this arrangement. It plays locally and must be selected again after refreshing.'
@@ -270,6 +272,7 @@ for(const k of ['vocal','backing'])on(k,()=>{
  notify('Switched to '+id(k).textContent+'. Playing from the start.')
 })
 function select(s,start,keepMode=false){
+window.stemPlayer?.detach()
 resetDuck()
 if(!keepMode||s.originalOnly)mode='vocal'
 hideStrip()
@@ -297,7 +300,7 @@ function fallback(){if(mic||asking)stopMic();hideStrip();clearTimeout(timeout);i
 function connect(){if(!frame||!window.YT?.Player||player)return
 let f=frame;player=new YT.Player(f,{events:{onReady:e=>{if(f===frame){ready=true;setVol();loadStrip(cur,f)}},onError:()=>{if(frame===f)fallback()},onStateChange:e=>{if(frame===f&&e.data===1)autoStartMic();if(frame===f&&e.data===0)advance()}}})}
 window.onYouTubeIframeAPIReady=connect
-async function playLocal(){try{const playing=m.play();autoStartMic();await playing}catch(e){if(e.name!=='AbortError')notify('Check the file format or tap Play again.')}}
+async function playLocal(){try{window.stemPlayer?.prepare();const playing=m.play();autoStartMic();await playing}catch(e){if(e.name!=='AbortError')notify('Check the file format or tap Play again.')}}
 function toggle(){if(window.classicScore?.interrupt())return;if(cur.yt){if(!frame)embed();else if(ready)player.getPlayerState()===1?player.pauseVideo():(autoStartMic(),player.playVideo());else notify('Tap Play in the video or open it on YouTube.')}else m.paused?playLocal():m.pause()}
 function advance(manual=false){
  if(!manual&&window.classicScore)return window.classicScore.ended(()=>advanceNow(false))
@@ -310,6 +313,7 @@ m.onplaying=autoStartMic;m.onended=()=>advance();m.onerror=()=>notify('This brow
 function fmt(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')}
 function tick(){
 window.classicScore?.check()
+window.stemPlayer?.sync()
 syncGuide()
 let t=cur.yt?ready?player.getCurrentTime():0:m.currentTime,d=cur.yt?ready?player.getDuration():0:m.duration||0,playing=cur.yt?ready&&player.getPlayerState()===1:!m.paused
 if(id('play').dataset.state!==String(playing)){id('play').dataset.state=playing;id('play').innerHTML=icon(playing?'pause':'play')}
@@ -335,9 +339,9 @@ on('add',()=>id('files').click());id('files').onchange=async e=>{
 let fs=[...e.target.files],fresh=[];e.target.value=''
 for(let f of fs.filter(f=>! /\.lrc$/i.test(f.name))){
 let l=fs.find(x=>/\.lrc$/i.test(x.name)&&base(x)===base(f))
-fresh.push({name:base(f),artist:'Local file',url:URL.createObjectURL(f),video:f.type.startsWith('video'),lines:l?parse(await l.text()):[]})}
+fresh.push({name:base(f),artist:'Local file',url:URL.createObjectURL(f),localFile:/\.(mp4|mp3|m4a|mov)$/i.test(f.name)||['audio/mpeg','video/mp4','audio/mp4'].includes(f.type)?f:null,video:f.type.startsWith('video')||/\.(mp4|mov)$/i.test(f.name),lines:l?parse(await l.text()):[]})}
 if(!fresh.length)return notify('Select an audio or video file first, then add an LRC file under Lyrics.')
-songs.push(...fresh);id('library').click();select(fresh[0],false)}
+songs.push(...fresh);id('library').click();select(fresh[0],false);window.stemPlayer?.imported(fresh)}
 function delay(x){cur.delay=(cur.delay||0)+x;id('delay').textContent=cur.delay+'s'}
 on('lyrics',()=>{delay(0);id('sync').showModal()});on('early',()=>delay(-.5));on('late',()=>delay(.5));on('attach',()=>id('lrc').click())
 id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length){s.lines=a;window.classicScore?.restart()}else notify('No LRC timestamps found.')}
@@ -404,3 +408,4 @@ for(const [key,n] of [['sooner',-.5],['laterLine',.5]])on(key,()=>{
  scrollLyrics(player.getCurrentTime())
 })
 select(songs[0],false);setVol();setInterval(tick,150)
+
