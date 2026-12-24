@@ -673,7 +673,8 @@
       }
       const before=this.planes.map(p=>p.dead?null:{x:p.x,y:p.y,z:p.z});
       for (const p of this.planes) {
-        if(!p.active)continue;
+        // Local humans assigned to a vessel have no second, AI-flown aircraft.
+        if(!p.active||this.localSeats?.[p.id]?.vessel)continue;
         p.hurt=Math.max(0,p.hurt-dt*4.4);
         if (p.dead) {
           if(p.rescue)Rescue.tick(this,p,commands[p.id]??idle,dt);

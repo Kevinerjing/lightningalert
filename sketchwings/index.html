@@ -137,7 +137,7 @@
 #padSetup select,#padSetup #duelStart{display:block;width:100%;margin:7px 0 12px}
 #padSetup #duelStart,#duel #duelResume{background:#ffdb68;color:#082132}
 #padSetup #padClose{float:right;padding:4px 12px;font-size:21px}
-#padSetup #duelStart{position:relative;box-shadow:0 5px 10px #07172288}
+#padSetup #duelStart{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 5px #0d2834,0 -8px 14px #07172288}
 #padSetup #padNames{overflow-wrap:anywhere;color:#aacad6;margin-bottom:2px}
 #padTest{font:12px monospace;color:#9beeb5;min-height:16px}
 #duel:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;grid-template-columns:1fr 1fr;gap:3px;touch-action:none;user-select:none}
@@ -174,6 +174,32 @@
 @media(max-width:880px){#duel [data-push]{font-size:12px;padding:8px;right:6px}#duel [data-push=special]{right:57px}#duel [data-push=camera]{right:124px}}
 @media(max-width:700px),(max-height:510px){#duel [data-push]{font-size:12px;padding:8px;right:6px}#duel [data-push=special]{right:57px}#duel [data-push=camera]{right:124px}}
 @media(max-height:690px){.pairCards canvas{height:52px}#padSetup{padding:12px 16px}}
+#padPanel{width:min(96vw,610px)}
+#padSetup .pairMatch{grid-template-columns:1.15fr 1fr 1fr}
+#padSetup .pairMaps label{min-width:0}
+#padSetup select,#padSetup option{color-scheme:dark}
+#padSetup .pairCards [data-role]:not([data-role=pilot]){background:linear-gradient(#09212e,#133847)}
+#padSetup #pairMode{border-color:#7ce4ff}
+#padSetup #pairSea{font-size:13px}
+#padSetup #pairRules{font-size:12px}
+@media(min-width:900px) and (max-height:820px){#padSetup .pairCards canvas{height:52px}#padSetup .pairMaps{margin:5px 0}#padSetup .pairCards button{padding:5px 3px}}
+
+#padSetup .pairCards select{font-size:14px;padding:7px 6px;margin:6px 0;min-width:0}
+#padSetup .pairCards>div{grid-template-columns:minmax(0,1fr);align-content:start}
+#padSetup.cooperate .pairCards>div+div{color:#8de7ff;border-color:#71dafa73}
+#padSetup .pairCards [data-role=pilot] .seaCard,#padSetup .pairCards [data-role=ship] .deep,#padSetup .pairCards [data-role=sub] .boat,#padSetup .pairCards [data-role]:not([data-role=pilot]) :is(button,output,canvas){display:none}
+.seaCard{font:13px/1.45 system-ui}
+.seaCard svg{display:block;margin:4px auto 9px;width:84%;max-height:76px}
+#pairTeams,#pairRules{font:600 13px/1.4 system-ui;color:#c3dfe9}
+#pairTeams{border-radius:7px;padding:7px 10px;background:#071e2a;text-align:center}
+#pairRules{margin:6px 0}
+#padSetup label{font-size:13px}
+#padSetup .pairCards canvas{height:65px}
+#duel [data-push=track]{right:12px;bottom:68px}
+#duel [data-push][hidden]{display:none}
+#duel [data-push=camera]{right:186px}
+@media(max-width:880px),(max-height:510px){#duel [data-push=camera]{right:138px}#duel [data-push=track]{bottom:53px;right:6px}}
+@media(max-width:460px){#padSetup{padding:12px}#padSetup .pairCards>div{padding:6px}#padSetup .pairMatch{gap:5px}#padSetup .pairMaps select{font-size:12px}}
 </style>
 </head>
 <body>
@@ -384,13 +410,24 @@
   <button type="button" id="padClose" aria-label="Close">×</button>
   <small>SKETCH WINGS  /  LOCAL PLAY</small>
   <h2 id="padTitle">Split screen</h2>
-  <p>Draw one plane at a time. First to 3 wins · 3 minutes</p>
+  <div class="pairMaps pairMatch">
+ <label>Mode<select id="pairMode"><option value="vs">Versus</option><option value="coop">Co-op</option></select></label>
+ <label>Team size<select id="pairSize"><option value="1">1 vs 1</option><option value="2">2 vs 2</option><option value="3">3 vs 3</option><option value="4">4 vs 4</option><option value="5">5 vs 5</option></select></label>
+ <label>Red pilots<select id="pairSkill"><option value="rookie">Easy</option><option value="normal" selected>Normal</option><option value="ace">Hard</option></select></label>
+ </div>
+ <div id="pairTeams" aria-live="polite"></div>
   <div class="pairCards">
- <div><strong>01 · BLUE</strong><canvas width="288" height="160"></canvas><output></output><button type="button">Draw Blue</button><button type="button">Use hangar plane</button></div>
- <div><strong>02 · RED</strong><canvas width="288" height="160"></canvas><output></output><button type="button">Draw Red</button><button type="button">Use hangar plane</button></div>
+ <div><strong>01 · BLUE</strong><select id="vehicle0" aria-label="Player 1 vehicle"><option value="pilot">Aircraft</option><option value="ship">Warship</option><option value="sub">Submarine</option></select>
+ <div class="seaCard"><svg viewBox="0 0 180 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+ <g class="boat"><path d="M12 39h156l-22 14H27Z M43 39V27h21l6-11h31l8 11h21v12 M83 16V4m-8 5h16m-17 13h23 M18 58h142"/></g>
+ <g class="deep"><path d="M20 37Q34 23 65 23h67q20 1 29 14-9 13-29 14H65Q35 51 20 37Z M67 23V12h25l7 11 M77 12V5h7 M38 28 25 17v12M38 46 25 57V45 M10 37h30"/><circle cx="120" cy="37" r="3"/><circle cx="133" cy="37" r="3"/></g></svg><span></span></div><canvas width="288" height="160"></canvas><output></output><button type="button">Draw Blue</button><button type="button">Use hangar plane</button></div>
+ <div><strong>02 · RED</strong><select id="vehicle1" aria-label="Player 2 vehicle"><option value="pilot">Aircraft</option><option value="ship">Warship</option><option value="sub">Submarine</option></select>
+ <div class="seaCard"><svg viewBox="0 0 180 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+ <g class="boat"><path d="M12 39h156l-22 14H27Z M43 39V27h21l6-11h31l8 11h21v12 M83 16V4m-8 5h16m-17 13h23 M18 58h142"/></g>
+ <g class="deep"><path d="M20 37Q34 23 65 23h67q20 1 29 14-9 13-29 14H65Q35 51 20 37Z M67 23V12h25l7 11 M77 12V5h7 M38 28 25 17v12M38 46 25 57V45 M10 37h30"/><circle cx="120" cy="37" r="3"/><circle cx="133" cy="37" r="3"/></g></svg><span></span></div><canvas width="288" height="160"></canvas><output></output><button type="button">Draw Red</button><button type="button">Use hangar plane</button></div>
  </div>
  <div class="pairMaps"><label>Map<select id="pairMap"></select></label><label>Weather<select id="pairSky"><option>Clear</option><option>Dynamic</option><option>Storm</option></select></label></div>
- <label id="pairSea"><input type="checkbox" id="pairFleet"> Fleet combat · carrier takeoff</label>
+ <label id="pairSea"><input type="checkbox" id="pairFleet"> Fleet combat</label>
  <label for="padLayout">Choose your controls</label>
   <select id="padLayout">
    <option value="keys">Shared keyboard / touch</option>
@@ -399,18 +436,18 @@
    <option value="split">Split Joy-Con pair · horizontal</option>
   </select>
   <div id="padGuide"></div>
-  <small>STEER · FIRE / SPECIAL / BOOST / FLARES</small>
+  <small>STEER · FIRE / SPECIAL / BOOST / FLARES OR TRACK</small>
 
   <p id="padWarning" hidden>Finish drawing a plane before takeoff.</p>
-  <button id="duelStart">Start 1 vs 1</button>
+  <div id="pairRules"></div><button id="duelStart">Start 1 vs 1</button>
   <p id="padNames"></p><div id="padTest"></div>
-  <p><b>Standard controller</b> · Left stick steers. ZR fires, ZL uses special, R boosts, L brakes. Bottom face button releases flares. + pauses.</p>
-  <p>Camera C / I · Eject E / O or Fire · Brake B / U · Track T / L. For solo play, close this panel and choose Battle! Right face button tracks, top switches camera, left changes mode. D-pad ↑ ↓ adjusts power.</p>
+  <p><b>Standard controller</b> · Left stick steers. ZR fires, ZL uses special, R boosts, L brakes. Bottom face button releases flares or cycles vessel controls. + pauses.</p>
+  <p>Camera C / I · Eject E / O or Fire · Brake B / U · Track T / L · Reverse X / K. For solo play, close this panel and choose Battle! Right face button tracks, top switches camera, left changes mode. D-pad ↑ ↓ adjusts power.</p>
  </form>
 </dialog>
 <section id="duel" hidden aria-label="Local split screen">
- <div><canvas aria-label="Blue pilot"></canvas><button data-push="camera" aria-label="Camera">Cam</button><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
- <div><canvas aria-label="Red pilot"></canvas><button data-push="camera" aria-label="Camera">Cam</button><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
+ <div><canvas aria-label="Blue pilot"></canvas><button data-push="track" hidden>Track</button><button data-push="camera" aria-label="Camera">Cam</button><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
+ <div><canvas aria-label="Red pilot"></canvas><button data-push="track" hidden>Track</button><button data-push="camera" aria-label="Camera">Cam</button><button data-push="special">Special</button><button data-push="fire">Fire</button></div>
  <button id="duelStop" aria-label="Pause duel">Ⅱ</button>
  <aside id="duelPause" hidden><h2 id="duelTitle"></h2><button id="duelResume">Resume</button><button id="duelLeave">Hangar</button></aside>
 </section>
@@ -436,7 +473,7 @@
 <script src="marine.js?v=jolt01"></script>
 <script src="naval.js?v=jolt01"></script>
 <script src="sea-roles.js?v=jolt01"></script>
-<script src="dogfight.js?v=stores02"></script>
+<script src="dogfight.js?v=crew5"></script>
 <script src="clouddepth.js?v=b5f115c511"></script>
 <script src="cockpit.js?v=bank01"></script>
 <script src="coast.js?v=span01"></script>
@@ -463,7 +500,7 @@
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=twin4"></script>
+<script src="ultra/main-flight.js?v=crew5"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 

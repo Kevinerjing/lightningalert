@@ -25,8 +25,8 @@ const WingPads=(()=>{
    if(!p)return {};
    const b=p.buttons,a=p.axes,hit=p.hit;
    // Combined Joy-Con: hold each half horizontally with its rail facing up.
-   if(side===0)return {turn:a[1]||0,climb:a[0]||0,fire:b[14]||b[15],special:b[12],boost:b[4],flare:hit(13),pause:hit(8)};
-   if(side===1)return {turn:-a[3]||0,climb:-a[2]||0,fire:b[0]||b[3],special:b[1],boost:b[5],flare:hit(2),pause:hit(9)};
+   if(side===0)return {turn:a[1]||0,climb:a[0]||0,fire:b[14]||b[15],camera:hit(10),special:b[12],boost:b[4],flare:hit(13),pause:hit(8)};
+   if(side===1)return {turn:-a[3]||0,climb:-a[2]||0,fire:b[0]||b[3],camera:hit(11),special:b[1],boost:b[5],flare:hit(2),pause:hit(9)};
    const single=/joy.con/i.test(p.id)&&!/L\+R|pair/i.test(p.id);
    return {turn:a[0]||0,climb:-a[1]||0,fire:b[7]||single&&b[0],special:b[6]||single&&b[1],
      brake:b[4],boost:b[5],flare:hit(0)&&!single,track:hit(1)&&!single,camera:hit(3),
@@ -44,10 +44,10 @@ const WingPads=(()=>{
    if(mode.selectedOptions[0]?.disabled||!mode.dataset.manual)
      mode.value=count>=2?'two':canSplit&&/joy.con/i.test(pads[0].id)?'split':count?'mixed':'keys';
    find('#padGuide').textContent={
-     keys:'Blue · WASD + Space / Q / Shift / F     •     Red · Arrows + Enter / M / N / J',
-     mixed:'Blue · WASD + Space / Q / Shift / F     •     Red · Controller 1',
-     two:'Blue · Controller 1     •     Red · Controller 2',
-     split:'Hold each Joy-Con sideways, rail up. Blue · ← or → fires, ↑ special. Red · B or X fires, A special. L / R boost.'
+     keys:'P1 · WASD + Space / Q / Shift / F     •     P2 · Arrows + Enter / M / N / J',
+     mixed:'P1 · WASD + Space / Q / Shift / F     •     P2 · Controller 1',
+     two:'P1 · Controller 1     •     P2 · Controller 2',
+     split:'Hold each Joy-Con sideways, rail up. P1 · ← or → fires, ↑ special, ↓ action. P2 · B or X fires, A special, Y action. Click stick for camera.'
    }[mode.value];
    find('#padGuide').title='Steer · Fire / Special / Boost / Flares';
    find('#padTest').textContent=pads.slice(0,2).map(p=>p.axes.slice(0,4).map(v=>v.toFixed(1)).join('  ')).join('   |   ');
@@ -101,7 +101,8 @@ const WingPads=(()=>{
      climb:clamp((c.climb||0)+(p.y||0)+(i?k('ArrowUp')-k('ArrowDown'):k('KeyW')-k('KeyS'))),
      fire:c.fire||p.fire||k(i?'Enter':'Space'),special:c.special||p.special||k(i?'KeyM':'KeyQ'),
      boost:c.boost||k(i?'KeyN':'ShiftLeft'),brake:c.brake||k(i?'KeyU':'KeyB'),flare:c.flare||k(i?'KeyJ':'KeyF'),pause:c.pause,
-     camera:c.camera||k(i?'KeyI':'KeyC')||p.camera,track:c.track||k(i?'KeyL':'KeyT'),
+     camera:c.camera||k(i?'KeyI':'KeyC')||p.camera,track:c.track||p.track||k(i?'KeyL':'KeyT'),
+     pan:c.pan||0,tilt:c.tilt||0,reverse:c.mode||k(i?'KeyK':'KeyX'),
      eject:k(i?'KeyO':'KeyE')||c.fire||p.fire, power:c.power||0};
  }
  function tick(now){
@@ -764,6 +765,7 @@ const fishButton=$('#fishView');
 let fishView=false,fishLast=null,fishStart=null;
 function followFish(on){
  fishView=on;fishLast=null;fishStart=null;
+ if(sim?.localSeats)return;
  fishButton.classList.toggle('active',on);
  fishButton.setAttribute('aria-pressed',String(on));
  fishButton.querySelector('span').textContent=on?'Return':'Torp Cam'
@@ -953,7 +955,7 @@ function selectContact(v,q){
 function refreshContact(v){
  if(contactId===null||v.hp<=0)return null;
  const q=shipContacts(v).find(q=>q.v.id===contactId&&(q.v.life??null)===contactLife);
- if(!q){releaseContact(false);message('Target lost · Find target',1.2);return null}
+ if(!q){releaseContact(false);if(!sim.localSeats)message('Target lost · Find target',1.2);return null}
  const solution=NavalFleet.focusAim(v,sim.time,missileMode,q.pos);
  [gunPan,gunTilt]=solution.aim;
  return {...solution,q,clear:contactClear(v,q)&&contactClear(v,q,solution.point),protected:missileMode&&q.v.shield>0}
@@ -1821,7 +1823,7 @@ function drawSea(v){
  if(fishView){
    if(!sub||v.hp<=0||behind||scope)followFish(false);
    else{
-     const shot=sim.fleet.torpedoes.filter(q=>q.owner===0&&q.team===v.team&&
+     const shot=sim.fleet.torpedoes.filter(q=>q.owner===v.owner&&q.team===v.team&&
        (fishStart===null||Math.abs(sim.time-q.age-fishStart)<1)).sort((a,b)=>a.age-b.age)[0];
      if(shot){
        fishStart=sim.time-shot.age;
@@ -1862,9 +1864,15 @@ function drawSea(v){
  if(under){SeaRoles.underwater(g,W,H,sim.time,waterDepth);drawCoast.underwater(g,cam,W,H,project,sim.time);if(ocean?.enabled)ocean.underwater(g,W,H,sim.time,waterDepth,cam);SeaRoles.render(g,sim.fleet,sim.time,project,cam,W,H,true,sim.seaChart)}
  else {
    scenery(sim.time);shots();
+   if(sim.localSeats){ribbons();drawWisps();drawFlares();if(air)FlightAtmosphere.debris(g,cam,project,air,sim.time,W,H)}
    for(const p of sim.planes.filter(p=>!p.dead).sort((a,b)=>projected(b).d-projected(a).d)){
      const q=projected(p);if(q.d>14&&q.x>-100&&q.x<W+100&&q.y>-100&&q.y<H+100)aircraft(p,q,flightSpan(p,q.d))
    }
+ }
+ if(sim.localSeats&&!under){
+   for(const pilot of sim.planes)if(pilot.rescue)drawEscape(pilot);
+   burst();
+   if(air)FlightAtmosphere.rain(g,cam,W,H,air,sim.time,flyMap,scope||close,lowMotion.matches)
  }
  if(ocean?.enabled)ocean.grade(g,W,H,flyMap);
  if(scope){
@@ -1878,10 +1886,10 @@ function drawSea(v){
    g.restore()
  }
  labels=[];nameAreas.length=0;
- const compact=W<650,ww=Math.min(W-28,310),remaining=NavalFleet.warmup(sim);
+ const compact=W<650,ww=Math.min(W-28,330),remaining=NavalFleet.warmup(sim);
  if(follow){
    label('TORPEDO CAM   ·   '+Math.round(waterDepth)+' m',W*.5,H*.18,'#e4fcff',14);
-   label('V  ·  Return to submarine',W*.5,H*.77,'#cff6f3',12);
+   label(sim.localSeats?'Special · Return to submarine':'V  ·  Return to submarine',W*.5,H*.77,'#cff6f3',12);
    return
  }
  if(radarVisible)SeaRoles.sonar(g,sim,v,W,H,true,flyMap,cam.yaw);
@@ -1889,14 +1897,14 @@ function drawSea(v){
  const aim=q&&q.v,range=sub?900:NavalFleet.sightRange(aa),clear=q&&(!sub||SeaRoles.waterLine(sim,a.x,a.z,SeaRoles.ppos(aim,sim.time).x,SeaRoles.ppos(aim,sim.time).z));
  const bridge=sub?SeaRoles.bridgeState(sim,v):null;
  const status=bridge?.deck?'Bridge · depth hold':seaTurnTarget!==null&&sub?'Turning…':remaining>0?'Weapons safe':ready?'Reload '+Math.ceil(ready)+'s':!sub?(tracked?(!tracked.clear?'Target blocked':!tracked.inRange?'Out of range':tracked.protected?'Target protected':'Tracking · Fire'):'Manual aim'):!q?'No contacts':q.d>range?'Out of range':!clear?'Island blocks target':sub?'Torpedo ready — aim bow':'Ready to fire';
- shadowBox(W/2-ww/2,H*.14,ww,77,9,'#081c2dee','#abcdef60');
- label(v.hp<=0?'Vessel lost · Return in '+Math.max(0,Math.ceil(8-(sim.time-v.deadAt)))+'s':sub?'SUBMARINE COMMAND':'WARSHIP COMMAND',W/2,H*.14+14,'#def5ed',compact?13:16,'center','block');
- label(v.hp<=0?'Your fleet is still fighting':(sub?'D '+Math.round(-v.y)+' · HDG '+Math.round((v.yaw*180/PI+360)%360)+'°':'Heading '+Math.round((v.yaw*180/PI+360)%360)+'°')+' · Speed '+Math.round(v.speed||0)+' · '+status,W/2,H*.14+36,'#bbdce4',compact?10:12);
+ shadowBox(W/2-ww/2,(sim.localSeats?Math.max(55,H*.12):H*.14),ww,77,9,'#081c2dee','#abcdef60');
+ label(v.hp<=0?'Vessel lost · Return in '+Math.max(0,Math.ceil(8-(sim.time-v.deadAt)))+'s':sub?'SUBMARINE COMMAND':'WARSHIP COMMAND',W/2,(sim.localSeats?Math.max(55,H*.12):H*.14)+14,'#def5ed',compact?13:16,'center','block');
+ label(v.hp<=0?'Your fleet is still fighting':(sub?'D '+Math.round(-v.y)+' · HDG '+Math.round((v.yaw*180/PI+360)%360)+'°':'Heading '+Math.round((v.yaw*180/PI+360)%360)+'°')+' · Speed '+Math.round(v.speed||0)+' · '+status,W/2,(sim.localSeats?Math.max(55,H*.12):H*.14)+36,'#bbdce4',compact?10:12);
  if(q&&v.hp>0&&!scope){
    const pos=q.pos||(aim.sub?aim:aim.type!==undefined?NavalFleet.target(aim,sim.time):aim);
    const headingTo=sub?SeaRoles.heading(sim,v,aim):Math.atan2(pos.x-a.x,pos.z-a.z);
    const error=ang(headingTo-v.yaw),bearing=Math.round((Math.atan2(pos.x-a.x,pos.z-a.z)*180/PI+360)%360),hint=sub?(Math.abs(error)<.12?'Ahead':(error>0?'Turn right ':'Turn left ')+Math.round(Math.abs(error)*180/PI)+'°'):'BRG '+bearing+'°'+(aa?' · Alt '+Math.round(pos.y):'');
-   label((aim.sub?'Submarine':aim.type!==undefined?NavalFleet.types[aim.type].name:'Aircraft')+' · '+Math.round(q.d)+' · '+hint,W/2,H*.14+59,'#ffdcaa',compact?10:12);
+   label((aim.sub?'Submarine':aim.type!==undefined?NavalFleet.types[aim.type].name:'Aircraft')+' · '+Math.round(q.d)+' · '+hint,W/2,(sim.localSeats?Math.max(55,H*.12):H*.14)+59,'#ffdcaa',compact?10:12);
    const p=project(pos.x,pos.y??0,pos.z);
    if(sub){if(clear&&p.d>2&&p.x>10&&p.x<W-10&&p.y>10&&p.y<H-10){circle(p.x,p.y,13,'#0e243b44','#ffcd85',1.4);label(Math.round(q.d)+' · Torpedo',p.x,p.y-21,'#ffe2b1',11)}}
    else if(!behind){
@@ -1911,8 +1919,13 @@ function drawSea(v){
  if(v.hp>0&&sub&&!scope){const p=project(a.x+Math.sin(v.yaw)*160,v.y,a.z+Math.cos(v.yaw)*160);
    if(p.d>2){line(p.x-14,p.y,p.x+14,p.y,'#c9f4df99');line(p.x,p.y-14,p.x,p.y+14,'#c9f4df99')}}
 
- if(sub)label(compact?'X · Reverse/Ahead    C · Scope    U · Turn    V · Torp Cam':'A / D: steer · W / S: depth · X: reverse/ahead · C: periscope · U: turn · V: torpedo cam',W*.50,H*.77,'#cce5df',compact?10:13);
- else if(!behind&&v.hp>0){
+ if(sim.localSeats){
+   const seat=sim.localSeats[v.owner];
+   const help=sub?(seat.throttle<0?'Reverse':'Ahead')+' · Special: chase cam':(aa?'Air':'Surface')+' · Special: switch · Track: cycle';
+   label(remaining>0?'Combat in '+Math.ceil(remaining)+' s':help,W/2,H*.76,'#def4ff',compact?11:13)
+ }
+ if(sub&&!sim.localSeats)label(compact?'X · Reverse/Ahead    C · Scope    U · Turn    V · Torp Cam':'A / D: steer · W / S: depth · X: reverse/ahead · C: periscope · U: turn · V: torpedo cam',W*.50,H*.77,'#cce5df',compact?10:13);
+ else if(!sub&&!behind&&v.hp>0){
    const pt=tracked?.point||NavalFleet.sightPoint(v,sim.time,aa,[gunPan,gunTilt]),p=project(pt.x,pt.y,pt.z);
    const visible=p.d>0&&p.x>45&&p.x<W-45&&p.y>45&&p.y<H-65;
    const cx=p.x,cy=p.y,col=tracked&&tracked.clear&&tracked.inRange&&!tracked.protected&&remaining<=0&&!ready?'#99f2bf':'#d7eaddd9';
@@ -1925,11 +1938,11 @@ function drawSea(v){
  }
  if(!sub){
    label('SIGHT '+Math.round((gunPan*180/PI+360)%360)+'° · '+(gunTilt>=0?'+':'')+Math.round(gunTilt*180/PI)+'°',W*.50,H*.72,'#d7eadd',compact?11:13);
-   label(compact?'Tap to track · Drag to release · Fire to shoot':'Tap enemy / T: track · Drag / X: release · Space: fire · C: zoom',W*.50,H*.77,'#cce5df',compact?10:14)
+   if(!sim.localSeats)label(compact?'Tap to track · Drag to release · Fire to shoot':'Tap enemy / T: track · Drag / X: release · Space: fire · C: zoom',W*.50,H*.77,'#cce5df',compact?10:14)
  }
 }
 function draw(exportFrame){
- const sea=SeaRoles.vessel(sim,0);if(sea&&!exportFrame){drawSea(sea);return}
+ const sea=SeaRoles.vessel(sim,sim.player.id);if(sea&&!exportFrame){drawSea(sea);return}
  if(exportFrame||KillCam.active){
    const clip=exportFrame||KillCam.sample(sim.player.respawn);
    if(!exportFrame)SFX.replay(clip);
@@ -2262,6 +2275,34 @@ function selectMap(){
  }
 }
 pairMap.onchange=selectMap;
+const matchMode=$('#pairMode'),sizePick=$('#pairSize'),skillPick=$('#pairSkill');
+const rolePicks=cards.map(card=>card.querySelector('select'));
+const coop=()=>matchMode.value==='coop';
+let fleetChoice=false;
+function configurePair(){
+ const together=coop(),sea=rolePicks.some(el=>el.value!=='pilot');
+ sizePick.options[0].disabled=together;
+ if(together&&+sizePick.value<2)sizePick.value='2';
+ const n=+sizePick.value;
+ $('#padSetup').classList.toggle('cooperate',together);
+ $('#pairTeams').textContent=together?'Blue · P1 + P2'+(n>2?' + '+(n-2)+' AI':'')+'   vs   Red · '+n+' AI':
+   'Blue · P1'+(n>1?' + '+(n-1)+' AI':'')+'   vs   Red · P2'+(n>1?' + '+(n-1)+' AI':'');
+ $('#duelStart').textContent='Start '+n+' vs '+n;
+ cards.forEach((card,i)=>{
+   const role=card.dataset.role=rolePicks[i].value;
+   card.querySelector('strong').textContent='0'+(i+1)+' · '+(!i||together?'BLUE':'RED');
+   card.querySelector('button').textContent='Draw '+(!i?'Blue':together?'P2':'Red');
+   card.querySelector('.seaCard span').textContent=role==='ship'?'Steer left / right. Up or down changes speed. Track cycles contacts. Special switches mode.':'Steer left / right. Up or down changes depth. Cam toggles the periscope. Track reverses.'
+ });
+ for(const map of pairMap.options)map.disabled=sea&&map.index>=2;
+ if(sea&&pairMap.selectedIndex>=2)pairMap.selectedIndex=0;
+ pairFleet.disabled=sea;pairFleet.checked=sea||fleetChoice;
+ $('#pairRules').textContent='First to '+Math.max(3,n*2)+' · 3 min'+(sea?' · Sea maps only':'')+(n>1?' · Open seats use AI aircraft':'');
+ selectMap()
+}
+for(const field of [matchMode,sizePick,...rolePicks])field.onchange=configurePair;
+pairFleet.onchange=()=>{fleetChoice=pairFleet.checked};
+
 function slotArt(i){
  const slot=pairSlots[i];
  if(Array.isArray(slot)&&slot.length)return slot;
@@ -2278,8 +2319,8 @@ function previewSlot(i){
  return bp
 }
 function preparePair(){
- pairMap.selectedIndex=place;$('#pairSky').selectedIndex=weatherMode;pairFleet.checked=fleetEnabled;
- selectMap();cards.forEach((_,i)=>previewSlot(i))
+ pairMap.selectedIndex=place;$('#pairSky').selectedIndex=weatherMode;fleetChoice=fleetEnabled;skillPick.value=difficulty;
+ configurePair();cards.forEach((_,i)=>previewSlot(i))
 }
 function storeSlot(i){
  if(!blueprint){pairWarning('Finish a plane first.');return false}
@@ -2292,7 +2333,7 @@ function editSlot(i){
  editing={i,actions,future,mirror,erase,color};
  $('#padPanel').close();hangar.classList.add('pairEdit');
  actions=next;future=[];mirror=true;syncColor();rebuild();
- $('#pairDone').textContent=i?'Save Red':'Save Blue';
+ $('#pairDone').textContent=i?(coop()?'Save P2':'Save Red'):'Save Blue';
  $('#toHangar span').textContent='Cancel';$('#toHangar').setAttribute('aria-label','Cancel drawing');
  Studio.open()
 }
@@ -2320,31 +2361,48 @@ window.addEventListener('keydown',e=>{
 
 function startDuel(){
  if(pairMap.selectedIndex===3&&!Kanata.ready)return false;
+ const together=coop(),n=+sizePick.value;
+ if(together&&n<2||rolePicks.some(el=>el.value!=='pilot')&&pairMap.selectedIndex>=2)return false;
  const seats=cards.map((_,i)=>{
+   const id=i?(together?1:5):0,role=rolePicks[i].value;
+   const seat={id,role,rig:null,cabin:false,track:false,throttle:1,launch:-10,gun:-10,wait:0,flash:0,hit:0,clip:null,was:{},warning:false};
+   if(role!=='pilot')return {...seat,build:{},pan:0,tilt:0,aa:false,contact:null,life:null,fish:false,last:null,start:null};
    const bp=previewSlot(i),list=slotArt(i);
    if(!bp)return null;
    const mesh=makePlane(detailFor(polished,false),true,list,bp,polished);
-   return {model:mesh,renderer:new PlaneRenderer(),build:{...bp,ports:mesh.ports,armament:mesh.armament},
-     prop:list[0]?.t==='starter'&&!list[0].jet,rig:null,cabin:false,track:false,throttle:1,
-     launch:-10,gun:-10,wait:0,flash:0,hit:0,clip:null,was:{},warning:false};
+   return {...seat,model:mesh,renderer:new PlaneRenderer(),build:{...bp,ports:mesh.ports,armament:mesh.armament},prop:list[0]?.t==='starter'&&!list[0].jet}
  });
  if(seats.some(s=>!s)){pairWarning('Both pilots need a plane.');return false}
  clearControls();KillCam.newMatch();course=null;flyMap=pairMap.selectedIndex;
  effects=[];feeds=[];lastTag=[];focus=null;tracking=false;flash=fading=0;skipLife=0;pilotClose=false;
  air=null;FlightAtmosphere.reset();escapeBar.hidden=true;
- local={seats,frames:[],time:-2,final:null,impact:0,scale:1,slow:0,fast:0};
- sim=new Dogfight({...seats[0].build,pilots,teamSize:1,goal:3,duration:180});
- sim.setHuman(5,'Red',seats[1].build);sim.localSeats={0:seats[0],5:seats[1]};
+ local={seats,together,frames:[],time:-2,final:null,impact:0,scale:1,slow:0,fast:0};
+ sim=new Dogfight({...seats[0].build,pilots,teamSize:n,goal:Math.max(3,n*2),duration:180,difficulty:skillPick.value});
+ sim.setHuman(seats[1].id,together?'P2':'Red',seats[1].build);
+ sim.localSeats=Object.fromEntries(seats.map(s=>[s.id,s]));
  sim.flightModel=p=>sim.localSeats[p.id]?.model||p.design;
  seats.forEach((s,i)=>{
-   const p=s.p=sim.planes[i*5];p.name=i?'Red':'Blue';p.missile=Missiles.current;sim.place(p,true)
+   const p=s.p=sim.planes[s.id];p.name=together?'P'+(i+1):i?'Red':'Blue';p.missile=Missiles.current;sim.place(p,true);
+   if(s.role!=='pilot')Object.assign(p,{dead:true,hp:0,respawn:0,deckLaunch:null});
  });
  sim.events.length=0;trail=sim.planes.map(()=>[]);arrivals=sim.planes.map(()=>0);
- sim.fleetEnabled=pairFleet.checked;sim.subEnabled=subEnabled;sim.roleRequest='pilot';
+ sim.fleetEnabled=pairFleet.checked||seats.some(s=>s.role!=='pilot');sim.subEnabled=subEnabled||seats.some(s=>s.role==='sub');sim.roleRequest='pilot';
  sim.rescueEnabled=true;sim.rescuePace=pace/100;
  Dynamics.configure(sim,crazy,$('#pairSky').selectedIndex,Math.floor(Math.random()*4294967296));
  setBattleSurface(flyMap);if(sim.fleet)local.time=0;
- hangar.hidden=true;SFX.reset();SFX.takeoff(sim,flyMap,'pilot');
+ for(const [i,s] of seats.entries()){
+   const pane=$('#duel').querySelectorAll('canvas')[i].parentElement;
+   pane.querySelector('canvas').setAttribute('aria-label','Player '+(i+1)+' · '+s.role);
+   pane.querySelector('[data-push=track]').hidden=s.role==='pilot';
+   pane.querySelector('[data-push=track]').textContent=s.role==='sub'?'Reverse':'Track';
+   if(s.role==='pilot')continue;
+   if(!SeaRoles.assign(sim,s.id,s.role)){
+     pairWarning('Could not reserve both vehicles. Select a sea map and try again.');local=null;sim=null;return false
+   }
+   const v=s.vessel=SeaRoles.vessel(sim,s.id);
+   s.heading=s.pan=v.yaw;s.throttle=v.sub?.75:0;s.health=v.hp;
+ }
+ hangar.hidden=true;SFX.reset();SFX.takeoff(sim,flyMap,seats[0].role);
  return true
 }
 function localEvent(a){
@@ -2365,21 +2423,68 @@ function localEvent(a){
 // Keep one shared recording, with independent replay cursors for the two seats.
 function recordPair(){
  if(!KillCam.enabled)return;
- const frames=local.frames,kills=sim.events.filter(e=>e.type==='kill'&&sim.localSeats[e.actor]&&sim.localSeats[e.target]);
+ const frames=local.frames,kills=sim.events.filter(e=>e.type==='kill'&&(sim.localSeats[e.target]||sim.winner!==null));
  if(!frames.length||sim.time-frames.at(-1).time>=1/25||kills.length)KillCam.record(sim,frames);
  for(const event of kills){
    const seat=sim.localSeats[event.target],winning=sim.winner!==null&&sim.score[sim.winner]>=sim.goal;
    const clip={actor:event.actor,target:event.target,winning,start:Math.max(frames[0].time,sim.time-(winning?1.6:5)),
      end:sim.time,frames:frames.slice(),duration:3.6,remaining:3.6};
-   if(winning){local.final=clip;local.impact=.56}else seat.clip=clip
+   if(winning){local.final=clip;local.impact=.56}else if(seat)seat.clip=clip
  }
 }
+// Scope all sea-camera state to one player. Solo play and the other view keep their own values.
+function withHelm(s,fn){
+ const prev={gunPan,gunTilt,contactId,contactLife,missileMode,fishView,fishLast,fishStart,seaTurnTarget,radarVisible};
+ gunPan=s.pan;gunTilt=s.tilt;contactId=s.contact;contactLife=s.life;missileMode=s.aa;
+ fishView=s.fish;fishLast=s.last;fishStart=s.start;seaTurnTarget=null;radarVisible=true;
+ try{return fn()}
+ finally{
+   Object.assign(s,{pan:gunPan,tilt:gunTilt,contact:contactId,life:contactLife,aa:missileMode,fish:fishView,last:fishLast,start:fishStart});
+   ({gunPan,gunTilt,contactId,contactLife,missileMode,fishView,fishLast,fishStart,seaTurnTarget,radarVisible}=prev)
+ }
+}
+function helmCommand(s,c,dt){
+ const v=s.vessel;
+ if(v.hp<=0){s.cabin=false;followFish(false);releaseContact(false);s.lost=true;return {}}
+ if(s.lost){s.lost=false;s.heading=gunPan=v.yaw;gunTilt=0;s.throttle=v.sub?.75:0}
+ const press=key=>c[key]&&!s.was[key];
+ if(press('camera')){s.cabin=!s.cabin;followFish(false)}
+ if(press('reverse')||v.sub&&(press('track')||press('flare')))s.throttle=s.throttle>0?-1:1;
+ if(v.sub){
+   if(press('special')){s.cabin=false;followFish(!fishView)}
+   if(c.power)s.throttle=bound(s.throttle+c.power*dt);
+ }else{
+   if(Math.abs(c.climb)>.12)s.throttle=c.climb;
+   if(c.power)s.throttle=bound(s.throttle+c.power*dt);
+   if(press('special')){missileMode=!missileMode;releaseContact(false);gunTilt=0}
+   if(press('track')||press('special')||press('flare')){
+     const list=shipContacts(v);
+     const at=list.findIndex(q=>q.v.id===contactId);
+     const q=list[at+1];
+     contactId=q?.v.id??null;contactLife=q?.v.life??null
+   }
+   if(c.pan||c.tilt)rotateShipSight((c.pan||0)*dt*1.45,(c.tilt||0)*dt*1.2);
+   else if(contactId===null)gunPan=ang(gunPan+ang(v.yaw-s.heading));
+ }
+ const tracked=v.sub?null:refreshContact(v);
+ s.heading=v.yaw;s.was={...c};
+ return {turn:c.turn,climb:v.sub?c.climb:0,throttle:s.throttle,brake:c.brake,boost:c.boost,
+   scope:!!(v.sub&&s.cabin),aim:v.sub?undefined:[gunPan,gunTilt],aimRange:tracked?.range,
+   fire:!!c.fire,missile:missileMode}
+}
 function pairCommand(s,i,c,dt){
- const p=s.p,q=local.seats[1-i].p,delta=vec(p,q);
+ if(s.vessel)return withHelm(s,()=>helmCommand(s,c,dt));
+ const p=s.p,rivals=sim.planes.filter(q=>q.active&&!q.dead&&q.team!==p.team)
+   .map(q=>({p:q,d:vec(p,q)})).sort((a,b)=>a.d.error-b.d.error||(a.d.distance-b.d.distance));
+ const candidates=rivals.filter(r=>r.d.distance<=markRange);
  if(c.camera&&!s.was.camera)s.cabin=!s.cabin;
- if(c.track&&!s.was.track)s.track=!s.track;
  if(c.flare&&!s.was.flare)sim.deploy(p.id);
- if(p.dead||q.dead||delta.distance>markRange)s.track=false;
+ if(p.dead||!candidates.some(r=>r.p===s.focus))s.track=false;
+ if(c.track&&!s.was.track&&!p.dead){
+   const at=s.track?candidates.findIndex(r=>r.p===s.focus):-1;
+   s.focus=candidates[at+1]?.p;s.track=!!s.focus
+ }
+ if(!s.track)s.focus=rivals[0]?.p;
  if(gentle){
    const curve=n=>n*(.48+.34*Math.abs(n));
    c.turn=curve(c.turn);c.climb=curve(c.climb)
@@ -2387,19 +2492,30 @@ function pairCommand(s,i,c,dt){
  s.throttle=clamp(s.throttle+(c.power||0)*dt*.65,.45,1);s.was={...c};
  const m=c.special?p.missile:null;
  const warm=sim.fleet&&NavalFleet.warmup(sim)>0;
- const lock=!warm&&!p.dead&&!q.dead&&!q.shield&&!p.returning&&delta.distance<(m?m.range:642)&&delta.error<(m?m.angle:.24)?q:null;
+ const lock=warm||p.dead||p.returning?null:rivals.find(r=>!r.p.shield&&r.d.distance<(m?m.range:642)&&r.d.error<(m?m.angle:.24)&&(!s.track||s.focus===r.p))?.p||null;
+ if(lock&&!s.track)s.focus=lock;
  s.aim=!!lock;s.wait=p.missileWait;
  return {...c,throttle:s.throttle,fire:!warm&&!p.dead&&!!(c.fire||c.special),missile:!!m,lock,
    eject:c.eject&&Rescue.ready(p.rescue)?p.life:0}
 }
 function pairOverlay(s,i,clip){
- const p=s.p,c=teams[p.team],left=Math.ceil(sim.duration-sim.time);
+ const player=s.p,p=s.vessel||player,c=teams[player.team],left=Math.ceil(sim.duration-sim.time);
+ const health=s.vessel?SeaRoles.maxHp(p):p.maxHp;
  g.save();
  shadowBox(0,0,W,51,0,'#051928cc');
- g.fillStyle=c;g.fillRect(0,48,W*clamp(p.hp/p.maxHp,0,1),3);
- label(p.name.toUpperCase()+'   '+sim.score[i]+' / 3',W*.24,16,c,15);
- label(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'),W*.74,16,'#fff',15);
- label(Math.ceil(p.hp)+' HP   ·   '+Math.round(p.speed)+' m/s   ·   '+p.charges+' flares',W/2,36,'#e3f0f6',12);
+ g.fillStyle=c;g.fillRect(0,48,W*clamp(p.hp/health,0,1),3);
+ label(player.name.toUpperCase()+'   '+sim.score[player.team]+' / '+sim.goal,W*.22,16,c,14);
+ label(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'),W*.5,16,'#fff',14);
+ label('VS   '+sim.score[1-player.team],W*.76,16,teams[1-player.team],14);
+ const stats=s.vessel?Math.ceil(p.hp)+' HP   ·   '+(p.sub?'SUB':'SHIP')+'   ·   '+Math.round(s.throttle*100)+'%':Math.ceil(p.hp)+' HP   ·   '+Math.round(p.speed)+' m/s   ·   '+p.charges+' flares';
+ label(stats,W/2,36,'#e3f0f6',12);
+ if(s.vessel&&!clip){
+   if(p.hp>0&&s.warning)label('INCOMING',W*.5,H*.67,'#ffb697',14);
+   if(p.hp>0&&s.flash>0){
+     g.strokeStyle='rgba(255,100,68,'+clamp(s.flash*2.5,0,1)+')';g.lineWidth=12;g.strokeRect(0,0,W,H)
+   }
+   g.restore();return
+ }
  let msg='';
  if(local.time<0&&!sim.fleet)msg=String(Math.ceil(-local.time));
  else if(clip)msg=(clip.winning?'WINNING POINT':'KILL CAM')+'  ·  '+sim.planes[clip.actor].name;
@@ -2415,7 +2531,7 @@ function pairOverlay(s,i,clip){
 }
 // Only the view changes below. No event consumption, simulation or sound per camera.
 function duelView(canvas,i){
- const s=local.seats[i],p=s.p,q=local.seats[1-i].p;
+ const s=local.seats[i],p=s.p,q=s.focus;
  W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
  dpr=Math.min(devicePixelRatio||1,1.6,Math.sqrt(940000/(W*H)))*local.scale;
  const cw=Math.round(W*dpr),ch=Math.round(H*dpr);
@@ -2425,7 +2541,7 @@ function duelView(canvas,i){
  // Read-only perspective on the shared world. Keep the authoritative player unchanged.
  sim=Object.create(world);sim.player=p;
  try{
-   cameraRig=s.rig;cockpit=s.cabin;air=s.weather;focus=q.dead?null:q;
+   cameraRig=s.rig;cockpit=s.cabin;air=s.weather;focus=q&&!q.dead?q:null;
    flash=s.flash;fading=s.hit;aimed=s.aim;tracking=s.track;
    let clip=local.impact>0?null:local.final;
    if(!local.final&&!clip&&s.clip&&p.dead&&(!p.rescue||p.rescue.ended&&p.rescue.t<0)){
@@ -2433,12 +2549,19 @@ function duelView(canvas,i){
      if(!clip.started){clip.started=true;clip.duration=Math.max(.1,p.respawn)}
      clip.remaining=p.respawn
    }
-   draw(clip?KillCam.sample(clip.remaining,clip,clip.frames):undefined);
-   s.rig=cameraRig;pairOverlay(s,i,clip)
+   if(s.vessel&&!clip)withHelm(s,()=>draw());
+   else draw(clip?KillCam.sample(clip.remaining,clip,clip.frames):undefined);
+   s.rig=cameraRig;
+   if(local.together&&!clip&&(!s.vessel||W>380)){
+     const mate=local.seats[1-i],unit=mate.vessel||mate.p;
+     const status=unit.hp>0?Math.ceil(unit.hp)+' HP':'Returning';
+     label(mate.p.name+' · '+status,Math.min(72,W*.21),s.vessel?H-18:65,'#9ceaff',11)
+   }
+   pairOverlay(s,i,clip)
  }finally{sim=world}
 }
 function stepDuel(dt,inputs,canvases){
- const end=()=>['Blue wins','Red wins','Draw'][sim.winner]+'  ·  '+sim.score.join(' – ');
+ const end=()=>(local.together?['Co-op victory','AI wins','Draw']:['Blue wins','Red wins','Draw'])[sim.winner]+'  ·  '+sim.score.join(' – ');
  local.slow=dt>.055?local.slow+1:0;local.fast=dt<.028?local.fast+1:0;
  if(local.slow>=12){local.scale=Math.max(.62,local.scale-.09);local.slow=0}
  if(local.fast>=100){local.scale=Math.min(1,local.scale+.04);local.fast=0}
@@ -2455,14 +2578,25 @@ function stepDuel(dt,inputs,canvases){
    local.seats.forEach((s,i)=>{if(elapsed)commands[s.p.id]=pairCommand(s,i,inputs[i],dt)});
    if(elapsed)sim.step(elapsed,commands);
    recordPair();processEvents(elapsed);
+   for(const s of local.seats)if(s.vessel){
+     const v=s.vessel;
+     if(v.hp<s.health){
+       s.flash=.32;
+       SFX.play('hurt');
+       const pos=SeaRoles.ppos(v,sim.time),duration=v.hp>0?.38:1.72;
+       if(!v.sub||v.y>=-7)effects.push({x:pos.x,z:pos.z,y:v.sub?1:NavalFleet.types[v.type].deck+1,
+         t:duration,duration,size:v.hp>0?10:29,target:v.id})
+     }
+     s.health=v.hp
+   }
    for(const s of local.seats){
-     const p=s.p;s.weather=Dynamics.weather(sim.climate,sim.time,p.x,p.y,p.z);
+     const p=s.vessel?SeaRoles.ppos(s.vessel,sim.time):s.p;s.weather=Dynamics.weather(sim.climate,sim.time,p.x,p.y,p.z);
      s.hit-=elapsed;s.flash-=elapsed;
-     s.warning=!p.dead&&sim.bullets.some(b=>sim.lockedOn(p,b))
+     s.warning=s.vessel?!!SeaRoles.warn(sim,s.vessel):!p.dead&&sim.bullets.some(b=>sim.lockedOn(p,b))
    }
    const blue=local.seats[0],red=local.seats[1],p=blue.p;
    FlightAtmosphere.sample(sim,blue.weather);
-   SFX.frame(sim,null,p.dead?0:clamp(.11+p.speed/260,.15,.98),blue.cabin,blue.weather,
+   SFX.frame(sim,blue.vessel||null,blue.vessel?(blue.vessel.hp>0?.22:0):p.dead?0:clamp(.11+p.speed/260,.15,.98),blue.cabin,blue.weather,
      local.seats.some(s=>s.aim&&s.was.special),blue.warning||red.warning,flyMap,blue.prop);
    if(local.final)SFX.engine(0)
  }
