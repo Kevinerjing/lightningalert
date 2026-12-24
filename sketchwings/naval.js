@@ -743,6 +743,7 @@ globalThis.NavalFleet=(()=>{
  }
  function render(g,f,t,project,cam,W,H,map,chart,viewerTeam=0,planes=[]){
    if(!f)return;
+   const cinema=!!globalThis.CinematicOcean?.aaa;
    const night=map===1,ships=f.ships.map(s=>({s,a:pos(s,t)})).map(o=>({...o,q:project(o.a.x,types[o.s.type].deck/2,o.a.z)})).sort((a,b)=>b.q.d-a.q.d);
    const nearIds=new Set(ships.filter(({s,q})=>{const span=cam.f*types[s.type].length/Math.max(q.d,15);return q.d>-100&&q.d<850&&q.x>-span&&q.x<W+span&&q.y>-span&&q.y<H+span}).sort((a,b)=>Number(b.s.owner===0)-Number(a.s.owner===0)||cam.f*types[b.s.type].length/Math.max(b.q.d,15)-cam.f*types[a.s.type].length/Math.max(a.q.d,15)).slice(0,2).map(o=>o.s.id));
    const visibilityCache=new Map();let partial=false;
@@ -798,12 +799,16 @@ globalThis.NavalFleet=(()=>{
      }
      if(right<0||left>W||hi<0||lo>H)return;
      g.globalAlpha=alpha;g.fillStyle=c;
-     if(shade&&hi-lo>28&&/^#[0-9a-f]{6}$/i.test(c)){
+     if(shade&&hi-lo>(cinema?10:28)&&/^#[0-9a-f]{6}$/i.test(c)){
        {
          const a=world[0],b=world[1],e=world[2],u=b.map((x,i)=>x-a[i]),v=e.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=hypot(...n)||1;
          const side=n.reduce((sum,x,i)=>sum+x*([cam.x,cam.y,cam.z][i]-a[i]),0)<0?-1:1,illum=night?.86:.88+.22*Math.max(0,side*(n[0]*-.45+n[1]*.79+n[2]*.42)/len);
          const tint=k=>'#'+[1,3,5].map(i=>Math.round(clamp(parseInt(c.slice(i,i+2),16)*k*illum,0,255)).toString(16).padStart(2,'0')).join('');
-         const grad=g.createLinearGradient(0,lo,0,hi);grad.addColorStop(0,tint(night?.78:1.10));grad.addColorStop(.7,tint(night?.69:.91));grad.addColorStop(1,tint(night?.55:.81));g.fillStyle=grad;
+         const grad=g.createLinearGradient(0,lo,0,hi);grad.addColorStop(0,tint(night?.78:1.10));if(cinema){
+           grad.addColorStop(.12,tint(night?.96:1.17));
+           grad.addColorStop(.49,tint(night?.76:.96));
+           grad.addColorStop(.88,tint(night?.52:.69));
+         }else grad.addColorStop(.7,tint(night?.69:.91));grad.addColorStop(1,tint(night?.55:.81));g.fillStyle=grad;
        }
      }
      g.beginPath();g.moveTo(clipped[0].x,clipped[0].y);for(let i=1;i<clipped.length;i++)g.lineTo(clipped[i].x,clipped[i].y);g.closePath();g.fill();
@@ -867,6 +872,27 @@ globalThis.NavalFleet=(()=>{
      for(const f of sorted(medium?mesh.hull.concat(mesh.hullDetails):mesh.hull))poly(f.pts,f.c,1-sink*.35,span>75,true);
      if(cam.y>d.deck*(1-sink)){
        for(const f of mesh.deck)poly(f.pts.map(world),f.c,1-sink*.35,true);
+       if(cinema&&near&&!sink){
+         // Project deck plates in ship coordinates so seams follow pitch and heave.
+         const carrier=s.type===0,y=d.deck+(carrier?.318:.014),b=d.width*.35,l=d.length*.34;
+         const strip=(x,z,w,h,col,opacity)=>poly([[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h]].map(world),col,opacity);
+         for(let i=0;i<12;i++){
+           const z=l*(i/6-1);
+           strip(-b,z,b*2,l/6,i%3?'#19222b':'#b8ccce',.065);
+           strip(-b,z,b*2,.055,'#0a1821',.52);
+           strip(-b,z+.055,b*2,.042,'#d8e4df',.30);
+         }
+         for(let i=-2;i<=2;i++)strip(i*b/3,-l,.055,2*l,'#18232d',.48);
+         if(carrier){
+           for(const side of [-1,1]){
+             for(let i=0;i<17;i++){
+               const z=i*5.5-46,x=-6.65-.10*z+side*2.35;
+               strip(x,z,.17,3.5+sin(i*3), '#151e23',.22+.12*cos(i*5));
+               strip(x+.23,z,.09,2.5,'#192228',.25)
+             }
+           }
+         }
+       }
        if(medium)for(const f of mesh.ground)if(near||f.area>1.1)poly(f.pts.map(world),f.c,1-sink*.35,false);
      }
      const deckActors=s.type===0&&!sink&&span>115?deckCrew(t,planes,s):[];
@@ -896,6 +922,12 @@ globalThis.NavalFleet=(()=>{
            poly([q(x-.11,ground+.5,z),q(x+.11,ground+.5,z),q(x+.14,p.y-.7,z),q(x-.14,p.y-.7,z)],'#b9c1c0');
            poly([q(x-.36,ground,z-.48),q(x+.36,ground,z-.48),q(x+.36,ground+.8,z+.48),q(x-.36,ground+.8,z+.48)],'#242a2c')
          }
+       }
+     }
+     if(cinema&&near&&!sink&&cam.y>d.deck){
+       for(const side of [-1,1])for(let i=-4;i<=4;i++){
+         const xyz=world([side*d.width*.35,d.deck+.54,i*d.length*.08]);
+         light(...xyz,night?1.38:.73,side<0?'#ffd787':'#94ffff',night?.95:.62)
        }
      }
      if(night)for(const x of [-d.width*.42,d.width*.42]){const p=world([x,d.deck+1,d.length*.3]);light(...p,2.4,x<0?'#ff6050':'#b3ffe1',.9)}

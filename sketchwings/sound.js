@@ -285,11 +285,19 @@ function panel(node){
   row.append(input,out);box.append(row)
  });node.before(box)
 }
+const premium=()=>!!globalThis.CinematicOcean?.aaa;
+const layers={turbine:'aaa-jet',surf:'aaa-sea',thump:'aaa-blast'};
+for(const [key,name] of Object.entries(layers))cues[key]=[name];
+function loadLayers(map){
+ if(!premium())return;
+ load(layers.turbine);load(layers.thump);if(map<2)load(layers.surf)
+}
 function load(name){
  if(!ctx||!enabled||banks[name]||loading[name]||retry[name]>Date.now())return;
  loading[name]=fetch('audio/'+name+'.mp3?v=sw87a').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(buf=>{
   const set={};
   for(const [k,[bank,start,len]] of Object.entries(cues))if(name===bank){
+   if(layers[k]===name){set[k]=buf;continue}
    const rate=buf.sampleRate,n=Math.round(len*rate/24000),a=Math.round(start*rate/24000);
    if(a+n>buf.length)throw Error('Incomplete bank');
    const clip=ctx.createBuffer(1,n,rate);clip.copyToChannel(buf.getChannelData(0).subarray(a,a+n),0);set[k]=clip
@@ -391,6 +399,11 @@ let boomIndex=0;
 function blast(vol=.91,pos=null,rate=1){
  if(!available('boom'))return false;
  if(!can('blast',.17))return true;
+ if(premium()&&available('thump')){
+   const range=pos?Math.hypot(...pos):0;
+   fx('thump',vol*.77,.38,'combat',rate*clamp(1.04-range*.028,.76,1.04),pos,Math.min(.16,range*.018));
+   vol*=.68
+ }
  const list=['boom','close','mid','metal','shell','double'];
  boomIndex=(boomIndex+1+Math.floor(Math.random()*5))%6;
  return fx(list[boomIndex],vol,0,'combat',rate,pos)
@@ -410,12 +423,15 @@ function event(w,v,a,cam){
  if(!['burst','kill','crash'].includes(a.type)||!(range<480))return;
  const pos=relative(p,a),vol=.96/(1+range/180);
  if(area<2&&a.type==='crash'&&w.planes[a.target]?.down?.cause==='Water'&&available('splash'))fx('splash',vol,.6,'combat',1,pos);
- else if(range>255&&available('distant'))fx('distant',vol,.65,'combat',.91,pos);
+ else if(range>255&&available('distant')){
+   fx('distant',vol,.65,'combat',.91,pos);
+   if(premium())fx('thump',vol*.54,.65,'combat',.72,pos,.28)
+ }
  else if(!blast(vol,pos))base.play('boom');
  if(a.target===0&&!v&&a.type!=='burst')fx('debris',.45,.75)
 }
 function takeoff(w,map,role){
- area=map;match=w;mode='flight';prev={};load('sky');if(map<2)load('sea');
+ loadLayers(map);area=map;match=w;mode='flight';prev={};load('sky');if(map<2)load('sea');
  if(!ctx||!enabled)return;
  const token=seq;
  const cue=(name,fn)=>{const t=performance.now();Promise.resolve(loading[name]).then(()=>{if(token===seq&&performance.now()-t<2600&&mode==='flight')safe(fn)()})};
@@ -458,7 +474,7 @@ function frame(w,v,speed,cabin,air,locked,warn,map,propeller){
  if(!ctx||!enabled||document.hidden)return;
  const now=ctx.currentTime;if(now<nextFrame)return;nextFrame=now+.05;
  if(mode!=='flight'||match!==w){silence();area=map;mode='flight';match=w;nextFrame=now+.05}
- load('sky');if(area<2)load('sea');load('air');load('radio');
+ loadLayers(area);load('sky');if(area<2)load('sea');load('air');load('radio');
  const p=v||w.player,old=prev,wet=air?.wet||0,sub=v?.sub&&v.y< -7,dead=v?v.hp<=0:p.dead;
  const edge=(k,val)=>{const on=val&&!old[k];old[k]=val;return on};
  live.clear();
@@ -472,7 +488,9 @@ function frame(w,v,speed,cabin,air,locked,warn,map,propeller){
    const turn=Math.abs(p.roll),hurt=p.hp/p.maxHp<.32,accel=p.boosting;
    const key=w.climate?.mode?'comic':propeller?'prop':p.maxHp>=112?'heavy':p.maxHp<86?'light':'engine';
    const pitch=.73+speed*.41+(accel?.18:0)+(hurt?.036*Math.sin(now*13):0);
-   bed('motor',key,cabin?.39:.61,pitch,'motor');
+   const turbine=premium()&&!propeller&&key!=='comic'&&available('turbine');
+   bed('motor',key,(cabin?.39:.61)*(turbine?.75:1),pitch,'motor');
+   if(turbine)bed('turbine','turbine',(.29+.28*speed+(accel?.18:0))*(cabin?.7:1),.72+.36*speed+(accel?.09:0),'motor');
    if(key!=='engine')bed('jet','engine',.20,pitch,'motor');
    bed('air','wind',(.055+.26*speed+.14*turn)*(cabin?.52:1),.76+speed*.5);
    if(edge('boost',accel))fx('boost',.82,1,'motor');
@@ -512,7 +530,11 @@ function frame(w,v,speed,cabin,air,locked,warn,map,propeller){
  old.dead=dead;if(!dead)old.rescue=false;
  if(!sub){
   const alt=Math.max(0,p.y||0);
-  if(area<2)bed('waves','waves',.55*clamp(1-alt/135));
+  if(area<2){
+    const surf=premium()&&available('surf');
+    bed('waves','waves',(surf?.36:.55)*clamp(1-alt/135));
+    if(surf)bed('surf','surf',(.54+.18*wet)*clamp(1-alt/170),.94+.10*wet);
+  }
   else bed('city','city',.24*clamp(1-alt/175));
   bed('high','breeze',.22*clamp((alt-180)/180));
   if(wet>.04)bed('rain',wet>.45?'rain':'drizzle',wet*.65);

@@ -69,8 +69,59 @@ const FlightAir=(()=>{
    }
    g.restore()
  }
+ // Deterministic, self-shaded smoke lobes. Reuse the same sprites in both views.
+ const clouds=[];
+ function plume(i){
+   if(clouds[i])return clouds[i];
+   const tile=document.createElement('canvas');tile.width=tile.height=144;
+   const c=tile.getContext('2d');
+   for(let j=0;j<72;j++){
+     const angle=j*2.4+i,rad=42*Math.sqrt(1-j/72),x=72+Math.cos(angle)*rad,y=72+Math.sin(angle)*rad;
+     const size=20+8*Math.sin(j*5+i),shade=44+Math.round((72-y)*.48+12*Math.sin(angle*8));
+     const fog=c.createRadialGradient(x-size*.22,y-size*.35,0,x,y,size);
+     fog.addColorStop(0,'rgba('+(shade+36)+','+(shade+32)+','+(shade+30)+',.57)');
+     fog.addColorStop(.6,'rgba('+shade+','+shade+','+(shade+3)+',.51)');
+     fog.addColorStop(1,'#24243300');c.fillStyle=fog;c.fillRect(x-size,y-size,2*size,2*size)
+   }
+   return clouds[i]=tile
+ }
+ function fireball(g,x,y,r,t,seed){
+   const opacity=g.globalAlpha,calm=reduce?.matches;
+   g.save();g.translate(x,y);
+   const heat=Math.max(0,1-t*1.64);
+   for(let i=0;i<(calm?5:10);i++){
+     const a=i*2.4+seed*.62,d=r*(.17+.13*(i%5))*(.55+t);
+     const u=Math.cos(a)*d+r*.42*t*t,v=Math.sin(a)*d-r*(.19*t+1.27*t*t);
+     const s=r*(.38+.47*t+.12*Math.sin(a*3));
+     g.globalAlpha=opacity*Math.min(.94,.12+3*t);
+     g.drawImage(plume(i%4),u-s,v-s,2*s,2*s);
+     if(heat>0){
+       g.globalCompositeOperation='lighter';
+       g.globalAlpha=opacity*heat;
+       g.drawImage(fire,u-s,v-s+s*.21,2*s,2*s);
+       g.globalCompositeOperation='source-over'
+     }
+   }
+   if(!calm){
+     if(t<.25){
+       g.globalAlpha=opacity*.26*(1-4*t);g.strokeStyle='#fff5df';g.lineWidth=Math.max(1,r*.04);
+       g.beginPath();g.arc(0,0,r*(.54+5*t),0,tau);g.stroke()
+     }
+     g.lineCap='round';
+     for(let i=0;i<26;i++){
+       const a=i*2.399+seed,k=r*(.66+(i%7)*.23),life=t/(.43+.09*(i%6));
+       if(life>=1)continue;
+       const trail=u=>[k*Math.cos(a)*(1-Math.exp(-5*u)),k*Math.sin(a)*(1-Math.exp(-5*u))+r*1.6*u*u];
+       const [u,v]=trail(life),[b,c]=trail(Math.max(0,life-.062));
+       g.globalAlpha=opacity*(1-life);g.strokeStyle=i%2?'#ff8b36':'#ffe39e';
+       g.lineWidth=Math.max(.85,r*.014);g.beginPath();g.moveTo(b,c);g.lineTo(u,v);g.stroke()
+     }
+   }
+   g.restore()
+ }
  function burst(g,x,y,r,t,seed){
    prepare();
+   if(globalThis.CinematicOcean?.aaa&&r>7)return fireball(g,x,y,r,t,Number(seed)||0);
    g.save();
    const opacity=g.globalAlpha;
    const heat=Math.max(0,1-t*1.65);

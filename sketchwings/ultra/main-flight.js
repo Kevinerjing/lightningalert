@@ -798,7 +798,7 @@ function optionsMenu(){
  field('Play as','skillLevel','role',[['pilot','Pilot'],['ship','Warship'],['sub','Submarine']],roleChoice)+
  '<p class="flightTip">Sea maps only. Off starts in the air without naval combat. Multiplayer uses the host setting.</p>'+
  field('Graphics · this device','graphicsLevel','quality',[['original','Standard'],['polished','Ultra'],['cinematic','Cinematic'],['aaa','3A']],quality())+
- '<p class="flightTip">Cinematic adds dynamic water on sea maps. 3A adds clear coat, whitecaps and bloom. Best on faster devices.</p>'+
+ '<p class="flightTip">Cinematic adds dynamic water on sea maps. 3A adds detailed aircraft, ships, terrain, explosions and stereo sound. Best on faster devices.</p>'+
  field('Weather','skillLevel','weather',[[0,'Clear'],[1,'Dynamic'],[2,'Storm']],weatherMode)+
  field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
  '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
@@ -1744,6 +1744,7 @@ function drawCrash(a){
    }
  }else if(age<1.25){
    const r=clamp((4+age*13)*e*px,2,W*.26);
+   if(aaa)FlightAir.burst(g,q.x,q.y,r*.73,age/1.25,a.target);
    g.globalAlpha=(1-age/1.25)*.75;
    const glow=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
    glow.addColorStop(0,'#fff5b6');glow.addColorStop(.22,'#ffba58');glow.addColorStop(.52,'#ed5928b0');glow.addColorStop(1,'#7b220000');
@@ -1814,7 +1815,7 @@ function burst(items=effects){
   let heat=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
   heat.addColorStop(0,'#ffffe9');heat.addColorStop(.23,'#fff299');heat.addColorStop(.44,'#ff9132da');heat.addColorStop(.8,'#cd440949');heat.addColorStop(1,'#7c210100');
   circle(q.x,q.y,r,heat);
-  if(a.size>5)for(let i=0;i<21;i++){
+  if(a.size>5&&(!aaa||r<=7))for(let i=0;i<21;i++){
     const b=i*2.123,l=r*(.32+.33*(i%5)+elapsed*.5);
     const x=Math.cos(b)*l,y=Math.sin(b)*l+elapsed*elapsed*r*.5;
     if(i%3===0)continue;

@@ -125,6 +125,10 @@ globalThis.Harbour=(()=>{
      const size=6+2*sin(i*17);
      dot(p,size,'#102f43');dot(point(u,8,v),size*.83,'#255459');
      dot(point(u-2,11,v),size*.48,'#517471');
+     if(globalThis.CinematicOcean?.aaa&&p[2]<730){
+       for(let j=0;j<5;j++)dot(point(u+sin(i+j*2)*4,8+j*.8,v+cos(i+j*2)*4),size*.46,j%2?'#417370':'#345d60');
+       line(point(s*213,.25,v),point(s*218,.25,v),'#ffd49665',2);
+     }
      dot(point(s*221,3,v),1.3,'#ffe7aa');
      dot(point(s*284,1,v+(time*28)%36),1.4,'#ff8874')
    }
@@ -159,6 +163,14 @@ globalThis.Harbour=(()=>{
      if(z<B||z>F)poly(distant?(o.id%2?'#60698a':'#636382'):(o.id%2?'#3d5475':'#35476b'),point(L,Y,front),point(L,H,front),point(R,H,front),point(R,Y,front));
      if(y>H)poly(o.id%3?'#657898':'#8c819e',a,b,c,d);
      if(detail<9)return;
+     if(globalThis.CinematicOcean?.aaa&&detail>42){
+       // Tinted rooftop lip and reflected warm bands on nearby glass.
+       if(y>H){line(a,b,'#fff1c56b',2.3);line(b,c,'#10263899',2)}
+       if(x<L||x>R){
+         const k=B+D*.22;
+         poly('#89cfff29',point(side,Y,k),point(side,H,k+D*.24),point(side,H,k+D*.42),point(side,Y,k+D*.18));
+       }
+     }
      if(detail>24&&y>H){
        const roof=H+.6;
        flat(L+3,R-3,B+3,F-3,roof,'#27375296');

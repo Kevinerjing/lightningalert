@@ -526,6 +526,24 @@ const AlloyRenderer=(()=>{
    }
    vec3 result=mix(paint,lens,isGlass);
    if(clearCoat&&ultra){
+     // Aircraft-space joints, paired fasteners and directional brushed finish.
+     vec2 sheet=vec2(abs(local.x)*.55,local.z*.37);
+     sheet.y+=floor(sheet.x)*.37;
+     vec2 cell=fract(sheet),dist=min(cell,1.-cell);
+     vec2 aa=max(fwidth(sheet),vec2(.001));
+     float coverage=1.-smoothstep(.065,.23,max(aa.x,aa.y));
+     float seam=1.-smoothstep(.003,.009+max(aa.x,aa.y),min(dist.x,dist.y));
+     float pin=length(vec2(dist.x-.037,(fract(sheet.y*7.)-.5)*.14));
+     float rivet=1.-smoothstep(.006,.012+aa.x,pin);
+     float brushed=grain(floor(sheet*vec2(180.,12.)))-.5;
+     float panel=grain(floor(sheet))-.5;
+     float enamel=(1.-isGlass)*coverage;
+     result*=1.+enamel*(.084*panel+.037*brushed-.26*seam-.32*rivet);
+     result+=enamel*(.028*rivet+.008*seam)*daylight*visible;
+     vec3 sheen=mix(vec3(.018,.085,.14),vec3(.24,.12,.035),smoothstep(.26,.88,facing));
+     result+=isGlass*sheen*(.38+.62*edge);
+     result+=isGlass*vec3(.38,.57,.64)*exp(-abs(reflectDir.y-.04)*42.);
+
      float fresnelCoat=.045+.48*pow(1.-facing,5.);
      float lobe=pow(clamp(dot(reflectDir,sun),0.,1.),340.);
      float intact=1.-.65*damaged;

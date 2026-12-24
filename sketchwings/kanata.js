@@ -79,6 +79,7 @@ globalThis.Kanata=(()=>{
    shader(gl.FRAGMENT_SHADER,`
    precision highp float;
    uniform sampler2D land;
+   uniform bool relief;
    uniform bool houses;
    in vec2 uv;
    in float depth;
@@ -95,13 +96,19 @@ globalThis.Kanata=(()=>{
        float grain=fract(52.982*fract(dot(floor(uv*12500.),vec2(.06711,.005837))));
        rgb*=1.+(grain-.5)*.14*(1.-smoothstep(200.,1300.,depth));
      }
+     if(relief&&!houses){
+       vec2 px=1./vec2(textureSize(land,0));
+       vec3 detail=rgb-(texture(land,uv+px).rgb+texture(land,uv-px).rgb)*.5;
+       float nearView=1.-smoothstep(400.,2400.,depth);
+       rgb+=nearView*(clamp(detail,-.08,.08)*.52+.12*(rgb-vec3(dot(rgb,vec3(.21,.72,.07)))));
+     }
      color=vec4(mix(rgb,vec3(.77,.86,.88),smoothstep(100.,5700.,depth)),1.);
    }`);
    gl.linkProgram(program);
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
    gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
    const uniform=n=>gl.getUniformLocation(program,n);
-   const eye=uniform('eye'),camera=uniform('camera'),lens=uniform('lens'),houses=uniform('houses');
+   const eye=uniform('eye'),camera=uniform('camera'),lens=uniform('lens'),houses=uniform('houses'),reliefFlag=uniform('relief');
    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
    gl.generateMipmap(gl.TEXTURE_2D);
@@ -138,6 +145,7 @@ globalThis.Kanata=(()=>{
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;gl.viewport(0,0,W,H)}
      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
      gl.uniformMatrix3fv(eye,false,basis(v.yaw,v.pitch,v.roll));
+     gl.uniform1i(reliefFlag,!!globalThis.CinematicOcean?.aaa);
      gl.uniform3f(camera,v.x,v.y,v.z);
      gl.uniform4f(lens,2*v.f/w,2*v.f/h,2*v.cx/w-1,1-2*v.cy/h);
      gl.bindVertexArray(terrain);gl.uniform1i(houses,0);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0);

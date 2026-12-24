@@ -256,8 +256,10 @@ var drawCoast=(()=>{
   uniform vec4 lens;
   uniform vec2 region;
   out vec2 uv;
+  out vec3 surfacePos;
   void main(){
     vec3 v=view*(point-eye);
+    surfacePos=point;
     uv=point.xz*region.x+region.y;
     gl_Position=vec4(v.xy*lens.xy+lens.zw*v.z,1.001*v.z-4.,v.z);
   }`;
@@ -266,6 +268,13 @@ var drawCoast=(()=>{
   uniform sampler2D land;
   uniform vec3 mist;
   in vec2 uv;
+  in vec3 surfacePos;
+  uniform bool relief;
+  float hash2(vec2 v){vec3 p=fract(v.xyx*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+  float field(vec2 v){
+    vec2 i=floor(v),a=fract(v);a=a*a*(3.-2.*a);
+    return mix(mix(hash2(i),hash2(i+vec2(1,0)),a.x),mix(hash2(i+vec2(0,1)),hash2(i+1.),a.x),a.y);
+  }
   out vec4 frag;
   void main(){
     // Limit mip spread as the line of sight grazes a ridge. A broad
@@ -274,12 +283,27 @@ var drawCoast=(()=>{
     vec4 base=textureLod(land,uv,lod);
     float depth=1./gl_FragCoord.w;
     float alpha=base.a*(1.-smoothstep(735.,1555.,depth));
+    vec3 slopeNormal=normalize(cross(dFdx(surfacePos),dFdy(surfacePos)));
     if(alpha<.002)discard;
     vec2 tile=floor(uv*8192.);
     vec3 p=fract(tile.xyx*vec3(.1031,.1030,.0973));
     p+=dot(p,p.yzx+33.33);
     float grain=fract((p.x+p.y)*p.z)-.5;
     vec3 paint=base.rgb+grain*.116*(1.-smoothstep(75.,1000.,depth));
+    if(relief){
+      vec2 p0=surfacePos.xz;
+      float macro=field(p0*.041),brush=field(p0*.39),fine=field(p0*1.72);
+      float rock=smoothstep(.18,.64,1.-abs(slopeNormal.y)+.30*(macro-.5));
+      float shelf=sin(surfacePos.y*2.3+macro*5.+brush*.94);
+      vec3 stone=mix(vec3(.23,.22,.215),vec3(.59,.51,.405),.25+.41*brush+.20*shelf);
+      vec3 foliage=paint*(.72+.28*brush+.31*macro)+vec3(.01,.05,.009)*brush;
+      vec3 surface=mix(foliage,stone,rock*.82);
+      float shore=1.-smoothstep(.5,3.7,surfacePos.y+brush);
+      surface=mix(surface,paint*vec3(.8,.87,.89),shore);
+      float diffuse=dot(slopeNormal*sign(slopeNormal.y),normalize(vec3(-.55,.75,.38)));
+      surface*=.82+.31*max(0.,diffuse)+.14*(fine-.5)*(1.-smoothstep(90.,320.,depth));
+      paint=mix(paint,surface,1.-smoothstep(430.,1170.,depth));
+    }
     vec3 color=mix(paint,mist,min(.73,.028+.00049*depth));
     frag=vec4(clamp(color,0.,1.)*alpha,alpha);
   }`;
@@ -292,7 +316,7 @@ var drawCoast=(()=>{
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
   gl.useProgram(program);
   const loc=k=>gl.getUniformLocation(program,k);
-  const view=loc('view'),eye=loc('eye'),lens=loc('lens'),mist=loc('mist');
+  const view=loc('view'),eye=loc('eye'),lens=loc('lens'),mist=loc('mist'),relief=loc('relief');
   gl.uniform2f(loc('region'),1/(N*unit),.5+.5/N);
   const indices=[];
   for(const group of patches)for(const i of group.cells){
@@ -320,6 +344,7 @@ var drawCoast=(()=>{
     gl.generateMipmap(gl.TEXTURE_2D);selected=tex
    }
    gl.uniformMatrix3fv(view,false,matrix);gl.uniform3f(eye,cam.x,cam.y,cam.z);
+   gl.uniform1i(relief,!!globalThis.CinematicOcean?.aaa);
    gl.uniform3f(mist,skyR/255,skyG/255,skyB/255);
    gl.uniform4f(lens,f*2/w,-f*2/h,cx*2/w-1,1-cy*2/h);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
