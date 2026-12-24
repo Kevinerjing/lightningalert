@@ -30,7 +30,7 @@
   if(delta==null){history=[];hint();return}
   history.push(delta);if(history.length>5)history.shift()
   const v=[...history].sort((a,b)=>a-b)[Math.floor(history.length/2)]
-  if(Math.abs(v)<=(family()?50:35))hint('✓ On pitch','ok')
+  if(Math.abs(v)<=(family()?100:35))hint('✓ On pitch','ok')
   else if(v>0)hint('Too high · sing lower ↓','high')
   else hint('Too low · sing higher ↑','low')
  }
@@ -130,7 +130,7 @@
    r.target+=+!!ref;r.sung+=+!!voice
    if(delta==null)continue
    r.hits++
-   r.accuracy+=clamp(1-Math.max(0,Math.abs(delta)-(family()?50:35))/(family()?220:180),0,1)
+   r.accuracy+=clamp(1-Math.max(0,Math.abs(delta)-(family()?100:35))/(family()?440:180),0,1)
   }
  }
  function sample(db,data,rate,threshold){
