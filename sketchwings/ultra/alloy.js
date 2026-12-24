@@ -382,7 +382,7 @@ const AlloyRenderer=(()=>{
  uniform float dusk,damaged;
  uniform vec4 controls,wear;
  in float burner;
- uniform bool hasSky,ultra;
+ uniform bool hasSky,ultra,clearCoat;
  uniform mat3 pose,eye;
  out vec4 frag;
  float grain(vec2 p){
@@ -525,6 +525,14 @@ const AlloyRenderer=(()=>{
      }
    }
    vec3 result=mix(paint,lens,isGlass);
+   if(clearCoat&&ultra){
+     float fresnelCoat=.045+.48*pow(1.-facing,5.);
+     float lobe=pow(clamp(dot(reflectDir,sun),0.,1.),340.);
+     float intact=1.-.65*damaged;
+     result=mix(result,env*1.3,fresnelCoat*intact);
+     result+=daylight*visible*lobe*intact*(.85+isGlass);
+     result+=vec3(.055,.115,.15)*edge*cavity*(1.-dusk*.6);
+   }
    if(burner>0.)result+=burner*vec3(1.,.265,.038);
    // Short filmic shoulder keeps a sun glint bright without flattening paint.
    vec3 peaks=max(vec3(0.),result-.68);
@@ -571,7 +579,7 @@ const AlloyRenderer=(()=>{
      const p=gl.createProgram();gl.attachShader(p,vertex);gl.attachShader(p,shader(gl.FRAGMENT_SHADER,src));gl.linkProgram(p);
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
      const props={};
-     for(const k of ['releaseOffset','controls','systems','wear','skin','sky','shadow','lightSpace','eye','pose','casting','sun','glass','dusk','damaged','hasSky','focal','ultra'])props[k]=gl.getUniformLocation(p,k);
+     for(const k of ['releaseOffset','controls','systems','wear','skin','sky','shadow','lightSpace','eye','pose','casting','sun','glass','dusk','damaged','hasSky','focal','ultra','clearCoat'])props[k]=gl.getUniformLocation(p,k);
      return {p,...props}
    }
    const color=program(fs),depth=program(depthFS);
@@ -658,6 +666,7 @@ const AlloyRenderer=(()=>{
      gl.useProgram(color.p);motion(color);gl.uniform1i(color.casting,0);
      gl.uniformMatrix3fv(color.lightSpace,false,lightSpace);gl.uniformMatrix3fv(color.pose,false,pose);gl.uniformMatrix3fv(color.eye,false,view);
      gl.uniform1f(color.focal,show?78:67);gl.uniform1f(color.dusk,map);gl.uniform3fv(color.sun,sun);
+     gl.uniform1i(color.clearCoat,!!globalThis.CinematicOcean?.aaa);
      gl.uniform1i(color.ultra,model.ultra?1:0);gl.uniform4fv(color.glass,model.glass);gl.uniform1i(color.hasSky,!!environment);gl.uniform1f(color.damaged,hurt);
      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,length,gl.UNSIGNED_INT,0);
      return canvas

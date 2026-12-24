@@ -3,7 +3,7 @@
 globalThis.CinematicOcean=(()=>{
  'use strict';
  const canvas=()=>document.createElement('canvas');
- const data=new Float32Array(16);
+ const data=new Float32Array(20);
  let enabled=false,renderer,started=false,last=0,slow=0,budget=0,tracks=new WeakMap();
  // Shared arithmetic for WGSL and GLSL ES. Rays are in the unrolled camera
  // frame. The renderer below supplies the texture lookups and entry points.
@@ -50,7 +50,10 @@ globalThis.CinematicOcean=(()=>{
  float edge=abs(h+1.6+0.9*chop+sin(h*2.1+t*1.7));
  float foam=(1.0-smoothstep(0.0,2.15,edge))*smoothstep(0.13,0.76,gravel+ripple);
  float haze=smoothstep(0.12,1.0,depth/B.w);
- vec3 lit=mix(color+light*spec*(1.0-smoothstep(0.0,3.0,ridge)),vec3(0.93,0.99,1.0),foam*0.85);
+ float whitecap=smoothstep(1.02,1.42,chop+0.55*swell.x)*smoothstep(0.10,0.36,ripple)*(1.0-smoothstep(80.0,520.0,depth));
+ float caustic=lens*shallow*(1.0-haze)*(1.0-D.w);
+ vec3 scatter=vec3(0.04,0.29,0.31)*(0.54+0.32*chop)*detail+vec3(0.26,0.39,0.31)*caustic;
+ vec3 lit=mix(color+E.x*scatter+light*spec*(1.0-smoothstep(0.0,3.0,ridge)),vec3(0.93,0.99,1.0),max(foam*0.85,E.x*whitecap*(0.68-0.41*D.w)));
  float alpha=1.0-smoothstep(0.52,1.0,depth/B.w);
  return vec4(mix(lit,sky*0.75,haze*0.32),alpha);
  `;
@@ -59,7 +62,7 @@ globalThis.CinematicOcean=(()=>{
  void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);}`;
  const fs=`#version 300 es
  precision highp float;
- uniform vec4 A,B,C,D;
+ uniform vec4 A,B,C,D,E;
  uniform sampler2D field;
  in vec2 uv;
  out vec4 pixel;
@@ -68,7 +71,7 @@ globalThis.CinematicOcean=(()=>{
  vec4 ocean(){`+surface+`}
  void main(){pixel=ocean();}`;
  const wgsl=`
- struct Params {a:vec4f,b:vec4f,c:vec4f,d:vec4f}
+ struct Params {a:vec4f,b:vec4f,c:vec4f,d:vec4f,e:vec4f}
  @group(0) @binding(0) var<uniform> params:Params;
  @group(0) @binding(1) var field:texture_2d<f32>;
  @group(0) @binding(2) var wrap:sampler;
@@ -80,7 +83,7 @@ globalThis.CinematicOcean=(()=>{
    return Vertex(vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),0.,1.),uv);
  }
  @fragment fn fragment(@location(0) uv:vec2f)->@location(0) vec4f{
- let A=params.a;let B=params.b;let C=params.c;let D=params.d;
+ let A=params.a;let B=params.b;let C=params.c;let D=params.d;let E=params.e;
  `+surface.replace(/\b(float|vec[234]) (\w+)=/g,'let $2=').replace(/vec([234])\(/g,'vec$1f(').replace('return vec4f(mix(lit,sky*0.75,haze*0.32),alpha)','return vec4f(mix(lit,sky*0.75,haze*0.32)*alpha,alpha)')+'}';
  function atlas(){
    const {bed,size}=drawCoast.chart(),bytes=new Uint8Array(size*size*4);
@@ -114,7 +117,7 @@ globalThis.CinematicOcean=(()=>{
    gl.linkProgram(program);
    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
    gl.useProgram(program);
-   const uniforms=['A','B','C','D'].map(k=>gl.getUniformLocation(program,k));
+   const uniforms=['A','B','C','D','E'].map(k=>gl.getUniformLocation(program,k));
    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas());
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -133,7 +136,7 @@ globalThis.CinematicOcean=(()=>{
    ctx.configure({device,format,alphaMode:'premultiplied'});
    const tex=device.createTexture({size:[1024,1024],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
    device.queue.writeTexture({texture:tex},atlas(),{bytesPerRow:4096},[1024,1024]);
-   const buffer=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+   const buffer=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
    const sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',magFilter:'linear',minFilter:'linear'});
    const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}},{binding:1,resource:tex.createView()},{binding:2,resource:sampler}]});
    let lost=false;
@@ -163,7 +166,7 @@ globalThis.CinematicOcean=(()=>{
    if(slow>18){budget=Math.min(2,budget+1);slow=0}
    const el=renderer.el,w=[1280,960,704][budget],h=[640,480,352][budget];
    if(el.width!==w||el.height!==h){el.width=w;el.height=h}
-   data.set([cam.x,eye,cam.z,t,X/cam.f,top/cam.f,Y/cam.f,fog,sp,cp,Math.sin(cam.yaw),Math.cos(cam.yaw),...sun,id]);
+   data.set([cam.x,eye,cam.z,t,X/cam.f,top/cam.f,Y/cam.f,fog,sp,cp,Math.sin(cam.yaw),Math.cos(cam.yaw),...sun,id,+aaa]);
    try{renderer.render();g.drawImage(el,-X,top,X*2,Y-top);return true}
    catch{if(renderer.name==='WebGPU')fallback();else renderer=null;return false}
  }
@@ -185,7 +188,35 @@ globalThis.CinematicOcean=(()=>{
    g.putImageData(im,0,0);
    return sprites[index]=el
  }
+ // Extract highlights on a small buffer per pass, before HUD composition.
+ // Each split-screen camera overwrites the entire buffer before sampling it.
+ let aaa=false,bloom,blurPass;
+ function glow(g,w,h){
+   if(!w||!h)return;
+   const scale=Math.min(1/4,384/w,256/h);
+   const x=Math.max(1,Math.round(w*scale)),y=Math.max(1,Math.round(h*scale));
+   if(!bloom)bloom=canvas().getContext('2d');
+   if(!bloom||!('filter' in bloom))return;
+   const tile=bloom.canvas;
+   if(tile.width!==x||tile.height!==y){tile.width=x;tile.height=y}
+   if(!blurPass)blurPass=canvas().getContext('2d');
+   if(!blurPass)return;
+   const soft=blurPass.canvas;
+   if(soft.width!==x||soft.height!==y){soft.width=x;soft.height=y}
+   bloom.filter='brightness(60%) contrast(600%)';
+   bloom.drawImage(g.canvas,0,0,x,y);
+   bloom.filter='none';
+   g.save();
+   g.globalCompositeOperation='screen';
+   for(const [radius,strength] of [[2,.25],[8,.14]]){
+     blurPass.clearRect(0,0,x,y);
+     blurPass.filter='blur('+radius+'px)';blurPass.drawImage(tile,0,0);
+     g.globalAlpha=strength;g.drawImage(soft,0,0,w,h)
+   }
+   g.restore()
+ }
  function grade(g,w,h,id){
+   if(aaa)glow(g,w,h);
    const tone=g.createLinearGradient(0,0,0,h);
    tone.addColorStop(0,id?'#6a89ff12':'#ffb75812');
    tone.addColorStop(.56,'#ffeacc00');
@@ -285,6 +316,6 @@ globalThis.CinematicOcean=(()=>{
    }
    g.globalAlpha=1
  }
- return {get enabled(){return enabled},set enabled(v){enabled=!!v;if(!enabled){tracks=new WeakMap();slow=budget=0}},
+ return {get aaa(){return aaa},set aaa(v){aaa=!!v;if(!aaa)bloom=blurPass=null},get enabled(){return enabled},set enabled(v){enabled=!!v;if(!enabled){tracks=new WeakMap();slow=budget=0}},
    grade,get backend(){return renderer?.name||'Canvas'},draw,wakes,underwater,shore}
 })();

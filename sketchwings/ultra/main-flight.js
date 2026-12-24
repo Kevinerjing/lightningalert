@@ -443,10 +443,14 @@ function change(mode){
 let polished=read('ultraEnabled',true)!==false;
 const ocean=globalThis.CinematicOcean;
 if(ocean)ocean.enabled=polished&&read('cinematicOcean',false)===true;
-function quality(){return ocean?.enabled?'cinematic':polished?'polished':'original'}
+let aaa=!!ocean?.enabled&&read('graphics3A',false)===true;
+if(ocean)ocean.aaa=aaa;
+function quality(){return aaa?'aaa':ocean?.enabled?'cinematic':polished?'polished':'original'}
 function chooseQuality(mode){
  polished=mode!=='original';
- if(ocean)ocean.enabled=mode==='cinematic';
+ aaa=mode==='aaa';
+ if(ocean){ocean.aaa=aaa;ocean.enabled=aaa||mode==='cinematic'}
+ save('graphics3A',aaa);
  save('ultraEnabled',polished);save('cinematicOcean',!!ocean?.enabled)
 }
 const compactGPU=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4;
@@ -484,7 +488,7 @@ $$('[data-finish]').forEach(b=>b.onclick=()=>{
 function createModel(detail){
  if(!blueprint||cur)return false;
  model=buildFinish(polished,!!detail);
- $('#ultraMode').textContent=polished?'ULTRA':'STANDARD';
+ $('#ultraMode').textContent=aaa?'3A':polished?'ULTRA':'STANDARD';
  return true
 }
 let clearView=false,hideHint,tapStart=null,orbitPhase=0;
@@ -759,9 +763,10 @@ function drawInspection(dt,spin,tilt,zoom,age){
     renderer.render(g,model,W*.5+dx,H*y+dy,span,viewMatrix(basis(spin*lift,-1.5707+(1.5707+tilt)*lift,v.roll*lift),basis(0,0,bank*lift)),displayTime,false,true,settings);
     g.restore();if(t<1)chalkLift(g,board,blueprint,W*.5,H*y,span,t)
  }else renderer.render(g,model,W*.5+dx,H*y+dy,span,pose,displayTime,engine,true,settings);
- if(ocean?.enabled)$('#ultraMode').textContent=place<2?'CINEMATIC / '+ocean.backend:'ULTRA';
+ if(ocean?.enabled)$('#ultraMode').textContent=(aaa?'3A':place<2?'CINEMATIC':'ULTRA')+(place<2?' / '+ocean.backend:'');
  if(firing||launch&&age>=.7&&age<1.8)hardpointFX(g,W*.5+dx,H*y+dy,span,pose,age-.42,showFX,station,true,settings.travel,settings.drop);
  if(engine&&!lowMotion.matches)heat(g,W*.5+dx,H*y+dy,span,pose,age);
+ if(aaa)ocean.grade(g,W,H,place);
  lensLight(v,place)
 }
 const maps=['Sunset Isles','Aurora Fjord','Neon Harbour','Kanata Lakes'];
@@ -792,8 +797,8 @@ function optionsMenu(){
  field('Submarine Combat','matchLength','subs',[[1,'On'],[0,'Off']],+subEnabled)+
  field('Play as','skillLevel','role',[['pilot','Pilot'],['ship','Warship'],['sub','Submarine']],roleChoice)+
  '<p class="flightTip">Sea maps only. Off starts in the air without naval combat. Multiplayer uses the host setting.</p>'+
- field('Graphics · this device','skillLevel','quality',[['original','Standard'],['polished','Ultra'],['cinematic','Cinematic']],quality())+
- '<p class="flightTip">Cinematic adds dynamic water on sea maps. Uses more graphics power.</p>'+
+ field('Graphics · this device','graphicsLevel','quality',[['original','Standard'],['polished','Ultra'],['cinematic','Cinematic'],['aaa','3A']],quality())+
+ '<p class="flightTip">Cinematic adds dynamic water on sea maps. 3A adds clear coat, whitecaps and bloom. Best on faster devices.</p>'+
  field('Weather','skillLevel','weather',[[0,'Clear'],[1,'Dynamic'],[2,'Storm']],weatherMode)+
  field('Flight model','matchLength','physics',[[0,'Classic'],[1,'Crazy Physics']],+crazy)+
  '<p class="flightTip">Crazy Physics uses your sketch for lift, drag and balance. The host sets match conditions.</p>'+
@@ -2170,7 +2175,7 @@ function draw(exportFrame){
  }
  for(const pilot of sim.planes)if(pilot.rescue)drawEscape(pilot);
  burst();
- if(ocean?.enabled&&flyMap<2)ocean.grade(g,W,H,flyMap);
+ if(ocean?.enabled&&(aaa||flyMap<2))ocean.grade(g,W,H,flyMap);
  if(!air||air.wet<.4)lensLight(cam,flyMap);
  if(cockpit&&!behind&&!sim.player.dead){
    drawCockpit(g,W,H,sim.player,sim.time,Math.min(flyMap,1),cam);
