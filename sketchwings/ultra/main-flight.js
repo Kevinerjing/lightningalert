@@ -891,6 +891,7 @@ globalThis.Online?.setup({
  note:message
 });
 function setBattleSurface(map){
+ if(aaa)Aftermath.reset(map);
  NavalFleet.configure(sim,map,sim.fleetEnabled??fleetEnabled);
  if(sim.fleet){
    sim.seaChart=drawCoast.chart();
@@ -1655,6 +1656,8 @@ function processEvents(dt){
   if(a.type==='burst'){
     const m=sim.planes[a.actor].missile||Missiles.current;
     effects.push({...a,t:.62,duration:.62,size:m.radius,pattern:m.style});
+    const struck=sim.planes[a.target];
+    if(aaa&&struck&&!struck.dead)Aftermath.add(a,struck,sim,false,true);
   }
   if(a.type==='hit'){
     if(!a.target&&ownPilot){SFX.play('hurt');flash=.23}
@@ -1666,8 +1669,15 @@ function processEvents(dt){
     if(centered?.id===a.target||!a.target)clearAim();
     lastTag[a.target]=undefined;
     if(!a.target&&ownPilot){chain=0;setTracking(false);rear(false)}
-    if(['Collision','Naval fire'].includes(sim.planes[a.target].down?.cause))effects.push({...a,t:1.72,duration:1.72,size:27});
-    else effects.push(crashEffect(a,sim.planes[a.target]));
+    const plane=sim.planes[a.target];
+    if(['Collision','Naval fire'].includes(plane.down?.cause)){
+      effects.push({...a,t:1.72,duration:1.72,size:27});
+      if(aaa)Aftermath.add(a,plane,sim,true)
+    }else{
+      const hit=crashEffect(a,plane);
+      if(aaa)Aftermath.add(hit,plane,sim);
+      effects.push(hit)
+    }
   }
   if(a.type==='kill'){
     if(tracking&&focus?.id===a.target)setTracking(false);
@@ -1678,6 +1688,7 @@ function processEvents(dt){
     if(!a.target&&ownPilot){chain=0;setTracking(false);rear(false)}
     const pilot=sim.planes[a.actor],other=sim.planes[a.target];
     feeds.unshift({first:pilot.name,second:other.name,team:pilot.team,t:3.4});feeds.length=Math.min(feeds.length,3);
+    if(aaa)Aftermath.add(a,other,sim,true);
     effects.push({...a,t:.38,duration:.38,size:9});
   }
  }
@@ -1716,6 +1727,12 @@ function crashEffect(a,p){
    }
  };
  const n=(far||simple) ? .48 : 1;
+ const hard=aaa&&['Bridge','Building','Ship'].includes(cause);
+ if(aaa&&!water){
+   if(hard){add('debris',Math.ceil(25*n));add('ember',Math.ceil((cause==='Building'?6:32)*n))}
+   else if(flyMap===1){add('dust',Math.ceil(29*n))}
+   else{add('dust',Math.ceil(13*n));add('debris',Math.ceil(12*n))}
+ }
  if(water){add('spray',Math.ceil(44*n));add('mist',Math.ceil(11*n));add('debris',Math.ceil(6*n))}
  else{add('dust',Math.ceil(15*n));add('smoke',Math.ceil(13*n));add('ember',Math.ceil(23*n));add('debris',Math.ceil(13*n))}
  return {...a,y,water,cause,energy,dirX,dirZ,plunge,particles,t:3,duration:3,size:27,crash:true};
@@ -1759,6 +1776,7 @@ function drawCrash(a){
    const height=cloud?(p.vy*dist+(p.kind==='smoke'?t*3:0)):(p.vy*t-(a.water?17:20)*t*t);
    // Do not let ballistic debris and spray sink below the original surface.
    if(!cloud&&height<0)continue;
+   if(aaa&&a.cause==='Ground'&&!cloud&&flyMap!==2&&a.y+height<(flyMap===3?Kanata.elevation(x,z):drawCoast.groundAt(x,z)))continue;
    const b=project(x,a.y+Math.max(0,height),z);
    if(b.d<4||b.x< -160||b.x>W+160||b.y< -160||b.y>H+160)continue;
    drawList.push({p,b,t,cloud});
@@ -1770,7 +1788,7 @@ function drawCrash(a){
    if(cloud){
      const r=clamp(s*(2.2+t*4.5),1.2,Math.min(W,H)*.23);
      g.globalAlpha=alpha*(p.kind==='mist'?.40:p.kind==='smoke'?.62:.46);
-     const col=p.kind==='mist'?'211,241,244':p.kind==='smoke'?(p.color>.5?'37,38,40':'69,65,62'):'154,124,89';
+     const col=p.kind==='dust'&&a.material?Aftermath.dust[a.material]||'154,124,89':p.kind==='mist'?'211,241,244':p.kind==='smoke'?(p.color>.5?'37,38,40':'69,65,62'):'154,124,89';
      const cloudPaint=g.createRadialGradient(b.x-r*.22,b.y-r*.28,0,b.x,b.y,r);
      cloudPaint.addColorStop(0,'rgba('+col+',.95)');cloudPaint.addColorStop(.5,'rgba('+col+',.63)');cloudPaint.addColorStop(1,'rgba('+col+',0)');
      circle(b.x,b.y,r,cloudPaint);
@@ -1783,7 +1801,7 @@ function drawCrash(a){
    }else{
      const r=clamp(s*.7,.8,12);
      g.globalAlpha=alpha;g.save();g.translate(b.x,b.y);g.rotate(p.spin+t*(3+p.color*6));
-     g.fillStyle=p.color>.55?'#a5a7a3':'#373a3c';
+     g.fillStyle=p.color>.55?(aaa&&Aftermath.rubble[a.material]||'#a5a7a3'):'#373a3c';
      g.beginPath();g.moveTo(-r,-r*.36);g.lineTo(r*.8,-r*.57);g.lineTo(r*.55,r*.6);g.lineTo(-r*.46,r*.34);g.closePath();g.fill();
      g.strokeStyle='#d9dbd5';g.lineWidth=Math.max(.5,r*.11);g.stroke();g.restore();
    }
@@ -2002,6 +2020,7 @@ function scenery(time){
  else {drawVista(sky,cam,W,H,time,false,flyMap,sim.fleet);drawAir(sky,cam,W,H,time,project,flyMap)}
  if(sky!==g)g.drawImage(skyBuffer,0,0,W,H);
  if(sim.fleet){NavalFleet.render(g,sim.fleet,time,project,cam,W,H,flyMap,drawCoast.chart(),sim.player.team,time===sim.time?sim.planes:[]);SeaRoles.render(g,sim.fleet,time,project,cam,W,H,false,sim.seaChart)}
+ if(aaa)Aftermath.render(g,cam,project,W,H,time,lowMotion.matches);
  if(sim.climate)FlightAtmosphere.sky(g,cam,W,H,Dynamics.weather(sim.climate,time,cam.x,cam.y,cam.z),time,lowMotion.matches);
 }
 function drawSea(v){

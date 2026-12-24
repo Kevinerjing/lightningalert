@@ -118,6 +118,23 @@ globalThis.Harbour=(()=>{
        line(point(239*s,0,v),point(2100*s,0,v),'#ffbd8277',1)
      }
    }
+   // Promenade paving, verge strips, curbs and broken lane markings.
+   if(globalThis.CinematicOcean?.aaa&&y<380){
+     for(const side of [-1,1]){
+       if(abs(x-side*255)>760)continue;
+       const first=Math.floor(z/8);
+       for(let j=first-56;j<=first+56;j++){
+         const v=j*8;
+         if(point(side*245,0,v)[2]<-55)continue;
+         flat(side*215,side*269,v,v+8,.06,j%3?'#526371':'#536773');
+         flat(side*244,side*261,v,v+8,.09,j%2?'#263f39':'#2a4740');
+         line(point(side*215,.12,v),point(side*269,.12,v),'#202e3888',.85);
+         for(const u of [219,231,244,261,268])line(point(side*u,.12,v),point(side*u,.12,v+8),'#acb6b44c',1);
+         flat(side*285.8,side*286.1,v,v+4,.12,'#cec6aa');
+         if(j%4===0)for(let k=0;k<4;k++)flat(side*223,side*225,v+k*.44,v+k*.44+.19,.13,'#273a41')
+       }
+     }
+   }
    // Stagger street lights and small groves along the two promenades.
    for(const s of [-1,1])for(let i=-49;i<=49;i++){
      const v=i*36,u=s*(252+sin(i*12)*6),p=point(u,5,v);

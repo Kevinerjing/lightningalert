@@ -303,6 +303,18 @@ var drawCoast=(()=>{
       vec3 stone=mix(vec3(.23,.22,.215),vec3(.59,.51,.405),.25+.41*brush+.20*shelf);
       vec3 foliage=paint*(.72+.28*brush+.31*macro)+vec3(.01,.05,.009)*brush;
       vec3 surface=mix(foliage,stone,rock*.82);
+      // Exposed soil, fractured scree, grass tufts and snow along the slopes.
+      float closeUp=1.-smoothstep(50.,340.,depth);
+      float trail=field(p0*.083+vec2(brush*.25,fine*.13));
+      float soilMix=smoothstep(.48,.82,trail+.22*(brush-.5));
+      float fracture=1.-smoothstep(.01,.056,abs(field(p0*.87+vec2(fine*.15))-.53));
+      vec3 dirt=mix(vec3(.24,.17,.095),vec3(.53,.42,.27),grit);
+      vec3 turf=mix(vec3(.094,.164,.067),vec3(.39,.415,.164),fine*.4+brush*.6);
+      vec3 ground=mix(turf,dirt,soilMix);
+      ground=mix(ground,stone*(1.-fracture*.35),rock);
+      if(mist.b>mist.r*1.6)ground=mix(vec3(.35,.44,.55),vec3(.83,.89,.93),brush*.62+grit*.38);
+      surface=mix(surface,ground,closeUp*(.27+.26*soilMix));
+      surface*=1.+closeUp*(grit-.5)*.24;
       float shore=1.-smoothstep(.5,3.7,surfacePos.y+brush);
       surface=mix(surface,paint*vec3(.8,.87,.89),shore);
       float diffuse=dot(slopeNormal*sign(slopeNormal.y),normalize(vec3(-.55,.75,.38)));
@@ -645,6 +657,15 @@ var drawCoast=(()=>{
      g.beginPath();ring.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.fill();g.stroke()
    }
    g.restore()
+ };
+ render.roadAt=roadY;
+ render.groundAt=(x,z)=>{
+   const {landMesh:h}=render.chart();
+   const u=(mid+x/unit)/step,v=(mid+z/unit)/step;
+   if(u<0||v<0||u>=N/step-1||v>=N/step-1)return 0;
+   const k=(floor(u)+N*floor(v))*step,a=u%1,b=v%1;
+   return a+b<=1?h[k]*(1-a-b)+h[k+step]*a+h[k+step*N]*b:
+     h[k+step+step*N]*(a+b-1)+h[k+step]*(1-b)+h[k+step*N]*(1-a)
  };
  render.impact=(x,y,z,r)=>{
    const {height,bridge:[[west,channel],[east]]}=render.chart();
