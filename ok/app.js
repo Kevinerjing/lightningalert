@@ -53,18 +53,108 @@ function attachRecording(song){
  picker.onchange=()=>{
   const file=picker.files[0]
   if(!file||song.url)return
-  Object.assign(song,{url:URL.createObjectURL(file),video:file.type.startsWith('video'),lines:[]})
-  songs.push(song)
-  select(song,true)
+  importMedia([file],song)
   if(innerWidth<=860)stage.scrollIntoView({block:'start'})
  }
  picker.click()
 }
+// This origin's local files survive reloads. Never store temporary blob URLs.
+let localView=false,libraryDB,restoring=Promise.resolve()
+const localItems=()=>songs.filter(s=>s.mediaFile)
+const mediaKey=f=>JSON.stringify([f.name,f.size,f.lastModified])
+function localStatus(text){if(id('localStatus'))id('localStatus').textContent=text}
+function mediaDB(){
+ return libraryDB??=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('WanChang-Classic-Library',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('songs',{keyPath:'key'})
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=req.onblocked=()=>reject(req.error)
+ })
+}
+async function mediaOp(op,write=true){
+ const db=await mediaDB()
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('songs',write?'readwrite':'readonly'),req=op(tx.objectStore('songs'))
+  tx.oncomplete=()=>resolve(req.result)
+  tx.onerror=tx.onabort=()=>reject(tx.error)
+ })
+}
+function bindFile(s,f){
+ s.mediaFile=f;s.diskKey=mediaKey(f);s.url=URL.createObjectURL(f)
+ s.video=f.type.startsWith('video')||/\.(mp4|mov)$/i.test(f.name)
+ s.localFile=/\.(mp4|mp3|m4a|mov)$/i.test(f.name)||['audio/mpeg','video/mp4','audio/mp4'].includes(f.type)?f:null
+ return s
+}
+async function saveLocal(s){
+ if(!s.mediaFile||!s.keep||s.removing)return
+ s.saving=true;localStatus('Saving on this device…')
+ try{
+  await mediaOp(db=>db.put({key:s.diskKey,file:s.mediaFile,name:s.name,artist:s.artist,alias:s.alias,lines:s.lines,delay:s.delay||0,added:s.added}))
+  s.saved=true
+  localStatus('Saved in this browser · '+localItems().filter(t=>t.saved).length+' songs')
+ }catch{
+  localStatus('Could not save '+s.name+'. Check free space or browser storage. Keep this tab open.')
+  notify('Could not save this song on this device.')
+ }finally{s.saving=false;render()}
+}
+async function restoreMedia(){
+ try{
+  const rows=await mediaOp(db=>db.getAll(),false)
+  for(const r of rows.sort((a,b)=>a.added-b.added)){
+   if(!r.file?.size||songs.some(t=>t.diskKey===r.key))continue
+   const s=bindFile({name:r.name,artist:r.artist,alias:r.alias,lines:r.lines||[],delay:r.delay||0,added:r.added,saved:true,keep:true,restoreSplit:true},r.file)
+   s.diskKey=r.key;songs.push(s)
+  }
+  if(rows.length){localStatus(rows.length+' saved in this browser');render()}
+ }catch{localStatus('Browser storage unavailable. Imports will last for this session.')}
+}
+async function removeMedia(s){
+ if(s.splitting)return notify('Cancel separation before removing this song.')
+ if(s.saving||s.removing||!window.confirm('Remove “'+s.name+'” from this library? Your original file stays on disk.'))return
+ s.removing=true
+ try{
+  if(s.saved)await mediaOp(db=>db.delete(s.diskKey))
+  q=q.filter(t=>t!==s);songs=songs.filter(t=>t!==s)
+  if(cur===s)select(songs[0],false)
+  URL.revokeObjectURL(s.url)
+  if(s.guide)URL.revokeObjectURL(s.guide)
+  if(bieberCatalog.includes(s))for(const k of ['url','guide','guideFile','scoreFile','pair','mediaFile','localFile','saved','removing','splitting','lines','delay','scoreLines'])delete s[k]
+  localStatus('Removed from Library. Separated audio cache is managed separately.')
+  render()
+ }catch{localStatus('Could not remove the saved copy. Try again.')}
+ finally{s.removing=false}
+}
+async function importMedia(fs,entry=null){
+ await restoring
+ const items=[],keep=!!id('rememberSongs')?.checked
+ for(const f of fs.filter(f=>! /\.lrc$/i.test(f.name))){
+  const l=fs.find(x=>/\.lrc$/i.test(x.name)&&base(x).toLowerCase()===base(f).toLowerCase())
+  const key=mediaKey(f)
+  let s=songs.find(t=>t.diskKey===key)
+  if(!s){
+   s=bindFile(entry||{name:base(f),artist:'Local file'},f)
+   s.lines=[];s.added=Date.now();songs.push(s)
+  }
+  if(l){const lines=parse(await l.text());if(lines.length)s.lines=lines}
+  s.keep=s.saved||keep
+  s.restoreSplit=false
+  if(!items.includes(s))items.push(s)
+ }
+ if(!items.length)return notify('Choose audio or video. Add an LRC under Lyrics.')
+ id('library').click();select(items[0],!!entry)
+ window.stemPlayer?.imported(items)
+ for(const s of items)if(s.keep)await saveLocal(s)
+}
+
 function render(){
+if(id('localTab')){
+ id('localTab').classList.toggle('active',localView)
+ id('localTab').textContent='Local ('+localItems().length+')'
+}
 id('queue').textContent='Queue ('+q.length+')'
-for(let k of ['library','queue'])id(k).classList.toggle('active',queued===(k==='queue'))
+for(let k of ['library','queue'])id(k).classList.toggle('active',!localView&&queued===(k==='queue'))
 let list=id('list');list.replaceChildren()
-for(let s of (queued?q:songs.concat(bieberCatalog.filter(s=>!s.url))).filter(s=>matchesSong(s,$('input[type=search]').value))){
+for(let s of (queued?q:localView?localItems():songs.concat(bieberCatalog.filter(s=>!s.url&&!localItems().some(t=>t.name===s.name&&t.artist===s.artist)))).filter(s=>matchesSong(s,$('input[type=search]').value))){
 let el=document.createElement('div');el.className='song '+(s===cur?'current':'')
 el.innerHTML='<button><span class="cover" style="filter:hue-rotate('+(-47*songs.indexOf(s))+'deg)"></span><span class="desc"><b></b><small></small></span></button><button></button>'
 el.querySelector('b').textContent=s.name;el.querySelector('small').textContent=s.artist
@@ -72,12 +162,22 @@ el.firstChild.onclick=()=>{select(s,true);if(innerWidth<=860)stage.scrollIntoVie
 let btn=el.lastChild;btn.innerHTML=icon(q.includes(s)?queued?'remove':'check':'plus');btn.title=q.includes(s)?'Remove from queue':'Add to queue';btn.onclick=()=>{if(q.includes(s))q.splice(q.indexOf(s),1);else q.push(s);render()}
 if(!s.yt&&!s.url){
  el.querySelector('small').textContent=s.artist+' · Choose local file'
- btn.title='Select audio or video for '+s.name+' for this session'
+ btn.title='Select audio or video for '+s.name
  btn.setAttribute('aria-label',btn.title)
  el.firstChild.onclick=btn.onclick=()=>attachRecording(s)
 }
+if(s.mediaFile){
+ el.querySelector('small').textContent=s.artist+' · '+(s.saving?'Saving…':s.saved?'Saved':'Session')
+ if(!queued){
+  const remove=document.createElement('button')
+  remove.type='button';remove.textContent='×';remove.className='removeMedia'
+  remove.title='Remove from this browser';remove.setAttribute('aria-label','Remove '+s.name)
+  remove.disabled=!!s.saving
+  remove.onclick=()=>removeMedia(s);el.append(remove)
+ }
+}
 list.append(el)}
-if(!list.children.length)list.textContent=queued&&!q.length?'Tap + in the Library to queue a song.':'No songs found'}
+if(!list.children.length)list.textContent=localView&&!localItems().length?'Import songs below to build your local library.':queued&&!q.length?'Tap + in the Library to queue a song.':'No songs found'}
 let mode='vocal'
 // Mic samples stay in the analyser. No monitor, recording or upload.
 let mic=null, requestId=0, asking=false, factor=1, holdUntil=0, streak=0
@@ -274,6 +374,7 @@ for(const k of ['vocal','backing'])on(k,()=>{
 function select(s,start,keepMode=false){
 window.stemPlayer?.detach()
 resetDuck()
+if(s.restoreSplit&&window.stemPlayer){s.restoreSplit=false;window.stemPlayer.imported([s])}
 if(!keepMode||s.originalOnly)mode='vocal'
 hideStrip()
 clearTimeout(timeout);m.pause();m.removeAttribute('src');m.load();if(player?.destroy)player.destroy();frame?.remove();frame=player=null;ready=false
@@ -331,20 +432,17 @@ document.onfullscreenchange=()=>{if(!document.fullscreenElement)stage.classList.
 stage.onpointermove=wake;stage.onclick=e=>{if(!e.target.closest('button,a,#strip')){wake();toggle()}}
 on('expand',big);on('tv',big);on('cast',()=>id('help').showModal())
 document.onkeydown=e=>{if(e.key==='Escape')stage.classList.remove('big');if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}}
-for(let k of ['library','queue'])on(k,()=>{queued=k==='queue';$('input[type=search]').value='';render()})
+for(let k of ['library','queue'])on(k,()=>{localView=false;queued=k==='queue';$('input[type=search]').value='';render()})
 $('input[type=search]').oninput=render
 function parse(s){let a=[];for(let l of s.split(/\r?\n/))for(let x of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))a.push([60*x[1]+Number(x[2]),l.replace(/\[.*?\]/g,'').trim()]);return a.sort((x,y)=>x[0]-y[0])}
 const base=f=>f.name.replace(/\.[^.]+$/,'')
 on('add',()=>id('files').click());id('files').onchange=async e=>{
-let fs=[...e.target.files],fresh=[];e.target.value=''
-for(let f of fs.filter(f=>! /\.lrc$/i.test(f.name))){
-let l=fs.find(x=>/\.lrc$/i.test(x.name)&&base(x)===base(f))
-fresh.push({name:base(f),artist:'Local file',url:URL.createObjectURL(f),localFile:/\.(mp4|mp3|m4a|mov)$/i.test(f.name)||['audio/mpeg','video/mp4','audio/mp4'].includes(f.type)?f:null,video:f.type.startsWith('video')||/\.(mp4|mov)$/i.test(f.name),lines:l?parse(await l.text()):[]})}
-if(!fresh.length)return notify('Select an audio or video file first, then add an LRC file under Lyrics.')
-songs.push(...fresh);id('library').click();select(fresh[0],false);window.stemPlayer?.imported(fresh)}
-function delay(x){cur.delay=(cur.delay||0)+x;id('delay').textContent=cur.delay+'s'}
+const files=[...e.target.files];e.target.value=''
+await importMedia(files)}
+if(id('localTab'))on('localTab',()=>{queued=false;localView=true;$('input[type=search]').value='';render()})
+function delay(x){cur.delay=(cur.delay||0)+x;id('delay').textContent=cur.delay+'s';if(x)saveLocal(cur)}
 on('lyrics',()=>{delay(0);id('sync').showModal()});on('early',()=>delay(-.5));on('late',()=>delay(.5));on('attach',()=>id('lrc').click())
-id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length){s.lines=a;window.classicScore?.restart()}else notify('No LRC timestamps found.')}
+id('lrc').onchange=async e=>{let s=cur,a=parse(await e.target.files[0].text());e.target.value='';id('sync').close();if(a.length){s.lines=a;saveLocal(s);window.classicScore?.restart()}else notify('No LRC timestamps found.')}
 let lineIndex=-2
 function hideStrip(){
  stage.classList.remove('roll')
@@ -408,4 +506,5 @@ for(const [key,n] of [['sooner',-.5],['laterLine',.5]])on(key,()=>{
  scrollLyrics(player.getCurrentTime())
 })
 select(songs[0],false);setVol();setInterval(tick,150)
+if(id('localTab'))restoring=restoreMedia()
 
