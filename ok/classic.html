@@ -183,23 +183,42 @@ body.desk{min-height:100dvh}
 #jobBar,#splitBar{width:100%;height:10px;accent-color:var(--mint);margin:8px 0}
 .splitOption{display:flex;align-items:center;gap:7px;font-size:14px;margin:16px 0 6px;cursor:pointer}
 #autoSplit{accent-color:var(--mint)}.splitNote{display:block;line-height:1.5;font-size:12px;margin-bottom:8px}
+
+#pitchHud{position:absolute;top:4%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;max-width:77%;z-index:2;pointer-events:none;font-size:clamp(12px,2.25cqw,30px);background:#0c101fef;padding:.45em .8em;border-radius:1.5em;white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
+#stage:has(.award) #pitchHud,#stage:has(#pitchHud:not([hidden])) #label{display:none}
+#pitchHud span:last-child:not(:empty){padding-left:.65em;border-left:1px solid #ffffff50;color:white}
+#liveCoach{background:#101320;border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:7px}
+#rating #pitchHint,#pitchHud{color:var(--mint)}
+#rating #pitchHint[data-tone=high],#pitchHud[data-tone=high]{color:#ffd182}
+#rating #pitchHint[data-tone=low],#pitchHud[data-tone=low]{color:#a9caff}
+#rating #pitchHint[data-tone=idle],#pitchHud[data-tone=idle]{color:#c5c5d5}
+#prevTitle{overflow-wrap:anywhere}#rating #liveCoach small{overflow-wrap:anywhere}
+.wcRows{max-height:230px;overflow:auto;margin:8px 0}
+.wcRows div{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:7px;align-items:baseline;font-size:13px;border-top:1px solid #313342;padding:9px 0}
+.wcRows span{overflow-wrap:anywhere}
+.wcRows b{color:var(--mint)}
+#rating #familyMode{font-size:13px;padding:6px;max-width:100%}
+@media(max-width:470px){#pitchHud{left:3%;transform:none;font-size:11px;max-width:81%;gap:5px}}
 </style>
 <header><i data-i="wave"></i><strong>WanChang</strong><small>Classic</small><button class="mint btn push" id="dual"><i data-i="tv"></i>Dual screen</button><button class="btn" id="cast"><i data-i="cast"></i>Cast to TV</button><button class="btn" id="tv"><i data-i="tv"></i>Full screen</button></header>
 <div id="tvBar" hidden>
  <div><b>TV screen</b><small>Move this window to the TV, then select Full screen.</small></div>
  <div class="row"><button class="btn" id="showDesk">Show controls</button><button class="mint btn" id="tvFull">Full screen</button><button class="btn" id="single">Exit dual screen</button></div>
 </div>
-<main><section><div id="stage"><canvas width="1600" height="900"></canvas><video playsinline hidden></video><div class="shade"></div><span id="label"></span><button id="expand" title="Toggle full screen"><i data-i="expand"></i></button><div id="words"><div id="line"></div><div id="nextLine"></div></div><div id="strip" hidden><div id="verse"><div id="track"></div></div><footer><button id="sooner">0.5s earlier</button><span id="delta"></span><button id="laterLine">0.5s later</button><a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a></footer></div></div>
+<main><section><div id="stage"><canvas width="1600" height="900"></canvas><video playsinline hidden></video><div class="shade"></div><div id="pitchHud" hidden><span id="tvPitch"></span><span id="tvLine"></span></div><span id="label"></span><button id="expand" title="Toggle full screen"><i data-i="expand"></i></button><div id="words"><div id="line"></div><div id="nextLine"></div></div><div id="strip" hidden><div id="verse"><div id="track"></div></div><footer><button id="sooner">0.5s earlier</button><span id="delta"></span><button id="laterLine">0.5s later</button><a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a></footer></div></div>
 <div class="panel"><div class="row"><div style="min-width:0"><h2 id="title"></h2><small id="artist"></small></div><a class="push btn" id="source" target="_blank" rel="noopener">YouTube ↗</a><button class="push btn" id="lyrics"><i data-i="lyric"></i>Lyrics</button></div>
 <div id="modes" role="group" aria-label="Playback mode" hidden><button id="vocal">Original + lyrics</button><button id="backing">Instrumental</button></div><div id="stems" hidden><div class="row"><strong>AI vocal separation</strong><button id="splitAction" class="btn">Separate</button></div><span id="splitText" role="status"></span><progress id="splitBar" max="100" aria-label="Track progress"></progress><div id="pairLevels" hidden><label>Original vocal<input type="range" id="lead" min="0" max="100" value="100"><output id="leadOut">100%</output></label><label>Instrumental<input type="range" id="band" min="0" max="100" value="100"><output id="bandOut">100%</output></label></div></div><div id="smart"><div class="row"><button class="btn" id="listen" aria-pressed="false">Enable mic &amp; scoring</button><label id="autoSet"><input type="checkbox" id="autoDuck" checked autocomplete="off"> Smart Volume</label><label style="font-size:13px"><input id="autoMic" type="checkbox" autocomplete="off" checked> Auto mic &amp; scoring</label><span id="micState" role="status"></span></div><div id="micControls" hidden><label>Microphone<meter min="0" max="60" id="meter"></meter></label><label>Sensitivity<input type="range" id="sensitivity" min="0" max="100" value="50"></label><label id="depthSetting">Volume while singing<input type="range" id="depth" min="5" max="90" step="5" value="35"><output id="depthText">35%</output></label></div><small id="scope"></small></div><div id="guideBox"><div class="row"><button class="btn" id="importGuide">+ Guide vocal</button><input type="file" id="guideFile" accept="audio/*" hidden><input aria-label="Guide vocal volume" id="level" type="range" min="0" max="100" value="15"><output id="percent">15%</output></div><small id="hint"></small><div id="align" class="row" hidden><button id="earlier">0.1s earlier</button><small id="offset"></small><button id="later">0.1s later</button><button id="clearGuide">Remove</button></div></div><div class="row bar"><span id="time">00:00</span><input aria-label="Playback position" type=range id="seek" min="0" step=".01" value="0"><span id="duration"></span></div>
 <div class="transport"><button style="justify-self:start" id="repeat" title="Repeat song"><i data-i="repeat"></i></button><div class="tools"><button id="prev" title="Previous song"><i data-i="prev"></i></button><button class="mint" id="play" title="Play or pause"></button><button id="next" title="Next song"><i data-i="next"></i></button></div><div class="row volume"><button id="mute" title="Mute or unmute"></button><input aria-label="Volume" id="volume" type=range min=0 max=1 step=".01" value=".8"></div></div><div id="rating">
- <div class="row scoreHead"><h3>Scoring</h3><span class="push" id="scoreType">Participation</span></div>
+ <div class="row scoreHead"><h3>Scoring</h3><select id="familyMode" aria-label="Scoring mode"><option value="family">Family</option><option value="standard">Standard</option></select><span class="push" id="scoreType">Participation</span></div>
  <div class="liveScore">
   <strong id="totalPts">—</strong>
   <div><small>Pitch</small><b id="pitchPts">—</b></div>
   <div><small>Timing</small><b id="timePts">—</b></div>
   <div><small>Coverage</small><b id="coverPts">—</b></div>
  </div>
+ <div id="liveCoach"><b id="pitchHint" data-tone="idle">Waiting for vocals</b><small id="lineLive"></small><small id="lineLast"></small></div>
+ <details id="lineDetails"><summary id="lineTitle">Line scores</summary><div class="wcRows" id="lineRows"></div></details>
+ <details id="prevDetails" hidden><summary id="prevTitle"></summary><div class="wcRows" id="prevRows"></div></details>
  <small id="scoreMsg"></small><small id="lastSong"></small>
  <div class="row" id="breakControls" hidden><b id="breakStatus" role="status"></b><button class="btn push" id="skipBreak">Next now</button></div>
  <div class="row scoreOptions">
@@ -211,11 +230,11 @@ body.desk{min-height:100dvh}
   <p>With synced lyrics, Participation measures how much of each lyric line you join. It does not check pitch or words. Without timed lines or a vocal reference, only voiced time is shown.</p>
   <div class="row"><button class="btn" id="lyricRefBtn">Add timing file</button><button id="removeLyricRef" hidden>Remove timing</button><input type="file" hidden id="lyricRefFile" accept=".lrc"></div>
   <small id="lyricRefInfo"></small>
-  <p>For a Singer score, attach an isolated vocal from the same arrangement, including the intro. The reference stays silent. An imported Guide vocal also works in Instrumental mode and with local songs.</p>
+  <p>Local MP4 and MP3 tracks use the separated vocal automatically. Wait for Ready before singing for a full score. A manually added reference or guide takes priority. Use a matching LRC for line scores. Video subtitles alone do not supply timing.</p>
   <div class="row"><button class="btn" id="referenceBtn">Add reference</button><button id="removeRef" hidden>Remove</button><input type="file" accept="audio/*" hidden id="refInput"></div>
   <small id="refInfo"></small>
   <label class="row">Scoring delay <input type="range" min="-500" max="900" step="10" value="100" id="scoreLag"><output id="lagValue">100 ms</output></label>
-  <p>The singer score combines pitch (70%) and timing (30%), adjusted for coverage. Singing an octave higher or lower is fine. Seeking or changing the reference or delay resets this round.</p>
+  <p>Pitch counts for 70% and timing for 30%, adjusted for coverage. Family allows ±50 cents and softens the penalty for missed notes. Standard allows ±35 cents. Octaves are accepted. Changing modes, seeking, or loading a new reference resets the round.</p>
   <p>Play at normal TV volume and stay quiet during calibration. TV audio and speech can affect scores. Move the mic closer to your mouth if the TV triggers it.</p>
   <div class="row"><button id="roomCal" class="btn">Calibrate · 5 s</button><button id="roomCheck" class="btn">Test TV bleed · 10 s</button></div>
   <small id="roomMsg" role="status"></small>
@@ -324,5 +343,5 @@ body.desk{min-height:100dvh}
 })()
 
 </script>
-<script src="classic-stems.js?v=1"></script><script src="classic-score.js?v=1"></script><script async src="https://www.youtube.com/iframe_api"></script></html>
+<script src="classic-stems.js?v=1"></script><script src="classic-score-live.js?v=2"></script><script async src="https://www.youtube.com/iframe_api"></script></html>
 
