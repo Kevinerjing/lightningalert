@@ -1,14 +1,14 @@
 {
-  "boardDate": "2026-12-23",
-  "generatedAt": "2026-12-23T18:06:02.859Z",
+  "boardDate": "2026-12-24",
+  "generatedAt": "2026-12-24T17:53:32.474Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 3,
-      "maxC": 7,
-      "minC": -2,
-      "summary": "Cloudy"
+      "temperatureC": 12,
+      "maxC": 13,
+      "minC": 1,
+      "summary": "Light drizzle"
     }
   ],
   "extremeWeather": [
@@ -22,15 +22,6 @@
       "publishedAt": "2026-12-23T15:00:37.000Z"
     },
     {
-      "title": "Severe storm to cause major holiday disruption in the US",
-      "whatHappened": "Heavy rain, snowfall and flash flooding are all likely as the storm pushes east across the United States states during the Christmas travel period.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/videos/cvwyy98zn3yeo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22T19:30:55.000Z"
-    },
-    {
       "title": "California faces more destructive king tides, peaking over holiday weekend",
       "whatHappened": "Advisory warns of waves up to 35ft while rain forecast in San Francisco Bay Area could exacerbate flooding California is facing another round of potentially destructive...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
@@ -40,13 +31,13 @@
       "publishedAt": "2026-12-22T14:00:08.000Z"
     },
     {
-      "title": "Severe weather threatens busy US holiday travel",
-      "whatHappened": "Powerful winter storms are hitting much of the US this week, bringing heavy rain and snow ahead of Christmas.",
+      "title": "A stormy Christmas Eve and more travel disruption ahead for millions of Americans",
+      "whatHappened": "The US North East and North West will wake up to heavy rain and flood warnings as hundreds more flights are delayed or cancelled.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "keyWord": "flood: water covering land that is usually dry",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/crn88j3z3w00o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23T12:54:11.000Z"
+      "url": "https://www.bbc.co.uk/news/articles/ckgjj77x61neo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24T14:53:43.000Z"
     },
     {
       "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
@@ -55,7 +46,16 @@
       "keyWord": "flood: water covering land that is usually dry",
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/us-news/2026/dec/23/california-king-tides-flooding-cold-snap-weather",
-      "publishedAt": "2026-12-23T11:00:30.000Z"
+      "publishedAt": "2026-12-23T21:46:48.000Z"
+    },
+    {
+      "title": "Severe weather threatens busy US holiday travel",
+      "whatHappened": "Powerful winter storms are hitting much of the US this week, bringing heavy rain and snow ahead of Christmas.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/crn88j3z3w00o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-23T12:54:11.000Z"
     },
     {
       "title": "Dozens killed in second deadly mudslide in Peru in a week",
@@ -78,31 +78,31 @@
       "publishedAt": "2026-12-22T21:15:51.000Z"
     },
     {
-      "title": "He was a climate change warrior in the Senate. Then he championed Trump’s permitting law",
-      "whatHappened": "Sheldon Whitehouse was a trusted voice on climate issues, until he championed a bill advocates see as a betrayal Last month Sheldon Whitehouse, a patrician Rhode...",
+      "title": "‘Christmastown USA’ built its economy on a snowy fantasy. Warming winters are rewriting the script",
+      "whatHappened": "Leavenworth, Washington, has built its entire identity, and its economy, around delivering a winter fantasy For millions of Americans, the quintessential holiday postcard includes twinkling lights,...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/21/sheldon-whitehouse-senate-baaja-climate",
-      "publishedAt": "2026-12-21T12:00:35.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/24/christmastown-leavenworth-washington-climate-change",
+      "publishedAt": "2026-12-24T15:00:27.000Z"
     },
     {
-      "title": "Santiago governor says Anglo American should lose mining licence over toxic chemical spill",
-      "whatHappened": "Claudio Orrego says ‘nobody believes’ what firm says about pollution from copper mine contaminating Mapocho River The governor of Santiago has told the Guardian he wants...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "title": "Trump administration to scrap rules around preventing methane emissions",
+      "whatHappened": "EPA proposes abolishing methane super emitter program, which was put in place under Biden’s administration The Trump administration is set to eliminate rules for industry to...",
+      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
+      "keyWord": "emissions: gases released into the air",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/business/2026/dec/23/chile-charges-anglo-american-executives-over-copper-mine-spill",
-      "publishedAt": "2026-12-23T15:37:13.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/24/trump-administration-methane-rules",
+      "publishedAt": "2026-12-24T13:00:25.000Z"
     },
     {
-      "title": "US bans Chinese cars for 15 years despite global shift to electric vehicles",
-      "whatHappened": "While intended to protect US automakers from competition, critics say it leaves Americans paying more for cars while undermining efforts to tackle the climate crisis The...",
+      "title": "Could placing datacenters at sea avoid the environmental harms they pose on land?",
+      "whatHappened": "Ocean-powered AI datacenters may threaten whales and birds, and regulations are unclear.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/business/2026/dec/22/us-bans-chinese-electric-cars-impacts",
-      "publishedAt": "2026-12-22T13:00:04.000Z"
+      "url": "https://www.theguardian.com/us-news/2026/dec/24/ocean-powered-ai-datacenters-land-harms",
+      "publishedAt": "2026-12-24T12:00:22.000Z"
     },
     {
       "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
@@ -122,7 +122,7 @@
       "keyWord": "forecast: a prediction about future weather conditions",
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/us-news/2026/dec/23/california-king-tides-flooding-cold-snap-weather",
-      "publishedAt": "2026-12-23T11:00:30.000Z"
+      "publishedAt": "2026-12-23T21:46:48.000Z"
     },
     {
       "title": "California faces more destructive king tides, peaking over holiday weekend",
@@ -149,7 +149,7 @@
       "whatHappened": "A new study suggests that while building energy codes help reduce carbon emissions, the financial burden falls disproportionately on low-income communities.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
       "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "MIT Climate & Sustainability",
+      "source": "MIT Earth & Atmospheric Sciences",
       "url": "https://news.mit.edu/2026/how-working-toward-climate-goals-might-affect-housing-affordability-1203",
       "publishedAt": "2026-12-03T22:10:00.000Z"
     },
@@ -161,6 +161,15 @@
       "source": "Carleton Sustainability",
       "url": "https://carleton.ca/sustainability/2025/carleton-recognised-as-only-university-in-canada-to-achieve-bronze-tier-in-net-zero-challenge/",
       "publishedAt": "2025-07-29T18:25:35.000Z"
+    },
+    {
+      "title": "MIT at COP31: Progress beyond the negotiating table",
+      "whatHappened": "From climate finance and carbon markets to clean energy innovation, the MIT community brought perspectives to global climate discussions that led to real-world progress.",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "MIT Climate & Sustainability",
+      "url": "https://news.mit.edu/2026/mit-cop31-progress-beyond-negotiating-table-1224",
+      "publishedAt": "2026-12-24T16:40:00.000Z"
     },
     {
       "title": "Indonesian delegation visits Waterloo to strengthen climate finance and energy transition partnership",
@@ -233,15 +242,6 @@
       "source": "University of Wisconsin News",
       "url": "https://www.warf.org/news/2026-warf-innovation-award-winners-advance-cancer-care-solar-energy/",
       "publishedAt": "2026-12-18T15:02:57.000Z"
-    },
-    {
-      "title": "Planet Blue Ambassadors: 15 years of building a culture of sustainability at U-M",
-      "whatHappened": "For 15 years, the Planet Blue Ambassador program has helped members of the U-M community find opportunities to choose sustainability wherever they live, work, learn, and...",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "sustainability: using resources in a way that can last over time",
-      "source": "University of Michigan Record",
-      "url": "https://record.umich.edu/articles/planet-blue-ambassadors-15-years-of-building-a-culture-of-sustainability-at-u-m/",
-      "publishedAt": "2026-12-07T08:07:00.000Z"
     }
   ]
 }
