@@ -234,7 +234,7 @@ body.desk{min-height:100dvh}
   <div class="row"><button class="btn" id="referenceBtn">Add reference</button><button id="removeRef" hidden>Remove</button><input type="file" accept="audio/*" hidden id="refInput"></div>
   <small id="refInfo"></small>
   <label class="row">Scoring delay <input type="range" min="-500" max="900" step="10" value="100" id="scoreLag"><output id="lagValue">100 ms</output></label>
-  <p>Pitch counts for 70% and timing for 30%, adjusted for coverage. Family allows ±50 cents and softens the penalty for missed notes. Standard allows ±35 cents. Octaves are accepted. Changing modes, seeking, or loading a new reference resets the round.</p>
+  <p>Pitch counts for 70% and timing for 30%, adjusted for coverage. Family allows ±100 cents (one semitone) and softens the penalty for missed notes. Standard allows ±35 cents. Octaves are accepted. Changing modes, seeking, or loading a new reference resets the round.</p>
   <p>Play at normal TV volume and stay quiet during calibration. TV audio and speech can affect scores. Move the mic closer to your mouth if the TV triggers it.</p>
   <div class="row"><button id="roomCal" class="btn">Calibrate · 5 s</button><button id="roomCheck" class="btn">Test TV bleed · 10 s</button></div>
   <small id="roomMsg" role="status"></small>
@@ -343,5 +343,5 @@ body.desk{min-height:100dvh}
 })()
 
 </script>
-<script src="classic-stems.js?v=1"></script><script src="classic-score-live.js?v=2"></script><script async src="https://www.youtube.com/iframe_api"></script></html>
+<script src="classic-stems.js?v=1"></script><script src="classic-score-live.js?v=3"></script><script async src="https://www.youtube.com/iframe_api"></script></html>
 
