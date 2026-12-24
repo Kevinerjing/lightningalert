@@ -136,7 +136,7 @@ async function importMedia(fs,entry=null){
    s.lines=[];s.added=Date.now();songs.push(s)
   }
   if(l){const lines=parse(await l.text());if(lines.length)s.lines=lines}
-  s.keep=s.saved||keep
+  s.keep=!s.linkedFolder&&(s.saved||keep)
   s.restoreSplit=false
   if(!items.includes(s))items.push(s)
  }
@@ -167,8 +167,8 @@ if(!s.yt&&!s.url){
  el.firstChild.onclick=btn.onclick=()=>attachRecording(s)
 }
 if(s.mediaFile){
- el.querySelector('small').textContent=s.artist+' · '+(s.saving?'Saving…':s.saved?'Saved':'Session')
- if(!queued){
+ el.querySelector('small').textContent=s.linkedFolder?'Folder · MP4'+(s.lines?.length?' + LRC':''):s.artist+' · '+(s.saving?'Saving…':s.saved?'Saved':'Session')
+ if(!queued&&!s.linkedFolder){
   const remove=document.createElement('button')
   remove.type='button';remove.textContent='×';remove.className='removeMedia'
   remove.title='Remove from this browser';remove.setAttribute('aria-label','Remove '+s.name)
