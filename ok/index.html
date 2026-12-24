@@ -1,56 +1,707 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>WanChang · Home Karaoke</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0b0c12;color:#faf9ff;font:15px system-ui,sans-serif;--mint:#66efce;--mut:#9899ae}main,header{width:min(1200px,93%);margin:auto}header,button,.row,.song,.transport,.tools{display:flex;align-items:center;gap:12px}header{height:96px}strong{font-size:23px;letter-spacing:2px}small,sub{color:var(--mut);font-size:13px}button{background:none;color:inherit;border:0;font:inherit;cursor:pointer;justify-content:center;gap:8px;border-radius:12px;padding:10px}button:hover{background:#ffffff12}svg{width:21px;height:21px;flex:none}header>svg{color:var(--mint);width:38px;height:38px}.push{margin-left:auto}.btn{border:1px solid #373742;padding:11px 17px}.mint,.mint:hover{color:#061a17;background:var(--mint);font-weight:650}.mint:hover{filter:brightness(1.1)}main{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(305px,1fr);gap:22px}section,aside,dialog{background:#16171f;border:1px solid #282933;border-radius:22px;overflow:hidden}#stage{position:relative;aspect-ratio:16/9;isolation:isolate;background:#05050a;container-type:inline-size}canvas,video,.shade{position:absolute;width:100%;height:100%;inset:0;z-index:-1}.shade{background:linear-gradient(#08062342,transparent 38%,#050519db)}video{background:black}#label{position:absolute;left:4%;top:6%;background:#11112685;padding:7px 12px;border-radius:20px;font-size:13px}#expand{position:absolute;right:3%;top:4%}#words{position:absolute;bottom:13%;text-align:center;width:100%;padding:0 4%;text-shadow:0 2px 14px #0009}#line{font-size:5.6cqw;font-weight:750;letter-spacing:.05em;color:var(--mint)}#nextLine{font-size:3.5cqw;margin-top:2%;font-weight:550}.panel,aside{padding:24px}h2,h3{margin:0 0 6px}h2{font-size:21px}h3{font-size:19px}.bar{margin:18px 0 8px;font-size:12px;font-variant-numeric:tabular-nums;color:#b5b6c6}input[type=range]{width:100%;min-width:0;accent-color:var(--mint);height:5px;cursor:pointer}.transport{display:grid;grid-template-columns:1fr auto 1fr}.tools{justify-content:center}#play{width:58px;height:58px;border-radius:50%}#play svg{width:27px;height:27px}.volume{max-width:142px;justify-self:end;gap:2px}.tabs{border-bottom:1px solid #30313b;display:flex;gap:24px;margin:4px 0 20px}.tabs button{padding:0 0 14px;color:var(--mut);border-radius:0;font-weight:600;font-size:17px}.tabs .active{color:white;border-bottom:3px solid var(--mint)}#search{background:#22232e;border-radius:12px;padding:0 14px;color:var(--mut)}input[type=search]{appearance:none;display:block;height:46px;min-width:0;flex:1;background:transparent;color:white;border:0;font:16px Arial,sans-serif}#list{margin:15px 0;max-height:410px;overflow:auto}.song{padding:13px 0;gap:4px}.song>button:first-child{text-align:left;justify-content:start;padding:0;gap:13px;flex:1;min-width:0}.cover{width:51px;height:51px;border-radius:10px;flex:none;position:relative;overflow:hidden;background:linear-gradient(#433980,#ff98a5)}.cover:before{content:"";position:absolute;top:10px;left:19px;width:16px;height:16px;border-radius:50%;background:#ffefbf;box-shadow:0 0 13px #fff}.cover:after{content:"";position:absolute;inset:0;background:#151535bc;clip-path:polygon(0 65%,25% 47%,63% 70%,100% 40%,100% 100%,0 100%)}b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:5px}.desc{min-width:0}.current b,#label i{color:var(--mint)}aside>.btn{width:100%;color:var(--mint)}p{color:#adaec2;line-height:1.7;font-size:14px}dialog{color:white;width:min(440px,92%);padding:25px}dialog::backdrop{background:#000a}#stage.big{position:fixed;inset:0;width:100%;height:100dvh;z-index:10}#stage.big #words{bottom:10%}#stage.big #line{font-size:min(6cqw,9vh)}#stage.big #nextLine{font-size:min(4cqw,6vh)}.big.idle button,.big.idle #label{opacity:0}.big.idle{cursor:none}#notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 22px;background:#38394a;border-radius:20px;z-index:12;width:max-content;max-width:95%}
-@media(max-width:860px){main{grid-template-columns:1fr;padding-bottom:20px}header{height:76px;gap:7px}header small,.volume input{display:none}header .btn{padding:9px;font-size:14px}.panel,aside{padding:16px}.transport,.tools{gap:4px}.transport button{padding:7px}#label{font-size:11px}strong{font-size:20px}#play{width:48px;height:48px}}
-[hidden]{display:none!important}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}a{color:var(--mint);text-decoration:none;white-space:nowrap;border-radius:12px}#stage{cursor:pointer}.online:has(iframe) #words{display:none}.big.online:has(iframe){padding-top:50px}.big.online iframe{top:50px;height:calc(100% - 50px)}.big.online #expand{top:2px;z-index:1;opacity:1;background:#111}.big.online #label{top:8px}.online #line{color:white;font-size:7cqw}#title{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#words{overflow-wrap:anywhere}#modes{display:flex;gap:4px;padding:4px;background:#0b0c12;border-radius:14px;margin-top:16px}#modes button{flex:1;font-size:15px}#modes[hidden]{display:none}#source{white-space:nowrap}#guideBox{margin-top:14px}#guideBox .row{flex-wrap:wrap;gap:6px}#guideBox input[type=range]{flex:1;min-width:75px}#guideBox small{display:block;margin-top:6px;line-height:1.5}#guideBox button{padding:8px;font-size:14px}#stage.roll:not(.big){aspect-ratio:auto}
-.roll:not(.big)::before{content:"";display:block;padding-top:max(200px,56.25%)}
-.roll:not(.big) iframe{height:max(200px,56.25cqw)}
-#strip{background:#11121c;padding:12px 5%;text-align:center;cursor:default;position:relative}
-#verse{height:6.4em;font-size:clamp(17px,3.1cqw,32px);overflow:hidden;mask-image:linear-gradient(transparent,#000 22% 78%,transparent)}
-#track{position:relative;transition:transform .28s ease-out}
-#track div{padding:.28em 0;color:#a6a6bf;line-height:1.22;text-wrap:balance}
-#track .now{color:var(--mint);font-weight:700}
-#strip footer{display:flex;justify-content:center;align-items:center;gap:8px;color:#a7a8bd;font-size:12px}
-#strip button{background:#292b39;padding:6px 10px}
-#stage.big.roll{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#05050a}
-.big.roll iframe{position:relative;grid-row:1;top:0;height:100%}
-.big.roll #strip{grid-row:2}
-.big.roll #verse{font-size:clamp(16px,min(3.6vw,4vh),54px)}
-.big.roll.idle #strip button{opacity:1}
-@media(max-height:540px){.big.roll #verse{height:3.6em}.big.roll #strip{padding:4px}.big.roll footer{display:none}}
-@media(prefers-reduced-motion:reduce){#track{position:relative;transition:none}}
-#smart{margin-top:14px;background:#10111a;border-radius:14px;padding:14px}
-#smart .row{flex-wrap:wrap;gap:8px}
-#smart small{display:block;line-height:1.55;margin-top:9px}
-#smart button{font-size:14px;padding:9px 12px}
-#micState{font-size:13px;color:var(--mint)}
-#micControls label{display:flex;align-items:center;gap:9px;font-size:13px;margin-top:12px}
-#micControls input,#meter{flex:1;min-width:48px;width:80px;accent-color:var(--mint)}
-header strong{letter-spacing:0}
-#strip footer{flex-wrap:wrap}
-#sync .row{flex-wrap:wrap}
-#sync .btn{font-size:14px;padding:10px}
-#notice{text-align:center}
-#guideBox input[type=range]{min-width:55px}
-@media(max-width:480px){
- header strong{font-size:17px}
- header .btn{font-size:13px;gap:5px;padding:9px 7px;white-space:nowrap}
- header>svg{width:26px}
- #modes button{padding:10px 4px;font-size:14px}
- #strip footer{gap:5px}
- #strip button{padding:6px}
- #strip{padding-inline:8px}
- #source{padding:9px}
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WanChang · Home Karaoke</title><meta name="application-name" content="WanChang TV English V2"><link rel="canonical" href="https://www.kevin-apps.com/ok/">
+<style id="style">
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#0c1018;--panel:#161c27;--line:#293240;--sub:#a1afc3;--mint:#75ead2;--gold:#ffcf8b;--lav:#c6b1ff}
+body{margin:0;background:var(--bg);color:#f2f6fb;font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main{width:min(1240px,94%);margin:auto}header,.row,button,.item,.fields label,summary{display:flex;align-items:center;gap:10px}
+header{height:82px;gap:12px}header strong{font-size:21px;letter-spacing:.5px}header small{padding-left:14px;border-left:1px solid var(--line)}
+svg{width:19px;height:19px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:38px;height:38px;color:var(--mint)}.push{margin-left:auto}button,input,select{font:inherit;color:inherit}
+button,select,input:not([type=range],[type=checkbox]){background:#232d3d;border:1px solid transparent;border-radius:10px;padding:9px 14px;max-width:100%}
+button{cursor:pointer;font-weight:550;justify-content:center;white-space:nowrap;transition:.15s}button:hover{background:#354258}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}
+button.main{color:#102625;background:var(--mint);font-weight:700}button.main:hover{background:#acf7e4}
+.flat{background:none;padding:7px;color:#c4ccdd}.thin{border-color:#3b4659;background:none}.small{font-size:13px;padding:6px 11px}small,.sub{color:var(--sub);font-size:13px}.mint,output{color:var(--mint)}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(355px,1fr);gap:18px;padding-bottom:35px}.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.box,dialog{border:1px solid var(--line);background:var(--panel);border-radius:18px;min-width:0}.pad{padding:18px 21px}.player{overflow:hidden}.stage{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:black;container-type:size}
+.stage canvas,.stage video,.veil{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}.stage canvas{object-fit:cover}
+.veil{background:linear-gradient(transparent 40%,#060d1a45 60%,#070d19ef)}
+.lines{position:absolute;left:5%;width:90%;bottom:8.8%;text-align:center;text-shadow:0 2px 8px #000b;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance}
+.current{font-size:4.5cqw;font-weight:750;color:white}.future{color:#c8d4e7;font-size:2.65cqw;margin-top:1.4cqw;min-height:1.3em;font-weight:500}
+#badge{position:absolute;top:16px;left:18px;display:flex;align-items:center;gap:7px;font-size:12px;color:#fff;background:#101724aa;padding:5px 11px;border-radius:20px}
+.dot{display:inline-block;vertical-align:middle;width:7px;height:7px;background:currentColor;border-radius:50%}
+h2,h3,p{margin:0}h2{font-size:18px;line-height:1.35}h3,summary{font-size:16px;font-weight:650}p{color:var(--sub);font-size:13px;line-height:1.75}
+.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.flex{flex:1;min-width:0}
+.transport{padding:17px 21px}.timeline{margin:13px 0 0;font-size:12px;color:var(--sub)}
+input[type=range]{min-width:0;flex:1;accent-color:var(--mint);margin:0;height:18px;cursor:pointer}input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;vertical-align:middle}
+#play{border-radius:50%;width:46px;height:46px;padding:0}#play svg{width:22px;height:22px}
+#list{margin-top:9px;max-height:265px;overflow:auto}.item{padding:9px 0;gap:7px}.item+.item{border-top:1px solid #ffffff0c}
+.item button:first-child{text-align:left;justify-content:flex-start;flex:1;min-width:0;padding:3px 1px;background:none}.item button:first-child:hover b,.active{color:var(--mint)}
+.item small,.item b{display:block;font-weight:450;text-overflow:ellipsis;overflow:hidden}.item b{font-size:14px;font-weight:600}.item small{font-size:12px;margin-top:3px}
+.cover{height:43px;width:43px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(145deg,#295674,#7bdace);color:white}
+.c1{background:linear-gradient(145deg,#752741,#e8806d)}.c2{background:linear-gradient(145deg,#13605e,#9da85f)}.c3{background:linear-gradient(145deg,#494994,#ab7eca)}
+.tabs{border-bottom:1px solid var(--line);gap:18px}.tabs button{font-size:15px;padding:4px 0 11px;border:none;border-radius:0;background:none;color:var(--sub)}.tabs .active{box-shadow:0 2px var(--mint);color:var(--mint)}
+#find{background:#0e141f;width:100%;margin-top:14px;padding:8px 12px}
+.status{font-size:12px;color:var(--mint);background:#203b3c;border-radius:7px;padding:4px 9px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0}.level{background:#313a4b;height:6px;border-radius:20px;overflow:hidden;margin:7px 0}.level i{height:100%;display:block;background:var(--mint);border-radius:20px}#vg{background:var(--lav)}#vp{color:var(--lav)}
+.fields label{margin-top:10px;font-size:13px}.fields label span{min-width:84px}.fields output{min-width:62px;text-align:right;font-size:13px}
+.sep{height:1px;background:var(--line);margin:16px 0}summary{cursor:pointer;list-style:none}summary:after{content:"＋";margin-left:auto;color:var(--sub)}details[open] summary:after{content:"－"}details p,details .row{margin-top:10px}
+.wrap{flex-wrap:wrap}.score{display:flex;gap:18px;margin:12px 0;align-items:center}.score strong{color:var(--lav);font-size:33px}.score div{flex:1}.score b{display:block;font-size:17px}
+dialog{color:inherit;padding:24px;width:min(510px,94%);max-height:90vh}dialog::backdrop{background:#060911c9;backdrop-filter:blur(5px)}dialog label{display:block;margin-top:14px}dialog input:not([type=checkbox]){width:100%;margin:5px 0}
+dialog p{margin:9px 0}input::file-selector-button{background:#42516b;color:white;border:none;border-radius:6px;padding:5px 9px;margin-right:10px}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:10px;background:#e6f7f5;color:#0e2029;z-index:10;max-width:92%;box-shadow:0 6px 24px #0008}
+#log{white-space:pre-line;font-size:13px;line-height:1.9;margin-top:9px}#help li{margin:10px 0} .tv{background:#000;overflow:hidden;cursor:none}.tv .stage{width:100vw;height:100vh}.tv .current{font-size:min(4.4cqw,8.4cqh)}.tv .future{font-size:min(2.75cqw,5cqh)}
+.tv #full{position:fixed;top:5%;right:4%;cursor:pointer;opacity:0;transition:opacity .25s}.tv.show{cursor:auto}.tv.show #full,.tv #full:focus-visible{opacity:1}
+@media(max-width:900px){main{grid-template-columns:1fr}header small,#connection{display:none}header{height:68px}.stack{gap:12px}.pad,.transport{padding:15px}.row{gap:8px}header strong{font-size:18px}.logo{width:32px}.transport h2{font-size:16px}#helpBtn{font-size:0;gap:0}.transport .row{gap:5px}}
+@media(max-width:540px){.transport>.row:first-child{flex-wrap:wrap}.transport>.row:first-child>div{flex-basis:100%}.transport #again{margin-left:auto}.transport #next{margin-right:auto}.levels{gap:10px}header{gap:7px}header button{padding:8px}.small{padding:6px 9px}}
+.award{position:absolute;inset:0;z-index:3;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 40%,#26535fdd,#0b1224fa 82%);color:#8aeddc;isolation:isolate;font-weight:650}
+.award.tier1{background:radial-gradient(ellipse at 50% 40%,#573e92ec,#171536fc 80%);color:#e4cbff}
+.award.tier2{background:radial-gradient(ellipse at 50% 35%,#643926ed,#231324f7 65%,#120e22fd);color:#ffd685}
+.award canvas{object-fit:cover;z-index:-1}.whose{position:absolute;top:6%;font-size:min(2.25cqw,4cqh);color:#fdf6ee;max-width:88%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.prize{font-size:7cqh;display:grid;place-items:center;height:13cqh;margin-top:-10cqh;filter:drop-shadow(0 0 1.7cqh #ffc0615a)}
+.prize svg{width:19cqh;height:12cqh;overflow:visible}
+.number{position:relative;line-height:1.03;font-size:31cqh;letter-spacing:-.04em;font-family:"Segoe UI",Arial,sans-serif}
+.number strong{background:linear-gradient(#fff 18%,currentColor 88%);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .6cqh 2cqh #0004)}
+.number span{position:absolute;right:-10cqh;bottom:3.8cqh;font-size:5cqh;letter-spacing:0}
+.number.standby{font-size:13cqh;margin:8cqh 0;letter-spacing:.05em}
+.cheers{color:#fff;font-size:6cqh;letter-spacing:.035em;margin-top:1cqh}
+.upnext{position:absolute;bottom:6%;max-width:90%;display:flex;align-items:center;gap:3cqh;color:#fdf7ff;font-size:min(2.95cqw,5.1cqh)}
+.up{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.seconds{flex-shrink:0;color:white;padding:.1em .68em;border-radius:2em;background:#ffffff20;font-size:.87em}
+.remaining{position:absolute;bottom:0;left:0;height:.8cqh;width:100%;background:currentColor;transform-origin:left}
+#breakOptions select{padding:5px 8px;font-size:13px}#breakOptions{margin-top:12px}#breakOptions button{font-size:12px}
+#skip{color:var(--mint)}.tv #full{z-index:5}
+@media(prefers-reduced-motion:no-preference){
+.award .prize,.award .number{animation:rise .55s cubic-bezier(.2,.9,.25,1.3) both}
+.award .cheers{animation:rise .4s .24s ease-out both}
+@keyframes rise{from{transform:translateY(2cqh) scale(.8);opacity:0}to{transform:none;opacity:1}}
 }
-@media(max-width:390px){header .btn svg{display:none}}
-@media(max-width:350px){header>svg{display:none}}
+.stage:has(.award) .lines,.stage:has(.award) #badge{visibility:hidden}
+@media(max-width:900px){header #helpBtn{margin-left:auto}}
+@media(max-width:380px){.score{gap:9px}.levels{font-size:12px}.tabs button{font-size:13px}.tabs{gap:11px}header strong{font-size:16px}#breakOptions .row{gap:5px}.pad{padding:13px}}
+.classic{color:var(--mint);font-size:14px;white-space:nowrap;text-decoration:none;border-bottom:1px solid #75ead255}
+.classic:hover,.classic:focus-visible{border-color:currentColor}
+@media(max-width:540px){.logo{display:none}header{gap:7px}header strong{letter-spacing:0;font-size:16px}.classic{font-size:13px}#tv{font-size:13px;gap:5px}}
+@media(max-width:360px){#tv svg{display:none}#helpBtn{padding:3px}header strong{font-size:15px}}
 </style>
-<header><i data-i="wave"></i><strong>WanChang</strong><small>Home Karaoke</small><button class="btn push" id="cast"><i data-i="cast"></i>Cast to TV</button><button class="mint btn" id="tv"><i data-i="tv"></i>Full screen</button></header>
-<main><section><div id="stage"><canvas width="1600" height="900"></canvas><video playsinline hidden></video><div class="shade"></div><span id="label"></span><button id="expand" title="Toggle full screen"><i data-i="expand"></i></button><div id="words"><div id="line"></div><div id="nextLine"></div></div><div id="strip" hidden><div id="verse"><div id="track"></div></div><footer><button id="sooner">0.5s earlier</button><span id="delta"></span><button id="laterLine">0.5s later</button><a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a></footer></div></div>
-<div class="panel"><div class="row"><div style="min-width:0"><h2 id="title"></h2><small id="artist"></small></div><a class="push btn" id="source" target="_blank" rel="noopener">YouTube ↗</a><button class="push btn" id="lyrics"><i data-i="lyric"></i>Lyrics</button></div>
-<div id="modes" role="group" aria-label="Playback mode" hidden><button id="vocal">Original + lyrics</button><button id="backing">Instrumental</button></div><div id="smart" hidden><div class="row"><button class="btn" id="listen" aria-pressed="false">Enable Smart Volume</button><span id="micState" role="status"></span></div><div id="micControls" hidden><label>Microphone<meter min="0" max="60" id="meter"></meter></label><label>Sensitivity<input type="range" id="sensitivity" min="0" max="100" value="50"></label><label>Volume while singing<input type="range" id="depth" min="5" max="90" step="5" value="35"><output id="depthText">35%</output></label></div><small id="scope"></small></div><div id="guideBox"><div class="row"><button class="btn" id="importGuide">+ Guide vocal</button><input type="file" id="guideFile" accept="audio/*" hidden><input aria-label="Guide vocal volume" id="level" type="range" min="0" max="100" value="15"><output id="percent">15%</output></div><small id="hint"></small><div id="align" class="row" hidden><button id="earlier">0.1s earlier</button><small id="offset"></small><button id="later">0.1s later</button><button id="clearGuide">Remove</button></div></div><div class="row bar"><span id="time">00:00</span><input aria-label="Playback position" type=range id="seek" min="0" step=".01" value="0"><span id="duration"></span></div>
-<div class="transport"><button style="justify-self:start" id="repeat" title="Repeat song"><i data-i="repeat"></i></button><div class="tools"><button id="prev" title="Previous song"><i data-i="prev"></i></button><button class="mint" id="play" title="Play or pause"></button><button id="next" title="Next song"><i data-i="next"></i></button></div><div class="row volume"><button id="mute" title="Mute or unmute"></button><input aria-label="Volume" id="volume" type=range min=0 max=1 step=".01" value=".8"></div></div></div></section>
-<aside><div class="tabs"><button class="active" id="library">Library</button><button id="queue">Queue (0)</button></div><div class="row" id="search"><i data-i="search"></i><input type="search" placeholder="Search songs" aria-label="Search songs"></div><div id="list"></div><button class="btn" id="add"><i data-i="plus"></i>Import songs</button><input hidden type=file multiple accept="audio/*,video/*,.lrc" id="files"><p>Choose a song and a matching LRC file with the same name, or a video with subtitles. Files stay on this device. Select them again after refreshing.</p></aside></main>
-<dialog id="help"><div class="row"><h3>Cast to TV</h3><button class="push" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div><p>Connect your device and TV to the same Wi-Fi network. Choose a method below, play a song and select Full screen.</p><b>iPhone / iPad</b><p>Open Control Center, tap Screen Mirroring and select your AirPlay TV or Apple TV. Turn your device sideways for a wider view.</p><b>Chrome on desktop</b><p>Open the Chrome menu, choose Cast and select your Google Cast device. Cast the current tab to include scrolling lyrics. You can also connect via HDMI.</p><small>Screen mirroring shows your entire screen. Tap a local video to pause or resume, or use the YouTube controls. Exit full screen at the top right.</small></dialog>
-<dialog id="sync"><div class="row"><h3>Lyric timing</h3><button class="push" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div><p>Adjust when the lyrics appear relative to the music.</p><div class="row"><button class="btn" id="early">0.5s earlier</button><span id="delay"></span><button class="btn" id="late">0.5s later</button></div><p></p><button class="btn" id="attach">Choose an LRC file for this song</button><input hidden type=file accept=".lrc" id="lrc"></dialog><div hidden id="notice"></div>
-<script src="app.js?v=en10"></script><script async src="https://www.youtube.com/iframe_api"></script></html>
+<header><svg class="logo" viewBox="0 0 40 40" stroke-width="4"><path d="M3 17v6M10 10v20M17 4v32M24 12v16M31 8v24M38 17v6"/></svg><strong>WanChang</strong><small>Home Karaoke</small>
+<a class="classic" href="./classic.html" target="_blank" rel="noopener" title="Open the previous player in a new tab">Classic ↗</a><span class="push sub" id="connection">TV window closed</span><button class="flat" id="helpBtn" data-icon="help">How to use</button><button class="main" id="tv" data-icon="tv">Open TV</button></header>
+<main>
+<div class="stack">
+<section class="box player">
+<div class="stage" id="preview"><canvas width="1280" height="720"></canvas><video hidden playsinline muted></video><div class="veil"></div><div class="lines"><div class="current"></div><div class="future"></div></div><div id="badge"><i class="dot mint"></i>TV preview</div></div>
+<div class="transport">
+<div class="row"><div class="flex"><h2 class="clip" id="title">Winter Soundcheck</h2><small id="artist">Original music · Spoken guide · 20 s</small></div>
+<button id="again" class="flat" title="Restart" aria-label="Restart" data-icon="restart"></button><button class="main" id="play" aria-label="Play" data-icon="play"></button><button id="next" class="flat" title="Next song" aria-label="Next song" data-icon="next"></button>
+</div>
+<div class="row" style="justify-content:center"><span id="breakInfo" class="mint" aria-live="polite" hidden></span><button hidden class="thin small" id="skip">Play next now</button></div><div class="row timeline"><span id="clock">00:00</span><input id="seek" aria-label="Playback position" type="range" value="0" max="20" step=".01"><span id="dur">00:20</span></div>
+</div></section>
+<section class="box pad">
+<div class="row wrap"><h3>Smart Volume</h3><span id="state" class="status">Ready</span><label class="push"><input type="checkbox" checked id="auto"> Auto-lower guide</label></div>
+<div class="levels"><div><div class="row">Backing level <b class="push mint" id="bp">70%</b></div><div class="level"><i id="bg"></i></div></div><div><div class="row">Guide level <b class="push" id="vp">80%</b></div><div class="level"><i id="vg"></i></div></div></div>
+<div class="row wrap"><button class="main" id="demo" data-icon="wave">Try demo</button><button class="thin" id="mic" data-icon="mic">Enable mic</button><button class="small flat" id="cal" disabled>Calibrate · 5 s</button><span id="db" class="push sub">Mic off</span></div>
+<p style="margin-top:11px" id="hint">Select Try demo. A brief noise at 2 s should leave the guide unchanged. From 6 to 11 s, listen for the guide to drop, then return.</p>
+</section>
+<details class="box pad fields" id="mixer"><summary>Volume & sync</summary>
+<label><span>Backing</span><input type="range" id="bed" value="70"><output></output></label>
+<label><span>Guide vocal</span><input type="range" id="voice" value="80"><output></output></label>
+<label><span>While singing</span><input type="range" id="depth" min="0" max="90" step="5" value="20"><output></output></label>
+<label><span>Mic threshold</span><input type="range" id="limit" min="-60" max="-12" value="-35"><output></output></label>
+<label><span>Vocal offset</span><input type="range" id="voff" min="-3000" max="3000" step="10" value="0"><output></output></label>
+<label><span>Lyric offset</span><input type="range" id="loff" min="-3000" max="3000" step="10" value="0"><output></output></label>
+<label><span>Video offset</span><input type="range" id="moff" min="-3000" max="3000" step="10" value="0"><output></output></label>
+<label><span>Scoring delay</span><input type="range" id="lag" min="0" max="600" step="10" value="100"><output></output></label>
+<p>Positive offsets delay playback. Negative offsets bring it forward. Raise the mic threshold to reduce false triggers. Scoring delay compensates for the time between TV output and mic input. Changing vocal offset or scoring delay resets the score.</p>
+<div class="row wrap"><button id="reset" class="small">Reset settings</button><span class="sub" id="sync">Both tracks share one clock</span></div>
+</details>
+</div>
+<div class="stack">
+<section class="box pad">
+<div class="tabs row"><button id="lib" class="active">Library</button><button id="queue">Queue 0</button><button class="small push" id="add" data-icon="plus">Import</button></div>
+<input id="find" type="search" placeholder="Search songs or artists" aria-label="Search songs or artists">
+<div id="list"></div>
+<p>Select a title to play it or + to queue it. Link your own files to the Christmas titles. For the original song list, open Classic.</p>
+</section>
+<section class="box pad"><div class="row"><h3>Singer score</h3><span class="sub push" id="rule">Speaking practice</span></div>
+<div class="score"><strong id="score">—</strong><div><small>Pitch</small><b id="pitch">—</b></div><div><small>Timing</small><b id="timing">—</b></div><div><small>Coverage</small><b id="coverage">—</b></div></div>
+<p id="reason">Enable the mic and speak along. The spoken demo measures timing and coverage only.</p><p class="mint clip" id="previous"></p>
+<div id="breakOptions"><div class="row wrap"><label>Song break <select id="gap" aria-label="Song break"><option value="5">5 s</option><option value="8" selected>8 s</option><option value="12">12 s</option></select></label>
+<label class="push"><input type="checkbox" id="sfx" checked> Celebration sounds</label></div>
+<div class="row wrap" style="margin-top:10px"><small>Preview</small><button class="small" data-points="82">82 pts</button><button class="small" data-points="90">90 · Confetti</button><button class="small" data-points="98">98 · Fireworks</button></div>
+</div>
+</section>
+<details class="box pad" id="tests"><summary>Audio & room tests</summary>
+<p>Run the demo offline to compare the backing and guide levels. The self-test uses simulated input and leaves your mic off.</p>
+<div class="row wrap"><button class="small" id="test">Run self-test</button><button class="small thin" id="room">Test TV bleed · 10 s</button></div>
+<div id="log" aria-live="polite"></div><p id="roomResult">For the TV bleed test, enable the mic, play a song and stay quiet. The test counts how often the TV speakers trigger the mic.</p>
+</details>
+<div class="pad" style="padding-top:0"><p>Mic audio stays on this device. No recording or monitoring.<br>Closing the page clears imported songs and scores.</p></div>
+</div></main>
+<dialog id="importer"><form id="form"><div class="row"><h2>Import a song</h2><button type="button" class="flat push" id="close" aria-label="Close">✕</button></div>
+<p>Choose files you have permission to use. The backing stays at a fixed level, with or without a separate guide vocal.</p>
+<label>Song title<input id="name" maxlength="100" placeholder="Defaults to the backing file name"></label>
+<label>Backing audio · Required<input required id="music" type="file" accept="audio/*"></label>
+<label>Isolated vocal · Match the arrangement and intro<input id="vocal" type="file" accept="audio/*"></label>
+<label>Music video · Muted automatically<input id="movie" type="file" accept="video/*"></label>
+<label>Timed lyrics · UTF-8 LRC, SRT or VTT<input id="lyric" type="file" accept=".lrc,.srt,.vtt"></label>
+<p id="error" style="color:var(--gold)"></p><button class="main" id="save" style="width:100%">Add to library</button></form></dialog>
+<dialog id="help"><div class="row"><h2>Home TV setup</h2><button class="flat push" id="done">✕</button></div>
+<ol><li>Connect your TV with HDMI. Press Win + P, choose Extend and set the TV as your sound output.</li><li>Select Open TV, drag the new window to your TV and double-click the picture for full screen. Keep the controller visible on your computer. Allow pop-ups if prompted.</li><li>Try the demo, then enable your mic. Play at your usual volume, stay quiet and select Calibrate. Run the 10-second TV bleed test. If it triggers, move the mic closer to your mouth and away from the TV, or raise the mic threshold.</li><li>Import a backing track, matching isolated vocal, video and timed lyrics. Audio-only songs use the winter scene. Skip the lyrics file if your video already has captions.</li></ol>
+<h3>Between songs</h3><p>Both screens show your score when a song ends. Up to 85 points earns a thank you, 86–95 adds confetti and applause, and 96–100 brings a crown, fireworks and cheers. You can turn off celebration sounds. With no score, only the next song appears. Skipping a song bypasses the results.</p><p>The default break lasts 8 seconds. The next queued song starts automatically. Choose Play next now to start sooner. Previewing a celebration pauses playback and leaves your score and queue intact. Press Play to resume.</p>
+<h3>How scoring works</h3><p>For fun, the app compares your mic to the guide about every 40 ms. Pitch allows octave differences. Timing rewards overlap between your voice and the guide. Coverage measures how much of the guide you sang. Your score combines 70% pitch and 30% timing, multiplied by the square root of coverage. Speaking practice scores timing only. Seeking starts a new score.</p>
+<p>Talking and TV bleed can affect scoring. Set the guide to zero to mute it while keeping the reference for scoring. The mic detects and scores your voice without amplifying it. Hiding the controller tab turns the mic off.</p>
+<p><a href="./classic.html" target="_blank" rel="noopener" style="color:var(--mint)">Open the Classic player and original library ↗</a></p><p>Sound generated the original instrumental, spoken guide, applause and cheers. These clips are included with the player. Imported files and queues stay in this session.</p></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict'
+const $=x=>document.getElementById(x), n=x=>+$(x).value, txt=(x,v)=>{if($(x).textContent!==String(v))$(x).textContent=v}
+const paths={play:'M6 4L19 12 6 20Z',pause:'M8 5V19M16 5V19',restart:'M4 11a8 8 0 1 1 2 7M4 4v7h7',next:'M5 5l10 7L5 19zM19 5v14',wave:'M3 10v4M7 6v12M12 3v18M17 7v10M21 10v4',tv:'M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M8 21h8',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1M12 17h.01',plus:'M5 12h14M12 5v14',cross:'M6 6l12 12M6 18 18 6',mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 1 1-6 0ZM5 11a7 7 0 1 0 14 0M12 18v3M9 21h6',note:'M9 17V6l11-3v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0'}
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'" '+(k==='play'?'fill="currentColor"':'')+'/></svg>'}
+document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
+let toastTimer
+function note(s){clearTimeout(toastTimer);txt('toast',s);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
+$('helpBtn').onclick=()=>$('help').showModal();$('done').onclick=()=>$('help').close()
+const demo={name:'Winter Soundcheck',by:'Original music · Spoken guide · 20 s',example:true,lines:[[0, "Welcome to family karaoke."], [2.94, "Listen to the music behind my voice."], [5.78, "Now try holding a steady sound."], [8.49, "My voice should get much softer."], [11.31, "Take a breath and listen again."], [14.09, "The music stays at the same level."], [16.94, "Ready for one more round?"]]}
+let songs=[demo,{name:'All I Want for Christmas Is You',by:'Mariah Carey',empty:true},{name:'Feliz Navidad',by:'José Feliciano',empty:true}],q=[],cur=demo,inQueue=false,editing=null
+function list(){
+ txt('queue','Queue '+q.length);$('lib').classList.toggle('active',!inQueue);$('queue').classList.toggle('active',inQueue)
+ let l=$('list');l.replaceChildren()
+ for(let s of (inQueue?q:songs).filter(s=>(s.name+' '+s.by).toLowerCase().includes($('find').value.trim().toLowerCase()))){
+  let d=document.createElement('div');d.className='item'
+  let included=q.includes(s),op=s.empty?'Link files':included?'Remove from queue':'Add to queue'
+  d.innerHTML='<button><span class="cover c'+Math.min(3,songs.indexOf(s))+'">'+icon(s===cur?'wave':'note')+'</span><span class="flex"><b></b><small></small></span></button><button class="flat">'+(s.empty?'Link files':icon(included?'cross':'plus'))+'</button>'
+  let name=d.querySelector('b');name.textContent=s.name;name.classList.toggle('active',s===cur)
+  d.querySelector('small').textContent=s.by+(s.empty?' · Files needed':'')
+  d.firstChild.onclick=()=>s.empty?add(s):choose(s)
+  d.lastChild.title=op;d.lastChild.setAttribute('aria-label',op+' '+s.name)
+  d.lastChild.onclick=()=>{if(s.empty)return add(s);if(included)q.splice(q.indexOf(s),1);else q.push(s);list()}
+  l.append(d)
+ }
+ if(!l.childElementCount)l.textContent=inQueue?'No matching songs in the queue':'No songs found'
+}
+for(let k of ['lib','queue'])$(k).onclick=()=>{inQueue=k==='queue';$('find').value='';list()}
+$('find').oninput=list
+function add(s){editing=s;$('form').reset();$('name').value=s?.name||'';txt('error','');$('importer').showModal()}
+$('add').onclick=()=>add(null);$('close').onclick=()=>$('importer').close()
+function parseLyrics(str){
+ let lines=[],offset=+(str.match(/\[offset:([+-]?\d+)\]/i)?.[1]||0)/1000
+ for(let line of str.split(/\r?\n/))for(let x of line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))lines.push([60*x[1]+Number(x[2])-offset,line.replace(/\[.*?\]/g,'').trim()])
+ if(!lines.length){
+  let sec=s=>s.replace(',','.').split(':').reduce((a,b)=>60*a+Number(b),0)
+  for(let block of str.replace(/\r/g,'').split(/\n\s*\n/)){let m=block.match(/([\d:.,]+)\s*-->\s*([\d:.,]+)[^\n]*\n([\s\S]+)/);if(m&&isFinite(sec(m[1])))lines.push([sec(m[1]),m[3].replace(/<[^>]+>/g,'').trim(),sec(m[2])])}
+ }
+ return lines.sort((a,b)=>a[0]-b[0])
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ let b=$('music').files[0],v=$('vocal').files[0],m=$('movie').files[0],l=$('lyric').files[0],name=$('name').value.trim()||b.name.replace(/\.[^.]+$/,'')
+ if(v&&v.name===b.name&&v.size===b.size)return txt('error','Choose different files for the backing and guide.')
+ let lines=[]
+ try{if(l){lines=parseLyrics(await l.text());if(!lines.length)throw Error()}}catch{return txt('error','No valid timestamps found. Check the lyric format and encoding.')}
+ let s={name,by:(editing?editing.by+' · ':'')+(v?'Dual track':'Single track')+(m?' · Video':'')+(lines.length?' · Lyrics':''),b,v,url:m?URL.createObjectURL(m):null,lines}
+ if(editing)songs[songs.indexOf(editing)]=s;else songs.push(s)
+ $('importer').close();$('lib').click();note('Added to your library. Select the title to play.')
+}
+// One Web Audio timeline drives both stems, subtitles and silent video.
+const raw=['./wc-backing-v2.mp3','./wc-guide-v2.mp3']
+let ctx,bedGain,vocalGain,nodes=[],cache,buf=null,playing=false,loading=false,token=0,startAt=0,pos=0,sim=false,drag=false
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
+function init(){
+ if(!ctx){ctx=new AudioContext();bedGain=ctx.createGain();vocalGain=ctx.createGain()
+ // Fixed headroom avoids a compressor changing the backing when the guide gets louder.
+ let out=ctx.createGain();out.gain.value=.49;out.connect(ctx.destination);bedGain.connect(out);vocalGain.connect(out);mix(true)}
+ return ctx.resume()
+}
+async function loadClip(path){
+ const response=await fetch(path,{credentials:'omit'})
+ if(!response.ok)throw new Error('Audio unavailable')
+ return ctx.decodeAudioData(await response.arrayBuffer())
+}
+function samples(){
+ return cache??=Promise.all(raw.map(loadClip)).catch(err=>{cache=null;throw err})
+}
+async function decode(s){
+ if(s.example)return samples()
+ return Promise.all([s.b,s.v].map(async f=>f?ctx.decodeAudioData(await f.arrayBuffer()):null))
+}
+function schedule(c,tracks,gains,at,from,offset){
+ let sources=[]
+ tracks.forEach((b,i)=>{
+  if(!b)return
+  let t=from-(i?offset:0);if(t>=b.duration)return
+  let src=c.createBufferSource();src.buffer=b;src.connect(gains[i]);src.start(at+Math.max(0,-t),Math.max(0,t));sources.push(src)
+ })
+ return sources
+}
+function clock(){return playing?clamp(Math.max(pos,ctx.currentTime-startAt),0,buf[0].duration):pos}
+function stopNodes(){for(let a of nodes){try{a.stop()}catch{}a.disconnect()}nodes=[]}
+function controls(){
+ document.querySelectorAll('[data-points]').forEach(b=>b.disabled=loading); $('seek').disabled=loading||!buf; $('again').disabled=loading; $('next').disabled=loading;
+ $('play').innerHTML=icon(playing?'pause':'play');$('play').ariaLabel=playing?'Pause':'Play';$('play').disabled=loading
+ $('demo').innerHTML=icon('wave')+(sim?'Exit demo mode':'Try demo')
+ $('auto').disabled=!(cur.example||cur.v)||sim;$('limit').disabled=sim;for(let id of ['voice','depth','voff','lag'])$(id).disabled=!(cur.example||cur.v)
+ $('cal').disabled=!mic||sim||!playing||!!cal||!!room
+}
+function pause(end=false){
+ pos=clock();playing=false;stopNodes();resetGate();cancelMeasurements();controls();videoSync(true)
+ if(end){pos=buf[0].duration;return scoreUI(true)}
+}
+function begin(){
+ removeBreak()
+ if(!buf)return
+ if(pos>=buf[0].duration-.005){pos=0;clearScore()}
+ stopNodes();resetGate()
+ let at=ctx.currentTime+.045;startAt=at-pos
+ nodes=schedule(ctx,buf,[bedGain,vocalGain],at,pos,n('voff')/1000)
+ playing=true;controls();videoSync(true)
+}
+async function choose(s,simulate=false){
+ removeBreak()
+ const id=++token
+ pause();sim=simulate;loading=true;drag=false;controls();txt('state','Loading')
+ try{
+  await init();if(id!==token)return
+  const tracks=await decode(s);if(id!==token)return
+  cur=s;buf=tracks;pos=0;loading=false
+  if(sim){$('auto').checked=true;for(let k of ['bed','voice','depth'])$(k).value=$(k).defaultValue}
+  for(let k of ['voff','loff','moff'])$(k).value=sim?0:s[k]||0
+  settings();q=q.filter(x=>x!==s);list();clearScore()
+  $('seek').max=buf[0].duration;txt('dur',fmt(Math.round(buf[0].duration)));txt('title',s.name);txt('artist',s.by)
+  if(buf[1]&&Math.abs(buf[0].duration-buf[1].duration)>.5)note('The tracks differ by more than 0.5 s. Check the arrangement and intro.')
+  mountVideo();begin()
+ }catch(e){if(id===token){loading=false;sim=false;controls();note(s.example?'Could not load the soundcheck. Check your connection and try again.':'Cannot decode this audio. Try an MP3 or WAV supported by your browser.')}}
+}
+function next(manual){
+ removeBreak()
+ const wasSim=sim,result=pause(!manual);sim=false;controls();if(wasSim)clearScore()
+ if(!manual&&!wasSim&&(result||q.length)){startBreak(result);return}
+ if(!wasSim&&q.length)return choose(q[0])
+ if(manual){let pool=songs.filter(s=>!s.empty);choose(pool[(pool.indexOf(cur)+1)%pool.length])}
+}
+$('play').onclick=async()=>{if(playing)return pause();if(!buf)return choose(cur);await init();begin()}
+$('again').onclick=()=>choose(cur,sim);$('next').onclick=()=>next(true)
+$('demo').onclick=()=>{if(sim){sim=false;resetGate();controls();clearScore();return}stopMic();choose(demo,true)}
+function seek(t){if(!buf||loading)return;removeBreak();let resume=playing;pause();pos=clamp(t,0,buf[0].duration);clearScore();if(resume)begin();else videoSync(true)}
+$('seek').oninput=()=>{drag=true;txt('clock',fmt(n('seek')))}
+$('seek').onchange=()=>{drag=false;let t=n('seek');if(!buf){$('seek').value=0;return}seek(t)}
+// Gate uses elapsed time, a lower release threshold and a short hangover.
+class Gate{
+ constructor(){this.open=false;this.since=null;this.until=-1;this.count=0}
+ feed(t,db,limit){
+  if(!this.open){
+   if(db>limit){if(this.since===null)this.since=t;if(t-this.since>=.11999){this.open=true;this.count++;this.until=t+.65}}
+   else this.since=null
+  }else if(db>limit-4)this.until=t+.65
+  else if(t>=this.until){this.open=false;this.since=null}
+  return this.open
+ }
+}
+let gate=new Gate(),mic=null,asking=false,request=0,cal=null,room=null,db=-96,lastTarget=-1,lastBed=-1
+function resetGate(){gate=new Gate();mix(true)}
+function mix(immediate=false){
+ let b=n('bed')/100,v=(cur.v||cur.example)?n('voice')/100:0
+ if($('auto').checked&&gate.open&&!cal&&!room)v*=n('depth')/100
+ if(!ctx)return
+ let t=ctx.currentTime
+ if(b!==lastBed||immediate){bedGain.gain.cancelScheduledValues(t);bedGain.gain.setValueAtTime(b,t);lastBed=b}
+ if(v!==lastTarget||immediate){
+  let a=vocalGain.gain,prev=a.value;a.cancelScheduledValues(t);a.setValueAtTime(immediate?v:prev,t)
+  if(!immediate)a.linearRampToValueAtTime(v,t+(v<prev ? .09 : .45))
+  lastTarget=v
+ }
+}
+function settings(){
+ document.querySelectorAll('.fields input').forEach(i=>i.nextElementSibling.textContent=i.value+(['bed','voice','depth'].includes(i.id)?'%':i.id==='limit'?' dB':' ms'))
+ mix()
+}
+for(let el of document.querySelectorAll('.fields input')){el.oninput=settings;el.onchange=()=>{
+ if(['voff','loff','moff'].includes(el.id))cur[el.id]=+el.value
+ if(el.id==='voff'&&buf)seek(clock())
+ if(el.id==='moff')videoSync(true)
+ if(el.id==='lag')clearScore()
+}}
+$('auto').onchange=()=>mix()
+$('reset').onclick=()=>{for(let a of document.querySelectorAll('.fields input'))a.value=a.defaultValue;cur.voff=cur.loff=cur.moff=0;$('auto').checked=true;settings();seek(clock())}
+function cancelMeasurements(){if(room)txt('roomResult','Test interrupted. Restart with at least 10 seconds left.');room=cal=null;controls()}
+function stopMic(){
+ request++;asking=false
+ if(mic){mic.src.disconnect();mic.stream.getTracks().forEach(t=>t.stop());mic=null}
+ $('mic').innerHTML=icon('mic')+'Enable mic';cancelMeasurements();resetGate();controls();scoreUI()
+}
+$('mic').onclick=async()=>{
+ if(mic||asking)return stopMic()
+ if(sim){sim=false;resetGate();clearScore();controls()}
+ if(!navigator.mediaDevices?.getUserMedia)return note('Open the page in Chrome or Edge over HTTPS, localhost or as a local file.')
+ let id=++request;asking=true;txt('mic','Cancel request')
+ try{
+  await init()
+  if(id!==request)return
+  let stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false},video:false})
+  if(id!==request||document.hidden){stream.getTracks().forEach(t=>t.stop());if(id===request)stopMic();return}
+  let src=ctx.createMediaStreamSource(stream),filter=ctx.createBiquadFilter(),a=ctx.createAnalyser()
+  filter.type='highpass';filter.frequency.value=75;a.fftSize=ctx.sampleRate>56000?4096:2048
+  src.connect(filter).connect(a)
+  mic={stream,src,a,data:new Float32Array(a.fftSize)};asking=false
+  stream.getAudioTracks()[0].onended=()=>{if(mic?.stream===stream){stopMic();note('Microphone disconnected')}}
+  $('mic').innerHTML=icon('mic')+'Disable mic';controls();clearScore()
+ }catch(e){if(id===request){stopMic();note(e.name==='NotAllowedError'?'Microphone permission denied. You can still try the demo.':'Microphone unavailable. Check the selected input device.')}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mic||asking))stopMic()})
+window.addEventListener('pagehide',()=>{stopMic();if(tv&&!tv.closed)tv.close()})
+$('cal').onclick=()=>{if(!playing||!mic||room||cal)return;if(buf[0].duration-clock()<5.2)return note('Restart the song to allow 5 seconds for calibration.');cal={start:ctx.currentTime,data:[]};resetGate();controls()}
+$('room').onclick=()=>{
+ if(!mic||!playing||sim)return note('Enable the mic and start playback. Stay quiet during the test.')
+ if(room||cal)return note('Wait for the current test to finish.')
+ if(buf[0].duration-clock()<10.2)return note('Less than 10 seconds left. Restart the song first.')
+ room={start:ctx.currentTime};resetGate();controls()
+}
+function rms(a){let sum=0;for(let x of a)sum+=x*x;return 10*Math.log10(sum/a.length+1e-10)}
+function sample(){
+ if(mic){mic.a.getFloatTimeDomainData(mic.data);db=rms(mic.data)}
+ if(!playing||ctx.state!=='running'||(!mic&&!sim)){if(gate.open||gate.since!==null)resetGate();return}
+ let t=clock(),now=ctx.currentTime
+ if(sim)db=(t>=2&&t<2.08)||(t>=6&&t<11)?-18:-57
+ if(cal){
+  cal.data.push(db)
+  if(now-cal.start>=5){
+   let sorted=cal.data.sort((a,b)=>a-b),floor=sorted[Math.floor(sorted.length*.95)]
+   $('limit').value=clamp(Math.round(floor+7),-52,-12);cal=null;settings();controls()
+   note('Calibration complete. Mic threshold '+n('limit')+' dB. '+(floor>-19?'The room is loud. Lower the TV volume.':''))
+  }
+  return
+ }
+ gate.feed(now,db,sim?-35:n('limit'));mix()
+ if(room){
+  txt('roomResult','Stay quiet · '+Math.max(0,Math.ceil(10-now+room.start))+' s · Triggers '+gate.count+' ')
+  if(now-room.start>=10){
+   txt('roomResult','TV triggers in 10 s · '+gate.count+'. '+(gate.count?'Raise the threshold or lower the TV volume and test again.':'No false triggers detected at this volume.'))
+   room=null;resetGate();controls()
+  }
+ }else if(mic&&!sim&&buf[1])scoreFrame(t)
+}
+setInterval(sample,40)
+// Normalized autocorrelation on a short downsampled window, with interpolated peak.
+function fundamental(a,sr){
+ let step=Math.max(1,Math.floor(sr/11025)),rate=sr/step,N=Math.floor(a.length/step)
+ const x=new Float32Array(N);let mean=0
+ for(let i=0;i<N;i++){let sum=0;for(let j=0;j<step;j++)sum+=a[i*step+j];mean+=x[i]=sum/step}
+ mean/=N;for(let i=0;i<N;i++)x[i]-=mean
+ let low=Math.floor(rate/900),high=Math.min(Math.ceil(rate/75),Math.floor(N*.47)),ac=new Float32Array(high+2)
+ for(let k=low-1;k<=high+1;k++){
+  let p=0,q=0,r=0
+  for(let j=0;j<N-k;j++){let u=x[j],v=x[j+k];p+=u*v;q+=u*u;r+=v*v}
+  ac[k]=p/Math.sqrt(q*r+1e-18)
+ }
+ let best=0
+ for(let k=low;k<=high;k++)if(ac[k]>=.69&&ac[k]>ac[k-1]&&ac[k]>=ac[k+1]&&ac[k]>ac[best]+.085)best=k
+ if(!best)return 0
+ return rate/(best+.5*(ac[best-1]-ac[best+1])/(ac[best-1]-2*ac[best]+ac[best+1]))
+}
+let sc
+function clearScore(){sc={ref:0,sung:0,hit:0,points:0,pairs:0};scoreUI()}
+function credit(a,b){
+ sc.ref+=+!!a;sc.sung+=+!!b
+ if(!a||!b)return
+ sc.hit++
+ if(cur.example)return
+ let diff=Math.abs(1200*Math.log2(a/b));diff=Math.abs(diff-1200*Math.round(diff/1200))
+ sc.points+=clamp(1-Math.max(0,diff-35)/180,0,1);sc.pairs++
+}
+function scoreFrame(t){
+ let ref=buf[1],a=ref.getChannelData(0),end=Math.round((t-(n('lag')+n('voff'))/1000)*ref.sampleRate)
+ if(end<mic.data.length||end>a.length)return
+ let frame=a.subarray(end-mic.data.length,end),voiced=rms(frame)>-46,live=db>n('limit')
+ if(cur.example)credit(voiced,live)
+ else credit(voiced?fundamental(frame,ref.sampleRate):0,live?fundamental(mic.data,ctx.sampleRate):0)
+ scoreUI()
+}
+function scoreUI(final=false){
+ let {ref,sung,hit,points,pairs}=sc,cov=hit/(ref||1),time=2*hit/(ref+sung||1),pitch=points/(pairs||1)
+ let enough=ref>=40&&hit>=15&&(cur.example||pairs>=15),score=cur.example?time:(pitch*.7+time*.3)*Math.sqrt(cov)
+ if(final&&enough&&!sim)txt('previous','Last round · '+cur.name+'  '+Math.round(score*100)+' points'+(cur.example?' (speaking)':''))
+ txt('rule',cur.example?'Speaking practice':'Karaoke')
+ txt('score',enough?Math.round(100*score):'—');txt('pitch',pairs>=15?Math.round(100*pitch):'—')
+ txt('timing',ref>=40?Math.round(100*time):'—');txt('coverage',ref>=40?Math.round(100*cov)+'%':'—')
+ txt('reason',sim?'Demo input is not scored. Enable the mic to speak along.':!(cur.v||cur.example)?'Scoring requires a separate guide vocal.':enough?(final?'Round complete. ':'Live estimate. ')+(cur.example?'Speaking practice scores timing only.':'Octave differences are allowed. TV bleed may affect your score.'):final?'No score this round. We need more matching vocal samples.':!mic?'Enable the mic and '+(cur.example?'speak along. The spoken demo measures timing and coverage only.':'sing along to see your pitch and timing.'):'Listening for the guide and your voice…')
+ if(final&&enough&&!sim)return {points:Math.round(score*100),title:cur.name,practice:!!cur.example}
+}
+// Winter landscape, animated from the audio position so pauses and seeks stay in step.
+const preview=$('preview'),canvas=preview.querySelector('canvas'),movie=preview.querySelector('video')
+const scene=document.createElement('canvas');scene.width=1280;scene.height=720
+// A single intermission timer owns the TV overlay, effects and queue advance.
+let show=null, fxSource=null, fxData={}
+const fxRaw={clap:'./wc-clap-v2.mp3',cheer:'./wc-cheer-v2.mp3'}
+const rankOf=pts=>pts>95?2:pts>85?1:0
+function stopEffect(){
+ if(fxSource){try{fxSource.stop()}catch{}fxSource.disconnect();fxSource=null}
+}
+async function applause(item){
+ if(!item.rank||!$('sfx').checked)return
+ try{
+  if(!ctx)await init()
+  const key=item.rank===2?'cheer':'clap'
+  const audio=await (fxData[key]??=loadClip(fxRaw[key]).catch(err=>{delete fxData[key];throw err}))
+  if(show!==item||!$('sfx').checked||performance.now()-item.start>item.ms-1000)return
+  const a=ctx.createBufferSource(),g=ctx.createGain()
+  a.buffer=audio;g.gain.value=item.rank===2 ? .24 : .57
+  a.connect(g).connect(ctx.destination);fxSource=a;a.start()
+ }catch{if(item===show)note('Celebration audio unavailable. Visuals will continue.')}
+}
+$('sfx').onchange=()=>{if(!$('sfx').checked)stopEffect()}
+function removeBreak(){
+ if(show)clearTimeout(show.timer)
+ show=null;stopEffect()
+ for(const el of [preview,screenStage])el?.querySelector('.award')?.remove()
+ $('skip').hidden=true;$('breakInfo').hidden=true
+}
+function endBreak(){
+ if(!show)return
+ const advance=!show.preview
+ removeBreak()
+ if(advance&&q.length)choose(q[0])
+}
+function startBreak(result,previewOnly=false){
+ removeBreak()
+ const item=show={result,preview:previewOnly,start:performance.now(),ms:n('gap')*1000,rank:rankOf(result?.points??0)}
+ item.timer=setTimeout(()=>{if(show===item)endBreak()},item.ms)
+ $('skip').hidden=false;$('breakInfo').hidden=false
+ paintBreak(item.start);applause(item)
+}
+function demoBreak(points){
+ if(loading)return
+ if(show&&!show.preview)return note('Wait for the break to finish before previewing.')
+ if(playing)pause()
+ init().catch(()=>{})
+ startBreak({points,title:'Celebration preview',practice:false},true)
+ preview.scrollIntoView({block:'nearest'})
+}
+for(let el of document.querySelectorAll('[data-points]'))el.onclick=()=>demoBreak(+el.dataset.points)
+$('skip').onclick=endBreak
+const crown='<svg viewBox="0 0 140 90"><path d="M16 17L44 39 70 7 96 39 124 17 111 66 29 66Z" fill="currentColor"/><path d="M32 77H108" stroke-width="7"/><path d="M70 29L79 43 70 56 61 43Z" stroke="none" fill="#a15f25"/><circle cx="13" cy="12" r="5" fill="currentColor"/><circle cx="70" cy="5" r="4" fill="currentColor"/><circle cx="127" cy="12" r="5" fill="currentColor"/></svg>'
+function buildAward(stage,item){
+ let el=stage.ownerDocument.createElement('div'),r=item.result
+ el.className='award tier'+item.rank
+ el.innerHTML='<canvas width="1280" height="720"></canvas><div class="whose"></div><div class="prize"></div><div class="number"></div><div class="cheers"></div><div class="upnext"><span class="up"></span><b class="seconds"></b></div><div class="remaining"></div>'
+ el.querySelector('.whose').textContent=item.preview?'PREVIEW · SAMPLE SCORE':r?(r.practice?'Speaking score':'Singer score')+'  /  '+r.title:'Intermission'
+ el.querySelector('.prize').innerHTML=item.rank===2?crown:item.rank===1?'✦　★　✦':'✦'
+ const num=el.querySelector('.number')
+ if(r)num.innerHTML='<strong>'+r.points+'</strong><span>pts</span>'
+ else{num.classList.add('standby');num.textContent='Get ready'}
+ el.querySelector('.cheers').textContent=r?['Thanks for singing!','Great performance!','Star of the night!'][item.rank]:'Pass the mic to the next singer'
+ if(r?.practice)el.querySelector('.cheers').textContent=['Practice complete','Great timing!','Perfect rhythm!'][item.rank]
+ stage.append(el);return el
+}
+const rand=i=>{let z=Math.sin(i*42.862+8.197)*42614;return z-Math.floor(z)}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+function party(c,kind,t){
+ c.clearRect(0,0,1280,720)
+ if(!kind)return
+ const palette=kind===2?['#ffe59b','#f9b95f','#fff5d7','#ffc68f']:['#ffa6ce','#95ecd9','#bca9ff','#ffce7a','#95cdff']
+ if(reduced.matches)t=1.3
+ if(kind===2){
+  c.save();c.globalCompositeOperation='lighter'
+  for(let j=0;j<22;j++){
+   let u=t-j*.58-.05
+   if(u<0||u>1.85)continue
+   let cx=(j%2?990:115)+rand(j)*158,cy=128+rand(j+7)*208
+   for(let k=0;k<68;k++){
+    let angle=k*2.39996,speed=rand(j*70+k)*130+96
+    function particle(v){let d=speed*(1-Math.exp(-v*1.6));return [cx+d*Math.cos(angle),cy+d*Math.sin(angle)+56*v*v]}
+    let [x,y]=particle(u),[px,py]=particle(Math.max(0,u-.075))
+    c.globalAlpha=Math.max(0,1-u/1.85)*(.55+.45*rand(k));c.lineWidth=2.6;c.strokeStyle=palette[k%4]
+    c.beginPath();c.moveTo(px,py);c.lineTo(x,y);c.stroke();c.fillStyle='#fff9e9';c.fillRect(x-1,y-1,3,3)
+   }
+  }
+  c.restore()
+ }
+ for(let i=0;i<145;i++){
+  let x=rand(i+100)*1280+Math.sin(t*2+i)*48,y=((rand(i+12)*920+(t+1)*(86+rand(i+3)*160))%920)-100
+  c.save();c.globalAlpha=(x>395&&x<885) ? .13 : .88
+  c.fillStyle=palette[i%palette.length];c.translate(x,y);c.rotate(i+t*2)
+  if(kind===2){let r=1+rand(i)*3;c.fillRect(-r,-r,2*r,2*r)}
+  else c.fillRect(-4,-8,8,16*Math.cos(t*4+i))
+  c.restore()
+ }
+}
+function paintBreak(now){
+ const item=show;if(!item)return
+ const dt=Math.max(0,now-item.start),left=Math.max(1,Math.ceil((item.ms-dt)/1000))
+ if(dt>=item.ms){endBreak();return}
+ const upcoming=item.preview?(q[0]?.name||'Winter Soundcheck'):q[0]?.name
+ const message=upcoming?'Up next  ·  '+upcoming:'Thanks for joining us!'
+ txt('breakInfo',(item.preview?'Preview':upcoming?'Up next':'Round complete')+' · '+left+' s')
+ txt('skip',item.preview?'End preview':upcoming?'Play next now':'Close results')
+ const source=preview.querySelector('.award')||buildAward(preview,item)
+ party(source.querySelector('canvas').getContext('2d'),item.rank,dt/1000)
+ for(const stage of [preview,screenStage]){
+  if(!stage||stage===screenStage&&(!tv||tv.closed))continue
+  const box=stage.querySelector('.award')||buildAward(stage,item)
+  if(stage!==preview){const tc=box.querySelector('canvas').getContext('2d');tc.clearRect(0,0,1280,720);tc.drawImage(source.querySelector('canvas'),0,0)}
+  const name=box.querySelector('.up'),seconds=box.querySelector('.seconds')
+  if(name.textContent!==message)name.textContent=message
+  if(seconds.textContent!==left+' s')seconds.textContent=left+' s'
+  seconds.hidden=!upcoming
+  box.querySelector('.remaining').style.transform='scaleX('+(1-dt/item.ms)+')'
+ }
+}
+
+function landscape(){
+ let c=scene.getContext('2d'),seed=1642,rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ function gradient(y,to,stops){let g=c.createLinearGradient(0,y,0,to);stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g}
+ function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ c.fillStyle=gradient(0,470,['#0d163e','#30458c','#956ab0','#ed91a3','#ffbe90']);c.fillRect(0,0,1280,720)
+ for(let i=0;i<510;i++)dot(rand()*1280,rand()*330,rand()**4*1.6+.3,'rgba(255,255,255,'+rand()*.88+')')
+ let glow=c.createRadialGradient(838,226,50,838,226,260);glow.addColorStop(0,'#ffd6a983');glow.addColorStop(1,'#ffc3a000');dot(838,226,260,glow);dot(838,226,82,'#ffefcf')
+ for(let i=0;i<80;i++){
+  let x=rand()*1280,y=150+rand()*195
+  c.fillStyle='#ffd6cc16';c.beginPath();c.ellipse(x,y,rand()*160,rand()*2+.2,-.04,0,7);c.fill()
+ }
+ function ridge(base,amp,col,snow,layer){
+  let h=[],r=0
+  for(let i=0;i<=1280;i++){r=r*.96+(rand()-.5)*5;h.push(base+amp*(Math.sin(i/83+layer*3.8)*.51+Math.cos(i/32+layer)*.19+Math.sin(i/16)*.05-Math.abs(640-i)/630)+r)}
+  c.fillStyle=col;c.beginPath();c.moveTo(0,480);h.forEach((y,i)=>c.lineTo(i,y));c.lineTo(1280,480);c.fill()
+  if(snow){for(let i=0;i<1250;i+=2){let y=h[i],a=Math.max(0,(h[i+25]-y)*.9+7);c.fillStyle=snow;c.beginPath();c.moveTo(i,y);c.lineTo(i+3,h[i+3]);c.lineTo(i+a*.6,y+a*(.8+rand()*.55));c.fill()}}
+ }
+ ridge(346,80,'#9b6997','#f4bdb896',1);ridge(371,105,'#554885','#c9abd579',2);ridge(419,85,'#35366d',null,3)
+ function pine(x,y,h,col){c.fillStyle=col;c.fillRect(x-h*.009,y-h*.62,h*.018,h*.62)
+ let total=h>80?19:7
+ for(let k=0;k<total;k++){
+  const pct=k/total,a=h*(.035+pct*.155),base=y-h+h*pct*.85
+  c.beginPath();c.moveTo(x,base)
+  for(let j=1;j<=8;j++)c.lineTo(x-a*j/8*(1+(rand()-.5)*.28),base+h*(j/8*.155+rand()*.017))
+  c.lineTo(x,base+.12*h)
+  for(let j=8;j>0;j--)c.lineTo(x+a*j/8*(1+(rand()-.5)*.28),base+h*(j/8*.155+rand()*.017))
+  c.fill()
+ }}
+ for(let i=0;i<1280;i++){let h=12+Math.pow(Math.abs(710-i)/740,2)*130+9*Math.sin(i/56);c.fillStyle='#222553';c.fillRect(i,470-h,1,h);if(rand()>.44)pine(i,477-h,rand()*27+5,'#222553')}
+ c.fillStyle=gradient(470,720,['#6e588d','#353266','#101b3b']);c.fillRect(0,470,1280,250)
+ for(let i=0;i<3400;i++){let y=rand()*250,x=rand()*1280;c.fillStyle=Math.abs(x-830)<rand()*(145+y)?'#ffbbaf63':rand()<.5?'#ddacde23':'#090d302f';c.fillRect(x,470+y,rand()*(18+y/6),rand()*2.1+.45)}
+ for(let i=0;i<100;i++){let x=rand()*1280;dot(x,449+rand()*17,rand()*2,'#ffce88')}
+ for(let x=0;x<1280;x+=2){
+  let r=Math.abs(670-x)/670,h=232*r*r+19*Math.cos(x/57),y=745-h
+  c.fillStyle='#0d1432';c.fillRect(x,y,2,720);if(rand()>.4)pine(x,y+15,rand()*270*r**5+rand()*60,'#0d1432')
+ }
+ for(let x of [18,94,1220,1267])pine(x,590,300+rand()*170,'#090f26')
+}
+landscape()
+let tv=null,screenStage=null,lastDraw=-100,lastSync=0,drift=null,corr=0
+function videoSync(force=false){
+ if(!cur.url||movie.error)return
+ let t=clock()-n('moff')/1000
+ let active=playing&&t>=0&&t<(movie.duration||Infinity)
+ if(!active)movie.pause()
+ if(movie.readyState>=1&&!movie.seeking){
+  let dest=clamp(t,0,movie.duration||0);drift=(movie.currentTime-dest)*1000
+  if(force||Math.abs(drift)>115){movie.currentTime=dest;movie.playbackRate=1;if(!force)corr++}
+  else movie.playbackRate=Math.abs(drift)>35?1-clamp(drift/1200,-.06,.06):1
+ }
+ if(active&&movie.paused)movie.play().catch(e=>{if(e.name!=='AbortError')note('Video playback failed. Try a different codec.')})
+}
+function mountVideo(){
+ drift=null;corr=0;movie.pause();movie.muted=true;movie.hidden=true
+ movie.onloadedmetadata=()=>videoSync(true)
+ movie.onerror=()=>{if(cur.url)note('Unsupported video. Audio and lyrics will continue.')}
+ if(cur.url){movie.src=cur.url;movie.hidden=false}else{movie.removeAttribute('src');movie.load()}
+}
+function captions(stage,t){
+ let l=cur.lines,i=l.findLastIndex(x=>x[0]<=t),a=l[i],b=l[i+1],current=a&&(a[2]==null||t<a[2])?a[1]:i<0&&!cur.url?cur.name:''
+ let labels=[current,b?.[1]||'']
+ stage.querySelector('.veil').hidden=!!cur.url&&!labels.some(Boolean)
+ stage.querySelectorAll('.lines div').forEach((el,j)=>{
+  let value=labels[j]
+  if(value!==el.textContent){el.textContent=value
+   let units=[...value].reduce((w,u)=>w+(u.charCodeAt(0)>255?1:.55),0)
+   el.style.fontSize=units>36?'min('+(j?2.15:Math.max(1.7,Math.min(3.6,151/units)))+'cqw, 6cqh)':''}
+ })
+}
+function paint(t){
+ let hasPic=cur.url&&!movie.error&&movie.readyState>=2&&t>=n('moff')/1000&&t-n('moff')/1000<movie.duration
+ movie.hidden=!hasPic;canvas.hidden=!!hasPic
+ if(!hasPic){
+  let c=canvas.getContext('2d');c.drawImage(scene,0,0)
+  for(let i=0;i<125;i++){
+   let x=((i*371.6)+Math.sin(t*.7+i)*17+1280)%1280,y=(i*181.21+t*(8+i%16))%720
+   c.fillStyle='rgba(245,250,255,'+(.24+.27*Math.abs(Math.sin(t*.65+i)))+')';c.beginPath();c.arc(x,y,.7+i%5*.38,0,7);c.fill()
+  }
+ }
+ let lt=t-n('loff')/1000
+ captions(preview,lt)
+ if(screenStage&&tv&&!tv.closed){
+  let dest=screenStage.querySelector('canvas'),w=hasPic?movie.videoWidth:1280,h=hasPic?movie.videoHeight:720
+  if(dest.width!==w||dest.height!==h){dest.width=w;dest.height=h}
+  dest.style.objectFit=hasPic?'contain':'cover'
+  dest.getContext('2d').drawImage(hasPic?movie:canvas,0,0)
+  captions(screenStage,lt)
+ }
+}
+$('tv').onclick=()=>{
+ if(tv&&!tv.closed){tv.focus();return}
+ tv=window.open('','_blank','popup,width=1024,height=576')
+ if(!tv)return note('Allow pop-ups for this page to open the TV window.')
+ const d=tv.document;d.title='WanChang · TV';d.documentElement.lang='en';d.head.append($('style').cloneNode(true))
+ d.body.className='tv show'
+ screenStage=d.createElement('div');screenStage.className='stage'
+ for(let k of ['canvas','.veil','.lines'])screenStage.append(preview.querySelector(k).cloneNode(true))
+ screenStage.querySelector('canvas').hidden=false
+ d.body.append(screenStage)
+ let full=d.createElement('button');full.id='full';full.textContent='Move to your TV, then click for full screen';d.body.append(full)
+ let timer;function wake(){d.body.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>d.body?.classList.remove('show'),2300)}
+ function toggle(){(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>note('Press F11 in the TV window to enter full screen.'));full.blur()}
+ full.onclick=toggle;screenStage.ondblclick=toggle;d.onmousemove=wake;d.onfullscreenchange=()=>{full.textContent=d.fullscreenElement?'Exit full screen':'Full screen';d.body.classList.remove('show')}
+ wake();paint(clock());if(show)paintBreak(performance.now());txt('connection','TV window open');$('tv').innerHTML=icon('tv')+'Focus TV'
+ note('Drag the new window onto your TV. Double-click the picture for full screen.')
+}
+function update(){
+ if(tv&&tv.closed){tv=screenStage=null;txt('connection','TV window closed');$('tv').innerHTML=icon('tv')+'Open TV'}
+ let b=n('bed'),v=(cur.v||cur.example)?Math.round((vocalGain?.gain.value??n('voice')/100)*100):0
+ txt('bp',b+'%');txt('vp',v+'%');$('bg').style.width=b+'%';$('vg').style.width=v+'%'
+ txt('db',sim?'Simulated':mic?Math.round(db)+' dB':'Mic off')
+ txt('state',show?(show.preview?'Preview':'Intermission'):loading?'Loading':!playing?'Ready':cal?'Calibrating':room?'Testing TV bleed':!buf[1]?'Single track · Fixed':!$('auto').checked?'Manual':gate.open?'Guide lowered':v<n('voice')?'Restoring':'Normal')
+ txt('hint',sim?'Demo threshold −35 dB. A short noise at 2 s should have no effect. The guide drops at 6 s and recovers after 11 s.':cal?'Stay quiet while the TV plays.  '+Math.max(0,Math.ceil(5-ctx.currentTime+cal.start))+' s left.':mic?'Sing close to the mic. Calibrate at normal TV volume, then run the TV bleed test.':cur.example?'Select Try demo. A brief noise at 2 s should leave the guide unchanged. From 6 to 11 s, listen for the guide to drop, then return.':'Enable the mic to sing along. Mic input controls the guide and scoring.')
+ txt('sync',cur.url?movie.error?'Video unavailable':drift===null?'Waiting for video':'Video offset '+Math.round(drift)+' ms · Corrections '+corr+' ':'Both tracks share one clock')
+}
+function frame(now){
+ requestAnimationFrame(frame)
+ if(playing&&clock()>=buf[0].duration)next(false)
+ let t=clock()
+ if(now-lastSync>=100){
+  lastSync=now;if(!drag){$('seek').value=t;txt('clock',fmt(t))}
+  if(playing)videoSync();update()
+ }
+ if(show)paintBreak(now)
+ if(now-lastDraw>=(cur.url&&playing?15:playing?33:150)){lastDraw=now;paint(t)}
+}
+// Use the same source scheduler and gate with an offline two-channel measurement bus.
+async function selftest(){
+ let report=[],ok=(name,pass,detail)=>report.push((pass?'Pass':'Fail')+' · '+name+'  '+detail)
+ $('test').disabled=true;txt('log','Rendering the two test channels offline…')
+ try{
+  await init();let tracks=await samples(),rate=ctx.sampleRate,g=new Gate(),openAt,closeAt
+  for(let k=0;k<400;k++){
+   let t=k*.04,on=g.open
+   g.feed(t,(k===50||k===51||k>=150&&k<275)?-19:-52,-35)
+   if(!on&&g.open)openAt=t
+   if(on&&!g.open)closeAt=t
+  }
+  ok('Background and 80 ms pulse',g.count===1&&openAt>=6,'Extra triggers '+Math.max(0,g.count-1)+' ')
+  ok('Sustained voice',Math.abs(openAt-6.12)<.01,'Trigger delay '+Math.round((openAt-6)*1000)+' ms')
+  let c=new OfflineAudioContext(2,rate*16,rate),merger=c.createChannelMerger(2),gains=[c.createGain(),c.createGain()]
+  gains.forEach((a,i)=>{a.channelCount=1;a.channelCountMode='explicit';a.connect(merger,0,i)});merger.connect(c.destination)
+  gains[0].gain.value=.7;gains[1].gain.setValueAtTime(.8,0).setValueAtTime(.8,openAt).linearRampToValueAtTime(.16,openAt+.09).setValueAtTime(.16,closeAt).linearRampToValueAtTime(.8,closeAt+.45)
+  schedule(c,tracks,gains,0,0,0)
+  let result=await c.startRendering()
+  function ratio(i,start,end){
+   let ref=tracks[i],l=ref.getChannelData(0),r=ref.getChannelData(ref.numberOfChannels-1),out=result.getChannelData(i),p=0,q=0
+   for(let k=Math.round(start*rate);k<end*rate;k++){let x=(l[k]+r[k])/2;p+=out[k]*out[k];q+=x*x}
+   return Math.sqrt(p/q)
+  }
+  let checks=[[1,5],[7,10],[13,15]]
+  for(let i=0;i<2;i++){
+   let a=checks.map(([x,y])=>ratio(i,x,y)),goal=i?[.8,.16,.8]:[.7,.7,.7]
+   ok(i?'Guide drop and recovery':'Backing before, during and after',a.every((x,j)=>Math.abs(x-goal[j])<.002),a.map(v=>Math.round(v*100)+'%').join(' → '))
+  }
+  let seekTest=new OfflineAudioContext(2,rate,rate),join=seekTest.createChannelMerger(2)
+  join.connect(seekTest.destination)
+  let inputs=tracks.map((b,i)=>{let split=seekTest.createChannelSplitter(b.numberOfChannels);split.connect(join,0,i);return split})
+  schedule(seekTest,tracks,inputs,0,7,.12)
+  let shifted=await seekTest.startRendering()
+  let errs=tracks.map((b,i)=>{let a=b.getChannelData(0),d=shifted.getChannelData(i),s=Math.round((7-i*.12)*rate),err=0;for(let k=0;k<rate;k++)err=Math.max(err,Math.abs(a[k+s]-d[k]));return err})
+  ok('Seek to 7 s with a 120 ms guide delay',errs.every(e=>e<.0001),'Maximum sample error '+Math.max(...errs).toFixed(5))
+  txt('log',report.join('\n')+'\nThis checks digital audio only. Verify HDMI delay on your TV.')
+ }catch(e){txt('log','Self-test incomplete · '+e.message)}
+ finally{$('test').disabled=false}
+}
+$('test').onclick=selftest
+list();settings();controls();clearScore();update();paint(0);requestAnimationFrame(frame)
+</script></html>
