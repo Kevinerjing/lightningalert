@@ -117,7 +117,7 @@ const WingPads=(()=>{
    token=requestAnimationFrame(tick);
  }
  for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
-   if(panel.open){e.stopImmediatePropagation();return}
+   if(panel.open){release();e.stopImmediatePropagation();return}
    if(!match||e.ctrlKey||e.altKey||e.metaKey)return;
    e.stopImmediatePropagation();
    if(e.code==='Escape'||e.code==='KeyP'){
@@ -146,13 +146,195 @@ const WingPads=(()=>{
    });
  });
  find('#duelStop').onclick=toggle;
- setInterval(()=>{
-   if(match){
-     if(paused&&poll().some(p=>p.hit(9)||p.hit(8)))toggle();
-   }else if(engine&&!engine.flying()){
-     refresh();if(!panel.open&&devices.some(p=>p.hit(9)))engine.resume();
+ // Menu input is sampled only outside live gameplay. Reuse native buttons and
+ // form events so pointer, keyboard and gamepad paths share validation.
+ const nav={root:null,item:null,mark:null,edit:null,dir:'',next:0,enabled:false,pad:null};
+ const memory=new WeakMap();
+ const help=document.createElement('div');
+ help.id='padLegend';help.setAttribute('popover','manual');help.setAttribute('aria-hidden','true');
+ document.body.append(help);
+ const selector='button,select,input:not([type=hidden]),textarea,a[href],[role=button],[tabindex="0"]:not(canvas)';
+ const visible=el=>!!el?.isConnected&&!el.closest('[hidden],[inert],[aria-hidden=true]')&&
+   !el.matches(':disabled,[aria-disabled=true]')&&el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible';
+ function rootNow(){
+   if(match)return paused?pauseBox:null;
+   if(!engine||engine.flying())return null;
+   const dlg=document.activeElement?.closest('dialog[open]')||[...document.querySelectorAll('dialog[open]')].at(-1);
+   if(dlg)return dlg;
+   for(const id of ['#paintPanel','#showroom','#hangar']){const el=find(id);if(visible(el))return el}
+   return null
+ }
+ function clearMark(){
+   nav.mark?.classList.remove('padFocus','padChanging');nav.mark=null;
+   help.hidePopover?.();
+   help.hidden=true
+ }
+ function release(){
+   if(!nav.enabled)return;
+   if(nav.edit)finishChoice(false);
+   clearMark();nav.enabled=false;nav.root=nav.item=nav.edit=null;nav.dir=''
+ }
+ window.addEventListener('pointerdown',release,true);
+ window.addEventListener('keydown',release,true);
+ window.addEventListener('blur',release);
+ function targets(root){
+   return [...root.querySelectorAll(selector)].filter(el=>visible(el)&&
+     (!el.closest('label')||!el.matches('[tabindex]')||!el.querySelector('input'))&&
+     (el.matches('input[type=radio]')||getComputedStyle(el).pointerEvents!=='none'))
+ }
+ function prefer(root,list){
+   const preferred=root===panel?'#pairMode':root===pauseBox?'#duelResume':
+     root.id==='hangar'?'.pairEdit #pairDone,#applyDraft,#localPlay,#fly':
+     '#swWelcomeEnter,#swTrailerClose,.resume,.stay,.again,#fightNow,.apply';
+   return preferred.split(',').map(sel=>list.find(el=>el.matches(sel))).find(Boolean)||list.find(el=>!el.matches('.close,[aria-label="Close"]'))||list[0]
+ }
+ function highlight(el,p){
+   clearMark();if(!el)return;
+   nav.item=el;memory.set(nav.root,el);
+   const mark=el.matches('input[type=radio]')?el.closest('label')||el:el;
+   nav.mark=mark;mark.classList.add('padFocus');
+   if(nav.edit)mark.classList.add('padChanging');
+   if(!el.matches('input:not([type=radio],[type=checkbox],[type=range]),textarea'))el.focus({preventScroll:true});
+   mark.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+   const rect=mark.getBoundingClientRect();
+   if(nav.root===panel&&el!==find('#duelStart')){
+     const top=find('#duelStart').getBoundingClientRect().top;
+     if(rect.bottom>top-12&&rect.top<panel.getBoundingClientRect().bottom)panel.scrollTop+=rect.bottom-top+16
    }
- },100);
+   const nintendo=isNintendo(p);
+   const ok=nintendo?'A':'A / ×',cancel=nintendo?'B':'B / ○';
+   const plus=nintendo?'+':'Start';
+   const note=nav.edit?'↕ Change   '+ok+' Apply   '+cancel+' Cancel':
+     nav.root===panel?'↕ Move   ← → Change   '+ok+' Select   '+cancel+' Back   '+plus+' Play':
+     nav.root.id==='hangar'&&!nav.root.classList.contains('designing')?'Move   '+ok+' Select   '+plus+' 2P   L / R Cycle':
+     'Move   '+ok+' Select   '+cancel+' Back   L / R Cycle';
+   help.textContent=note;help.hidden=false;
+   help.classList.toggle('padTop',nav.root===panel?mark.getBoundingClientRect().top>72:mark.getBoundingClientRect().bottom>innerHeight-70);
+   if(help.showPopover)help.showPopover()
+ }
+ function syncRoot(p){
+   const root=rootNow();
+   if(!root){release();return null}
+   if(nav.root===root&&visible(nav.item)&&root.contains(nav.item))return root;
+   if(nav.edit)finishChoice(false);
+   nav.root=root;nav.item=null;
+   const list=targets(root),old=memory.get(root);
+   const from=old&&list.includes(old)&&root!==pauseBox?old:prefer(root,list);
+   highlight(from,p);return root
+ }
+ function cycle(el,amount){
+   const options=[...el.options].filter(o=>!o.disabled&&!o.hidden&&!o.closest('optgroup:disabled'));
+   if(options.length<2)return;
+   const pos=options.indexOf(el.selectedOptions[0]);
+   el.selectedIndex=options[(pos+amount+options.length)%options.length].index;
+   if(el===mode)mode.dataset.manual='1';
+   if(!nav.edit)commitSelect(el)
+ }
+ function commitSelect(el){
+   for(const type of ['input','change'])el.dispatchEvent(new Event(type,{bubbles:true}))
+ }
+ function finishChoice(keep){
+   const {el,value}=nav.edit;nav.edit=null;
+   if(!keep)el.value=value;
+   else if(el.value!==value)commitSelect(el);
+ }
+ function move(dir,p){
+   const el=nav.item,list=targets(nav.root);
+   if(!el||!list.length)return;
+   const x=dir==='left'||dir==='right',sign=['up','left','prev'].includes(dir)?-1:1;
+   if(el.matches('select')&&(x||nav.edit)){
+     cycle(el,sign);highlight(el,p);return
+   }
+   if(el.matches('input[type=range]')&&x){
+     if(sign>0)el.stepUp();else el.stepDown();
+     el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return
+   }
+   let next=null;
+   // Settings read top to bottom. In the hangar use the visible layout.
+   if(nav.root!==panel&&nav.root!==pauseBox&&dir!=='prev'&&dir!=='next'){
+     const a=el.getBoundingClientRect();let best=Infinity;
+     for(const other of list){
+       if(other===el)continue;
+       const b=other.getBoundingClientRect();
+       const dx=(b.left+b.right-a.left-a.right)/2,dy=(b.top+b.bottom-a.top-a.bottom)/2;
+       const forward=sign*(x?dx:dy),cross=Math.abs(x?dy:dx);
+       if(forward<5||cross>forward*3+40)continue;
+       const cost=forward+cross*2.3;
+       if(cost<best){best=cost;next=other}
+     }
+   }
+   highlight(next||list[(list.indexOf(el)+sign+list.length)%list.length],p)
+ }
+ function goBack(root){
+   if(root===pauseBox){if(finished||lost)leave();else toggle();return}
+   if(root.matches('dialog')){
+     if(root===panel){panel.close();return}
+     if(root.dispatchEvent(new Event('cancel',{cancelable:true})))root.close();
+     return
+   }
+   if(root.id==='paintPanel')find('#paintCancel')?.click();
+   else if(root.id==='showroom')find('#edit')?.click();
+   else if(visible(find('#cancelNose')))find('#cancelNose').click();
+   else if(visible(find('#toHangar')))find('#toHangar').click();
+   else if(visible(find('#cancelDraft')))find('#cancelDraft').click()
+ }
+ function act(key,p){
+   nav.enabled=true;nav.pad=p;
+   const root=syncRoot(p),el=nav.item;if(!root||!el)return;
+   if(key==='cancel'){
+     if(nav.edit)finishChoice(false);else goBack(root)
+   }else if(key==='start'){
+     if(nav.edit)finishChoice(true);
+     if(root===panel){const play=find('#duelStart');if(visible(play))play.click()}
+     else if(root===pauseBox)toggle();
+     else if(root.id==='hangar'&&visible(button))button.click();
+     else if(root.querySelector('.resume'))engine.resume();
+     else if(root.id==='swWelcome')find('#swWelcomeEnter').click();
+     else if(root.id==='showroom')find('#fightNow')?.click()
+   }else if(key==='select'){
+     if(nav.edit)finishChoice(true);
+     else if(el.matches('select'))nav.edit={el,value:el.value};
+     else {el.focus({preventScroll:true});el.click()}
+   }else {move(key,p);return}
+   if(nav.enabled&&syncRoot(p)===root&&nav.item===el)highlight(el,p)
+ }
+ const isNintendo=p=>/Nintendo|Joy.Con|Switch|Pro Controller|057e/i.test(p.id);
+ function menuInput(){
+   if(!devices.length||document.hidden||!document.hasFocus()){release();return}
+   if(nav.enabled)syncRoot(nav.pad);
+   else if(!attached||fresh){nav.enabled=true;nav.pad=devices[0];syncRoot(nav.pad)}
+   attached=true;fresh=false;
+   let direction='',source;
+   for(const p of devices){
+     const b=p.buttons,a=p.axes,sw=isNintendo(p);
+     const key=p.hit(9)||p.hit(8)?'start':p.hit(sw?1:0)?'select':p.hit(sw?0:1)?'cancel':
+       p.hit(4)?'prev':p.hit(5)?'next':'';
+     if(key){nav.dir='';act(key,p);return}
+     const dx=+!!b[15]-+!!b[14],dy=+!!b[13]-+!!b[12];
+     const split=match?.layout==='split'||panel.open&&mode.value==='split';
+     const right=split&&Math.hypot(a[2],a[3])>Math.hypot(a[0],a[1]);
+     const stickX=split?(right?-a[3]:a[1]):a[0]||0,stickY=split?(right?a[2]:-a[0]):a[1]||0;
+     const x=dx||dy?dx:stickX,y=dx||dy?dy:stickY;
+     if(!Number.isFinite(x+y)||Math.max(Math.abs(x),Math.abs(y))<.52)continue;
+     direction=Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up';source=p;break
+   }
+   const now=performance.now();
+   if(!direction){nav.dir='';return}
+   const first=direction!==nav.dir;
+   if(first||now>=nav.next){
+     nav.dir=direction;nav.next=now+(first?390:155);act(direction,source)
+   }
+ }
+ let lastStatus=0,attached=false,fresh=true;
+ setInterval(()=>{
+   if(match&&!paused||!engine||engine.flying()){fresh=true;release();return}
+   if(document.hidden)return;
+   const now=performance.now();
+   if(!match&&now-lastStatus>=125){refresh();lastStatus=now}
+   else poll();
+   if(!devices.length)attached=false;
+   menuInput()
+ },32);
  return {bind(api){engine=api},solo(){return read(poll()[0])}};
 })();
 

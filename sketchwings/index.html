@@ -200,6 +200,16 @@
 #duel [data-push=camera]{right:186px}
 @media(max-width:880px),(max-height:510px){#duel [data-push=camera]{right:138px}#duel [data-push=track]{bottom:53px;right:6px}}
 @media(max-width:460px){#padSetup{padding:12px}#padSetup .pairCards>div{padding:6px}#padSetup .pairMatch{gap:5px}#padSetup .pairMaps select{font-size:12px}}
+body .padFocus,body #padSetup .padFocus,body #duel .padFocus,body #modal .padFocus{
+ outline:3px solid #ffe168!important;outline-offset:2px!important;box-shadow:0 0 0 6px #071c31cc,0 0 18px #ffe16877!important;
+ scroll-margin:10px;border-radius:8px
+}
+body .padFocus.padChanging,body #padSetup .padFocus.padChanging{outline-color:#6affcf!important}
+#padLegend{position:fixed;inset:auto auto 10px 50%;transform:translateX(-50%);margin:0;width:max-content;max-width:94vw;
+ padding:8px 14px;background:#071c2df5;color:#fff4c5;border:1px solid #ffdb6680;box-shadow:0 2px 10px #06132672;border-radius:13px;
+ font:650 clamp(11px,1.1vw,15px)/1.35 system-ui,sans-serif;white-space:pre-wrap;text-align:center;pointer-events:none;z-index:20000}
+#padLegend.padTop{top:8px;bottom:auto}
+#padLegend[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -410,6 +420,7 @@
   <button type="button" id="padClose" aria-label="Close">×</button>
   <small>SKETCH WINGS  /  LOCAL PLAY</small>
   <h2 id="padTitle">Split screen</h2>
+  <p>Controller · ↑ ↓ Move · ← → Change · + / Start to play</p>
   <div class="pairMaps pairMatch">
  <label>Mode<select id="pairMode"><option value="vs">Versus</option><option value="coop">Co-op</option></select></label>
  <label>Team size<select id="pairSize"><option value="1">1 vs 1</option><option value="2">2 vs 2</option><option value="3">3 vs 3</option><option value="4">4 vs 4</option><option value="5">5 vs 5</option></select></label>
@@ -500,7 +511,7 @@
 <script src="highlight-share.js?v=share01"></script>
 <script src="challenge.js?v=launch1"></script>
 <script src="canopy.js?v=return01"></script>
-<script src="ultra/main-flight.js?v=crew5"></script>
+<script src="ultra/main-flight.js?v=padnav1"></script>
 <script src="support.js?v=5511adde3f"></script>
 </body></html>
 
