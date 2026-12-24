@@ -86,13 +86,16 @@ const separate=()=>!!cur.guide && !mixed()
 function micUI(){
  const full=mixed(),enabled=!!mic
  id('smart').hidden=false
- id('autoSet').hidden=!full&&!separate()
+ id('autoSet').hidden=false
  id('depthSetting').hidden=!id('autoDuck').checked||(!full&&!separate())
  id('listen').setAttribute('aria-pressed',String(enabled))
  id('listen').textContent=asking?'Cancel request':enabled?'Turn mic off':'Enable mic & scoring'
  id('listen').classList.toggle('mint',enabled)
  id('micControls').hidden=!enabled
- id('scope').textContent=(id('autoDuck').checked?(full?'Smart Volume lowers the whole mix. ':separate()?'Only the guide vocal gets quieter. ':''):'')+'Mic analysis stays on this device. No recording or mic playback.'
+ const smartHint=!id('autoDuck').checked?'':!full&&!separate()
+  ?'Add a guide vocal to use Smart Volume with this track. '
+  :(!enabled&&!asking?'Enable the mic to use Smart Volume. ':'')+(full?'Singing lowers the whole mix. ':'Singing lowers only the guide vocal. ')
+ id('scope').textContent=smartHint+'Mic analysis stays on this device. No recording or mic playback.'
  id('micState').textContent=asking?'Waiting for permission':enabled?'Ready':''
 }
 function applyFactor(x){
