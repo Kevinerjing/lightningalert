@@ -137,6 +137,7 @@ var drawCoast=(()=>{
   }
   // Paint the access roads into the day and night textures. Their shape
   // follows the terrain mesh exactly, even on a banked pass over the island.
+  const verge=new Uint8Array(len);
   function road(points){
     for(let seg=1;seg<points.length;seg++){
      const [x0,z0]=points[seg-1],[x1,z1]=points[seg],dx=x1-x0,dz=z1-z0;
@@ -147,6 +148,7 @@ var drawCoast=(()=>{
        const m=sat((u*dx+v*dz)/distance),d=Math.hypot(u-dx*m,v-dz*m);
        const width=seg===1?6-2*m:4;
        if(d>width+2||h[k]<1.7)continue;
+       verge[k]=1;
        const shade=(day[k]>>>8&255)*.28;
        if(d<width){
         day[k]=pack(70+shade,72+shade,72+shade,255);
@@ -189,7 +191,7 @@ var drawCoast=(()=>{
   // physical shoreline, without the optically blended water around it.
   const height=new Uint8Array(len);
   for(let k=0;k<len;k++)if(h[k]>0)height[k]=max(1,Math.round(h[k]));
-  chart={size:N,unit,height,bed:a,landMesh:h,landStep:step,lights,bridge,crossing:crossingData};
+  chart={size:N,unit,height,bed:a,landMesh:h,landStep:step,verge,lights,bridge,crossing:crossingData};
   palette=[day,night];patches=[];
   for(let j=0;j<cols;j++)for(let i=0,k=j*cols*3;i<cols;i++,k+=3){
    xyz[k]=(i*step-mid)*unit;xyz[k+1]=h[j*N*step+i*step];xyz[k+2]=(j*step-mid)*unit
@@ -292,6 +294,9 @@ var drawCoast=(()=>{
     vec3 paint=base.rgb+grain*.116*(1.-smoothstep(75.,1000.,depth));
     if(relief){
       vec2 p0=surfacePos.xz;
+      // World-space detail instead of square screen-visible grain cells.
+      float grit=field(p0*8.6)*.58+field(p0*21.0)*.42;
+      paint=base.rgb+vec3((grit-.5)*.14*(1.-smoothstep(22.,115.,depth)));
       float macro=field(p0*.041),brush=field(p0*.39),fine=field(p0*1.72);
       float rock=smoothstep(.18,.64,1.-abs(slopeNormal.y)+.30*(macro-.5));
       float shelf=sin(surfacePos.y*2.3+macro*5.+brush*.94);

@@ -16,6 +16,61 @@ globalThis.CinematicOcean=(()=>{
  vec2 ray=vec2(C.w*screen.x*depth+C.z*flatZ,C.w*flatZ-C.z*screen.x*depth);
  vec2 p=A.xz+ray;
  vec3 look=normalize(vec3(-ray.x,eye,-ray.y));
+ // Refine the projected intersection with two moving swell bands. Dampen
+ // displacement at grazing incidence to avoid folds in the ray solution.
+ if(E.x>0.5){
+   float incidence=clamp(eye/depth,0.001,1.0);
+   float nearFactor=1.0-smoothstep(90.0,740.0,depth);
+   vec2 wind=vec2(0.39,0.92);
+   vec2 crossWind=vec2(-0.84,0.54);
+   float lift=0.39*sin(dot(p,wind)*0.165-t*1.24)+0.18*sin(dot(p,crossWind)*0.31-t*1.72);
+   vec2 first=p-ray*(lift/max(eye,2.0))*smoothstep(0.025,0.23,incidence);
+   float displacement=0.39*sin(dot(first,wind)*0.165-t*1.24)+0.18*sin(dot(first,crossWind)*0.31-t*1.72);
+   vec2 atSea=p-ray*(displacement/max(eye,2.0))*smoothstep(0.025,0.23,incidence);
+   float shoreDepth=bed(atSea);
+   float shoal=smoothstep(-19.0,-0.8,shoreDepth);
+   vec2 low=sampleMap(atSea/1250.0-vec2(0.0013,0.0047)*t).gb-vec2(0.5);
+   vec2 warp=atSea+low*2.7;
+   float a=dot(warp,wind)*0.165-t*1.24+low.y*1.4;
+   float b=dot(warp,crossWind)*0.31-t*1.72+low.x*2.0;
+   float c=dot(warp,vec2(0.58,0.67))-t*2.83;
+   float crest=sin(a)*0.52+sin(b)*0.32+sin(c)*0.16;
+   vec2 longWave=wind*0.064*cos(a)+crossWind*0.056*cos(b)+vec2(0.021,0.025)*cos(c);
+   vec2 seaMid=sampleMap(warp/485.0-vec2(0.003,0.007)*t).gb-vec2(0.5);
+   vec2 shortWave=sampleMap(warp.yx/141.0-vec2(0.015,-0.003)*t).bg-vec2(0.5);
+   vec2 capillary=sampleMap(warp/48.0-vec2(-0.012,0.029)*t).gb-vec2(0.5);
+   float clarity=smoothstep(0.018,0.22,incidence)*nearFactor;
+   vec2 normalXZ=(-longWave*0.62+low*0.22+seaMid*0.18+shortWave*(0.071+0.116*clarity)+capillary*0.105*clarity)*(0.48+0.52*nearFactor);
+   vec3 normalSea=normalize(vec3(normalXZ.x,1.0,normalXZ.y));
+   vec3 reflection=reflect(-look,normalSea);
+   float falloff=pow(1.0-clamp(dot(normalSea,look),0.0,1.0),4.4);
+   float sunSide=max(0.0,dot(normalize(reflection.xz+vec2(0.0001)),normalize(D.xz)));
+   float sunDot=clamp(dot(reflection,D.xyz),0.0,1.0);
+   vec3 horizon=mix(vec3(0.58,0.64,0.68),vec3(0.99,0.72,0.49),pow(sunSide,7.0));
+   vec3 air=mix(horizon,vec3(0.19,0.35,0.49),smoothstep(0.0,0.65,abs(reflection.y)));
+   float rise=max(0.0,reflection.y);
+   float coverA=max(bed(atSea+reflection.xz*22.0)-rise*22.0,bed(atSea+reflection.xz*62.0)-rise*62.0);
+   float coverB=max(bed(atSea+reflection.xz*127.0)-rise*127.0,bed(atSea+reflection.xz*205.0)-rise*205.0);
+   float shadow=smoothstep(0.0,5.0,max(coverA,coverB));
+   vec3 reflectedSky=mix(air,vec3(0.09,0.145,0.14),shadow);
+   vec3 deep=mix(vec3(0.019,0.118,0.171),vec3(0.045,0.238,0.26),0.45+0.39*crest+low.y*0.35);
+   vec3 reef=mix(vec3(0.05,0.34,0.34),vec3(0.36,0.56,0.47),smoothstep(-5.8,0.0,shoreDepth+low.y));
+   vec3 body=mix(deep,reef,shoal);
+   vec3 water=mix(body,reflectedSky,0.095+0.8*falloff);
+   float glitter=0.115*pow(sunDot,42.0)+0.39*pow(sunDot,460.0)+1.4*pow(sunDot,2120.0);
+   vec3 day=water+vec3(1.0,0.79,0.51)*glitter*(1.0-shadow);
+   vec3 moon=water*vec3(0.18,0.38,0.62)+vec3(0.24,0.54,0.80)*glitter*(1.0-shadow);
+   float breakup=sampleMap(warp/215.0-vec2(0.006,0.011)*t).a;
+   float wash=abs(shoreDepth+1.8+0.92*sin(t*1.4+low.y*3.0)+seaMid.y*1.6);
+   float surf=(1.0-smoothstep(0.0,2.6,wash))*smoothstep(0.16,0.76,breakup+0.25*shortWave.y);
+   float spindrift=smoothstep(0.74,1.0,crest+seaMid.y*0.28)*smoothstep(0.37,0.74,breakup)*nearFactor;
+   vec3 bubbles=mix(vec3(0.84,0.9,0.87),vec3(0.31,0.52,0.62),D.w);
+   vec3 finish=mix(mix(day,moon,D.w),bubbles,max(surf*0.91,spindrift*0.66));
+   float veil=smoothstep(0.19,1.0,depth/B.w);
+   vec3 waterRGB=mix(finish,mix(horizon,vec3(0.12,0.26,0.4),D.w),veil*0.58);
+   float opacity=1.0-smoothstep(0.52,1.0,depth/B.w);
+   return vec4(waterRGB,opacity);
+ }
  float drift=sampleMap(p/525.0+vec2(0.,t*0.003)).g;
  float chop=sin(dot(p,vec2(0.18,-0.24))+drift*1.5+1.71*t)+0.6*sin(dot(p,vec2(0.38,0.16))+drift*2.4-2.02*t);
  vec2 q=p+vec2(chop*0.46,chop*0.28);
@@ -84,7 +139,7 @@ globalThis.CinematicOcean=(()=>{
  }
  @fragment fn fragment(@location(0) uv:vec2f)->@location(0) vec4f{
  let A=params.a;let B=params.b;let C=params.c;let D=params.d;let E=params.e;
- `+surface.replace(/\b(float|vec[234]) (\w+)=/g,'let $2=').replace(/vec([234])\(/g,'vec$1f(').replace('return vec4f(mix(lit,sky*0.75,haze*0.32),alpha)','return vec4f(mix(lit,sky*0.75,haze*0.32)*alpha,alpha)')+'}';
+ `+surface.replace(/\b(float|vec[234]) (\w+)=/g,'let $2=').replace(/vec([234])\(/g,'vec$1f(').replace('return vec4f(waterRGB,opacity)','return vec4f(waterRGB*opacity,opacity)').replace('return vec4f(mix(lit,sky*0.75,haze*0.32),alpha)','return vec4f(mix(lit,sky*0.75,haze*0.32)*alpha,alpha)')+'}';
  function atlas(){
    const {bed,size}=drawCoast.chart(),bytes=new Uint8Array(size*size*4);
    // Periodic, anisotropic wave spectrum. Store the two signed derivatives
@@ -287,8 +342,124 @@ globalThis.CinematicOcean=(()=>{
    }
    g.restore()
  }
+ // Branch and needle silhouettes are baked once per variant, never per frame.
+ const grove=new Map();
+ function specimen(style,night){
+   const key=style+(night?16:0);
+   if(grove.has(key))return grove.get(key);
+   const tile=canvas();tile.width=256;tile.height=320;
+   const c=tile.getContext('2d');
+   let state=174+style*931;
+   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+   const evergreen=style<7;
+   const leaves=night?['#091924','#102a38','#163944','#284958','#476878','#7990a1']:
+     evergreen?['#0d231f','#132f26','#214434','#345538','#567146','#909452']:
+     ['#122921','#243d25','#38572e','#4b7136','#789143','#b7ad56'];
+   function twig(x,y,u,v,size,color){
+     c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+   }
+   const bark=night?'#182328':'#49392c';
+   c.lineCap='round';
+   const lean=(rand()-.5)*20;
+   const trunk=y=>128+lean*(305-y)/300+Math.sin(y*.054+style)*1.3;
+   for(let y=305;y>28;y-=5){
+     twig(trunk(y),y,trunk(y-5),y-5,y*.034,bark);
+     twig(trunk(y)-y*.012,y,trunk(y-5)-y*.012,y-5,y*.008,night?'#394450':'#927051')
+   }
+   if(evergreen){
+     const width=57+rand()*41;
+     for(let j=0;j<39;j++){
+       const y=234-j*5.55,x=trunk(y);
+       for(const side of [-1,1]){
+         const length=side*width*Math.pow(y/235,.85)*(.5+rand()*.62);
+         const bend=rand()*15+Math.abs(length)*.25;
+         twig(x,y,x+length,y+bend,1.7,bark);
+         for(let i=0;i<27;i++){
+           const t=i/27,u=x+length*t,v=y+bend*(1-(1-t)**2)+rand()*6;
+           const span=(1-t*.73)*(11+rand()*17);
+           const tint=Math.floor(rand()*2)+(side<0?1:0);
+           twig(u,v,u+side*span*.7,v+span*.51,3+rand()*4,leaves[tint]);
+           twig(u,v+1,u+side*span*.75,v-span*rand(),2+rand()*3,leaves[tint+1]);
+           twig(u,v,u+side*span*.87,v-span*.42,1.4,leaves[tint+2+(rand()<.18?1:0)])
+         }
+       }
+     }
+   }else{
+     const tips=[];
+     function fork(x,y,a,l,n){
+       const u=x+Math.sin(a)*l,v=y-Math.cos(a)*l;
+       twig(x,y,u,v,1+n*1.36,bark);
+       if(!n){tips.push([u,v]);return}
+       for(const side of [-1,1])fork(u,v,a*.81+side*(.28+.55*rand()),l*.72,n-1)
+     }
+     for(let j=0;j<10;j++)fork(trunk(231-j*13),231-j*13,(j%2?1:-1)*(.55+rand()*.53),34+rand()*8,3);
+     tips.sort((a,b)=>b[1]-a[1]);
+     for(const [x,y] of tips)for(let j=0;j<54;j++){
+       const a=rand()*Math.PI*2,l=rand()**.5*22,u=Math.cos(a)*l,v=Math.sin(a)*l;
+       const tone=Math.max(0,Math.min(5,Math.floor(2.4-(u+v)*.072+(rand()-.5)*2.6)));
+       twig(x+u,y+v,x+u+rand()*8,y+v-6,2+rand()*6,leaves[tone])
+     }
+   }
+   grove.set(key,tile);return tile
+ }
+ function plant(g,x,y,height,style,night,roll){
+   if(height<1.7)return;
+   g.save();g.translate(x,y);g.rotate(-roll);
+   g.scale(height/290,height/290);
+   g.drawImage(specimen(style,night),-128,-305);g.restore()
+ }
+ // Match the two triangles in the actual terrain grid, including the diagonal.
+ let woodland;
+ function forest(g,cam,point,show,id){
+   const {size,unit,landMesh:mesh,landStep:s,verge}=drawCoast.chart();
+   const trees=[],step=9,span=unit*s;
+   const nx=Math.floor(cam.x/step),nz=Math.floor(cam.z/step);
+   const hash=n=>{const k=Math.sin(n)*43758.5453;return k-Math.floor(k)};
+   // Cache sparse woodland by 108 m cell. Only nearby stands need projecting.
+   if(!woodland)woodland=new Map();
+   const bx=Math.floor(nx/12),bz=Math.floor(nz/12);
+   for(let m=bx-4;m<=bx+4;m++)for(let n=bz-4;n<=bz+4;n++){
+     if(Math.abs(m)>16||Math.abs(n)>16)continue;
+     const index=m+n*64;
+     if(!woodland.has(index)){
+       const stand=[];
+       for(let i=0;i<12;i++)for(let j=0;j<12;j++){
+         const a=m*12+i,b=n*12+j,key=a*54.327+b*17.719;
+         const x=(a+hash(key)*.93)*step,z=(b+hash(key+39)*.93)*step;
+         const u=x/span+size/(2*s),v=z/span+size/(2*s);
+         if(u<0||v<0||u>=size/s-1||v>=size/s-1)continue;
+         const k=(Math.floor(u)+size*Math.floor(v))*s;
+         const A=mesh[k],B=mesh[k+s],C=mesh[k+size*s],D=mesh[k+size*s+s];
+         if(!(A>1||D>1)||Math.abs(A-D)>15||Math.abs(B-C)>15)continue;
+         const r=u%1,t=v%1,y=r+t<=1?A+(B-A)*r+(C-A)*t:D+(C-D)*(1-r)+(B-D)*(1-t);
+         if(y<3.4||y>56||verge[Math.round(u*s)+size*Math.round(v*s)])continue;
+         stand.push({x,y,z,height:4+hash(key+7)*6.8,variant:hash(key+17)})
+       }
+       woodland.set(index,stand)
+     }
+     for(const {x,y,z,height,variant} of woodland.get(index)){
+       const p=point(x,y-.22,z);
+       if(p[2]<9||p[2]>425||!show(p,425))continue;
+       trees.push({p,h:height,i:Math.floor(variant*(id?7:11))})
+     }
+   }
+   trees.sort((a,b)=>b.p[2]-a.p[2]);
+   g.save();
+   const shade=g.createRadialGradient(0,0,0,0,0,1);
+   shade.addColorStop(0,'#05140ed9');shade.addColorStop(1,'#05140e00');
+   for(const {p:[x,y,d,k],h,i} of trees){
+     const fade=Math.min(1,(425-d)/105,(d-9)/8,(244-cam.y)/60);
+     g.save();g.globalAlpha=fade*.8;g.fillStyle=shade;
+     g.translate(x,y);g.rotate(-cam.roll);g.scale(k*h*.40,k*h*.115);
+     g.fillRect(-1,-1,2,2);g.restore();
+     g.globalAlpha=fade*(1-d*.00077);
+     plant(g,x,y,k*h,i,id,cam.roll)
+   }
+   g.restore()
+ }
  function shore(g,cam,point,show,id){
    if(cam.y>240)return;
+   if(aaa)return forest(g,cam,point,show,id);
    const rows=[],step=13;
    for(let i=-16;i<=16;i++)for(let j=-16;j<=16;j++){
      const u=Math.floor(cam.x/step)+i,v=Math.floor(cam.z/step)+j;
@@ -317,5 +488,5 @@ globalThis.CinematicOcean=(()=>{
    g.globalAlpha=1
  }
  return {get aaa(){return aaa},set aaa(v){aaa=!!v;if(!aaa)bloom=blurPass=null},get enabled(){return enabled},set enabled(v){enabled=!!v;if(!enabled){tracks=new WeakMap();slow=budget=0}},
-   grade,get backend(){return renderer?.name||'Canvas'},draw,wakes,underwater,shore}
+   grade,get backend(){return renderer?.name||'Canvas'},draw,wakes,underwater,shore,plant}
 })();

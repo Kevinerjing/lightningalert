@@ -123,11 +123,16 @@ globalThis.Harbour=(()=>{
      const v=i*36,u=s*(252+sin(i*12)*6),p=point(u,5,v);
      if(p[2]<10||abs(p[0])*f>p[2]*w||abs(p[1])*f>p[2]*h)continue;
      const size=6+2*sin(i*17);
-     dot(p,size,'#102f43');dot(point(u,8,v),size*.83,'#255459');
-     dot(point(u-2,11,v),size*.48,'#517471');
-     if(globalThis.CinematicOcean?.aaa&&p[2]<730){
-       for(let j=0;j<5;j++)dot(point(u+sin(i+j*2)*4,8+j*.8,v+cos(i+j*2)*4),size*.46,j%2?'#417370':'#345d60');
-       line(point(s*213,.25,v),point(s*218,.25,v),'#ffd49665',2);
+     if(globalThis.CinematicOcean?.aaa){
+       const base=point(u,0,v);
+       if(base[2]>5){
+         const k=f/base[2],px=cx+base[0]*k,py=cy+base[1]*k;
+         CinematicOcean.plant(g,px,py,(size+9)*k,7+Math.abs(i*3+s)%5,false,roll);
+         line(point(s*213,.25,v),point(s*218,.25,v),'#ffd49665',2);
+       }
+     }else{
+       dot(p,size,'#102f43');dot(point(u,8,v),size*.83,'#255459');
+       dot(point(u-2,11,v),size*.48,'#517471');
      }
      dot(point(s*221,3,v),1.3,'#ffe7aa');
      dot(point(s*284,1,v+(time*28)%36),1.4,'#ff8874')
