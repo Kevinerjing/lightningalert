@@ -152,7 +152,8 @@ let toastTimer
 function note(s){clearTimeout(toastTimer);txt('toast',s);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 $('helpBtn').onclick=()=>$('help').showModal();$('done').onclick=()=>$('help').close()
 const demo={name:'Winter Soundcheck',by:'Original music · Spoken guide · 20 s',example:true,lines:[[0, "Welcome to family karaoke."], [2.94, "Listen to the music behind my voice."], [5.78, "Now try holding a steady sound."], [8.49, "My voice should get much softer."], [11.31, "Take a breath and listen again."], [14.09, "The music stays at the same level."], [16.94, "Ready for one more round?"]]}
-let songs=[demo,{name:'All I Want for Christmas Is You',by:'Mariah Carey',empty:true},{name:'Feliz Navidad',by:'José Feliciano',empty:true}],q=[],cur=demo,inQueue=false,editing=null
+let songs=[demo,{name:'All I Want for Christmas Is You',by:'Mariah Carey',empty:true},{name:'Feliz Navidad',by:'José Feliciano',empty:true},
+ ...["Baby","Sorry","Love Yourself","What Do You Mean?","Ghost","Anyone","As Long As You Love Me","Mistletoe","Boyfriend","Beauty and a Beat","Never Say Never","One Time","One Less Lonely Girl","Love Me"].map(name=>({name,by:'Justin Bieber',empty:true}))],q=[],cur=demo,inQueue=false,editing=null
 function list(){
  txt('queue','Queue '+q.length);$('lib').classList.toggle('active',!inQueue);$('queue').classList.toggle('active',inQueue)
  let l=$('list');l.replaceChildren()

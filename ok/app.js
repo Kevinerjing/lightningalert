@@ -44,7 +44,7 @@ let cur,q=[],queued=false,loop=false,m=$('video'),stage=id('stage'),vol=.8,playe
 function notify(s){id('notice').hidden=false;id('notice').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>id('notice').hidden=true,3200)}
 const normalizeTitle=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
 function matchesSong(s,query){return normalizeTitle([s.name,s.artist,s.alias||''].join(' ')).includes(normalizeTitle(query))}
-const bieberCatalog=['Baby','Sorry','Love Yourself','What Do You Mean?','Ghost','Anyone','As Long As You Love Me','Mistletoe']
+const bieberCatalog=["Baby","Sorry","Love Yourself","What Do You Mean?","Ghost","Anyone","As Long As You Love Me","Mistletoe","Boyfriend","Beauty and a Beat","Never Say Never","One Time","One Less Lonely Girl","Love Me"]
  .map(name=>({name,artist:'Justin Bieber',alias:'贾斯汀比伯'}))
 function attachRecording(song){
  const picker=document.createElement('input')
