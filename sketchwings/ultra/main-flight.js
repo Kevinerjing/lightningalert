@@ -417,12 +417,15 @@ const power=$('#power'),brakeBtn=$('#brake'),camBtn=$('#cam');
 let spin=.72,tilt=-.66,rotating=true,selected='',zoom=1;
 const trackBtn=$('#markTarget'),boostBtn=$('#boost'),fireBtn=$('#fire');
 const hud={hp:$('#hpValue'),bar:$('.hpBar div'),b:$('#bluePoints'),r:$('#redPoints'),timer:$('#timer'),msg:$('#flightMsg')};
-function resize(){
+function resize(onlyIfChanged=false){
  if(state==='edit')return;
  const c=state==='view'?orbit:battle;
  const rect=c.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
- W=rect.width;H=rect.height;dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt((state==="view"?4600000:3450000)/(W*H)));
- c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);g=c.getContext('2d',{alpha:false});g.setTransform(dpr,0,0,dpr,0,0);
+ const scale=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt((state==="view"?4600000:3450000)/(rect.width*rect.height)));
+ if(onlyIfChanged&&g?.canvas===c&&W===rect.width&&H===rect.height&&dpr===scale)return;
+ W=rect.width;H=rect.height;dpr=scale;
+ c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);g=c.getContext('2d',{alpha:false});g.setTransform(c.width/W,0,0,c.height/H,0,0);
+ return true;
 }
 function clearControls(){
  seaTurnTarget=null;seaUTurn=false;shipSteer=seaSteer=seaDepth=0;shipControls.querySelectorAll('button').forEach(b=>b.classList.remove('active'));seaControls.querySelectorAll('button').forEach(b=>b.classList.remove('active'));uturnBtn.setAttribute('aria-pressed','false');
@@ -2458,7 +2461,19 @@ document.addEventListener('keyup',e=>{
  if(!keys.has('ShiftLeft')&&!keys.has('ShiftRight')&&!boost)boostBtn.classList.remove('active');
  if(e.code==='Space'&&!mouseFire&&!manualDown)fireBtn.classList.remove('active')
 });
-window.addEventListener('resize',()=>{if(state!=='edit'){resize();if(state==='view')display(0);else draw()}});
+function syncFlightSize(){
+ if(!resize(true))return;
+ if(state==='view')display(0);else draw()
+}
+window.addEventListener('resize',syncFlightSize);
+// Mobile browser chrome can finish changing the canvas size after rotation.
+if(window.ResizeObserver){
+ const observer=new ResizeObserver(syncFlightSize);
+ observer.observe(battle);
+ observer.observe(orbit);
+}else{
+ window.visualViewport?.addEventListener('resize',syncFlightSize);
+}
 function lostFocus(){
  if(online()){clearControls();manualDown=false;Online.update({},0)}
  else pause()
