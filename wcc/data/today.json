@@ -1,17 +1,35 @@
 {
-  "boardDate": "2026-12-25",
-  "generatedAt": "2026-12-25T17:54:26.296Z",
+  "boardDate": "2026-12-26",
+  "generatedAt": "2026-12-26T16:57:01.347Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 0,
-      "maxC": 1,
-      "minC": -1,
-      "summary": "Clear skies"
+      "temperatureC": 4,
+      "maxC": 5,
+      "minC": 0,
+      "summary": "Mostly clear"
     }
   ],
   "extremeWeather": [
+    {
+      "title": "Effects of ‘Godzilla’ El Niño could revive US interest in climate crisis, experts say",
+      "whatHappened": "Series of extraordinary storms and temperature changes could sharpen minds in country where political will has been lacking One of the strongest El Niño events ever...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/26/el-nino-climate-crisis",
+      "publishedAt": "2026-12-26T11:00:21.000Z"
+    },
+    {
+      "title": "‘My house blew into the mangrove’: rebuilding the lives torn apart by Hurricane Melissa",
+      "whatHappened": "Organisations such as Sea the Change Foundation are helping people to recover from the deadliest storm to hit the Caribbean Donate to the charity appeal here...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/society/2026/dec/26/hurricane-melissa-guardian-charity-appeal-caribbean",
+      "publishedAt": "2026-12-26T08:00:17.000Z"
+    },
     {
       "title": "Christmas Eve storms bring flight chaos and flood warnings to US",
       "whatHappened": "Alongside travel disruption, flood warnings were in place for coastal areas of the US and Canada, including parts of Connecticut.",
@@ -40,42 +58,24 @@
       "publishedAt": "2026-12-23T15:00:37.000Z"
     },
     {
-      "title": "US storms leave over 200,000 without power and travel disrupted on Christmas Day",
-      "whatHappened": "The northeast has been hardest hit, and more than 1,800 flights are delayed and 360 others cancelled so far.",
+      "title": "US storm continues to disrupt holiday travel",
+      "whatHappened": "The US northeast was hardest hit on Christmas, and flight delays and cancellations continue into Saturday morning.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/ck055pjm7gyno?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-25T17:30:13.000Z"
-    },
-    {
-      "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
-      "whatHappened": "San Francisco and the Bay Area could see some of the coldest temperatures the region has ever recorded Millions of Californians are bracing for a major...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/23/california-king-tides-flooding-cold-snap-weather",
-      "publishedAt": "2026-12-23T21:46:48.000Z"
-    },
-    {
-      "title": "El Niño threatens more than 2 million children in Burundi",
-      "whatHappened": "In Burundi, more than two million children face growing threats from El Niño-driven flooding, displacement and disease.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "UN Climate",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168996",
-      "publishedAt": "2026-12-14T12:00:00.000Z"
+      "publishedAt": "2026-12-26T15:12:08.000Z"
     }
   ],
   "climate": [
     {
-      "title": "Widespread alarm over US plan to ‘erase’ part of public lands management",
-      "whatHappened": "Interior secretary Doug Burgum launches reorganization of frontline agencies managing parks and conservation Public lands advocates are raising deep concerns over a new plan from the...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "title": "Effects of ‘Godzilla’ El Niño could revive US interest in climate crisis, experts say",
+      "whatHappened": "Series of extraordinary storms and temperature changes could sharpen minds in country where political will has been lacking One of the strongest El Niño events ever...",
+      "whyItMatters": "Climate and environment stories connect science to real issues like safety, health, and extreme weather.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/22/trump-public-land-management",
-      "publishedAt": "2026-12-22T21:15:51.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/26/el-nino-climate-crisis",
+      "publishedAt": "2026-12-26T11:00:21.000Z"
     },
     {
       "title": "Floating drones use UV light to clear US lakes of dangerous algae",
@@ -124,6 +124,15 @@
     }
   ],
   "weatherTech": [
+    {
+      "title": "The 18 top ag, food, energy, and clean tech startups from Disrupt Startup Battlefield",
+      "whatHappened": "Every year, TechCrunch’s Startup Battlefield pitch contest draws thousands of applicants.",
+      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
+      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
+      "source": "TechCrunch",
+      "url": "https://techcrunch.com/2026/12/26/the-18-top-ag-food-energy-and-clean-tech-startups-from-disrupt-startup-battlefield/",
+      "publishedAt": "2026-12-26T15:00:00.000Z"
+    },
     {
       "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
       "whatHappened": "San Francisco and the Bay Area could see some of the coldest temperatures the region has ever recorded Millions of Californians are bracing for a major...",
@@ -208,15 +217,6 @@
       "publishedAt": "2026-12-16T20:01:49.000Z"
     },
     {
-      "title": "Coral reefs in hot water could help others adapt to climate change",
-      "whatHappened": "Reefs already enduring the warmest waters may hold the genetic key to coral survival, producing heat-tolerant larvae that could help neighbouring reefs adapt to a warming...",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
-      "source": "UBC News",
-      "url": "https://news.ubc.ca/2026/12/coral-reefs-in-hot-water-could-help-others-adapt-to-climate-change/",
-      "publishedAt": "2026-12-08T15:55:00.000Z"
-    },
-    {
       "title": "Study: Raising flood insurance subsidies for homeowners would save the government money",
       "whatHappened": "The move would reduce post-flood FEMA payouts, economists say.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
@@ -242,6 +242,15 @@
       "source": "University of Wisconsin News",
       "url": "https://www.warf.org/news/2026-warf-innovation-award-winners-advance-cancer-care-solar-energy/",
       "publishedAt": "2026-12-18T15:02:57.000Z"
+    },
+    {
+      "title": "Planet Blue Ambassadors: 15 years of building a culture of sustainability at U-M",
+      "whatHappened": "For 15 years, the Planet Blue Ambassador program has helped members of the U-M community find opportunities to choose sustainability wherever they live, work, learn, and...",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "sustainability: using resources in a way that can last over time",
+      "source": "University of Michigan Record",
+      "url": "https://record.umich.edu/articles/planet-blue-ambassadors-15-years-of-building-a-culture-of-sustainability-at-u-m/",
+      "publishedAt": "2026-12-07T08:07:00.000Z"
     }
   ]
 }
