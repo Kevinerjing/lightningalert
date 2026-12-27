@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.kevin-apps.com/sketchwings/sitemap.xml
+Sitemap: https://www.kevin-apps.com/3d-printing/sitemap.xml
