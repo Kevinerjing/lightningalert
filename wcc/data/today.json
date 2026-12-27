@@ -1,14 +1,14 @@
 {
-  "boardDate": "2026-12-26",
-  "generatedAt": "2026-12-26T16:57:01.347Z",
+  "boardDate": "2026-12-27",
+  "generatedAt": "2026-12-27T17:29:02.915Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 4,
-      "maxC": 5,
-      "minC": 0,
-      "summary": "Mostly clear"
+      "temperatureC": 3,
+      "maxC": 4,
+      "minC": -2,
+      "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
@@ -22,15 +22,6 @@
       "publishedAt": "2026-12-26T11:00:21.000Z"
     },
     {
-      "title": "‘My house blew into the mangrove’: rebuilding the lives torn apart by Hurricane Melissa",
-      "whatHappened": "Organisations such as Sea the Change Foundation are helping people to recover from the deadliest storm to hit the Caribbean Donate to the charity appeal here...",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/society/2026/dec/26/hurricane-melissa-guardian-charity-appeal-caribbean",
-      "publishedAt": "2026-12-26T08:00:17.000Z"
-    },
-    {
       "title": "Christmas Eve storms bring flight chaos and flood warnings to US",
       "whatHappened": "Alongside travel disruption, flood warnings were in place for coastal areas of the US and Canada, including parts of Connecticut.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
@@ -40,22 +31,22 @@
       "publishedAt": "2026-12-25T01:21:15.000Z"
     },
     {
-      "title": "Couple told to move caravan parked outside their flood-wrecked home",
-      "whatHappened": "Mike Dowling and Lindsey Jenkins moved into the caravan after flooding caused by a quarry blast.",
+      "title": "El Niño-linked heatwave in Bolivia kills 13, president says",
+      "whatHappened": "President Rodrigo Paz says he's \"deeply saddened\" by the deaths, as temperatures reached 40C.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
+      "keyWord": "heat wave: a long period of unusually hot weather",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c64ggv8gkwxzo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-24T18:33:42.000Z"
+      "url": "https://www.bbc.co.uk/news/articles/c3y0085rxvlko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-27T13:34:38.000Z"
     },
     {
-      "title": "A New Orleans backyard staple, almost erased by Hurricane Katrina, stages a comeback",
-      "whatHappened": "After the storm drowned the mirliton vines that once flourished throughout the city, residents are working to keep the vegetable, and tradition, alive Download Feast ,...",
+      "title": "First cyclone of the season heads for Queensland as Victoria and SA brace for catastrophic bushfire danger",
+      "whatHappened": "Wild, windy and wet weather in south-east of the country eases as fire risks form in South Australia’s east and Victoria’s west Get our breaking news...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/23/mirliton-squash-new-orleans-hurricane-katrina",
-      "publishedAt": "2026-12-23T15:00:37.000Z"
+      "url": "https://www.theguardian.com/australia-news/2026/dec/27/first-cyclone-of-the-season-heads-for-queensland-as-victoria-and-sa-brace-for-catastrophic-bushfire-danger",
+      "publishedAt": "2026-12-27T06:21:25.000Z"
     },
     {
       "title": "US storm continues to disrupt holiday travel",
@@ -65,6 +56,15 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/ck055pjm7gyno?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-26T15:12:08.000Z"
+    },
+    {
+      "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
+      "whatHappened": "San Francisco and the Bay Area could see some of the coldest temperatures the region has ever recorded Millions of Californians are bracing for a major...",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/23/california-king-tides-flooding-cold-snap-weather",
+      "publishedAt": "2026-12-23T21:46:48.000Z"
     }
   ],
   "climate": [
@@ -125,13 +125,13 @@
   ],
   "weatherTech": [
     {
-      "title": "The 18 top ag, food, energy, and clean tech startups from Disrupt Startup Battlefield",
-      "whatHappened": "Every year, TechCrunch’s Startup Battlefield pitch contest draws thousands of applicants.",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
-      "source": "TechCrunch",
-      "url": "https://techcrunch.com/2026/12/26/the-18-top-ag-food-energy-and-clean-tech-startups-from-disrupt-startup-battlefield/",
-      "publishedAt": "2026-12-26T15:00:00.000Z"
+      "title": "First cyclone of the season heads for Queensland as Victoria and SA brace for catastrophic bushfire danger",
+      "whatHappened": "Wild, windy and wet weather in south-east of the country eases as fire risks form in South Australia’s east and Victoria’s west Get our breaking news...",
+      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
+      "keyWord": "forecast: a prediction about future weather conditions",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/australia-news/2026/dec/27/first-cyclone-of-the-season-heads-for-queensland-as-victoria-and-sa-brace-for-catastrophic-bushfire-danger",
+      "publishedAt": "2026-12-27T06:21:25.000Z"
     },
     {
       "title": "Millions in California brace for ‘king tides’ and flooding amid cold snap",
