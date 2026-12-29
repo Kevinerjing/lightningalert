@@ -1,17 +1,26 @@
 {
-  "boardDate": "2026-12-28",
-  "generatedAt": "2026-12-28T21:39:36.775Z",
+  "boardDate": "2026-12-29",
+  "generatedAt": "2026-12-29T19:00:53.701Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
-      "temperatureC": 2,
-      "maxC": 4,
-      "minC": -2,
+      "temperatureC": 1,
+      "maxC": 2,
+      "minC": -1,
       "summary": "Cloudy"
     }
   ],
   "extremeWeather": [
+    {
+      "title": "Flooding and power outages as storms hit US coasts",
+      "whatHappened": "Powerful storms pelt the US coasts, toppling trees and power lines, bringing torrential rain and disrupting travel.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "flood: water covering land that is usually dry",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/videos/c3kgg1ygyq09o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29T18:15:14.000Z"
+    },
     {
       "title": "US northeast braces for another powerful winter storm",
       "whatHappened": "Major cities including New York, Philadelphia and Washington are under flood watches ahead of a powerful nor'easter forecast to sweep through the region.",
@@ -40,31 +49,22 @@
       "publishedAt": "2026-12-26T11:00:21.000Z"
     },
     {
-      "title": "Christmas Eve storms bring flight chaos and flood warnings to US",
-      "whatHappened": "Alongside travel disruption, flood warnings were in place for coastal areas of the US and Canada, including parts of Connecticut.",
+      "title": "Three dead after storms in US northeast as West Coast braces for more severe weather",
+      "whatHappened": "After already being hit by severe storms last week, parts of the eastern US are struggling with power outages and flooded roads with the latest bad...",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "flood: water covering land that is usually dry",
       "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c6n88g99jy72o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-25T01:21:15.000Z"
+      "url": "https://www.bbc.co.uk/news/articles/cmeqqj05qlj4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29T18:33:55.000Z"
     },
     {
-      "title": "El Niño-linked heatwave in Bolivia kills 13, president says",
-      "whatHappened": "President Rodrigo Paz says he's \"deeply saddened\" by the deaths, as temperatures reached 40C.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "heat wave: a long period of unusually hot weather",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/c3y0085rxvlko?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-27T13:34:38.000Z"
-    },
-    {
-      "title": "US storm continues to disrupt holiday travel",
-      "whatHappened": "The US northeast was hardest hit on Christmas, and flight delays and cancellations continue into Saturday morning.",
+      "title": "California’s most scenic highway is crumbling into the Pacific. Can it survive?",
+      "whatHappened": "In 90 years since construction began, Highway 1 has battled mudslides, wildfires and coastal erosion.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/ck055pjm7gyno?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-26T15:12:08.000Z"
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/ng-interactive/2026/dec/29/california-highway-1-pacific-ocean-future-climate",
+      "publishedAt": "2026-12-29T16:00:04.000Z"
     }
   ],
   "climate": [
@@ -78,13 +78,22 @@
       "publishedAt": "2026-12-28T13:00:22.000Z"
     },
     {
-      "title": "‘Young people bring ideas’: how a UK climate and nature service could help solve Neets crisis",
-      "whatHappened": "Ministers urged to back scheme that would tackle climate crisis and provide jobs that cannot be filled by AI When Nina Stubbington left school at 16...",
+      "title": "Three petrochemical companies produce ‘staggering concentration of toxic pollution’",
+      "whatHappened": "Ineos, Dow and BASF accounted for over 80% of toxic chemical pollution from sector’s 10 biggest companies between 2019 and 2023, analysis finds Just three petrochemical...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
       "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/28/campaign-uk-climate-and-nature-service-neets-youth-jobs",
-      "publishedAt": "2026-12-28T12:00:20.000Z"
+      "url": "https://www.theguardian.com/environment/2026/dec/29/petrochemical-companies-toxic-pollution-ineos-dow-basf-analysis",
+      "publishedAt": "2026-12-29T14:37:50.000Z"
+    },
+    {
+      "title": "Experts predict about 8,350 US deaths and $129bn in damages from Trump methane plan",
+      "whatHappened": "Former government officials used modelling tools to calculate the human toll of a methane air pollution rollback A new analysis finds that the Environmental Protection Agency...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/us-news/2026/dec/29/trump-methane-epa-deaths",
+      "publishedAt": "2026-12-29T11:00:51.000Z"
     },
     {
       "title": "Crumbling mansions, piers destroyed: how super El Niño changed the US west",
@@ -105,22 +114,13 @@
       "publishedAt": "2026-12-26T11:00:21.000Z"
     },
     {
-      "title": "Floating drones use UV light to clear US lakes of dangerous algae",
-      "whatHappened": "Algal blooms, exacerbated by climate change and intensive agriculture, usually require toxic chemicals to treat In a tiny office west of downtown Columbus, three researchers are...",
+      "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
+      "whatHappened": "In Tabasco, Mexico, local communities are restoring coastal ecosystems to strengthen resilience and reduce the risk of disasters.",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
       "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/environment/2026/dec/25/great-lakes-algae-drones",
-      "publishedAt": "2026-12-25T12:00:53.000Z"
-    },
-    {
-      "title": "‘Christmastown USA’ built its economy on a snowy fantasy. Warming winters are rewriting the script",
-      "whatHappened": "Leavenworth, Washington, has built its entire identity, and its economy, around delivering a winter fantasy For millions of Americans, the quintessential holiday postcard includes twinkling lights,...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/24/christmastown-leavenworth-washington-climate-change",
-      "publishedAt": "2026-12-24T15:00:27.000Z"
+      "source": "UN Climate",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168912",
+      "publishedAt": "2026-12-02T12:00:00.000Z"
     }
   ],
   "weatherTech": [
@@ -208,6 +208,15 @@
       "publishedAt": "2026-12-16T20:01:49.000Z"
     },
     {
+      "title": "Studying kids in the wild",
+      "whatHappened": "Housed within the School of Human Ecology, UW–Madison's Child Development Lab offers a rare chance to observe young students in a real-life setting.",
+      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
+      "keyWord": "faculty: a university group focused on a subject area such as environment, climate, or earth science",
+      "source": "University of Wisconsin News",
+      "url": "https://onwisconsin.uwalumni.com/studying-kids-in-the-wild/",
+      "publishedAt": "2026-12-29T17:26:10.000Z"
+    },
+    {
       "title": "Study: Raising flood insurance subsidies for homeowners would save the government money",
       "whatHappened": "The move would reduce post-flood FEMA payouts, economists say.",
       "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
@@ -233,15 +242,6 @@
       "source": "University of Wisconsin News",
       "url": "https://www.warf.org/news/2026-warf-innovation-award-winners-advance-cancer-care-solar-energy/",
       "publishedAt": "2026-12-18T15:02:57.000Z"
-    },
-    {
-      "title": "Planet Blue Ambassadors: 15 years of building a culture of sustainability at U-M",
-      "whatHappened": "For 15 years, the Planet Blue Ambassador program has helped members of the U-M community find opportunities to choose sustainability wherever they live, work, learn, and...",
-      "whyItMatters": "University news shows how researchers in Canada and the U.S. are studying climate, weather, and the environment in real labs and classrooms.",
-      "keyWord": "sustainability: using resources in a way that can last over time",
-      "source": "University of Michigan Record",
-      "url": "https://record.umich.edu/articles/planet-blue-ambassadors-15-years-of-building-a-culture-of-sustainability-at-u-m/",
-      "publishedAt": "2026-12-07T08:07:00.000Z"
     }
   ]
 }
