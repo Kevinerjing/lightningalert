@@ -1,26 +1,17 @@
 {
-  "boardDate": "2026-12-30",
-  "generatedAt": "2026-12-30T23:19:18.861Z",
+  "boardDate": "2026-12-31",
+  "generatedAt": "2026-12-31T18:56:38.329Z",
   "sourceCount": 26,
   "weather": [
     {
       "city": "Ottawa",
       "temperatureC": -3,
-      "maxC": -1,
-      "minC": -6,
+      "maxC": -3,
+      "minC": -8,
       "summary": "Clear skies"
     }
   ],
   "extremeWeather": [
-    {
-      "title": "California reels from another winter storm as New Year's parade faces uncertainty",
-      "whatHappened": "Much of southern California is on flood watch as storms are expected to dump excessive rain and bring powerful winds.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/articles/cm2kkvd35dldo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30T18:09:22.000Z"
-    },
     {
       "title": "Powerful storm pummels California, flooding streets and submerging vehicles",
       "whatHappened": "Forecasters warn that heavy rain, strong winds and mountain snow could continue into the new year, disrupting travel and celebrations.",
@@ -31,22 +22,40 @@
       "publishedAt": "2026-12-30T21:31:57.000Z"
     },
     {
-      "title": "Flooding and power outages as storms hit US coasts",
-      "whatHappened": "Powerful storms pelt the US coasts, toppling trees and power lines, bringing torrential rain and disrupting travel.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "flood: water covering land that is usually dry",
-      "source": "BBC Science & Environment",
-      "url": "https://www.bbc.co.uk/news/videos/c3kgg1ygyq09o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-29T18:15:14.000Z"
-    },
-    {
-      "title": "Crumbling mansions, piers destroyed: how super El Niño changed the US west",
-      "whatHappened": "Extreme weather, unpredictable oceans and the return of an ephemeral lake are just a few of the facets of a reshaped landscape A super El Niño...",
+      "title": "California's Rose Parade postponed for first time ever over relentless storm",
+      "whatHappened": "More than 25,000 customers statewide were without electricity and hundreds of flights were delayed Thursday morning.",
       "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
       "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/28/super-el-nino-california-climate",
-      "publishedAt": "2026-12-27T16:00:55.000Z"
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cm2kkvd35dldo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31T14:48:18.000Z"
+    },
+    {
+      "title": "Storm Eric to bring snow and strong winds in new year as warnings issued for parts of UK",
+      "whatHappened": "Some snow, ice and strong winds are in the forecast as people get ready to celebrate the new year.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/weather/articles/crvgg8jelg1xo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31T12:34:04.000Z"
+    },
+    {
+      "title": "Yellow weather warning for icy surfaces across NI on NYE",
+      "whatHappened": "The warning comes into force at 18:00 GMT on Thursday and is valid until 11:00 on Friday.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cw622g3z2mggo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31T11:20:21.000Z"
+    },
+    {
+      "title": "Record rainfall and summer heatwaves, NI's weather in 2026",
+      "whatHappened": "From the wettest January in almost 150 years to four summer heatwaves, 2026 has been a year of contrasting weather across Northern Ireland.",
+      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
+      "keyWord": "heat wave: a long period of unusually hot weather",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/c6kgrxe2k4g8o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31T06:52:41.000Z"
     },
     {
       "title": "Six dead during US East Coast storm as West Coast braces for own disruption",
@@ -56,18 +65,18 @@
       "source": "BBC Science & Environment",
       "url": "https://www.bbc.co.uk/news/articles/cmeqqj05qlj4o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-30T12:01:59.000Z"
-    },
-    {
-      "title": "California’s most scenic highway is crumbling into the Pacific. Can it survive?",
-      "whatHappened": "In 90 years since construction began, Highway 1 has battled mudslides, wildfires and coastal erosion.",
-      "whyItMatters": "Extreme weather news helps students connect science with real safety risks, communities, and changing conditions around the world.",
-      "keyWord": "extreme weather: unusual and dangerous weather like floods, storms, or heat waves",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/ng-interactive/2026/dec/29/california-highway-1-pacific-ocean-future-climate",
-      "publishedAt": "2026-12-29T16:00:04.000Z"
     }
   ],
   "climate": [
+    {
+      "title": "Sunny side up: Spain goes all out for solar as it keeps electricity prices low",
+      "whatHappened": "The government has offered innovative tax breaks as home installation of renewables technology has grown rapidly As wars in Ukraine and Iran continue to drive up...",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "renewable energy: energy from sources that can be used again, like sun or wind",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/31/spain-goes-all-out-for-solar-as-it-keeps-electricity-prices-low",
+      "publishedAt": "2026-12-31T15:38:06.000Z"
+    },
     {
       "title": "Seven pieces of good US environment news that defied Trump’s rollbacks",
       "whatHappened": "Researchers and activists have secured important victories despite a president set on removing protections Despite a year of political turmoil in the US, environmental activists have...",
@@ -78,6 +87,15 @@
       "publishedAt": "2026-12-28T13:00:22.000Z"
     },
     {
+      "title": "England's record-breaking coastal path facing rerouting in battle with sea",
+      "whatHappened": "The world's longest managed coastal path is having to be moved inland because of the forces of nature.",
+      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
+      "keyWord": "climate: the usual pattern of weather over a long period of time",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/news/articles/cmkggw51egl3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31T00:10:50.000Z"
+    },
+    {
       "title": "Experts predict about 8,350 US deaths and $129bn in damages from Trump methane plan",
       "whatHappened": "Former government officials used modelling tools to calculate the human toll of a methane air pollution rollback A new analysis finds that the Environmental Protection Agency...",
       "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
@@ -85,15 +103,6 @@
       "source": "The Guardian Environment",
       "url": "https://www.theguardian.com/us-news/2026/dec/29/trump-methane-epa-deaths",
       "publishedAt": "2026-12-29T11:00:51.000Z"
-    },
-    {
-      "title": "Crumbling mansions, piers destroyed: how super El Niño changed the US west",
-      "whatHappened": "Extreme weather, unpredictable oceans and the return of an ephemeral lake are just a few of the facets of a reshaped landscape A super El Niño...",
-      "whyItMatters": "Climate news shows how science connects to weather, energy, nature, and communities.",
-      "keyWord": "climate: the usual pattern of weather over a long period of time",
-      "source": "The Guardian Environment",
-      "url": "https://www.theguardian.com/us-news/2026/dec/28/super-el-nino-california-climate",
-      "publishedAt": "2026-12-27T16:00:55.000Z"
     },
     {
       "title": "Communities in Mexico tackle climate change ‘for our children and grandchildren’",
@@ -107,6 +116,24 @@
   ],
   "weatherTech": [
     {
+      "title": "Sunny side up: Spain goes all out for solar as it keeps electricity prices low",
+      "whatHappened": "The government has offered innovative tax breaks as home installation of renewables technology has grown rapidly As wars in Ukraine and Iran continue to drive up...",
+      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
+      "keyWord": "solar: related to energy from sunlight",
+      "source": "The Guardian Environment",
+      "url": "https://www.theguardian.com/environment/2026/dec/31/spain-goes-all-out-for-solar-as-it-keeps-electricity-prices-low",
+      "publishedAt": "2026-12-31T15:38:06.000Z"
+    },
+    {
+      "title": "Storm Eric to bring snow and strong winds in new year as warnings issued for parts of UK",
+      "whatHappened": "Some snow, ice and strong winds are in the forecast as people get ready to celebrate the new year.",
+      "whyItMatters": "Weather technology shows how science tools can predict conditions faster and help people prepare earlier.",
+      "keyWord": "forecast: a prediction about future weather conditions",
+      "source": "BBC Science & Environment",
+      "url": "https://www.bbc.co.uk/weather/articles/crvgg8jelg1xo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31T12:34:04.000Z"
+    },
+    {
       "title": "Trump signs ban on prediction market gambling involving war and death",
       "whatHappened": "On Tuesday night, the White House announced that the president has signed new legislation widening the bans on what contracts Commodity Futures Trading Commission (CFTC)-registered prediction...",
       "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
@@ -114,15 +141,6 @@
       "source": "The Verge",
       "url": "https://www.theverge.com/news/1063637/death-bets-prediction-market-law",
       "publishedAt": "2026-12-30T18:25:25.000Z"
-    },
-    {
-      "title": "We dug, we pestered, we published: our favorite scoops of 2026",
-      "whatHappened": "Below is a list of some of our favorites that covered cybersecurity and defense, AI, EVs and autonomous vehicles, venture capital, and climate tech.",
-      "whyItMatters": "Weather technology matters because better tools can improve forecasting, clean energy, and safety during major weather events.",
-      "keyWord": "weather technology: tools that help people measure, study, or predict weather and climate",
-      "source": "TechCrunch",
-      "url": "https://techcrunch.com/2026/12/29/we-dug-we-pestered-we-published-our-favorite-scoops-of-2026/",
-      "publishedAt": "2026-12-29T23:23:56.000Z"
     }
   ],
   "universityNews": [
