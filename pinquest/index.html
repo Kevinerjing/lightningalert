@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#0b1220" />
+  <title>PinQuest</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0b1220;
+      color: #f3f6ff;
+      font:
+        15px/1.45 system-ui,
+        Arial,
+        sans-serif;
+      --mint: #64eccb;
+      --panel: #172339;
+      --muted: #a4b5cd;
+      color-scheme: dark;
+    }
+    main,
+    header,
+    nav {
+      max-width: 660px;
+      margin: auto;
+      padding: 16px;
+    }
+    main {
+      padding-bottom: 140px;
+    }
+    header,
+    .row,
+    nav,
+    .chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    header {
+      padding-bottom: 0;
+    }
+    strong {
+      font-size: 22px;
+      letter-spacing: -1px;
+      font-style: italic;
+    }
+    strong i,
+    b,
+    small {
+      color: var(--mint);
+    }
+    small {
+      font-weight: 750;
+      font-size: 11px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+    }
+    h1,
+    h2,
+    p {
+      margin: 5px 0 12px;
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    p,
+    summary {
+      color: var(--muted);
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid #30415d;
+      border-radius: 14px;
+      padding: 11px;
+      max-width: 100%;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      font-weight: 650;
+      font-size: 14px;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    input,
+    select,
+    .full {
+      width: 100%;
+      margin: 5px 0 12px;
+    }
+    .on,
+    .cta {
+      background: var(--mint);
+      color: #09232b;
+      border-color: transparent;
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+      border: 1px solid #335978;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 85% 10%, #245e72, transparent 60%), #152947;
+    }
+    .hero svg {
+      position: absolute;
+      right: 2%;
+      top: 5%;
+      width: 30%;
+      height: 72%;
+      transform: rotate(10deg);
+    }
+    .hero h1 {
+      font-size: 38px;
+    }
+    .hero p {
+      font-size: 13px;
+    }
+    progress {
+      display: block;
+      width: 100%;
+      height: 7px;
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #30415d;
+    }
+    progress::-webkit-progress-bar {
+      background: #30415d;
+    }
+    progress::-webkit-progress-value {
+      background: var(--mint);
+    }
+    progress::-moz-progress-bar {
+      background: var(--mint);
+    }
+    .chips {
+      overflow: auto;
+      justify-content: flex-start;
+      margin: 17px 0;
+      scrollbar-width: none;
+    }
+    .chips button {
+      white-space: nowrap;
+      border-radius: 30px;
+      padding: 9px 15px;
+    }
+    section {
+      margin: 24px 0;
+      scroll-margin-top: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 14px;
+    }
+    .card {
+      background: linear-gradient(145deg, #202e47, #121c2e);
+      padding: 9px 4px;
+      font-size: 12px;
+      position: relative;
+      overflow-wrap: anywhere;
+    }
+    .card span {
+      display: block;
+      min-height: 34px;
+    }
+    .card em {
+      position: absolute;
+      right: 5px;
+      top: 3px;
+      color: #ffcf73;
+      font-style: normal;
+    }
+    .locked svg {
+      filter: grayscale(1) brightness(0.63);
+    }
+    .locked {
+      color: var(--muted);
+    }
+    svg {
+      display: block;
+      margin: auto;
+      width: 90%;
+      max-width: 170px;
+      filter: drop-shadow(0 5px 3px #0007);
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #101a2dfc;
+      border-top: 1px solid #31405a;
+      padding: 10px 3px calc(10px + env(safe-area-inset-bottom));
+      z-index: 2;
+    }
+    nav button {
+      width: 20%;
+      padding: 0;
+      font-size: 11px;
+      border: none;
+      background: none;
+      color: var(--muted);
+    }
+    nav svg {
+      width: 25px;
+      margin: 0 auto 4px;
+      filter: none;
+    }
+    nav .scan svg {
+      width: 55px;
+      border-radius: 50%;
+      padding: 12px;
+      background: var(--mint);
+      color: #062027;
+      margin-top: -24px;
+      border: 4px solid #101a2d;
+    }
+    nav .active {
+      color: var(--mint);
+    }
+    dialog {
+      width: min(94%, 415px);
+      background: #121e32;
+      border: 1px solid #374c68;
+      color: inherit;
+      border-radius: 22px;
+      text-align: center;
+      padding: 18px;
+      overflow-wrap: anywhere;
+    }
+    dialog::backdrop {
+      background: #030713c9;
+    }
+    img {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 14px;
+    }
+    .box {
+      background: var(--panel);
+      padding: 15px;
+      margin: 12px 0;
+      border-radius: 18px;
+    }
+    label {
+      display: block;
+    }
+    #toast {
+      position: fixed;
+      bottom: 118px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ebfdfa;
+      color: #071f25;
+      border-radius: 14px;
+      padding: 12px;
+      z-index: 5;
+      min-width: 200px;
+      text-align: center;
+    }
+    header button {
+      max-width: 48%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card img {
+      width: 85%;
+      aspect-ratio: 1.04;
+      object-fit: contain;
+    }
+    .card img,
+    .card svg {
+      display: block;
+      margin: 3px auto;
+    }
+    #toast {
+      pointer-events: none;
+    }
+    input,
+    select {
+      font-size: 16px;
+    }
+    .card em {
+      background: #101b30;
+      border-radius: 8px;
+      padding: 1px 4px;
+    }
+    .card em:empty {
+      display: none;
+    }
+  </style>
+  <header>
+    <strong><i>◆</i> <span id="brand"></span></strong
+    ><button id="account" onclick="profiles()"></button>
+  </header>
+  <main></main>
+  <nav></nav>
+  <dialog></dialog>
+  <div id="toast" hidden role="status"></div>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      main = $("main"),
+      modal = $("dialog");
+    $("#brand").textContent = document.title;
+    const esc = (v) =>
+      String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    const teams = [
+      ["Kanata Blazers", "Ottawa", "Canada", "K", "ec4528"],
+      ["Leitrim Hawks", "Ottawa", "Canada", "LH", "009479"],
+      ["Ottawa Sting", "Ottawa", "Canada", "S", "f0a418"],
+      ["Nepean Raiders", "Ottawa", "Canada", "NR", "7359da"],
+      ["Stittsville Rams", "Ottawa", "Canada", "R", "ce183f"],
+      ["Ottawa West", "Ottawa", "Canada", "W", "ba8629"],
+      ["Marlies", "Toronto", "Canada", "M", "285bdd"],
+      ["Red Wings", "Toronto", "Canada", "RW", "ce2249"],
+      ["Titans", "Toronto", "Canada", "T", "186ca6"],
+      ["Crossed Flags", "", "Hong Kong", "HK", "ef3139"],
+      ["Greater Bay Lions", "", "Hong Kong", "GB", "c17f22"],
+      ["GIHA Korea", "", "South Korea", "G", "234be1"],
+      ["Kazakhstan Selects", "", "Kazakhstan", "KS", "009dc3"],
+    ];
+    const blank = (name) => ({ name, avatar: "🏒", bag: {}, w: [] });
+    const key = "pq-v1",
+      state = JSON.parse(localStorage.getItem(key)) || {
+        people: [blank("Collector")],
+        me: 0,
+        extra: [],
+        offers: [],
+      };
+    const pins = () => teams.concat(state.extra),
+      user = () => state.people[state.me],
+      count = (i, u = user()) => u.bag[i]?.n || 0,
+      ids = () => pins().map((_, i) => i);
+    let page = 0,
+      filter = 0,
+      photo = "",
+      timer,
+      friend = 0;
+    function save() {
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch {
+        alert(
+          "Storage full. Change not saved. Free space before adding photos.",
+        );
+        location.reload();
+        throw Error("Storage full");
+      }
+    }
+    function notify(s) {
+      clearTimeout(timer);
+      $("#toast").hidden = false;
+      $("#toast").textContent = s;
+      timer = setTimeout(() => ($("#toast").hidden = true), 2300);
+    }
+    function badge(i) {
+      const [, , , letters, color] = pins()[i],
+        shape = [
+          "M16 22L55 8L94 22V53Q90 80 55 96Q20 80 16 53Z",
+          "M5 20L34 30L55 9L76 30L105 20L94 56L77 64L55 94L33 64L16 56Z",
+          "M55 8A44 44 0 1 1 54.99 8",
+        ][i % 3];
+      return `<svg viewBox="0 0 110 106" aria-hidden="true"><path d="${shape}" stroke="#63513c" stroke-width="8"/><path d="${shape}" fill="#111c32" stroke="#ffdd99" stroke-width="4"/><path d="${shape}" transform="translate(7 7) scale(.87)" fill="#${color}" stroke="#ffefbd" stroke-width="1.5"/><path d="M24 44L38 28L44 36L55 21L75 44" fill="#fff" opacity=".65"/><path d="M8 42H102L94 70H16Z" fill="#101b30" stroke="#f9dc9e" stroke-width="2"/><text x="55" y="65" text-anchor="middle" font-size="26" font-weight="1000" font-style="italic" fill="white">${esc(letters)}</text><path fill="#ffdf93" d="M55 73l2 5h6l-5 3 2 6-5-4-5 4 2-6-5-3h6Z"/></svg>`;
+    }
+    function grid(list, show = false) {
+      if (!list.length) return "<p>No missing designs here.</p>";
+      return (
+        "<div class=grid>" +
+        list
+          .map(
+            (i) =>
+              `<button class="card ${show || user().bag[i] ? "" : "locked"}" onclick="detail(${i})">${user().bag[i]?.photo && !show ? `<img src="${user().bag[i].photo}" alt="">` : badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
+          )
+          .join("") +
+        "</div>"
+      );
+    }
+    const done = (l) => l.filter((i) => user().bag[i]).length,
+      bar = (l) =>
+        `<progress aria-label="Designs unlocked" value="${done(l)}" max="${l.length}"></progress>`;
+    function collection() {
+      const all = ids(),
+        ca = all.filter((i) => pins()[i][2] === "Canada"),
+        areas = [...new Set(pins().map((p) => p[1] || p[2]))];
+      main.innerHTML =
+        `<div class=hero><small>My collection</small><h1>${done(all)} <span style="color:#9fb3cb;font-size:21px">/ ${all.length}</span></h1>${badge(all.find((i) => count(i)) ?? 0)}<p>Unlocked · ${all.reduce((n, i) => n + count(i), 0)} pins on hand</p>${bar(all)}</div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div><details><summary>Canada · ${done(ca)} / ${ca.length} unlocked</summary>${bar(ca)}</details>` +
+        areas
+          .map((a, j) => {
+            const l = all.filter((i) => (pins()[i][1] || pins()[i][2]) === a);
+            return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
+          })
+          .join("") +
+        "<p>Illustrated starter catalog · Local prototype</p>";
+    }
+    function detail(i) {
+      const [name, city, country] = pins()[i],
+        u = user(),
+        item = u.bag[i];
+      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity unknown<br>${Math.max(0, count(i) - 1)} spare copies</p><div class=row><button ${count(i) ? "" : "disabled"} onclick="change(${i},-1);detail(${i})">−</button><b>${count(i)} owned</b><button onclick="change(${i},1);detail(${i})">+1</button></div><button class="full cta" onclick="modal.close();go(2,${i})">Add a copy with photo</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      if (!modal.open) modal.showModal();
+    }
+    function wish(i) {
+      let u = user();
+      u.w = u.w.includes(i) ? u.w.filter((x) => x !== i) : u.w.concat(i);
+      save();
+      refresh();
+      detail(i);
+    }
+    function change(i, d, p = "") {
+      let b = user().bag;
+      b[i] = { n: Math.max(0, count(i) + d), photo: p || b[i]?.photo || "" };
+      save();
+      refresh();
+    }
+    function discover() {
+      main.innerHTML =
+        '<h1>Discover</h1><input type=search id=q placeholder="Search teams or places" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><p>Community rarity will appear when shared counts are available.</p><div id=list></div>';
+      $("select").selectedIndex = filter;
+      results();
+    }
+    function results() {
+      let l = ids().filter(
+        (i) =>
+          pins()
+            [i].slice(0, 3)
+            .join(" ")
+            .toLowerCase()
+            .includes($("#q").value.toLowerCase().trim()) &&
+          [true, user().w.includes(i), count(i) > 1, !user().bag[i]][filter],
+      );
+      $("#list").innerHTML = l.length
+        ? grid(l, true)
+        : "<p>No matches. Use Scan to add a design.</p>";
+    }
+    function refresh() {
+      if (page === 1) results();
+      else if (page === 0) collection();
+      else if (page === 3) friends();
+    }
+    const options = (l) =>
+      l
+        .map(
+          (i) =>
+            `<option value="${i}">${esc(pins()[i][0])} · ${esc(pins()[i][1] || pins()[i][2])}</option>`,
+        )
+        .join("");
+    function scan(i) {
+      photo = "";
+      main.innerHTML = `<h1>Scan a pin</h1><p>Photograph just the pin. Photos stay in this browser. Choose the design manually for now.</p><input aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)"><div id=preview></div><label>Design<select id=design onchange="$('#fields').hidden=this.value!=='new'"><option value="">Choose a match…</option>${options(ids())}<option value=new>+ New local design</option></select></label><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div><button id=add disabled class="cta full" onclick="add()">Add to collection</button>`;
+      if (i != null) $("#design").value = i;
+    }
+    async function readPhoto(el) {
+      const f = el.files[0];
+      photo = "";
+      $("#add").disabled = true;
+      $("#preview").textContent = "Reading photo…";
+      try {
+        const im = new Image(),
+          url = URL.createObjectURL(f);
+        im.src = url;
+        try {
+          await im.decode();
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        if (!el.isConnected || el.files[0] !== f) return;
+        const c = document.createElement("canvas"),
+          s = Math.min(1, 420 / Math.max(im.width, im.height));
+        c.width = im.width * s;
+        c.height = im.height * s;
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        photo = c.toDataURL("image/jpeg", 0.75);
+        $("#preview").innerHTML = '<img alt="Preview" src="' + photo + '">';
+        $("#add").disabled = false;
+      } catch {
+        if (el.isConnected) $("#preview").textContent = "Try a JPEG or PNG.";
+      }
+    }
+    function add() {
+      let i = $("#design").value;
+      if (!i) return notify("Choose a design first");
+      if (i === "new") {
+        const n = $("#pin").value.trim(),
+          a = $("#country").value.trim(),
+          c = $("#city").value.trim();
+        if (!n || !a) return notify("Enter a name and region");
+        i = pins().length;
+        state.extra.push([
+          n,
+          /^canada$/i.test(a) ? c : "",
+          a,
+          n.slice(0, 2).toUpperCase(),
+          "467bcc",
+        ]);
+      }
+      i = +i;
+      change(i, 1, photo);
+      go(0);
+      notify("Added " + pins()[i][0]);
+    }
+
+    function profiles() {
+      modal.innerHTML = `<h2>Local albums</h2><p>Anyone on this browser can switch albums. Use nicknames only.</p>${state.people.map((u, i) => `<button class="full ${i === state.me ? "on" : ""}" onclick="switchTo(${i})">${esc(u.avatar + " " + u.name)}</button>`).join("")}<input id=alias maxlength=20 placeholder="Nickname"><select id=avatar aria-label=Avatar><option>🏒</option><option>🦊</option><option>🐻</option><option>🦅</option></select><button onclick="person(false)">Rename</button> <button class=cta onclick="person(true)">New album</button><button class=full onclick="modal.close()">Close</button><p id=err></p>`;
+      modal.showModal();
+    }
+    function person(create) {
+      const n = $("#alias").value.trim();
+      if (
+        !n ||
+        state.people.some((p, i) => (create || i !== state.me) && p.name === n)
+      )
+        return ($("#err").textContent = "Choose a unique nickname.");
+      if (create) {
+        state.people.push(blank(n));
+        state.me = state.people.length - 1;
+      }
+      Object.assign(user(), { name: n, avatar: $("#avatar").value });
+      switchTo(state.me);
+    }
+    function switchTo(i) {
+      state.me = i;
+      friend = i ? 0 : 1;
+      save();
+      modal.close();
+      go(0);
+    }
+    function friends() {
+      main.innerHTML =
+        '<h1>Friends</h1><p>Compare two albums on this device. Online chat and friend invitations are planned.</p><button onclick="profiles()">Manage albums</button>';
+      if (state.people.length < 2) {
+        main.innerHTML +=
+          "<p class=box>Create another album to try a swap together.</p>";
+        return;
+      }
+      if (friend === state.me || !state.people[friend])
+        friend = state.me ? 0 : 1;
+      let v = state.people[friend],
+        mine = ids().filter((i) => count(i) > 1 && !count(i, v)),
+        theirs = ids().filter((i) => count(i, v) > 1 && !count(i));
+      main.innerHTML += `<select aria-label="Compare with" onchange="friend=+this.value;friends()">${state.people.map((u, i) => (i === state.me ? "" : `<option value=${i} ${i === friend ? "selected" : ""}>${esc(u.name)}</option>`)).join("")}</select><h2>They have · You need</h2>${grid(
+        ids().filter((i) => count(i, v) && !count(i)),
+        true,
+      )}<h2>You have · They need</h2>${grid(
+        ids().filter((i) => count(i) && !count(i, v)),
+        true,
+      )}<div class=box><h2>Swap extras</h2>${mine.length && theirs.length ? `You give<select id=give>${options(mine)}</select>You get<select id=get>${options(theirs)}</select><button class=cta onclick="offer()">Propose swap</button>` : "No mutual matches yet. Each album needs a spare the other is missing."}</div>`;
+    }
+    function offer() {
+      state.offers.unshift({
+        pair: [state.me, friend],
+        items: [+$("#give").value, +$("#get").value],
+        yes: [],
+        status: "Pending",
+      });
+      save();
+      go(4);
+    }
+    function trading() {
+      main.innerHTML =
+        '<h1>Trading</h1><p>Local practice only. Swap in person, then each confirm from your own album. This cannot verify a physical handoff.</p><button onclick="go(3)">Find matches</button>';
+      state.offers.forEach((o, k) => {
+        if (!o.pair.includes(state.me)) return;
+        main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small>${o.pair.map((p, j) => `<p>${esc(state.people[p].name)} gives <b>${esc(pins()[o.items[j]][0])}</b></p>`).join("")}${o.status === "Pending" ? `<button onclick="record(${k},true)">Cancel</button> ${o.yes.includes(state.me) ? "Waiting for partner" : `<button class=cta onclick="record(${k})">Confirm handoff</button>`}` : ""}</div>`;
+      });
+    }
+    function record(k, cancel) {
+      const o = state.offers[k];
+      if (o.status !== "Pending" || !o.pair.includes(state.me)) return;
+      if (cancel) o.status = "Cancelled";
+      else if (!o.yes.includes(state.me)) {
+        if (
+          o.pair.some(
+            (p, j) =>
+              count(o.items[j], state.people[p]) < 2 ||
+              count(o.items[1 - j], state.people[p]),
+          )
+        )
+          o.status = "Expired · stock changed";
+        else {
+          o.yes.push(state.me);
+          if (o.yes.length === 2) {
+            o.pair.forEach((p, j) => {
+              const b = state.people[p].bag;
+              b[o.items[j]].n--;
+              const i = o.items[1 - j];
+              b[i] = { ...b[i], n: 1 };
+            });
+            o.status = "Completed";
+          }
+        }
+      }
+      save();
+      go(4);
+    }
+    const paths = [
+      "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+      "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+      "M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+      "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M17 15q5 1 5 6",
+      "M3 7h18l-5-5M21 17H3l5 5",
+    ];
+    function go(n, i) {
+      page = n;
+      $("#account").textContent = user().avatar + " " + user().name + " ▾";
+      $("nav").innerHTML = [
+        "Collection",
+        "Discover",
+        "Scan",
+        "Friends",
+        "Trading",
+      ]
+        .map(
+          (t, j) =>
+            `<button class="${n === j ? "active" : ""} ${j === 2 ? "scan" : ""}" onclick="go(${j})"><svg aria-hidden=true viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="${paths[j]}"/></svg>${t}</button>`,
+        )
+        .join("");
+      [collection, discover, scan, friends, trading][n](i);
+      scrollTo(0, 0);
+    }
+    go(0);
+  </script>
+</html>
