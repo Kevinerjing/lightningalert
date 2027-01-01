@@ -45,14 +45,30 @@ const reply = (data, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-export function onRequestGet({ env }) {
-  return reply({
-    ready: !!(env.PINQUEST_DB && env.PINQUEST_PILOT?.length >= 16),
-  });
+async function initialize(db) {
+  try {
+    if (await db.prepare("SELECT rev FROM pinquest_pilot WHERE id=1").first()) return;
+  } catch (error) {
+    if (!String(error).includes("no such table")) throw error;
+  }
+  await db.prepare("CREATE TABLE IF NOT EXISTS pinquest_pilot (id INTEGER PRIMARY KEY, rev INTEGER, data TEXT)").run();
+  // Only a database operator can retrieve the single-use first invitation.
+  await db.prepare("INSERT OR IGNORE INTO pinquest_pilot VALUES(1,0,json_object('entry',lower(hex(randomblob(16)))))").run();
+}
+export async function onRequestGet({ env }) {
+  const db = env.PINQUEST_DB;
+  if (!db) return reply({ready:false});
+  try {
+    await initialize(db);
+    const row = await db.prepare("SELECT rev FROM pinquest_pilot WHERE id=1").first();
+    return reply({ready: !!row});
+  } catch {
+    return reply({ready:false}, 503);
+  }
 }
 export async function onRequestPost({ env, request }) {
   const db = env.PINQUEST_DB;
-  if (!db || !(env.PINQUEST_PILOT?.length >= 16))
+  if (!db)
     return reply({ error: "Online albums are offline." }, 503);
   if (
     request.headers.get("origin") !== new URL(request.url).origin ||
@@ -69,16 +85,7 @@ export async function onRequestPost({ env, request }) {
           .get("cookie")
           ?.match(/(?:^|; *)pq_session=([a-f0-9-]+)/)?.[1] || "",
       );
-    if (["create", "signup"].includes(b.action)) {
-      await db
-        .prepare(
-          "CREATE TABLE IF NOT EXISTS pinquest_pilot (id INTEGER PRIMARY KEY, rev INTEGER, data TEXT)",
-        )
-        .run();
-      await db
-        .prepare("INSERT OR IGNORE INTO pinquest_pilot VALUES(1,0,'{}')")
-        .run();
-    }
+    if (["create", "signup"].includes(b.action)) await initialize(db);
     const { data, rev } = await db
       .prepare("SELECT data,rev FROM pinquest_pilot WHERE id=1")
       .first();
@@ -150,13 +157,16 @@ async function act(s, b, auth, pilot) {
     const key = simple ? await hash(b.code) : null;
     const invitation = s.codes[key];
     const inviter = invitation?.type === "invite" && P[invitation.id];
+    const hasPilot = typeof pilot === "string" && pilot.length >= 16;
+    const first = simple && typeof s.entry === "string" && s.entry.length === 32 && b.code === s.entry;
     const allowed = simple
-      ? b.code === pilot || inviter?.simple === true
-      : b.pilot === pilot;
+      ? first || (hasPilot && b.code === pilot) || inviter?.simple === true
+      : hasPilot && b.pilot === pilot;
     check(
       allowed && Object.keys(P).length < 50 && names.includes(b.name),
       simple ? "Check your invitation or group capacity." : "Check the family pilot key or capacity.",
     );
+    if (first) delete s.entry;
     const id = uid();
     P[id] = {
       id,
@@ -279,9 +289,24 @@ async function act(s, b, auth, pilot) {
     );
     {
       check(u.seen.length < 1500, "Album full.");
+      u.lastScan = { file:b.file, pin:b.pin, until:t+30000, count:u.bag[b.pin] || 0 };
       u.seen.push(b.file);
       u.bag[b.pin] = (u.bag[b.pin] || 0) + 1;
     }
+    return {};
+  }
+  if (a === "undoScan") {
+    const last = u.lastScan;
+    check(last && last.file === b.file && last.until > t &&
+      u.bag[last.pin] === last.count + 1, "Scan changed or undo expired.");
+    if (last.count) u.bag[last.pin] = last.count;
+    else delete u.bag[last.pin];
+    u.seen = u.seen.filter(x => x !== last.file);
+    delete u.lastScan;
+    for (const offer of s.offers)
+      if (offer.status === "Pending" && offer.pair.includes(id) &&
+          offer.items[offer.pair.indexOf(id)].includes(last.pin) && last.count < 2)
+        offer.status = "Expired";
     return {};
   }
   if (a === "wish") {
@@ -362,6 +387,11 @@ async function act(s, b, auth, pilot) {
       u.friends.push(v.id);
       v.friends.push(id);
     }
+    return {};
+  }
+  if (a === "statistics") {
+    check(u.simple && typeof b.share === "boolean");
+    u.share = b.share;
     return {};
   }
   if (a === "settings") {
@@ -482,6 +512,7 @@ async function act(s, b, auth, pilot) {
   o.yes.push(id);
   if (o.yes.length === 2) {
     o.pair.forEach((k, j) => {
+      delete P[k].lastScan;
       for (const i of o.items[j]) {
         P[k].bag[i]--;
         const recipient = P[o.pair[1 - j]];

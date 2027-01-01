@@ -6,15 +6,21 @@ The static entry point at /pinquest/ loads catalog.js and series2.js. The 44 cat
 
 The scanner compares normalized color and structure at five crop sizes and seven angles. A second photograph of each of 15 pins gave nine first choices and 12 matches among the first three during tuning. These were manually cropped examples and informed the algorithm. They cannot establish general camera accuracy. Confirm every save. Unknown photos can wait in a private review list. A duplicate file check only discourages exact repeat uploads. All inventories and exchanges are self-reported.
 
-## Family pilot setup
+## Deployment
 
-The Pages Function in functions/pinquest/club.js handles /pinquest/club. It stays disabled unless a dedicated D1 binding named PINQUEST_DB and a private PINQUEST_PILOT secret are both present. Create an empty database for this pilot only. Generate a random 32-byte secret outside GitHub. Add both to the correct Pages environment and deploy again. Verify GET /pinquest/club returns the ready flag. Keep the pilot key with participating parents. Rotate it to close enrollment. Never publish private keys, recovery codes or cookies.
+Bind the dedicated pinquest-friends D1 database as PINQUEST_DB in Pages production and redeploy. GET /pinquest/club initializes one record and checks that it is readable. The database generates a private, single-use first invitation. Only the operator should run the following in the D1 console.
+
+```sql
+SELECT json_extract(data,'$.entry') AS first_invite FROM pinquest_pilot WHERE id=1;
+```
+
+Enter this code privately in Friends → Play with friends → Friend code, then choose Join with code. It is removed atomically on first use. A null result after signup is expected. Save the recovery key privately. Subsequent players use 10-minute invitations. No organizer password is required. The legacy PINQUEST_PILOT secret is optional and should stay unset for this rollout.
 
 Run node pinquest/tests/family.mjs with Node 24 from the repository root. This uses SQLite in memory. Before involving families, repeat the checks with synthetic accounts and separate browsers on the deployed service. Check failed invitations, concurrent confirmations, deletion, revoked sessions and the absence of images in requests.
 
 ## Access and data
 
-Use a separate trusted parent browser. Friends → Family connection → Parent setup creates one animal alias and a recovery key. Store it privately. A parent can optionally import current catalog counts, wishes and up to 300 file fingerprints. New catalog scans send the design ID and file fingerprint. Photos and private designs remain on the device. Local practice albums are independent. Disconnecting leaves a local copy.
+Legacy family accounts can still restore or pair a device. Store it privately. A parent can optionally import current catalog counts, wishes and up to 300 file fingerprints. New catalog scans send the design ID and file fingerprint. Photos and private designs remain on the device. Local practice albums are independent. Disconnecting leaves a local copy.
 
 Parents create one-time device or friendship codes valid for ten minutes. A second parent enters the friendship invitation and the first approves the request. Both families share inventory and wishlists with approved friends. Preset chat and broad region are optional. Reporting blocks contact and saves recent received phrases for both parents. Refresh to get updated information. Anonymous owner totals require ten participating albums and at least five owners and five nonowners per design.
 
@@ -26,4 +32,4 @@ A single D1 record with optimistic revision checks commits both inventory change
 
 ## Invite-only Friends
 
-Use the same dedicated binding and private secret described above. The organizer privately enters PINQUEST_PILOT in Friends → Play with friends → Friend code to create the first album. Never pass this secret to players. Instead choose Get friend code for each new player. A code expires after ten minutes or one use. A new player joins with that code and an animal nickname. Existing players use Add friend. Refresh and check the nickname together before accepting. No parent approval is required in this mode. Family accounts remain separate. Only confirmed friends see catalog counts and wishes, send preset phrases or propose swaps. Each side must confirm the physical handoff. Removing a friend cancels pending swaps. Blocking also prevents reconnecting those accounts. Participants can invite others, so codes should only be shared privately. Keep recovery keys private.
+After creating the first album, choose Get friend code for each new player. A code expires after ten minutes or one use. A new player joins with that code and an animal nickname. Existing players use Add friend. Refresh and check the nickname together before accepting. No parent approval is required in this mode. Family accounts remain separate. Only confirmed friends see catalog counts and wishes, send preset phrases or propose swaps. Each side must confirm the physical handoff. Removing a friend cancels pending swaps. Blocking also prevents reconnecting those accounts. Participants can invite others, so codes should only be shared privately. Keep recovery keys private.

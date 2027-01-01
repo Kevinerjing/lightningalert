@@ -24,7 +24,7 @@ const env = {
   },
   PINQUEST_PILOT: crypto.randomUUID(),
 };
-assert.deepEqual(await onRequestGet({ env: {} }).json(), { ready: false });
+assert.deepEqual(await (await onRequestGet({ env: {} })).json(), { ready: false });
 const origin = "https://example.invalid";
 function device() {
   let cookie = "";
@@ -124,3 +124,33 @@ await guest("view", {}, 400);
 assert.equal((await stranger("view")).adult, false);
 await stranger("erase");
 console.log("Friends tests passed");
+
+delete env.PINQUEST_PILOT;
+assert.equal((await (await onRequestGet({env})).json()).ready,true);
+const entry = db.prepare("SELECT json_extract(data,'$.entry') AS code FROM pinquest_pilot").get().code;
+const firstAlbum=device(), nextAlbum=device();
+await firstAlbum("create",{name:"Fox"},400);
+await firstAlbum("signup",{name:"Fox"},400);
+await firstAlbum("signup",{name:"Fox",code:entry});
+await nextAlbum("signup",{name:"Fox",code:entry},400);
+await nextAlbum("signup",{name:"Hawk",...await firstAlbum("invite")});
+const peer=(await nextAlbum("view")).id;
+await firstAlbum("approve",{peer});
+await firstAlbum("statistics",{share:true});
+assert.equal((await firstAlbum("view")).share,true);
+await firstAlbum("scan",{pin:1,file:"1-1"});
+await firstAlbum("scan",{pin:1,file:"1-2"});
+await nextAlbum("initial",{bag:{2:2},w:[],files:[]});
+await firstAlbum("offer",{peer,give:[1],get:[2]});
+await firstAlbum("undoScan",{file:"1-1"},400);
+await firstAlbum("undoScan",{file:"1-2"});
+assert.equal((await nextAlbum("view")).offers[0].status,"Expired");
+await firstAlbum("undoScan",{file:"1-2"},400);
+await firstAlbum("scan",{pin:1,file:"1-2"});
+await firstAlbum("offer",{peer,give:[1],get:[2]});
+const swap=(await firstAlbum("view")).offers[0].id;
+await firstAlbum("confirm",{offer:swap});
+await nextAlbum("confirm",{offer:swap});
+await firstAlbum("undoScan",{file:"1-2"},400);
+assert.deepEqual((await firstAlbum("view")).bag,{1:1,2:1});
+console.log("D1 bootstrap, opt-in stats, scan undo and mutual swap passed");
