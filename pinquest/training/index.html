@@ -8,6 +8,7 @@
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-weight:600;font-size:14px}.compare figure{margin:0}.compare img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#f4f4f2;margin:0 0 6px;border-radius:10px;max-height:none}.compare figure+figure img{background:conic-gradient(#f1f1ef 25%,white 0 50%,#f1f1ef 0 75%,white 0) 0 0/18px 18px}article{overflow-wrap:anywhere}
 </style>
 <a href="../">← PinQuest</a>
+<a id="usersLink" href="/pinquest/users" hidden style="float:right;font-weight:700">Manage users →</a>
 <h1>Pin Lab</h1>
 <p>Review pin photos and manage rarity.</p>
 <div id="login" role="status">Checking admin access…</div>
@@ -43,7 +44,7 @@ async function reviewList(){
  try{
   const {results,owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
   await loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
-  el("queue").hidden=el("roles").hidden=!owner;
+  el("usersLink").hidden=el("queue").hidden=el("roles").hidden=!owner;
   el("roleList").replaceChildren();el("reviewRows").replaceChildren();
   if(!owner){el("ratings").open=true;return;}
   for(const username of admins||[]){
@@ -54,7 +55,7 @@ async function reviewList(){
   reviewSay(results.length+" pending");
   if(!results.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No pins waiting for review.";el("reviewRows").append(empty);}
   for(const row of results)showRow(document.createElement("article"),row,results);
- }catch(e){el("reviewBox").hidden=true;el("reviewRows").replaceChildren();el("login").hidden=false;el("login").textContent=e.message;}
+ }catch(e){el("usersLink").hidden=true;el("reviewBox").hidden=true;el("reviewRows").replaceChildren();el("login").hidden=false;el("login").textContent=e.message;}
 }
 function labelFor(d){
  return [d?.team,d?.design,d?.year].filter(Boolean).join(" · ");

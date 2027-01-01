@@ -591,7 +591,7 @@ body:has(#unlock[open]) {overflow:hidden}
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
   </header>
-  <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
+  <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="usersNav" href="/pinquest/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
   <main></main>
   <nav></nav>
   <dialog></dialog>
@@ -2243,7 +2243,7 @@ body:has(#unlock[open]) {overflow:hidden}
         const generation=++roleGeneration;
         $("#adminNav").hidden=true;
         reviewApi("access").then(r=>{
-          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) $("#adminNav").hidden=!r.canRate;
+          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) { $("#usersNav").hidden=!r.canManageUsers; $("#adminNav").hidden=!r.canRate; }
         }).catch(()=>{if(generation!==roleGeneration)return;roleChecked=0;$("#adminNav").hidden=true;});
       }
       user().name=data.name;

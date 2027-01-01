@@ -12,7 +12,7 @@ async function body(request){
  const bytes=new Uint8Array(n);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.length;}
  try{return JSON.parse(new TextDecoder().decode(bytes))}catch{return null}
 }
-async function auth(db,request,env){
+export async function auth(db,request,env){
  const token=request.headers.get("cookie")?.match(/(?:^|; *)pq_session=([a-f0-9-]{36})(?:;|$)/)?.[1];if(!token)return null;
  const state=JSON.parse((await db.prepare("SELECT data FROM pinquest_pilot WHERE id=1").first())?.data||"{}");
  const sess=state.sessions?.[await hash(token)],u=state.players?.[sess?.id];if(!u||sess.until<=Date.now())return null;
@@ -106,11 +106,20 @@ export async function onRequestPost(context){
   const who=await auth(db,request,env);if(!who)return reply({error:"Sign in again."},401);
   const b=await body(request);if(!b)return reply({error:"Invalid request."},400);
   const sql=(s,...a)=>db.prepare(s).bind(...a);
-  if(["access","list","rarity","ratingAdmin"].includes(b.action)){
+  if(["access","list","rarity","ratingAdmin","users"].includes(b.action)){
    await db.prepare("CREATE TABLE IF NOT EXISTS pq_rating_admin(uid TEXT PRIMARY KEY)").run();
    const self=who.players[who.owner];
    const allowed=who.admin||!!(self.simple&&self.login&&await sql("SELECT uid FROM pq_rating_admin WHERE uid=?",who.owner).first());
-   if(b.action==="access")return reply({canRate:allowed});
+   if(b.action==="access")return reply({canRate:allowed,canManageUsers:who.admin});
+   if(b.action==="users"){
+    if(!who.admin)return reply({error:"Owner only."},403);
+    const {results}=await sql("SELECT uid FROM pq_rating_admin").all();
+    const raters=new Set(results.map(row=>row.uid));
+    const users=Object.values(who.players).filter(p=>p.simple&&p.login).map(p=>({
+     username:p.name,role:p.id===who.owner?"Owner":raters.has(p.id)?"Rarity admin":"Player"
+    })).sort((a,b)=>a.username.localeCompare(b.username,"en",{sensitivity:"base"}));
+    return reply({users});
+   }
    if(b.action==="ratingAdmin"){
     if(!who.admin)return reply({error:"Owner only."},403);
     const name=typeof b.username==="string"?b.username.trim().toLowerCase():"";
