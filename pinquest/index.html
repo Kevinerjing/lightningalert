@@ -1170,6 +1170,41 @@
         }catch{btn.disabled=false;note.textContent="Not sent. Tap No match to retry."}
       };
     }
+    let pinWorker, pendingPin, retryPinAt=0;
+    function deepScan(canvas,ticket){
+      pendingPin?.(null);
+      if(Date.now()<retryPinAt)return Promise.resolve(null);
+      return new Promise(resolve=>{
+        let timer;
+        const finish=rows=>{
+          clearTimeout(timer);
+          if(pendingPin===finish)pendingPin=null;
+          resolve(rows);
+        };
+        pendingPin=finish;
+        const fail=()=>{
+          pinWorker?.terminate();pinWorker=null;
+          retryPinAt=Date.now()+60000;
+          finish(null);
+        };
+        try{
+          pinWorker??=new Worker("./pin-worker.js?v=1",{type:"module"});
+          pinWorker.onerror=fail;
+          pinWorker.onmessage=({data})=>{
+            if(data.ticket===ticket)data.error?fail():finish(data.rows);
+          };
+          const frames=[.94,.66].map(scale=>{
+            const c=document.createElement("canvas");c.width=c.height=224;
+            const g=c.getContext("2d"),d=Math.min(canvas.width,canvas.height)*scale;
+            g.imageSmoothingQuality="high";
+            g.drawImage(canvas,(canvas.width-d)/2,(canvas.height-d)/2,d,d,0,0,224,224);
+            return g.getImageData(0,0,224,224).data;
+          });
+          timer=setTimeout(fail,60000);
+          pinWorker.postMessage({ticket,frames},frames.map(x=>x.buffer));
+        }catch{fail()}
+      });
+    }
     async function suggest(canvas, earlier) {
       const panel = $("#suggest"),
         ticket = ++ranking;
@@ -1178,6 +1213,18 @@
       if(ticket!==ranking || !panel.isConnected) return;
       if($("#design").value || $("#lookup").value || $("#manualScan").open){panel.textContent="";return;}
       const best=matches[0],gap=matches[1].score-best.score;
+      if(clearFrame(canvas) && (best.score>-.72 || gap<.09)){
+        panel.textContent="Checking pin details… First use may download about 35 MB.";
+        const skip=document.createElement("button");skip.type="button";skip.textContent="Skip";skip.onclick=()=>{if(ticket===ranking)pendingPin?.(null)};panel.append(skip);
+        const rows=await deepScan(canvas,ticket);
+        if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
+        const top=rows?.[0];
+        if(top && catalog[top.id] && top.score>=.60 && top.score-rows[1].score>=.075){
+          panel.innerHTML='<small>Possible match · tap to confirm</small><button type="button" class="card" onclick="choose('+top.id+')">'+badge(top.id)+'<span>'+titleOf(top.id)+'</span></button>';
+          noMatch(panel,canvas,[top.id]);
+          return;
+        }
+      }
       if(best.score>-.60){
         panel.textContent="No clear match. Center one pin on a plain background and try again.";
         const postMiss=(action,body)=>fetch('/pinquest/club/samples?action='+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
