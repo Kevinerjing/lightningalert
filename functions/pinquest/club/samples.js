@@ -48,7 +48,7 @@ export async function onRequestPost({request:r,env}){
  const updated=await sql("UPDATE pq_samples SET pin=?,approved=1 WHERE key=?",pin,key).run();
  return reply({ok:!!updated.meta.changes},updated.meta.changes?200:404);
  }
- if(q.get("consent")!=="yes"||(!unmatched&&(action!=="upload"||q.get("account")!==owner)))return reply({},400);
+ if((unmatched&&q.get("consent")!=="yes")||(!unmatched&&(action!=="upload"||q.get("account")!==owner)))return reply({},400);
  if(Number(r.headers.get("content-length"))!==110592)return reply({},413);
  const data=await r.arrayBuffer();
  if(data.byteLength!==110592)return reply({},400);
