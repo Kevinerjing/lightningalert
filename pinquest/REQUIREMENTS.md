@@ -1,7 +1,7 @@
-# PinQuest | Product requirements v1.1
+# PinQuest | Product requirements v1.2
 English review draft • Mobile web • Bell Capital Cup pilot
 
-A player can build a personal hockey pin album before joining any network. Review the following in order with the player product owner. The first release candidate is a device-only prototype. Shared services require a separate review.
+A player can build a personal hockey pin album before joining any network. Review the following in order with the player product owner. The default album is device-only. A private family pilot adds opt-in shared services.
 
 ## Device release acceptance
 1. Open directly into Collection on a phone. Five persistent tabs include a central Scan action. A local nickname and avatar are optional. Refresh restores saved progress without a sign-in.
@@ -12,7 +12,7 @@ A player can build a personal hockey pin album before joining any network. Revie
 
 6. On a white background, show unframed, detailed grayscale designs. Locked Collection entries are disabled. Unlock the identical artwork in vibrant color. Discover remains browsable.
 
-## Next releases and acceptance
+## Family pilot and future acceptance targets
 - A guardian can link devices with a short-lived invitation and revoke access. Children enter with an avatar. Only mutually approved friends may compare visible inventories, see offers or chat. Blocking immediately ends contact. Guardians can disable chat and review reports.
 - Search all approved designs by country, region, city, team, year and tournament. Sort by documented physical rarity. Keep community activity separate. Count distinct current owners once per design. Show sample size and suppress small groups. Show only consenting friends' aliases, offered quantities and optional broad regions. Never publish child locations or owner lists.
 - Notify friends of mutual wishlist matches. Support counteroffers and bundles. Both sides must confirm a physical exchange separately. Repeated or stale requests never move extra copies. Keep lifetime history separate from ownership.
