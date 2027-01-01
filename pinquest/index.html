@@ -5,7 +5,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#ffffff" />
   <title>PinQuest</title>
   <style>
     * {
@@ -13,7 +13,7 @@
     }
     body {
       margin: 0;
-      background: #0b1220;
+      background: #ffffff;
       color: #f3f6ff;
       font:
         15px/1.45 system-ui,
@@ -312,15 +312,180 @@
     .card em:empty {
       display: none;
     }
+    body {
+      background: white;
+      color: #161919;
+      color-scheme: light;
+      --mint: #c33121;
+      --panel: #f5f5f2;
+      --muted: #646568;
+    }
+    button,
+    input,
+    select,
+    dialog {
+      border-color: #e6e6e0;
+    }
+    dialog,
+    nav {
+      background: white;
+      border-color: #e5e5df;
+    }
+    strong {
+      font-size: 24px;
+    }
+    header {
+      padding: 18px 20px 8px;
+    }
+    header button {
+      border: 0;
+      border-radius: 30px;
+    }
+    button.cta,
+    .on,
+    nav .scan svg {
+      color: white;
+      background: #d03925;
+      border-color: white;
+    }
+    nav .active {
+      color: #c33121;
+    }
+    .hero {
+      background: none;
+      border: 0;
+      border-radius: 0;
+      padding: 9px 2px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hero h1 {
+      font-size: 32px;
+      letter-spacing: -1.4px;
+      margin: 0;
+    }
+    .hero p {
+      margin: 4px 0;
+    }
+    .ring {
+      background: conic-gradient(#dc432e var(--fill), #eeeee9 0);
+      border-radius: 50%;
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+    }
+    .ring span {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      width: 64px;
+      height: 64px;
+      background: white;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .grid {
+      gap: 13px 4px;
+    }
+    .card,
+    .card:disabled {
+      background: none;
+      border: 0;
+      opacity: 1;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: start;
+      color: #262629;
+      padding: 4px 1px;
+      letter-spacing: -0.2px;
+    }
+    .card:disabled {
+      color: #616163;
+      cursor: default;
+    }
+    .card span {
+      margin-top: 8px;
+      line-height: 1.3;
+    }
+    .card svg {
+      width: 90%;
+      height: auto;
+      aspect-ratio: 1.12;
+      filter: saturate(1.55) contrast(1.08) drop-shadow(0 3px 2px #34200f25);
+    }
+    .locked svg {
+      filter: grayscale(1) contrast(0.75) brightness(1.15);
+    }
+    .card em {
+      background: #fff1dd;
+      color: #9c311a;
+      right: 1px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+    progress,
+    progress::-webkit-progress-bar {
+      background: #eeeee8;
+    }
+    progress {
+      height: 6px;
+    }
+    section {
+      margin: 22px 0;
+    }
+    section h2 {
+      font-size: 23px;
+      letter-spacing: -0.8px;
+      margin: 0 0 8px;
+    }
+    section b {
+      font-size: 13px;
+    }
+    .chips button {
+      border: 0;
+      padding: 11px 17px;
+    }
+    .chips button:first-child {
+      color: white;
+      background: #191918;
+    }
+    #preview {
+      text-align: center;
+    }
+    #preview img,
+    dialog img {
+      display: block;
+      margin: 10px auto;
+      max-height: 34vh;
+    }
+    #toast {
+      background: #171819;
+      color: white;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    nav {
+      box-shadow: 0 -6px 20px #221a0d06;
+    }
+    @media (min-width: 520px) {
+      .grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
   </style>
   <header>
     <strong><i>◆</i> <span id="brand"></span></strong
-    ><button id="account" onclick="profiles()"></button>
+    ><button id="account" onclick="profiles()" disabled></button>
   </header>
   <main></main>
   <nav></nav>
   <dialog></dialog>
   <div id="toast" hidden role="status"></div>
+  <script src="./catalog.js?v=a101c78"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -347,32 +512,61 @@
       ["Kazakhstan Selects", "", "Kazakhstan", "KS", "009dc3"],
     ];
     const blank = (name) => ({ name, avatar: "🏒", bag: {}, w: [] });
-    const key = "pq-v1",
-      state = JSON.parse(localStorage.getItem(key)) || {
-        people: [blank("Collector")],
-        me: 0,
-        extra: [],
-        offers: [],
-      };
+    const key = "pq-v2";
+    const legacy = JSON.parse(localStorage.getItem("pq-v1"));
+    let state = JSON.parse(localStorage.getItem(key)) ||
+      legacy || { people: [blank("Collector")], me: 0, extra: [], offers: [] };
+    if (!state.version) {
+      const map = (i) => (+i >= 13 ? +i + 18 : +i);
+      for (const u of state.people) {
+        u.bag = Object.fromEntries(
+          Object.entries(u.bag).map(([i, v]) => [map(i), v]),
+        );
+        u.w = u.w.map(map);
+      }
+      for (const o of state.offers) o.items = o.items.map(map);
+      state.version = 2;
+    }
+    for (const [i, v] of Object.entries(catalog)) teams[i] = v.slice(0, 3);
     const pins = () => teams.concat(state.extra),
       user = () => state.people[state.me],
       count = (i, u = user()) => u.bag[i]?.n || 0,
-      ids = () => pins().map((_, i) => i);
+      ids = () =>
+        pins()
+          .map((_, i) => i)
+          .filter(
+            (i) =>
+              catalog[i] ||
+              i >= teams.length ||
+              state.people.some((u) => u.bag[i] || u.w.includes(i)),
+          );
+    let serial = 0;
     let page = 0,
       filter = 0,
       photo = "",
       timer,
       friend = 0;
+    let db;
     function save() {
-      try {
-        localStorage.setItem(key, JSON.stringify(state));
-      } catch {
+      const tx = db.transaction("albums", "readwrite"),
+        store = tx.objectStore("albums");
+      const rev = state.rev || 0;
+      state.rev = rev + 1;
+      const value = structuredClone(state),
+        check = store.get("current");
+      check.onsuccess = () => {
+        if ((check.result?.rev || 0) !== rev) {
+          tx.abort();
+          return;
+        }
+        store.put(value, "current");
+      };
+      tx.onabort = () => {
         alert(
-          "Storage full. Change not saved. Free space before adding photos.",
+          "Unable to save. Check storage or close other PinQuest tabs. Reloading the last saved album.",
         );
         location.reload();
-        throw Error("Storage full");
-      }
+      };
     }
     function notify(s) {
       clearTimeout(timer);
@@ -381,6 +575,23 @@
       timer = setTimeout(() => ($("#toast").hidden = true), 2300);
     }
     function badge(i) {
+      if (catalog[i]) {
+        const [, , , w, h, points, jpeg] = catalog[i];
+        const clip = points
+          ? '<polygon points="' + points + '"/>'
+          : '<ellipse cx="' +
+            w / 2 +
+            '" cy="' +
+            h / 2 +
+            '" rx="' +
+            w / 2 +
+            '" ry="' +
+            h / 2 +
+            '"/>';
+        const id = "clip" + ++serial;
+        return `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}"><clipPath id="${id}">${clip}</clipPath><image width="${w}" height="${h}" clip-path="url(#${id})" href="data:image/jpeg;base64,${jpeg}"/></svg>`;
+      }
+
       const [, , , letters, color] = pins()[i],
         shape = [
           "M16 22L55 8L94 22V53Q90 80 55 96Q20 80 16 53Z",
@@ -396,7 +607,7 @@
         list
           .map(
             (i) =>
-              `<button class="card ${show || user().bag[i] ? "" : "locked"}" onclick="detail(${i})">${user().bag[i]?.photo && !show ? `<img src="${user().bag[i].photo}" alt="">` : badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
+              `<button data-pin="${i}" class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="detail(${i})">${badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
           )
           .join("") +
         "</div>"
@@ -408,22 +619,22 @@
     function collection() {
       const all = ids(),
         ca = all.filter((i) => pins()[i][2] === "Canada"),
-        areas = [...new Set(pins().map((p) => p[1] || p[2]))];
+        areas = [...new Set(all.map((i) => pins()[i][1] || pins()[i][2]))];
       main.innerHTML =
-        `<div class=hero><small>My collection</small><h1>${done(all)} <span style="color:#9fb3cb;font-size:21px">/ ${all.length}</span></h1>${badge(all.find((i) => count(i)) ?? 0)}<p>Unlocked · ${all.reduce((n, i) => n + count(i), 0)} pins on hand</p>${bar(all)}</div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div><details><summary>Canada · ${done(ca)} / ${ca.length} unlocked</summary>${bar(ca)}</details>` +
+        `<div class=hero><div><small>Hockey pins</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div><details><summary>Canada · ${done(ca)} / ${ca.length} unlocked</summary>${bar(ca)}</details>` +
         areas
           .map((a, j) => {
             const l = all.filter((i) => (pins()[i][1] || pins()[i][2]) === a);
             return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
           })
           .join("") +
-        "<p>Illustrated starter catalog · Local prototype</p>";
+        "<p>Device album · Clearing browser data removes your collection.</p>";
     }
     function detail(i) {
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity unknown<br>${Math.max(0, count(i) - 1)} spare copies</p><div class=row><button ${count(i) ? "" : "disabled"} onclick="change(${i},-1);detail(${i})">−</button><b>${count(i)} owned</b><button onclick="change(${i},1);detail(${i})">+1</button></div><button class="full cta" onclick="modal.close();go(2,${i})">Add a copy with photo</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity unknown<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b><button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
     }
     function wish(i) {
@@ -435,13 +646,13 @@
     }
     function change(i, d, p = "") {
       let b = user().bag;
-      b[i] = { n: Math.max(0, count(i) + d), photo: p || b[i]?.photo || "" };
+      b[i] = { n: Math.max(0, count(i) + d), photo: b[i]?.photo || p || "" };
       save();
       refresh();
     }
     function discover() {
       main.innerHTML =
-        '<h1>Discover</h1><input type=search id=q placeholder="Search teams or places" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><p>Community rarity will appear when shared counts are available.</p><div id=list></div>';
+        '<h1>Discover</h1><input type=search id=q placeholder="Search teams or places" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><p>Real-world rarity stays unknown until production or distribution records are available.</p><div id=list></div>';
       $("select").selectedIndex = filter;
       results();
     }
@@ -471,39 +682,212 @@
             `<option value="${i}">${esc(pins()[i][0])} · ${esc(pins()[i][1] || pins()[i][2])}</option>`,
         )
         .join("");
+    let imageSource,
+      turns = 0,
+      fingerprint;
     function scan(i) {
       photo = "";
-      main.innerHTML = `<h1>Scan a pin</h1><p>Photograph just the pin. Photos stay in this browser. Choose the design manually for now.</p><input aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)"><div id=preview></div><label>Design<select id=design onchange="$('#fields').hidden=this.value!=='new'"><option value="">Choose a match…</option>${options(ids())}<option value=new>+ New local design</option></select></label><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div><button id=add disabled class="cta full" onclick="add()">Add to collection</button>`;
+      imageSource = null;
+      main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Photos stay on this device.</p>
+ <button class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
+ <button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
+ <div id=preview></div><div id=step hidden>
+ <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
+ <div id=suggest></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label>
+ <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
+ <button id=add class="cta full" onclick="add()">Save to collection</button></div>`;
       if (i != null) $("#design").value = i;
     }
-    async function readPhoto(el) {
-      const f = el.files[0];
-      photo = "";
-      $("#add").disabled = true;
-      $("#preview").textContent = "Reading photo…";
-      try {
-        const im = new Image(),
-          url = URL.createObjectURL(f);
-        im.src = url;
-        try {
+    function updateMatch() {
+      let id = $("#design").value;
+      $("#fields").hidden = id !== "new";
+      $("#match").innerHTML = id && id !== "new" ? badge(+id) : "";
+      $("#add").disabled = !id;
+    }
+    // Compare color and structure at several scales. Suggest candidates only.
+    function features(im, scale = 1) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 12;
+      const ctx = c.getContext("2d");
+      const d = (1 - scale) / 2;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(
+        im,
+        im.width * d,
+        im.height * d,
+        im.width * scale,
+        im.height * scale,
+        0,
+        0,
+        12,
+        12,
+      );
+      const px = ctx.getImageData(0, 0, 12, 12).data,
+        vec = [];
+      for (let i = 0; i < 144; i++) {
+        const x = (i % 12) - 5.5,
+          y = Math.floor(i / 12) - 5.5;
+        if (x * x + y * y > 30) continue;
+        const [r, g, b] = px.subarray(i * 4, i * 4 + 3);
+        vec.push(r - g, b - g, (r + g + b) / 4);
+      }
+      const avg =
+        (vec.reduce((s, n, k) => s + (k % 3 === 2 ? n : 0), 0) * 3) /
+        vec.length;
+      return vec.map((n, k) => (k % 3 === 2 ? n - avg : n));
+    }
+    let bank;
+    async function suggest(canvas) {
+      const panel = $("#suggest");
+      bank ??= Promise.all(
+        Object.entries(catalog).map(async ([id, v]) => {
+          const im = new Image();
+          im.src = "data:image/jpeg;base64," + v[6];
           await im.decode();
-        } finally {
-          URL.revokeObjectURL(url);
+          return { id, vector: features(im) };
+        }),
+      );
+      const samples = [1, 0.85, 0.7, 0.55].map((s) => features(canvas, s));
+      const matches = (await bank)
+        .map(({ id, vector }) => ({
+          id,
+          score: Math.min(
+            ...samples.map((sample) =>
+              vector.reduce((sum, x, k) => sum + Math.abs(x - sample[k]), 0),
+            ),
+          ),
+        }))
+        .sort((a, b) => a.score - b.score);
+      if (panel.isConnected)
+        panel.innerHTML =
+          "<small>Possible matches · Check the design</small><div class=grid>" +
+          matches
+            .slice(0, 3)
+            .map(
+              ({ id }) =>
+                `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pins()[id][0])}</span></button>`,
+            )
+            .join("") +
+          "</div>";
+    }
+    function choose(id) {
+      $("#design").value = id;
+      updateMatch();
+      $("#add").scrollIntoView({ block: "nearest" });
+    }
+    let stream;
+    function stopCamera() {
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      if ($("#live")) $("#live").hidden = true;
+    }
+    window.addEventListener("pagehide", stopCamera);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopCamera();
+    });
+    async function startCamera() {
+      const box = $("#live");
+      if (!navigator.mediaDevices?.getUserMedia) return $("#camera").click();
+      stopCamera();
+      const ticket = ++epoch;
+      try {
+        const video = $("video"),
+          media = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false,
+          });
+        if (!box.isConnected || ticket !== epoch || document.hidden) {
+          media.getTracks().forEach((t) => t.stop());
+          return;
         }
-        if (!el.isConnected || el.files[0] !== f) return;
-        const c = document.createElement("canvas"),
-          s = Math.min(1, 420 / Math.max(im.width, im.height));
-        c.width = im.width * s;
-        c.height = im.height * s;
-        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        photo = c.toDataURL("image/jpeg", 0.75);
-        $("#preview").innerHTML = '<img alt="Preview" src="' + photo + '">';
-        $("#add").disabled = false;
+        stream = media;
+        video.srcObject = stream;
+        box.hidden = false;
+        $("#step").hidden = true;
+        $("#preview").innerHTML = "";
+        await video.play();
       } catch {
-        if (el.isConnected) $("#preview").textContent = "Try a JPEG or PNG.";
+        if (box.isConnected && ticket === epoch) {
+          stopCamera();
+          notify("Camera unavailable. Choose a photo below.");
+          $("#fallback").hidden = false;
+        }
+      }
+    }
+    function snap() {
+      const v = $("video");
+      if (!v.videoWidth) return;
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      stopCamera();
+      const el = $("#camera");
+      c.toBlob(
+        (blob) => {
+          if (blob && el.isConnected) readPhoto(el, blob);
+        },
+        "image/jpeg",
+        0.93,
+      );
+    }
+
+    function renderPhoto() {
+      const im = imageSource,
+        c = document.createElement("canvas"),
+        s = Math.min(1, 850 / Math.max(im.width, im.height)),
+        w = Math.round(im.width * s),
+        h = Math.round(im.height * s);
+      c.width = turns % 2 ? h : w;
+      c.height = turns % 2 ? w : h;
+      const ctx = c.getContext("2d");
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate((turns * Math.PI) / 2);
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      suggest(c).catch(() => {});
+      photo = c.toDataURL("image/jpeg", 0.87);
+      $("#preview").innerHTML =
+        '<img alt="Photo confirmation" src="' + photo + '">';
+    }
+    let epoch = 0;
+    async function readPhoto(el, blob) {
+      stopCamera();
+      const f = blob || el.files[0];
+      if (!f) return;
+      const ticket = ++epoch;
+      el.value = "";
+      $("#step").hidden = true;
+      photo = "";
+      $("#preview").textContent = "Reading photo…";
+      const url = URL.createObjectURL(f);
+      try {
+        const im = new Image();
+        im.src = url;
+        await im.decode();
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        let hash = 2166136261;
+        for (const byte of bytes) hash = Math.imul(hash ^ byte, 16777619);
+        if (!el.isConnected || ticket !== epoch) return;
+        fingerprint = f.size + "-" + (hash >>> 0);
+        if (user().used?.includes(fingerprint)) {
+          $("#preview").textContent =
+            "You already used this photo. Take a new one for another copy.";
+          return;
+        }
+        imageSource = im;
+        turns = 0;
+        renderPhoto();
+        $("#step").hidden = false;
+        updateMatch();
+      } catch {
+        if (el.isConnected && ticket === epoch)
+          $("#preview").textContent = "Try a JPEG or PNG.";
+      } finally {
+        URL.revokeObjectURL(url);
       }
     }
     function add() {
+      if (!photo) return;
       let i = $("#design").value;
       if (!i) return notify("Choose a design first");
       if (i === "new") {
@@ -511,6 +895,8 @@
           a = $("#country").value.trim(),
           c = $("#city").value.trim();
         if (!n || !a) return notify("Enter a name and region");
+        if (pins().some((p) => p[0].toLowerCase() === n.toLowerCase()))
+          return notify("Choose the existing design or add an edition name.");
         i = pins().length;
         state.extra.push([
           n,
@@ -521,9 +907,25 @@
         ]);
       }
       i = +i;
+      (user().used ??= []).push(fingerprint);
       change(i, 1, photo);
+      photo = "";
+      imageSource = null;
       go(0);
-      notify("Added " + pins()[i][0]);
+      const card = main.querySelector('[data-pin="' + i + '"]');
+      card?.scrollIntoView({ block: "center" });
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        card
+          ?.querySelector("svg")
+          .animate(
+            [
+              { filter: "grayscale(1)", transform: "scale(.86)" },
+              { filter: "saturate(1.7)", transform: "scale(1.12)" },
+              { transform: "scale(1)" },
+            ],
+            { duration: 680 },
+          );
+      notify((count(i) === 1 ? "Unlocked " : "Added another ") + pins()[i][0]);
     }
 
     function profiles() {
@@ -627,6 +1029,8 @@
       "M3 7h18l-5-5M21 17H3l5 5",
     ];
     function go(n, i) {
+      stopCamera();
+      $("#account").disabled = false;
       page = n;
       $("#account").textContent = user().avatar + " " + user().name + " ▾";
       $("nav").innerHTML = [
@@ -644,6 +1048,23 @@
       [collection, discover, scan, friends, trading][n](i);
       scrollTo(0, 0);
     }
-    go(0);
+    const request = indexedDB.open(key, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("albums");
+    request.onerror = () =>
+      (main.textContent =
+        "Allow website storage and reload to use your album.");
+    request.onsuccess = () => {
+      db = request.result;
+      const load = db
+        .transaction("albums")
+        .objectStore("albums")
+        .get("current");
+      load.onsuccess = () => {
+        if (load.result) state = load.result;
+        go(0);
+      };
+      load.onerror = () =>
+        (main.textContent = "Could not open the album. Reload to try again.");
+    };
   </script>
 </html>
