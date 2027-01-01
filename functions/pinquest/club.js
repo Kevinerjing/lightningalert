@@ -335,7 +335,7 @@ async function act(s, b, auth, pilot, approved) {
     const pool = Object.values(P).filter((p) => p.share);
     const owners = {};
     if (pool.length >= 10)
-      for (const i of [...Array.from({length:119},(_,i)=>i).filter(basePin),...approved]) {
+      for (const i of [...Array.from({length:122},(_,i)=>i).filter(basePin),...approved]) {
         const n = pool.filter((p) => p.bag[i] > 0).length;
         if (n >= 5 && pool.length - n >= 5) owners[i] = n;
       }

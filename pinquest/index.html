@@ -588,6 +588,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./series3.js?v=13fe508f6"></script>
   <script src="./perth.js"></script>
   <script src="./catalog-detail.js?v=hawks-profile-4"></script>
+  <script src="./series4.js?v=3d69fd2b7"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -619,7 +620,7 @@ body:has(#unlock[open]) {overflow:hidden}
     let state = JSON.parse(localStorage.getItem(key)) ||
       legacy || { people: [blank("")], me: 0, extra: [], offers: [] };
     function moveCustom(start, end) {
-      const map = (i) => (+i >= start ? +i + end - start : +i);
+      const map = (i) => (+i >= start && +i < 10000 ? +i + end - start : +i);
       for (const u of state.people) {
         u.bag = Object.fromEntries(
           Object.entries(u.bag).map(([i, v]) => [map(i), v]),
@@ -1036,7 +1037,7 @@ body:has(#unlock[open]) {overflow:hidden}
         name,
         city,
         country,
-        country === "Canada" && known(i) ? "Ontario ON" : "",
+        country === "Canada" && known(i) ? (collectionArea(pins()[i]) === "Québec" ? "Québec Quebec QC" : "Ontario ON") : "",
         ...(editions[i] || []),
         rarity(i),
       ]
@@ -2661,9 +2662,9 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         if(saved) state=saved;
         if (
-          teams.length !== 119 ||
-          Object.keys(catalog).length !== 115 ||
-          state.version > 5
+          teams.length !== 122 ||
+          Object.keys(catalog).length !== 118 ||
+          state.version > 6
         ) {
           main.textContent = "Reload PinQuest to finish updating your album.";
           return;
@@ -2677,8 +2678,12 @@ body:has(#unlock[open]) {overflow:hidden}
           state.version = 4;
         }
         if (state.version === 4) {
-          moveCustom(118, teams.length);
+          moveCustom(118, 119);
           state.version = 5;
+        }
+        if (state.version === 5) {
+          moveCustom(119, teams.length);
+          state.version = 6;
         }
         for (const p of state.people) {
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
