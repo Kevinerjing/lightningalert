@@ -563,6 +563,16 @@ body:has(#unlock[open]) {overflow:hidden}
 #unlock .tier {color:var(--glow);font-size:clamp(24px,8vw,36px);font-weight:1000;letter-spacing:1px;text-transform:uppercase;font-style:italic;text-shadow:0 0 24px color-mix(in srgb,var(--glow) 55%,transparent);animation:pqPin .55s .4s both}
 #unlock h2 {font:700 19px/1.3 system-ui;margin:8px 0 20px;overflow-wrap:anywhere;color:white}
 #unlock .ok {background:var(--glow);border:0;color:#070b14;font-weight:900;width:80%;padding:14px;min-height:46px;border-radius:16px}
+#unlock[data-tier="Godly"] {background:radial-gradient(ellipse at 50% 43%,#562875,#18123c 46%,#08091e 78%);border-color:#ffdf96;box-shadow:0 0 48px #b37aff55}
+#unlock .aura {inset:0;border-radius:50%;background:conic-gradient(#fff1ba,#ff81de,#997aff,#63f6ff,#fff1ba,#ff81de,#997aff,#63f6ff,#fff1ba);mask-image:radial-gradient(closest-side,transparent 46%,#0008 71%,#000 82%,transparent 99%);animation:pqAura 3.6s ease-out both}
+#unlock .crown {width:21%;top:-2%;filter:drop-shadow(0 2px 6px #ffc63688);animation:pqCrown .85s .38s both}
+#unlock[data-tier="Godly"] .tier {letter-spacing:5px;color:#fff1b2;text-shadow:0 0 16px #f5ac35a1}
+#unlock[data-tier="Godly"] .ok {background:linear-gradient(110deg,#ffc663,#fff6c9,#ffca69)}
+#unlock[data-tier="Godly"] .spark {width:7px;height:13px;clip-path:polygon(50% 0,66% 38%,100% 50%,66% 62%,50% 100%,34% 62%,0 50%,34% 38%)}
+#unlock[data-tier="Godly"] .spark:nth-child(3n) {color:#89faff}
+#unlock[data-tier="Godly"] .spark:nth-child(3n+1) {color:#ff9aea}
+@keyframes pqAura {from{transform:rotate(-210deg) scale(.3);opacity:0}25%{opacity:1}to{transform:rotate(180deg);opacity:.82}}
+@keyframes pqCrown {from{opacity:0;transform:translateY(-50%) scale(.3)}70%{opacity:1;transform:translateY(6%) scale(1.08)}to{transform:none}}
 @keyframes pqPin {from{transform:translateY(16px) scale(.52);opacity:0;filter:grayscale(1)}to{transform:none;opacity:1}}
 @keyframes pqSpin {from{transform:rotate(-160deg) scale(.4)}to{transform:rotate(30deg)}}
 @keyframes pqBurst {0%{transform:scale(.2);opacity:0}45%{opacity:1}100%{transform:scale(1);opacity:.48}}
@@ -979,8 +989,8 @@ body:has(#unlock[open]) {overflow:hidden}
       37: ["Bell Capital Cup", ""],
       39: ["Bell Capital Cup", "2022"],
     };
-    const tiers=["Common","Uncommon","Rare","Epic","Legendary","Mythic"];
-    const colors=["#cfdfef","#4ff3bc","#47caff","#c59aff","#ffcf55","#ff648b"];
+    const tiers=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Godly"];
+    const colors=["#cfdfef","#4ff3bc","#47caff","#c59aff","#ffcf55","#ff648b","#ffdf87"];
     let ratings={},chimeContext,chime;
     function defaultRarity(row) {
       const country=(row?.[2]||"").trim().toLowerCase();
@@ -998,7 +1008,9 @@ body:has(#unlock[open]) {overflow:hidden}
       if(!chimeContext)return;
       try {
         const source=chime=chimeContext.createBufferSource();
-        const response=await fetch("./sfx/"+tier.toLowerCase()+".mp3");
+        const sound=tier==="Godly"?"mythic":tier.toLowerCase();
+        if(tier==="Godly")source.playbackRate.value=1.18;
+        const response=await fetch("./sfx/"+sound+".mp3");
         source.buffer=await chimeContext.decodeAudioData(await response.arrayBuffer());
         if(!dialog.open||source!==chime)return;
         source.connect(chimeContext.destination);source.start();
@@ -1007,6 +1019,7 @@ body:has(#unlock[open]) {overflow:hidden}
     function revealPin(i,previous=0,added=1){
       const dialog=$("#unlock"),tier=rarity(i),level=tiers.indexOf(tier);
       if(dialog.open)return;
+      dialog.dataset.tier=tier;
       dialog.style.setProperty("--glow",colors[level]||"#e3ebf6");
       const sparks=Array.from({length:Math.max(0,level+1)*8},(_,j)=>
         `<i class=spark style="--a:${j*137.5}deg;--r:${85+j%6*16}px;animation-delay:${.15+j%5*.06}s"></i>`).join("");
@@ -1017,6 +1030,12 @@ body:has(#unlock[open]) {overflow:hidden}
         ${level>=3?'<div class=arc style="inset:1%;animation-direction:reverse;border-style:dotted"></div>':""}
         ${level>=4?'<div class=orbit style="inset:4%;animation-delay:.2s"></div>':""}
         ${level===5?'<div class=flare style="rotate:6deg;animation-delay:.35s"></div>':""}
+        ${tier==="Godly"?`<div class=aura></div>
+          <svg class=crown viewBox="0 0 80 48" fill="currentColor" stroke="#fff3bd" stroke-linejoin="round">
+            <path d="M9 10 26 24 40 5 54 24 71 10 64 36H16Z" fill="#ffbd48"/>
+            <path d="M16 40H64V44H16Z"/><path d="M40 17 46 25 40 33 34 25Z" fill="#802fd2"/>
+            <circle cx="8" cy="10" r="4"/><circle cx="40" cy="5" r="4"/><circle cx="72" cy="10" r="4"/>
+          </svg>`:""}
         ${sparks}<div class=heroPin>${badge(i)}</div></div>
         <div class=tier>${level<0?"Unlocked":tier}</div><h2 id=unlockedName>${esc(pins()[i][0])}</h2>
         ${previous ? `<div style="margin:-8px 0 16px;color:var(--glow);font-weight:700">+${added} · ${count(i)} owned</div>` : ""}

@@ -196,7 +196,7 @@ async function openReview(section,row,rows){
  const city=field("City",60,d.city),province=field("Province",40,d.province),country=field("Country or region",60,d.country);
  const rarity=document.createElement("select"),rl=document.createElement("label");
  rl.textContent="Rarity";rl.append(rarity);form.append(rl);
- for(const t of ["","Common","Uncommon","Rare","Epic","Legendary","Mythic"])rarity.add(new Option(t,t));
+ for(const t of ["","Common","Uncommon","Rare","Epic","Legendary","Mythic","Godly"])rarity.add(new Option(t,t));
  const fullName=()=>labelFor({team:team.value.trim(),design:design.value.trim(),year:year.value.trim()});
  const place=()=>[city.value.trim(),province.value.trim()].filter(Boolean).join(", ");
  const similar=document.createElement("div"),caption=document.createElement("p");
@@ -285,7 +285,7 @@ function defaultRarity(row) {
     }
 let levels={};
 const choice=el("ratingPin"), tier=el("tier"), statusLine=el("ratingStatus"),saveTier=el("setTier");
-for(const label of ["Default","Common","Uncommon","Rare","Epic","Legendary","Mythic"])tier.add(new Option(label,label));
+for(const label of ["Default","Common","Uncommon","Rare","Epic","Legendary","Mythic","Godly"])tier.add(new Option(label,label));
 function showPin(){
  const row=catalog[choice.value];saveTier.disabled=!row;tier.disabled=!row;
  tier.options[0].text="Default · "+defaultRarity(row);tier.value=levels[choice.value]||"Default";el("art").replaceChildren();
