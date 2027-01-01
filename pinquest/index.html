@@ -1267,11 +1267,14 @@
     function visionCandidates(matches, deep) {
       const ids=[],seen=new Set();
       const add=r=>{const id=Number(r?.id);if(Number.isInteger(id)&&catalog[id]&&!seen.has(id)&&ids.length<50){seen.add(id);ids.push(id)}};
-      for(let i=0;i<Math.max(matches.length,deep?.length||0)&&ids.length<50;i++){add(deep?.[i]);add(matches[i]);}
+      for(let i=0;i<Math.max(matches.length,deep?.length||0)&&ids.length<50;i++){
+        for(let j=0;j<4;j++)add(deep?.[i*4+j]);add(matches[i]);
+      }
       return ids;
     }
     let autoVisionPhoto;
-    function visionUI(canvas,ids,ticket) {
+    function visionUI(canvas,matches,deep,ticket) {
+      let ids=visionCandidates(matches,deep);
       const box=$("#aiCheck");
       if(!box||!ids.length)return null;
       box.replaceChildren();
@@ -1309,8 +1312,17 @@
         }catch(error){if(current())note.textContent=(error.message||"AI unavailable.")+" Local matching is still available.";return false}
         finally{button.disabled=false}
       };
-      button.onclick=()=>{if(!confirm("Send this cropped pin photo to OpenAI for identification?"))return;
-        const next=++ranking;pendingPin?.(null);runVision(next)};
+      button.onclick=async()=>{if(!confirm("Send this cropped pin photo to OpenAI for identification?"))return;
+        const next=++ranking;pendingPin?.(null);cancelAuto();
+        const before=$("#design").value;
+        if(!deep){
+          button.disabled=true;note.textContent="Finding local candidates…";
+          deep=await deepScan(canvas,next);
+          if(next!==ranking||!box.isConnected)return;
+          if($("#design").value!==before){button.disabled=false;note.textContent="Selection changed. Tap Verify with AI again if needed.";return;}
+          ids=visionCandidates(matches,deep);button.disabled=false;
+        }
+        runVision(next)};
       return ()=>runVision(ticket);
     }
     async function suggest(canvas, earlier) {
@@ -1323,14 +1335,14 @@
       if($("#design").value || $("#lookup").value || $("#manualScan").open){panel.textContent="";return;}
       const best=matches[0],gap=matches[1].score-best.score;
       let rows=null;
-      if(clearFrame(canvas) && (best.score>-.72 || gap<.09)){
+      if($("#aiOpt").checked || (clearFrame(canvas) && (best.score>-.72 || gap<.09))){
         panel.textContent="Checking pin details… First use may download about 35 MB.";
         const skip=document.createElement("button");skip.type="button";skip.textContent="Skip";skip.onclick=()=>{if(ticket===ranking)pendingPin?.(null)};panel.append(skip);
         rows=await deepScan(canvas,ticket);
         if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
       }
-      const checkVision=visionUI(canvas,visionCandidates(matches,rows),ticket);
-      if(checkVision&&$("#aiOpt").checked&&clearFrame(canvas)&&autoVisionPhoto!==fingerprint){
+      const checkVision=visionUI(canvas,matches,rows,ticket);
+      if(checkVision&&$("#aiOpt").checked&&autoVisionPhoto!==fingerprint){
         autoVisionPhoto=fingerprint;
         if(await checkVision())return;
         if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
