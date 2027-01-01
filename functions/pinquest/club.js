@@ -12,8 +12,8 @@ const check = (ok, msg = "This action is unavailable.") => {
   if (!ok) throw new Error(msg);
 };
 const valid = (i) =>
-  Number.isInteger(i) && i >= 0 && i < 48 && ![6, 7, 8, 12].includes(i);
-const list = (a, n = 44) =>
+  Number.isInteger(i) && i >= 0 && i < 118 && ![6, 7, 8, 12].includes(i);
+const list = (a, n = 114) =>
   Array.isArray(a) &&
   a.length <= n &&
   new Set(a).size === a.length &&
@@ -317,7 +317,7 @@ async function act(s, b, auth, pilot) {
     const pool = Object.values(P).filter((p) => p.share);
     const owners = {};
     if (pool.length >= 10)
-      for (let i = 0; i < 48; i++) {
+      for (let i = 0; i < 118; i++) {
         const n = pool.filter((p) => p.bag[i] > 0).length;
         if (n >= 5 && pool.length - n >= 5) owners[i] = n;
       }

@@ -518,6 +518,7 @@
   <div id="toast" hidden role="status"></div>
   <script src="./catalog.js?v=a101c78"></script>
   <script src="./series2.js?v=b01550d7"></script>
+  <script src="./series3.js?v=1"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -653,11 +654,13 @@
         `<progress aria-label="Designs unlocked" value="${done(l)}" max="${l.length}"></progress>`;
     function collection() {
       if(!linked()) return welcome("Pin Quest","Start a new collection or log in to see your pins.");
-      const all = ids(),
+      const all = Object.keys(catalog).map(Number),
+        personal = ids().filter(i=>!catalog[i]),
+        intl = all.filter(i=>pins()[i][2]!=="Canada"),
         ca = all.filter((i) => pins()[i][2] === "Canada"),
         areas = [...new Set(all.map((i) => pins()[i][1] || pins()[i][2]))];
       main.innerHTML =
-        `<div class=hero><div><small>Hockey pins</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div><details><summary>Canada · ${done(ca)} / ${ca.length} unlocked</summary>${bar(ca)}</details>` +
+        `<div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div><details><summary>Canada · ${done(ca)} / ${ca.length} unlocked</summary>${bar(ca)}</details><details><summary>International · ${done(intl)} / ${intl.length} unlocked</summary>${bar(intl)}</details>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
         areas
           .map((a, j) => {
             const l = all.filter((i) => (pins()[i][1] || pins()[i][2]) === a);
@@ -1831,9 +1834,9 @@
       load.onsuccess = () => {
         if (load.result) state = load.result;
         if (
-          teams.length !== 48 ||
-          Object.keys(catalog).length !== 44 ||
-          state.version > 3
+          teams.length !== 118 ||
+          Object.keys(catalog).length !== 114 ||
+          state.version > 4
         ) {
           main.textContent = "Reload PinQuest to finish updating your album.";
           return;
@@ -1841,6 +1844,10 @@
         if (state.version === 2) {
           moveCustom(31, 48);
           state.version = 3;
+        }
+        if (state.version === 3) {
+          moveCustom(48, teams.length);
+          state.version = 4;
         }
         for (const p of state.people) {
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
