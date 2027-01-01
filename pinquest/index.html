@@ -1245,7 +1245,7 @@
     const remoteIds = () => Object.keys(catalog).map(Number);
     const titleOf = (i) => esc(catalog[i][0]);
     const onlineButton =
-      '<button class="full" onclick="family()">Play with friends</button>';
+      '<button class="full" onclick="family()">Sign up · Log in</button>';
     async function api(action, params = {}) {
       const response = await fetch("./club", {
         method: "POST",
@@ -1272,21 +1272,121 @@
         document.body.inert = false;
       }
     }
+    const loginFields = () => `<label>Username<input id=uname autocomplete=username autocapitalize=none maxlength=20 placeholder="e.g. BluePuck27"></label>
+      <label>Password<input type=password id=pwd autocomplete=current-password maxlength=128 placeholder="At least 12 characters"></label>`;
+    async function credentials() {
+      const username = $("#uname").value.trim(), pass = $("#pwd").value;
+      if (!/^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(username)) throw Error("Start with a letter. Use 3–20 letters, numbers or underscores.");
+      if (pass.length<12 || pass.length>128) throw Error("Use a password with 12–128 characters.");
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("PinQuest-v1:"+username.toLowerCase()),iterations:600000,hash:"SHA-256"},key,256);
+      return {username,proof:Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,"0")).join("")};
+    }
+    let directory = [], searchPin;
+    function optionsFor(values,chosen,label) {
+      return values.map(x=>`<option value="${x}" ${chosen===x?"selected":""}>${x||label}</option>`).join("");
+    }
+    async function config() {
+      const r=await fetch("./club",{cache:"no-store"});
+      const d=await r.json();
+      if (!d.ready || !d.cities) throw Error("Try again after refreshing.");
+      return d;
+    }
+    function openPanel(title,html) {
+      modal.innerHTML=`<div class=row><h2>${title}</h2><button onclick="modal.close()">Close</button></div>${html}<p role=status id=feedback></p>`;
+      if(!modal.open) modal.showModal();
+    }
+    function editProfile(){
+      run(async()=>{
+        const d=await config();
+        openPanel("My profile",`<p>${club.icon} ${club.name} · ${Object.keys(club.bag).length} designs · ${club.w.length} wishes</p>
+        <label>Avatar<select id=icon>${optionsFor(d.icons,club.icon)}</select></label>
+        <label>City shown on your profile<select id=cityChoice>${optionsFor(d.cities,club.city,"Hidden")}</select></label>
+        <p>Choose Hidden to keep your city private. No GPS or street addresses.</p>
+        <label><input id=discoverable type=checkbox ${club.discover?"checked":""}> Let players find my exact username</label>
+        <label><input id=listed type=checkbox ${club.listed?"checked":""}> Show my collection, wishlist and spare pins to other players</label>
+        <p>Either option allows friend requests. Your friends can always compare collections. Photos stay here.</p>
+        <button class="full cta" onclick="saveProfile()">Save profile</button>
+        ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields()}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
+      });
+    }
+    function saveProfile(){
+      run(async()=>{
+        await api("profile",{city:$("#cityChoice").value,icon:$("#icon").value,discover:$("#discoverable").checked,listed:$("#listed").checked});
+        applyView(await api("view"));modal.close();go(3);notify("Profile saved");
+      });
+    }
+    function claimLogin(){
+      run(async()=>{
+        await api("claim",await credentials());
+        applyView(await api("view"));modal.close();go(3);notify("Username saved");
+      });
+    }
+    function findPlayers(pin){
+      run(async()=>{
+        searchPin=pin;
+        const byPin=known(pin);
+        const d=await config();
+        openPanel(byPin?titleOf(pin):"Find friends",byPin?
+          `<label>Filter by city<select id=place>${optionsFor(d.cities,"","All cities")}</select></label>
+          <label><input type=checkbox id=spares> Has extras to trade</label>
+          <button class=full onclick="searchPlayers()">Update results</button><div id=people></div>`:
+          `<label>Exact username<input id=searchName autocapitalize=none maxlength=20></label><button class="cta full" onclick="searchPlayers()">Search</button><div id=people></div>`);
+        if(byPin) await loadPlayers();
+      });
+    }
+    function searchPlayers(){run(loadPlayers)}
+    async function loadPlayers(){
+      const byPin=known(searchPin);
+      const result=await api("find",byPin?{pin:searchPin,city:$("#place").value,spare:$("#spares").checked}:{query:$("#searchName").value.trim()});
+      directory=result.results;
+      $("#feedback").textContent="";
+      $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${x.icon} ${x.name}${x.city?" · "+x.city:""}${byPin?" · "+x.extras+" spare":""}${x.match?" · ♥ Match":""}</summary>
+        ${x.friend?`<button class=cta onclick="planSwap(${j})">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false)">Add friend</button>
+        ${x.extras?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
+        ${x.pins?`<p>Collection · ${x.pins.length}</p><p>${x.pins.map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
+        <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></details>`).join("") || "<p>No matching shared profiles. Try a friend code instead.</p>";
+    }
+    function requestPlayer(j,trade,action="request"){
+      run(async()=>{
+        await api(action,{peer:directory[j].id,pin:searchPin,trade});
+        applyView(await api("view"));modal.close();go(3);
+        notify(action==="block"?"Player blocked":"Request sent");
+      });
+    }
+    function planSwap(j){
+      run(async()=>{
+        selectedPeer=directory[j].id;
+        applyView(await api("view"));modal.close();go(3);
+        if(selectedPeer===directory[j].id && known(searchPin)){
+          const extra=main.querySelector('input[name=get][value="'+searchPin+'"]');
+          if(extra) extra.checked=true;
+          $("#bundle")?.scrollIntoView();
+        }
+      });
+    }
     function family() {
       if (linked()) return sync(3);
       modal.innerHTML =
-        '<div class=row><h2>Play with friends</h2><button onclick="modal.close()">Close</button></div><p id=feedback>Checking availability…</p>';
+        '<div class=row><h2>Pin Quest account</h2><button onclick="modal.close()">Close</button></div><p id=feedback>Checking availability…</p>';
       if (!modal.open) modal.showModal();
       const box = $("#feedback");
       fetch("./club", { cache: "no-store" })
         .then((r) => r.json())
         .then((data) => {
           if (data.ready !== true) throw Error();
-          box.outerHTML = `<p>Choose a nickname and enter a code from someone you know. Once they accept, you can compare pins, trade and send preset messages. Photos stay on this browser.</p>
+          box.outerHTML = `<p>Choose a nickname. Leave out your real name, school and address. No invitation needed.</p>
+ ${loginFields()}
+ <button class="cta full" onclick="connectClub('register')">Create account</button>
+ <button class=full onclick="connectClub('signin')">Log in</button>
+ <label><input type=checkbox id=importLocal> Copy this device’s catalog counts and wishlist to my new account</label>
+ <p>Private by default. You can share pins and an optional city under My profile. Photos stay on this device.</p>
+ <details><summary>Join using a friend code instead</summary>
  <label>Nickname<select id=animal>${["Fox", "Hawk", "Otter", "Moose", "Wolf", "Bear", "Lynx", "Owl"].map((n) => "<option>" + n + "</option>").join("")}</select></label>
  <label>Friend code<input id=inviteCode autocomplete=off autocapitalize=none></label>
- <label><input type=checkbox id=importLocal> Copy my catalog counts and wishlist from this device</label>
- <button class="full cta" onclick="connectClub('signup')">Join with code</button>
+
+ <button class="full cta" onclick="connectClub('signup')">Join with code</button></details>
  <details><summary>Restore an album or pair a device</summary><input id=code autocomplete=off placeholder="Recovery key or device code">
  <button onclick="connectClub('recover')">Restore album</button> <button onclick="connectClub('link')">Pair device</button></details><p id=feedback></p>`;
         })
@@ -1299,8 +1399,8 @@
     function connectClub(action) {
       run(async () => {
         const old = user(),
-          importing = action === "signup" && $("#importLocal").checked;
-        const data = await api(action, {
+          importing = ["register","signup"].includes(action) && $("#importLocal").checked;
+        const data = await api(action, ["register","signin"].includes(action) ? await credentials() : {
           code: $(action === "signup" ? "#inviteCode" : "#code").value.trim(),
           name: $("#animal").value,
         });
@@ -1342,6 +1442,8 @@
       if (data.id !== user().account)
         throw Error("Online account changed. Reconnect.");
       club = data;
+      user().name=data.name;
+      user().avatar=data.icon||"🏒";
       user().w = [...user().w.filter((i) => !known(i)), ...data.w];
       for (const i of remoteIds())
         if (data.bag[i] || user().bag[i])
@@ -1386,7 +1488,7 @@
         !confirm(
           erase
             ? "Delete the online account, trades and friendships? Local photos stay on this device."
-            : "Disconnect this browser? Save your recovery key first. The album becomes a local copy.",
+            : "Log out? A local album copy stays on this browser. Keep your recovery key private.",
         )
       )
         return;
@@ -1410,7 +1512,7 @@
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2><p>Online album · Photos stay on this browser.</p><button onclick="sync(3)">Refresh family</button> <button onclick="leave()">Disconnect</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Online album · Photos stay on this browser.</p><button onclick="sync(3)">Refresh album</button> <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
       modal.showModal();
     }
     function missing(p) {
@@ -1422,7 +1524,7 @@
       main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Online album · ${club?.simple ? "Checks for updates when idle." : "Refresh to see changes."}</p>`;
       if (!club) {
         main.innerHTML +=
-          '<button onclick="sync()">Connect again</button> <button onclick="leave()">Disconnect</button>';
+          '<button onclick="sync()">Connect again</button> <button onclick="leave()">Log out</button>';
         return;
       }
       if (trades) {
@@ -1437,11 +1539,13 @@
         return;
       }
       if (club.simple)
-        main.innerHTML += `<div class=box><p>Your nickname · <b>${club.name}</b></p>
- <button class=cta onclick="send('invite')">Get friend code</button>
- <input id=join placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button>
- ${club.requests.map((p) => `<p>${p.name} wants to be friends. Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
- </div><details><summary>Account</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Disconnect</button><button onclick="leave(true)">Delete online album</button></details>`;
+        main.innerHTML += `<div class=box><p>${club.icon} <b>${club.name}</b> · ${club.city||"City hidden"}</p>
+ <button onclick="editProfile()">My profile</button> <button class=cta onclick="findPlayers()">Find friends</button>
+ <p>Open a pin in Discover to find players who own it.</p>
+ <details><summary>Invite with a code</summary><button class=cta onclick="send('invite')">Get friend code</button>
+ <input id=join placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>
+ ${club.requests.map((p) => `<p>${p.name} wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
+ </div><details><summary>Account</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>`;
       if (club.adult)
         main.innerHTML += `<details class=box><summary>Parent controls · ${club.requests.length} requests</summary>
  <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
@@ -1459,7 +1563,7 @@
         club.friends.find((p) => p.id === selectedPeer) || club.friends[0];
       if (!p) {
         main.innerHTML +=
-          club.simple ? "<p>Share a code privately. Refresh to see requests and new friends.</p>" : "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
+          club.simple ? "<p>Search by exact username or share a friend code privately.</p>" : "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
         return;
       }
       selectedPeer = p.id;
@@ -1527,7 +1631,7 @@
     function community(i) {
       if (!linked()) {
         const owners = state.people.filter((p) => p !== user() && count(i, p));
-        return owners.length
+        return (known(i) ? '<button class="cta full" onclick="family()">Log in to find owners</button>' : "") + (owners.length
           ? "<h2>Other albums here</h2>" +
               owners
                 .map(
@@ -1535,11 +1639,11 @@
                     `<button class=full onclick="modal.close();friend=${state.people.indexOf(p)};go(3)">${esc(p.name)} · ${count(i, p)} owned · ${count(i, p) - 1} spare</button>`,
                 )
                 .join("")
-          : "";
+          : "");
       }
       if (!club || !known(i)) return "";
       const owners = club.friends.filter((p) => p.bag[i]);
-      return `<h2>Friends</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i] - 1} spare ${p.region}</button>`).join("")}`;
+      return `${club.simple?`<button class="full cta" onclick="findPlayers(${i})">Who has this pin?</button>`:""}<h2>Friends</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i] - 1} spare ${p.region}</button>`).join("")}`;
     }
 
     function profiles() {
@@ -1595,7 +1699,7 @@
       replacing = null;
       if (linked()) return network();
       main.innerHTML =
-        '<h1>Friends</h1><p>Compare two albums on this device. Use a friend code to connect online.</p><button onclick="profiles()">Manage albums</button>' +
+        '<h1>Friends</h1><p>Compare two albums on this device. Create an account or log in to find players.</p><button onclick="profiles()">Manage albums</button>' +
         onlineButton;
       if (state.people.length < 2) {
         main.innerHTML +=

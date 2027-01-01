@@ -45,6 +45,30 @@ const reply = (data, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
+const cities = ["", "Ottawa", "Gatineau", "Montreal", "Toronto", "Kingston", "Oshawa", "Hamilton", "London", "Vancouver", "Calgary", "Edmonton", "Quebec City", "Winnipeg", "Halifax", "Boston", "Buffalo", "New York", "Detroit"];
+const icons = ["🏒","🦊","🐻","🦅","🐺","🦉","🐧","🥅"];
+async function credential(proof, salt) {
+  check(typeof proof === "string" && /^[a-f0-9]{64}$/.test(proof), "Invalid sign-in.");
+  const bytes = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", bytes.encode(proof), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:bytes.encode(salt),iterations:100000,hash:"SHA-256"},
+    key, {name:"HMAC",hash:"SHA-256",length:256}, false, ["sign","verify"]);
+}
+async function setLogin(player,b) {
+  const salt = uid(), key = await credential(b.proof,salt);
+  const sig = await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("PinQuest v1"));
+  player.login = {salt, sig:Array.from(new Uint8Array(sig))};
+  player.name = b.username;
+}
+async function limit(db,request,action) {
+  const bucket = Math.floor(Date.now()/600000);
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const k = await hash(bucket + ":" + ip + ":" + action);
+  await db.prepare("CREATE TABLE IF NOT EXISTS pq_limits (k TEXT PRIMARY KEY, bucket INTEGER, hits INTEGER)").run();
+  await db.prepare("DELETE FROM pq_limits WHERE bucket < ?").bind(bucket-1).run();
+  const row = await db.prepare("INSERT INTO pq_limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET hits=hits+1 RETURNING hits").bind(k,bucket).first();
+  return row.hits <= (action==="register" ? 8 : 30);
+}
 async function initialize(db) {
   try {
     if (await db.prepare("SELECT rev FROM pinquest_pilot WHERE id=1").first()) return;
@@ -61,7 +85,7 @@ export async function onRequestGet({ env }) {
   try {
     await initialize(db);
     const row = await db.prepare("SELECT rev FROM pinquest_pilot WHERE id=1").first();
-    return reply({ready: !!row});
+    return reply({ready: !!row, cities, icons});
   } catch {
     return reply({ready:false}, 503);
   }
@@ -85,7 +109,9 @@ export async function onRequestPost({ env, request }) {
           .get("cookie")
           ?.match(/(?:^|; *)pq_session=([a-f0-9-]+)/)?.[1] || "",
       );
-    if (["create", "signup"].includes(b.action)) await initialize(db);
+    if (["register","signin","claim","recover"].includes(b.action) && !await limit(db,request,b.action))
+      return reply({error:"Too many attempts. Try again in ten minutes."},429);
+    if (["create", "signup","register","signin"].includes(b.action)) await initialize(db);
     const { data, rev } = await db
       .prepare("SELECT data,rev FROM pinquest_pilot WHERE id=1")
       .first();
@@ -108,7 +134,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (b.action !== "view") {
+    if (!["view","find"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Pilot full. Ask the organizer for help." }, 409);
@@ -148,23 +174,37 @@ async function act(s, b, auth, pilot) {
     for (const [k, v] of Object.entries(group))
       if (v.until <= t) delete group[k];
   const login = async (id, adult) => {
+    delete s.sessions[auth];
+    const sessions = Object.entries(s.sessions).filter(([,x])=>x.id===id && x.adult===adult);
+    if (sessions.length>=8) delete s.sessions[sessions[0][0]];
     const token = uid();
     s.sessions[await hash(token)] = { id, adult, until: t + 90 * 86400000 };
     return { token };
   };
-  if (a === "create" || a === "signup") {
-    const simple = a === "signup";
-    const key = simple ? await hash(b.code) : null;
+  if (["register","signin","claim"].includes(a)) {
+    check(typeof b.username==="string" && /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(b.username), "Use 3–20 letters, digits or underscores. Start with a letter.");
+    const found=Object.values(P).find(p=>p.login && p.name.toLowerCase()===b.username.toLowerCase());
+    if (a==="signin") {
+      const key=await credential(b.proof,found?.login.salt || uid());
+      const validLogin=await crypto.subtle.verify("HMAC",key,new Uint8Array(found?.login.sig || 32),new TextEncoder().encode("PinQuest v1"));
+      check(found && validLogin,"Check your username and password.");
+      return login(found.id,false);
+    }
+    check(!found,"Username unavailable.");
+  }
+  if (a === "create" || a === "signup" || a==="register") {
+    const simple = a !== "create";
+    const key = a==="signup" ? await hash(b.code) : null;
     const invitation = s.codes[key];
     const inviter = invitation?.type === "invite" && P[invitation.id];
     const hasPilot = typeof pilot === "string" && pilot.length >= 16;
-    const first = simple && typeof s.entry === "string" && s.entry.length === 32 && b.code === s.entry;
+    const first = a==="signup" && typeof s.entry === "string" && s.entry.length === 32 && b.code === s.entry;
     const allowed = simple
       ? first || (hasPilot && b.code === pilot) || inviter?.simple === true
       : hasPilot && b.pilot === pilot;
     check(
-      allowed && Object.keys(P).length < 50 && names.includes(b.name),
-      simple ? "Check your invitation or group capacity." : "Check the family pilot key or capacity.",
+      (a==="register" || (allowed && names.includes(b.name))) && Object.keys(P).length < 50,
+      a==="register" ? "The group is full." : simple ? "Check your invitation or group capacity." : "Check the family pilot key or capacity.",
     );
     if (first) delete s.entry;
     const id = uid();
@@ -182,6 +222,7 @@ async function act(s, b, auth, pilot) {
       seen: [],
       share: false,
     };
+    if (a==="register") await setLogin(P[id],b);
     if (simple && inviter) {
       delete s.codes[key];
       inviter.requests.push(id);
@@ -209,7 +250,7 @@ async function act(s, b, auth, pilot) {
   check(session, "Sign in again. This device may have been disconnected.");
   const { id, adult } = session,
     u = P[id],
-    v = P[b.peer],
+    v = typeof b.peer==="string" && Object.hasOwn(P,b.peer) ? P[b.peer] : undefined,
     isFriend = (p) =>
       p &&
       u.friends.includes(p.id) &&
@@ -218,7 +259,48 @@ async function act(s, b, auth, pilot) {
       !p.blocked.includes(id);
   const contacts = Object.values(P).filter(isFriend);
   check(!b.account || b.account === id, "Profile changed. Reload the page.");
+  const visible = p => u.simple && p?.simple && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
+  if(a==="claim"){
+    check(u.simple && !u.login);
+    await setLogin(u,b);
+    return {};
+  }
+  if(a==="profile"){
+    check(u.simple && cities.includes(b.city) && icons.includes(b.icon));
+    u.city=b.city; u.icon=b.icon; u.listed=b.listed===true; u.discover=b.discover===true;
+    return {};
+  }
+  if(a==="find"){
+    check(u.simple);
+    const pinSearch=valid(b.pin);
+    check(pinSearch || (typeof b.query==="string" && /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(b.query)));
+    const results = Object.values(P).filter(p=>visible(p) && (pinSearch
+      ? p.listed && p.bag[b.pin] && (!b.city || p.city===b.city) && (!b.spare || p.bag[b.pin]>1)
+      : p.discover && p.name.toLowerCase()===b.query.toLowerCase()))
+      .map(p=>({id:p.id,name:p.name,icon:p.icon||icons[0],city:p.city||"",friend:isFriend(p),
+        pending:p.requests.includes(id),incoming:u.requests.includes(p.id),
+        pins:p.listed ? Object.keys(p.bag).filter(i=>p.bag[i]>0).map(Number) : null,
+        wishes:p.listed ? p.w : null,
+        extras:pinSearch ? p.bag[b.pin]-1 : undefined,
+        match:!!(p.listed && p.w.some(i=>u.bag[i]>1) && u.w.some(i=>p.bag[i]>1))}))
+      .sort((x,y)=>Number(!!u.city && y.city===u.city)-Number(!!u.city && x.city===u.city) || Number(y.match)-Number(x.match) || (y.extras||0)-(x.extras||0));
+    return {results};
+  }
+  if(a==="request"){
+    check(visible(v) && !isFriend(v) && (v.discover || (v.listed && valid(b.pin) && v.bag[b.pin])),"Player unavailable.");
+    check(!v.requests.includes(id) && !u.requests.includes(v.id),"A request already exists.");
+    check(!u.lastRequest || t-u.lastRequest>3000,"Please wait a moment.");
+    check((v.cooldowns?.[id]||0)<t && v.requests.length<20,"Request unavailable.");
+    if(b.trade) {
+      check(valid(b.pin) && v.listed && v.bag[b.pin]>1);
+      (v.interest ??= {})[id]=b.pin;
+    }
+    v.requests.push(id);
+    u.lastRequest=t;
+    return {};
+  }
   const remove = (x, y) => {
+    if(x.interest) delete x.interest[y.id];
     for (const k of ["requests", "friends"])
       x[k] = x[k].filter((i) => i !== y.id);
   };
@@ -234,6 +316,8 @@ async function act(s, b, auth, pilot) {
     return {
       adult,
       simple: !!u.simple,
+      hasLogin:!!u.login, city:u.city||"", icon:u.icon||icons[0],
+      listed:!!u.listed, discover:!!u.discover,
       id,
       name: u.name,
       chat: u.chat,
@@ -247,12 +331,13 @@ async function act(s, b, auth, pilot) {
         ? Object.values(s.sessions).filter((x) => x.id === id && !x.adult)
             .length
         : undefined,
-      requests: adult || u.simple ? u.requests.map((k) => publicInfo(P[k])) : [],
+      requests: adult || u.simple ? u.requests.map((k) => ({...publicInfo(P[k]), interest:u.interest?.[k]})) : [],
       friends: contacts.map((p) => ({
         ...publicInfo(p),
         bag: p.bag,
         w: p.w,
-        region: p.region,
+        region: p.city || p.region,
+        icon:p.icon||icons[0],
         chat: p.chat && u.chat,
       })),
       reports: adult
@@ -380,6 +465,7 @@ async function act(s, b, auth, pilot) {
   }
   if (a === "approve" || a === "decline") {
     check(v && u.requests.includes(v.id));
+    if(a==="decline") (u.cooldowns ??= {})[v.id]=t+86400000;
     remove(u, v);
     remove(v, u);
     if (a === "approve") {
@@ -409,6 +495,7 @@ async function act(s, b, auth, pilot) {
     if (a === "erase") {
       for (const p of Object.values(P)) {
         remove(p, u);
+        if(p.cooldowns) delete p.cooldowns[id];
         p.blocked = p.blocked.filter((x) => x !== id);
       }
       delete P[id];
@@ -419,7 +506,7 @@ async function act(s, b, auth, pilot) {
     return {};
   }
   if (a === "block" || a === "report" || a === "remove") {
-    check(isFriend(v));
+    check(isFriend(v) || (a!=="remove" && visible(v) && (u.requests.includes(v.id) || v.listed || v.discover)));
     if (a === "report")
       s.reports.unshift({
         by: id,
