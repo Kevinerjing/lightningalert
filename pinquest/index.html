@@ -473,6 +473,9 @@
       max-height: 34vh;
     }
     #toast {
+      width: max-content;
+      max-width: min(90vw, 420px);
+      overflow-wrap: anywhere;
       background: #171819;
       color: white;
     }
@@ -754,11 +757,11 @@ body:has(#unlock[open]) {overflow:hidden}
         if(typeof afterSave==="function") afterSave();
       });
     }
-    function notify(s) {
+    function notify(s, duration = 2300) {
       clearTimeout(timer);
       $("#toast").hidden = false;
       $("#toast").textContent = s;
-      timer = setTimeout(() => ($("#toast").hidden = true), 2300);
+      timer = setTimeout(() => ($("#toast").hidden = true), duration);
     }
     function badge(i) {
       if (catalog[i]) {
@@ -2349,6 +2352,29 @@ body:has(#unlock[open]) {overflow:hidden}
       }
     }
     // Friend conversation stays separate from the trade form.
+    const chatRead = new Map();
+    function chatPreview(before, next) {
+      const seen = new Map();
+      for (const m of before.messages) {
+        if (m.to === next.id) seen.set(m.from, m.at);
+      }
+      for (let i = next.messages.length - 1; i >= 0; i--) {
+        const m = next.messages[i];
+        if (m.to !== next.id || m.from === next.id ||
+            m.at <= (seen.get(m.from) || 0) ||
+            m.at <= (chatRead.get(next.id + ":" + m.from) || 0)) continue;
+        const sender = next.friends.find(f => f.id === m.from);
+        if (!sender) continue;
+        const body = typeof m.text === "string" ? m.text : phrases[m.text];
+        const words = body.trim().split(/\s+/);
+        const snippet = words.slice(0, 6).join(" ");
+        const chars = Intl.Segmenter
+          ? Array.from(new Intl.Segmenter().segment(snippet), part => part.segment)
+          : Array.from(snippet);
+        const more = words.length > 6 || chars.length > 40;
+        return sender.name + " · " + chars.slice(0, 40).join("") + (more ? "…" : "");
+      }
+    }
     function openFriendChat(){
       const peer=selectedPeer,friend=club?.friends.find(p=>p.id===peer);
       if(!friend?.freeChat)return;
@@ -2368,6 +2394,7 @@ body:has(#unlock[open]) {overflow:hidden}
         if(last===key)return;
         const bottom=!last||log.scrollHeight-log.scrollTop-log.clientHeight<36;
         last=key;
+        if(messages.length)chatRead.set(club.id+":"+peer,messages.at(-1).at);
         log.replaceChildren();
         for(const m of messages){
           const line=document.createElement("div"),stamp=document.createElement("small");
@@ -2788,9 +2815,10 @@ body:has(#unlock[open]) {overflow:hidden}
           $("#phrase").selectedIndex = phrase;
         }
         scrollTo(0,y);
-        if (next.requests.length > before.requests.length) notify("New friend request");
+        const preview = chatPreview(before, next);
+        if (preview) notify(preview, 4500);
+        else if (next.requests.length > before.requests.length) notify("New friend request");
         else if (next.friends.length > before.friends.length) notify("New friend connected");
-        else if (next.messages.at(-1)?.at > (before.messages.at(-1)?.at || 0)) notify("New message");
         else if (next.offers[0]?.id && next.offers[0].id !== before.offers[0]?.id) notify("New trade offer");
       } catch {
         // Keep the last snapshot and the manual refresh control when offline.
