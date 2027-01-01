@@ -44,7 +44,7 @@ h2{margin-top:0;overflow-wrap:anywhere}
 #confirm{color:white;background:#bc321f;border-color:#bc321f}
 @media(max-width:430px){form{flex-wrap:wrap}input{flex-basis:100%}select{width:100%}li button{max-width:123px}}
 </style>
-<header><a class="brand" href="/pinquest/"><img src="/pinquest/logo-pq.png" width="48" alt="">PinQuest</a><a href="/pinquest/training/">Pin Lab →</a></header>
+<header><a class="brand" href="/pinquest/"><img src="/pinquest/logo-pq.png" width="48" alt="">PinQuest</a><a href="/pinquest/club/pins">Pins</a><a href="/pinquest/training/">Pin Lab →</a></header>
 <main>
 <div class="line"><h1>Manage users</h1><button id="reload">Refresh</button></div>
 <p>Rarity admins can set pin rarities. Full admins can also review photos and manage rarity access. Only the owner can appoint full admins.</p>

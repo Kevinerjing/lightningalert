@@ -649,7 +649,7 @@ body:has(#unlock[open]) {overflow:hidden}
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
   </header>
-  <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
+  <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="pinsNav" href="/pinquest/club/pins" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Pins</a><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
   <main></main>
   <nav></nav>
   <dialog></dialog>
@@ -665,7 +665,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./series5.js?v=841afce3f"></script>
   <script src="./catalog-20270101-1.js"></script>
   <script src="./catalog-20270101-2.js?v=2"></script>
-  <script defer src="./discover-story.js?v=1"></script>
+  <script defer src="./discover-story.js?v=pin-info-1"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -906,8 +906,20 @@ body:has(#unlock[open]) {overflow:hidden}
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i]) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i]) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
+      const info=pinDetails[i];
+      if(info){
+        const block=document.createElement("section");
+        for(const line of [[city,country].filter(Boolean).join(", "),[info.event,info.year].filter(Boolean).join(" · "),info.description]){
+          if(!line)continue;
+          const p=document.createElement("p");p.textContent=line;block.append(p);
+        }
+        if(info.source?.startsWith("https://")){
+          const a=document.createElement("a");a.href=info.source;a.textContent="Source ↗";a.rel="noopener noreferrer";a.target="_blank";block.append(a);
+        }
+        modal.querySelector("h2").after(block);
+      }
       if($("#collectorGallery"))loadCollectorGallery(i,$("#collectorGallery"));
     }
     function sharePhotoControls(i,item) {
@@ -1057,7 +1069,7 @@ body:has(#unlock[open]) {overflow:hidden}
     };
     const tiers=["Common","Uncommon","Rare","Epic","Insane","Legendary","Mythic","Godly"];
     const colors=["#cfdfef","#4ff3bc","#47caff","#c59aff","#bdff44","#ffcf55","#ff648b","#ffdf87"];
-    let ratings={},chimeContext,chime;
+    let pinDetails={},ratings={},chimeContext,chime;
     function defaultRarity(row) {
       const country=(row?.[2]||"").trim().toLowerCase();
       if (["thailand","th","tha","泰国"].includes(country)) return "Legendary";
@@ -1129,7 +1141,7 @@ body:has(#unlock[open]) {overflow:hidden}
         city,
         country,
         country === "Canada" && known(i) ? (collectionArea(pins()[i]) === "Québec" ? "Québec Quebec QC" : "Ontario ON") : "",
-        ...(editions[i] || []),
+        ...(pinDetails[i] ? [pinDetails[i].event,pinDetails[i].year,pinDetails[i].description] : editions[i] || []),
         rarity(i),
       ]
         .join(" ")
@@ -2281,9 +2293,17 @@ body:has(#unlock[open]) {overflow:hidden}
         if(!r.ok)throw Error("Catalog update unavailable.");
         const data=await r.json();let changed=false;
         ratings=data.rarities||{};
+        pinDetails=data.info||{};
         for(const [id,v] of Object.entries(data.designs||{})){
           if(!/^1\d{4}$/.test(id)||!Array.isArray(v)||v.length!==7)continue;
           if(!catalog[id]){catalog[id]=v;changed=true;}
+        }
+        for(const [id,v] of Object.entries(pinDetails)){
+          const row=catalog[id];if(!row)continue;
+          if(row[0]!==v.name||row[1]!==v.city||row[2]!==v.country){
+            row.splice(0,3,v.name,v.city,v.country);changed=true;
+            if(+id<10000)teams[id]=row.slice(0,3);
+          }
         }
         if(changed)bank=null;
         lastCatalogLoad=Date.now();
@@ -2558,7 +2578,7 @@ body:has(#unlock[open]) {overflow:hidden}
         const generation=++roleGeneration;
         $("#adminNav").hidden=true;
         reviewApi("access").then(r=>{
-          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) { $("#usersNav").hidden=!r.canManageUsers; $("#adminNav").hidden=!r.canRate; }
+          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) { $("#pinsNav").hidden=$("#usersNav").hidden=!r.canManageUsers; $("#adminNav").hidden=!r.canRate; }
         }).catch(()=>{if(generation!==roleGeneration)return;roleChecked=0;$("#adminNav").hidden=true;});
       }
       user().name=data.name;

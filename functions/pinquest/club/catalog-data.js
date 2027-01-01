@@ -19,3 +19,12 @@ export async function initReviews(db){
  await db.prepare("DELETE FROM pq_catalog_reviews WHERE created<?").bind(Date.now()-30*86400000).run();
 }
 export const normalized=(name,city,country)=>[name,city,country].map(x=>x.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase()).join("|");
+
+export async function initPinInfo(db){
+ await db.prepare("CREATE TABLE IF NOT EXISTS pq_pin_info(pin INTEGER PRIMARY KEY,norm TEXT NOT NULL UNIQUE,info TEXT NOT NULL,revision TEXT NOT NULL)").run();
+}
+export async function pinInfo(db){
+ await initPinInfo(db);
+ const {results}=await db.prepare("SELECT pin,info,revision FROM pq_pin_info").all();
+ return Object.fromEntries(results.map(r=>[r.pin,{...JSON.parse(r.info),revision:r.revision}]));
+}

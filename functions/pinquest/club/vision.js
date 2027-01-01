@@ -1,4 +1,4 @@
-import { approvedCatalog } from "./catalog-data.js";
+import { approvedCatalog, pinInfo } from "./catalog-data.js";
 // PinQuest paid vision verification. No account or scan data is stored here.
 export const MODEL = "gpt-6-luna";
 // Fail closed instead of silently truncating a future oversized catalog.
@@ -58,7 +58,9 @@ export async function staticCatalog(env, url) {
     if(!r.ok) throw Error("Catalog unavailable");
     return r.text();
   }));
-  return parseCatalog(sources);
+  const rows=parseCatalog(sources);
+  if(env.PINQUEST_DB)for(const [id,v] of Object.entries(await pinInfo(env.PINQUEST_DB)))if(rows[id])rows[id].splice(0,3,v.name,v.city,v.country);
+  return rows;
 }
 // Browser canvas encodes JPEG. Bound encoded bytes AND dimensions before paid inference.
 export function photoOK(photo) {

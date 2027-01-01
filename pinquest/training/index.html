@@ -10,7 +10,7 @@
 @media(max-width:540px){article .similar{grid-template-columns:1fr}article .similar>div{display:grid;grid-template-columns:76px 1fr;align-items:center}article .similar img{grid-row:span 2}}
 </style>
 <a href="../">← PinQuest</a>
-<a id="usersLink" href="/pinquest/club/users" hidden style="float:right;font-weight:700">Manage users →</a>
+<a id="pinsLink" href="/pinquest/club/pins" hidden style="margin-left:12px;font-weight:700">Manage pins</a> <a id="usersLink" href="/pinquest/club/users" hidden style="float:right;font-weight:700">Manage users →</a>
 <h1>Pin Lab</h1>
 <p>Review pin photos and manage rarity.</p>
 <div id="login" role="status">Checking admin access…</div>
@@ -32,6 +32,7 @@
 <script src="../catalog.js?v=f0944e9af"></script><script src="../series2.js?v=e3cd9c588"></script><script src="../series3.js?v=13fe508f6"></script><script src="../perth.js"></script><script src="../catalog-detail.js"></script>
 <script src="../series4.js?v=3d69fd2b7"></script>
 <script src="../series5.js?v=841afce3f"></script>
+<script src="../catalog-20270101-1.js"></script><script src="../catalog-20270101-2.js?v=2"></script>
 <script>
 const el=id=>document.getElementById(id);
 function button(t,fn){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=fn;return b}
@@ -47,7 +48,7 @@ async function reviewList(){
  try{
   const {results,owner,admin=owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
   await loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
-  el("usersLink").hidden=el("queue").hidden=el("roles").hidden=!admin;
+  el("pinsLink").hidden=el("usersLink").hidden=el("queue").hidden=el("roles").hidden=!admin;
   el("roleList").replaceChildren();el("reviewRows").replaceChildren();
   if(!admin){el("ratings").open=true;return;}
   hints=new Map();
@@ -62,7 +63,7 @@ async function reviewList(){
   reviewSay(results.length+" pending");
   if(!results.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No pins waiting for review.";el("reviewRows").append(empty);}
   for(const row of results)showRow(document.createElement("article"),row,results);
- }catch(e){el("usersLink").hidden=true;el("reviewBox").hidden=true;el("reviewRows").replaceChildren();el("login").hidden=false;el("login").textContent=e.message;}
+ }catch(e){el("pinsLink").hidden=el("usersLink").hidden=true;el("reviewBox").hidden=true;el("reviewRows").replaceChildren();el("login").hidden=false;el("login").textContent=e.message;}
 }
 function labelFor(d){
  return [d?.team,d?.design,d?.year].filter(Boolean).join(" · ");
@@ -335,7 +336,7 @@ function searchPins(){
 }
 async function loadRatings(){
  const r=await fetch("../club/catalog",{cache:"no-store"});if(!r.ok)throw Error("Unable to load ratings.");
- const data=await r.json();Object.assign(catalog,data.designs);levels=data.rarities||{};searchPins();
+ const data=await r.json();Object.assign(catalog,data.designs);for(const [id,v] of Object.entries(data.info||{}))if(catalog[id])catalog[id].splice(0,3,v.name,v.city,v.country);levels=data.rarities||{};searchPins();
 }
 el("findPin").oninput=searchPins;choice.onchange=showPin;
 saveTier.onclick=async()=>{

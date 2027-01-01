@@ -1724,7 +1724,11 @@ window.showPinStory=function(i){
   (i===10005&&catalogName==='SILVER STICK · Stick · 1974');
  const name=uncertain?(i===10004?'Hockey pin · 2024':'Shark 77 · 1974'):catalogName;
  const place=uncertain?'':[...new Set([city,country].filter(Boolean))].join(' / ');
- const cards=catalog[i]&&labels[i]===name?stories[i]:null;
+ const info=typeof pinDetails!=="undefined"&&pinDetails[i];
+ const original=catalog[i]&&labels[i]===name?stories[i]:null;
+ const edition=info&&[info.event,info.year].filter(Boolean).join(" · ");
+ const cards=info&&(info.description||edition)?
+  [[(info.description&&edition)||"About this pin",info.description||edition,info.source?"pinSource":""],...(original||[])]:original;
  const d=document.createElement('dialog');d.id='pqStory';d.setAttribute('aria-label',name);
  d.innerHTML=`<div class="wrap">
  <div class="bar"><button class="audioToggle" aria-label="Mute sound">Sound</button><div class="brand">PIN<b>QUEST</b><small>DISCOVER</small></div><button class="exit" aria-label="Close story" style="font-size:26px">×</button></div>
@@ -1752,14 +1756,14 @@ window.showPinStory=function(i){
  function slide(index){
   if(!slides[index])return;
   pos=index;elapsed=0;finished=false;
-  const [heading,copy,refs]=slides[pos];
+  const [heading,copy,refs]=slides[pos];q('.refs').hidden=!refs;
   duration=cards?Math.max(6100,copy.split(' ').length*320):3400;
   q('.copy strong').textContent=heading;body.textContent=copy;
   q('.prev').disabled=!pos;q('.next').disabled=pos===slides.length-1;
   linkbox.hidden=true;q('.refs').setAttribute('aria-expanded','false');
   linkbox.replaceChildren();
   if(refs)for(const key of refs.split(' ')){
-   const a=document.createElement('a');a.href=sources[key];a.target='_blank';a.rel='noopener noreferrer';
+   const a=document.createElement('a');a.href=key==="pinSource"?info.source:sources[key];a.target='_blank';a.rel='noopener noreferrer';
    a.textContent=new URL(a.href).hostname.replace(/^www\./,'')+' ↗';linkbox.append(a)
   }
   if(!motion.matches&&cards)q('.copy').animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:360});
