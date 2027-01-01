@@ -60,7 +60,7 @@ export async function onRequestPost({request:r,env}){
  return reply({ok:true});
  }}
  const rejected=action==="reject", guesses=q.get("guesses")||"";
- if(rejected&&(!/^\d{1,3}(,\d{1,3})?$/.test(guesses)||guesses.split(",").some(v=>+v>=118||[6,7,8,12].includes(+v))))return reply({},400);
+ if(rejected&&(!/^\d{1,3}(,\d{1,3})?$/.test(guesses)||guesses.split(",").some(v=>+v>=119||[6,7,8,12].includes(+v))))return reply({},400);
  if(!admin&&!rejected&&action!=="unmatched"&&action!=="remove")return reply({error:"Admin only"},403);
  if(action==="list"){
  const {results}=await sql("SELECT key,pin,approved,CASE WHEN key LIKE 'reject:%' THEN substr(key,8,instr(substr(key,8),':')-1) END AS rejected FROM pq_samples WHERE owner=? OR ?=1 ORDER BY approved,created DESC LIMIT 100",owner,+admin).all();
@@ -78,7 +78,7 @@ export async function onRequestPost({request:r,env}){
  }
  const unmatched=rejected||action==="unmatched";
  const pin=unmatched?-1:Number(q.get("pin"));
- if(!unmatched&&(!q.get("pin")||!Number.isInteger(pin)||pin<0||pin>=118||[6,7,8,12].includes(pin)))return reply({},400);
+ if(!unmatched&&(!q.get("pin")||!Number.isInteger(pin)||pin<0||pin>=119||[6,7,8,12].includes(pin)))return reply({},400);
  if(action==="label"){
  const row=await sql("SELECT rgb FROM pq_samples WHERE key=?",key).first();
  if(!row)return reply({},404);
@@ -93,14 +93,16 @@ export async function onRequestPost({request:r,env}){
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data))).join("-");
  const id=(rejected?"reject:"+guesses+":":"")+await hash(owner+digest);
  const vec=describe(data);
- if(unmatched&&!rejected){
+ let alternative=null;
+ if(unmatched){
   const {results}=await sql("SELECT s.pin,f.vec FROM pq_features f JOIN pq_samples s USING(key) WHERE s.approved=1").all();
   const suggestion=predict(vec,results);
-  if(suggestion!==null)return reply({suggestion});
+  if(suggestion!==null&&!rejected)return reply({suggestion});
+  if(rejected&&!guesses.split(",").map(Number).includes(suggestion))alternative=suggestion;
  }
  const insert=sql("INSERT OR IGNORE INTO pq_samples(key,owner,pin,created,rgb,approved) SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM pq_samples WHERE owner=? AND approved=0)<100 AND (SELECT count(*) FROM pq_samples)<2000",id,owner,pin,now,data,+!unmatched,owner);
  const result=unmatched?await insert.run():(await db.batch([insert,
  sql("INSERT OR REPLACE INTO pq_features SELECT key,? FROM pq_samples WHERE key=? AND approved=1",vec.buffer,id)]))[0];
- if(rejected&&!result.meta.changes&&await sql("SELECT key FROM pq_samples WHERE key=?",id).first())return reply({ok:true});
- return result.meta.changes?reply({ok:true}):reply({error:"Duplicate photo or storage limit reached."},409);
+ if(rejected&&!result.meta.changes&&await sql("SELECT key FROM pq_samples WHERE key=?",id).first())return reply({ok:true,suggestion:alternative});
+ return result.meta.changes?reply({ok:true,suggestion:alternative}):reply({error:"Duplicate photo or storage limit reached."},409);
 }
