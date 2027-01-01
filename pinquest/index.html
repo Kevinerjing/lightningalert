@@ -514,6 +514,12 @@
     #live[hidden],#openCamera[hidden],#photoOptions[hidden],#scanIntro[hidden],#fallback[hidden]{display:none!important}
     #live video{display:block;object-fit:contain;max-height:min(42vh,calc(100dvh - 260px))!important}
     #live:not([hidden]){display:grid;gap:8px;scroll-margin-bottom:120px}
+  .collectorPhotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+  .collectorPhoto{margin:0;min-width:0;text-align:center}
+  .collectorPhoto img{width:100%;aspect-ratio:1;object-fit:contain;background:#f5f5f3;border-radius:12px;display:block;margin:0 auto 5px}
+  .collectorPhoto figcaption{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .collectorPhoto[hidden],.collectorPhoto img[hidden]{display:none}
+  #sharePreview{display:block;width:min(100%,280px);height:auto;border-radius:12px;margin:12px auto;background:#eee}
   .friendRow{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;margin:6px 0}.friendRow[aria-expanded=true]{background:#fff4f1;border-color:#ca3524}.friendRow>span:last-child{color:#b32c1b;font-size:14px}</style>
   <header>
     <strong><i>◆</i> <span id="brand"></span></strong
@@ -681,14 +687,90 @@
             return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(byTeam(l))}</section>`;
           })
           .join("") +
-        `<p>${linked() ? "Collection photos stay on this browser. Shared scan thumbnails go to the admin." : "Sign in to save your collection."}</p>`;
+        `<p>${linked() ? "Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin." : "Sign in to save your collection."}</p>`;
     }
     function detail(i) {
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
+      if($("#collectorGallery"))loadCollectorGallery(i,$("#collectorGallery"));
+    }
+    function sharePhotoControls(i,item) {
+      if(!linked()||!club?.simple||!known(i)||!count(i))return "";
+      const shared=club.sharedPhotos?.includes(i);
+      return `<div>${item?.photo?'<button onclick="openSharePhoto('+i+')">'+(shared?"Update shared photo":"Share real photo")+'</button>':""}${shared?'<button onclick="unsharePinPhoto('+i+')">Stop sharing photo</button>':""}</div>`;
+    }
+    async function photoAPI(action,params) {
+      const response=await fetch("./club/photos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...params})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(data.error||"Photo sharing unavailable.");
+      return data;
+    }
+    function photoFigure(owner,pin) {
+      const fig=document.createElement("figure");fig.className="collectorPhoto";
+      const img=document.createElement("img");img.alt="Shared photo of "+pins()[pin][0];img.hidden=true;
+      const caption=document.createElement("figcaption");caption.textContent=owner.name;
+      fig.append(img,caption);
+      photoAPI("get",{pin,owner:owner.id}).then(data=>{
+        if(!fig.isConnected)return;
+        if(typeof data.photo!=="string"||!data.photo.startsWith("data:image/jpeg;base64,"))throw Error();
+        img.src=data.photo;img.hidden=false;
+      }).catch(()=>{if(fig.isConnected)fig.hidden=true});
+      return fig;
+    }
+    async function loadCollectorGallery(pin,section) {
+      try{
+        const data=await api("find",{pin});
+        if(!section.isConnected)return;
+        const owners=data.results.filter(x=>x.photoShared);
+        section.innerHTML="<h2>Collector photos</h2>";
+        if(!owners.length){section.insertAdjacentHTML("beforeend","<p>No shared photos yet.</p>");return}
+        const gallery=document.createElement("div");gallery.className="collectorPhotos";section.append(gallery);
+        for(const owner of owners.slice(0,4))gallery.append(photoFigure(owner,pin));
+        if(owners.length>4)section.insertAdjacentHTML("beforeend",'<button class=full onclick="findPlayers('+pin+')">See all owners</button>');
+      }catch{if(section.isConnected)section.innerHTML="<h2>Collector photos</h2><p>Could not load shared photos.</p>"}
+    }
+    let shareDraft;
+    function openSharePhoto(pin) {
+      if(!club?.listed){notify("Enable sharing your collection in My profile first.");return}
+      const source=user().bag[pin]?.photo;
+      if(!source||!count(pin))return notify("Scan this pin to add a photo first.");
+      openPanel("Share real photo",`<p>Share only the pin, with no people, names, addresses or school information. Signed-in collectors can view the photo in Discover.</p>
+        <canvas id=sharePreview width=384 height=384></canvas>
+        <details><summary>Crop photo</summary>
+        <label>Zoom<input id=shareZoom type=range min=1 max=4 step=.1 value=1 oninput="drawSharedPhoto()"></label>
+        <label>Horizontal<input id=shareX type=range min=0 max=100 value=50 oninput="drawSharedPhoto()"></label>
+        <label>Vertical<input id=shareY type=range min=0 max=100 value=50 oninput="drawSharedPhoto()"></label></details>
+        <button id=shareSubmit class="full cta" disabled onclick="publishPinPhoto()">Share this photo</button><button class=full onclick="detail(${pin})">Cancel</button>`);
+      const im=new Image(),canvas=$("#sharePreview");
+      shareDraft={pin,im,canvas};
+      im.onload=()=>{if(shareDraft?.canvas!==canvas||!canvas.isConnected)return;drawSharedPhoto();$("#shareSubmit").disabled=false};
+      im.onerror=()=>{if(canvas.isConnected)$("#feedback").textContent="Could not read this photo."};
+      im.src=source;
+    }
+    function drawSharedPhoto() {
+      const d=shareDraft;
+      if(!d?.canvas.isConnected||!d.im.naturalWidth)return;
+      const im=d.im,c=d.canvas,g=c.getContext("2d");
+      const side=Math.min(im.naturalWidth,im.naturalHeight)/Number($("#shareZoom").value);
+      const x=(im.naturalWidth-side)*Number($("#shareX").value)/100,y=(im.naturalHeight-side)*Number($("#shareY").value)/100;
+      g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,x,y,side,side,0,0,c.width,c.height);
+    }
+    function publishPinPhoto() {
+      const d=shareDraft;if(!d?.canvas.isConnected||!d.im.naturalWidth)return;
+      if(!confirm("Share this pin photo with signed-in collectors? Others may save a copy. You can stop sharing any time."))return;
+      run(async()=>{
+        let jpeg=d.canvas.toDataURL("image/jpeg",.78);
+        if(jpeg.length>90000)jpeg=d.canvas.toDataURL("image/jpeg",.5);
+        await photoAPI("put",{pin:d.pin,photo:jpeg});
+        applyView(await api("view"));shareDraft=null;detail(d.pin);notify("Pin photo shared.");
+      });
+    }
+    function unsharePinPhoto(pin){
+      if(!confirm("Remove this photo from Discover?"))return;
+      run(async()=>{await photoAPI("delete",{pin});applyView(await api("view"));detail(pin);notify("Photo is private again.")});
     }
     function pickCorrection(i){
       const team=j=>pins()[j][0].split(" · ")[0];
@@ -924,7 +1006,7 @@
  <label><input id=fast type=checkbox ${scanPreference("auto")?"checked":""} onchange="setScanPreference('auto',this.checked);cancelAuto()"> Auto-unlock new pins</label>
  <p>AI compares your pin photo with catalog designs using OpenAI. Keep faces and personal details out. Turn AI off for local recognition only.</p>
  <p>Camera photos with a confident AI match auto-unlock new pins. Local-only scans, library photos, saved photos and extra copies require confirmation. You can cancel or undo an automatic unlock.</p>
- <p>Collection photos stay on this device. Unmatched local scans and “No match” reports may share a small thumbnail for private admin review and training. Unreviewed images expire after 30 days.</p>
+ <p>Original collection photos stay on this device unless you choose to share a small pin photo. Unmatched local scans and “No match” reports may share a small thumbnail for private admin review and training. Unreviewed images expire after 30 days.</p>
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
  <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p></details></div>
@@ -1802,7 +1884,7 @@
         <p>Choose Hidden to keep your city private. No GPS or street addresses.</p>
         <label><input id=discoverable type=checkbox ${club.discover?"checked":""}> Let players find my exact username</label>
         <label><input id=listed type=checkbox ${club.listed?"checked":""}> Show my collection, wishlist and spare pins to other players</label>
-        <p>Either option allows friend requests. Your friends can always compare collections. Collection photos stay here.</p>
+        <p>Either option allows friend requests. Your friends can always compare collections. Pin photos are private unless you share them individually. Turning collection sharing off removes shared photos.</p>
         <button class="full cta" onclick="saveProfile()">Save profile</button>
  <details><summary>My account settings</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>
         ${club.hasLogin&&club.name.toLowerCase()==="ericj"?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
@@ -1841,10 +1923,15 @@
       directory=result.results;
       $("#feedback").textContent="";
       $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${x.icon} ${x.name}${x.city?" · "+x.city:""}${byPin?" · "+x.extras+" spare":""}${x.match?" · ♥ Match":""}</summary>
+        ${byPin&&x.photoShared?`<div class=collectorPhotos data-photo-owner="${j}"></div>`:""}
         ${x.friend?`<button class=cta onclick="planSwap(${j})">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false)">Add friend</button>
         ${x.extras?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
         ${x.pins?`<p>Collection · ${x.pins.length}</p><p>${x.pins.map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
         <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></details>`).join("") || "<p>No matching shared profiles. Try a friend code instead.</p>";
+      if(byPin)for(const holder of $("#people").querySelectorAll("[data-photo-owner]")){
+        const owner=directory[Number(holder.dataset.photoOwner)],pin=searchPin,details=holder.closest("details");
+        details.addEventListener("toggle",()=>{if(details.open&&!holder.childNodes.length)holder.append(photoFigure(owner,pin))});
+      }
     }
     function requestPlayer(j,trade,action="request"){
       run(async()=>{
@@ -1986,7 +2073,7 @@
       if (
         !confirm(
           erase
-            ? "Delete the online account, trades and friendships? Local photos stay on this device."
+            ? "Delete the online account, trades, friendships and shared photos? Local photos stay on this device."
             : "Log out and return to the sign-up screen?",
         )
       )
@@ -2011,7 +2098,7 @@
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Collection photos stay on this browser. Shared scan thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
       modal.showModal();
     }
     function missing(p) {
@@ -2311,5 +2398,6 @@
     };
   </script>
 </html>
+
 
 
