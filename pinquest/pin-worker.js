@@ -36,6 +36,7 @@ self.onmessage=async({data:{ticket,frames}})=>{
       }));
     }
     const rows=refs.map(({id},i)=>({id,score:scores[i]})).sort((a,b)=>b.score-a.score);
-    postMessage({ticket,rows:rows.slice(0,3)});
+    postMessage({ticket,rows:rows.slice(0,50)});
   }catch{postMessage({ticket,error:true})}
 };
+
