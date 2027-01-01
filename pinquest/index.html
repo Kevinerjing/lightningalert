@@ -633,6 +633,17 @@ body:has(#unlock[open]) {overflow:hidden}
     #autoNotice .box{border:2px solid #14875d;text-align:center}
     @keyframes pinSweep{to{top:95%}}
     @media(prefers-reduced-motion:reduce){#scanProgress:before{animation:none}}
+    #live .viewfinder{width:min(100%,52vh,520px);width:min(100%,max(185px,100dvh - 350px),520px);aspect-ratio:1;position:relative;overflow:hidden;justify-self:center;border-radius:20px;background:#111a24}
+    #live .viewfinder video{width:100%;height:100%;object-fit:cover;max-height:none!important;position:absolute;inset:0}
+    #live{--meter:#ffd057}
+    #live[data-quality=bad]{--meter:#ff706b}
+    #live[data-quality=good]{--meter:#48f59d}
+    .viewfinder::after{content:"";position:absolute;inset:10%;border:3px solid var(--meter);border-radius:14%;box-shadow:0 0 0 80vmax #03111e66,inset 0 0 3px #0005;transition:border-color .15s;pointer-events:none}
+    #qualityStatus{display:flex;justify-content:center;align-items:center;gap:10px;background:#112031;color:white;font-size:16px;font-weight:700;padding:12px 8px;border-radius:13px;text-align:center}
+    #qualityStatus:before{content:"";flex:0 0 10px;height:10px;background:var(--meter);border-radius:50%}
+    #live .scanActions{margin:0}
+    #live .scanActions .cta{flex:2}
+    #live .scanHint{margin:0;text-align:center}
 </style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
@@ -1305,7 +1316,7 @@ body:has(#unlock[open]) {overflow:hidden}
  <p class="scanHint">Center one pin. Keep people out of the photo.</p>
  <p class="scanHint" id=aiPrivacy>${scanPreference("ai")?"OpenAI checks your pin and can cut out the background for private review.":"Local recognition only."}</p>
  </div>
- <button id=openCamera class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
+ <button id=openCamera class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><div class=viewfinder><video muted autoplay playsinline></video></div><div id=qualityStatus role=status>Checking focus…</div><p class=scanHint>Fit one pin inside the frame. Keep fingers outside.</p><div class=scanActions><button onclick="stopCamera()">Cancel</button><button id=capturePin disabled class=cta onclick="snap()">Capture</button></div></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
  <div id=photoOptions><button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
  <details id=scanHelp><summary>Scan settings &amp; privacy</summary>
  <label><input id=aiOpt type=checkbox ${scanPreference("ai")?"checked":""} onchange="setScanPreference('ai',this.checked)"> AI recognition</label>
@@ -1865,7 +1876,119 @@ body:has(#unlock[open]) {overflow:hidden}
       $("#add").scrollIntoView({ block: "nearest" });
     }
     let stream;
+    // All live measurements and the short-lived best frame stay on this device.
+    let meter=null;
+    function squareFrame(ctx,source,n){
+      const w=source.videoWidth||source.naturalWidth||source.width;
+      const h=source.videoHeight||source.naturalHeight||source.height;
+      const side=Math.min(w,h);
+      ctx.drawImage(source,(w-side)/2,(h-side)/2,side,side,0,0,n,n);
+    }
+    function frameMeter(){
+      const n=224,c=document.createElement("canvas");
+      c.width=c.height=n;
+      const g=c.getContext("2d",{willReadFrequently:true}),lum=new Uint8Array(n*n);
+      g.imageSmoothingQuality="medium";
+      return source=>{
+        if(source.naturalWidth)g.drawImage(source,0,0,n,n);
+        else squareFrame(g,source,n);
+        const rgba=g.getImageData(0,0,n,n).data;
+        for(let i=0;i<lum.length;i++){
+          const j=i*4;lum[i]=(rgba[j]+2*rgba[j+1]+rgba[j+2])>>2;
+        }
+        // Compare short and long gradients so low contrast and soft focus are distinct.
+        let highlight=0,light=0,bright=0,core=0,mid=0,border=0,detail=0,sharp=0,spread=0;
+        const sides=[0,0,0,0],signature=[];
+        for(let y=4;y<n-4;y++)for(let x=4;x<n-4;x++){
+          const i=y*n+x,v=lum[i],r=Math.max(Math.abs(x-112),Math.abs(y-112));
+          if(!(x%14||y%14))signature.push(v);
+          const edge=Math.abs(lum[i-1]-lum[i+1])+Math.abs(lum[i-n]-lum[i+n]);
+          if(r<78){
+            light+=v;core++;
+            if(v>=249){bright++;if(r<42)highlight++}
+            const wide=Math.abs(lum[i-3]-lum[i+3])+Math.abs(lum[i-3*n]-lum[i+3*n]);
+            if(edge>22){detail++;if(r>42)mid++}
+            if(wide>45||edge>45){sharp+=edge*edge;spread+=wide*wide}
+          }
+          if(r>98&&edge>45){
+            border++;
+            sides[x<14?0:x>210?1:y<14?2:3]++;
+          }
+        }
+        const focus=sharp/(spread+1),density=detail/core;
+        const result=(kind,message,level="warn")=>({kind,message,level,signature,
+          score:Math.min(focus,2)*Math.sqrt(density),focus,density,mid,border,bright:highlight/6889,light:light/core});
+        if(light/core<48)return result("dark","More light needed","bad");
+        if(light/core>235||highlight>2800)
+          return result("glare","Reduce glare · Tilt the pin slightly");
+        if(density<.012||focus<.205)return result("blur","Too blurry · Hold steady","bad");
+        if(mid<100&&detail>260)return result("small","Move closer · Center one pin");
+        if(border>390&&sides.filter(v=>v>55).length>=3)
+          return result("close","Move slightly farther away","bad");
+        return result("ready","Ready to capture","good");
+      };
+    }
+    function similarView(a,b){
+      let diff=0;
+      for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i]);
+      return diff/a.length<23;
+    }
+    function captureFrame(v){
+      const c=document.createElement("canvas");
+      c.width=c.height=Math.min(1440,v.videoWidth,v.videoHeight);
+      squareFrame(c.getContext("2d"),v,c.width);
+      return c;
+    }
+    function sampleCamera(m,shutter=false){
+      const v=m.video;
+      if(m!==meter||!v.videoWidth||v.readyState<2||document.hidden){m.best=null;return}
+      const now=performance.now(),reading=m.measure(v);
+      const last=m.best;
+      // Never reuse a stale frame, a different subject, or a frame from before a turn.
+      if(!last||now-last.at>480||last.width!==v.videoWidth||!similarView(reading.signature,last.signature)||
+         (reading.level==="good"&&last.level!=="good")||
+         (reading.level===last.level&&reading.score>last.score)){
+        m.best={...reading,at:now,width:v.videoWidth,frame:captureFrame(v)};
+      }
+      const status=$("#qualityStatus");
+      if(reading.kind===m.previous||!m.previous||shutter){
+        if(status.textContent!==reading.message)status.textContent=reading.message;
+        $("#live").dataset.quality=reading.level;
+      }
+      m.previous=reading.kind;
+      $("#capturePin").disabled=false;
+    }
+    function startMeter(video){
+      const m=meter={video,measure:frameMeter()};
+      function tick(){
+        if(meter!==m)return;
+        if(!video.isConnected||document.hidden){stopCamera();return}
+        try{sampleCamera(m)}catch{
+          m.best=null;
+          $("#live").dataset.quality="warn";
+          $("#qualityStatus").textContent="Check focus before capturing";
+          $("#capturePin").disabled=!video.videoWidth;
+        }
+        m.timeout=setTimeout(tick,150);
+      }
+      tick();
+    }
+    function checkPhoto(im,issue,ticket,proceed){
+      const panel=$("#preview"),image=im,message=document.createElement("p");
+      image.alt="Captured pin";message.textContent=issue.message;
+      message.setAttribute("role","status");
+      const actions=document.createElement("div");actions.className="scanActions";
+      const retake=document.createElement("button"),keep=document.createElement("button");
+      retake.type=keep.type="button";retake.className="cta";retake.textContent="Retake";
+      keep.textContent="Use Anyway";
+      retake.onclick=()=>{if(ticket===epoch){panel.replaceChildren();startCamera()}};
+      keep.onclick=()=>{if(ticket===epoch&&panel.isConnected)proceed()};
+      actions.append(retake,keep);panel.replaceChildren(image,message,actions);
+      panel.scrollIntoView({block:"center"});
+    }
     function stopCamera() {
+      if(meter){clearTimeout(meter.timeout);meter.best=null;meter=null}
+      const video=$("#live video");if(video)video.srcObject=null;
       stream?.getTracks().forEach((t) => t.stop());
       stream = null;
       if ($("#live")) {
@@ -1890,7 +2013,7 @@ body:has(#unlock[open]) {overflow:hidden}
       try {
         const video = $("video"),
           media = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" } },
+            video: { facingMode: { ideal: "environment" },width:{ideal:1920},height:{ideal:1080} },
             audio: false,
           });
         if (!box.isConnected || ticket !== epoch || document.hidden) {
@@ -1898,13 +2021,22 @@ body:has(#unlock[open]) {overflow:hidden}
           return;
         }
         stream = media;
+        const track=media.getVideoTracks()[0];
+        try{
+          const caps=track.getCapabilities?.();
+          if(caps?.focusMode?.includes("continuous"))
+            track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+        }catch{} // Keep the device defaults when focus settings aren't available.
+        box.dataset.quality="warn";
+        $("#qualityStatus").textContent="Checking focus…";
+        $("#capturePin").disabled=true;
         video.srcObject = stream;
         $("#scanIntro").hidden=$("#openCamera").hidden=$("#photoOptions").hidden=true;
         box.hidden = false;
         $("#step").hidden = true;
         $("#preview").innerHTML = "";
         await video.play();
-        if(stream===media)box.scrollIntoView({block:"start"});
+        if(stream===media){startMeter(video);box.scrollIntoView({block:"center"})}
       } catch {
         if (box.isConnected && ticket === epoch) {
           stopCamera();
@@ -1914,23 +2046,24 @@ body:has(#unlock[open]) {overflow:hidden}
         }
       }
     }
-    async function snap() {
-      const v = $("video");
-      if (!v.videoWidth) return;
-      const seq=++epoch;
-      const c = document.createElement("canvas");
-      c.width = v.videoWidth;
-      c.height = v.videoHeight;
-      c.getContext("2d").drawImage(v, 0, 0);
+    function snap() {
+      const m=meter;
+      if(!m||!m.video.videoWidth||document.hidden)return;
+      let c,issue;
+      try{
+        try{sampleCamera(m,true)}catch{m.best=null}
+        const best=m.best;
+        c=best?.frame||captureFrame(m.video);
+        issue=best&&best.kind!=="ready"?{message:best.message}:null;
+      }catch{notify("Camera not ready. Please try again.");return}
+      const seq=++epoch,el=$("#camera");
       stopCamera();
-      const el = $("#camera");
-      c.toBlob(
-        (blob) => {
-          if (blob && el.isConnected && seq===epoch) readPhoto(el, blob);
-        },
-        "image/jpeg",
-        0.93,
-      );
+      $("#preview").textContent="Checking photo…";
+      c.toBlob(blob=>{
+        if(!el.isConnected||seq!==epoch)return;
+        if(blob)readPhoto(el,blob,undefined,issue);
+        else $("#preview").textContent="Capture failed. Please retake the photo.";
+      },"image/jpeg",.93);
     }
 
     function resetCrop() {
@@ -1980,7 +2113,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if(!$("#manualScan").open)suggest(c,earlier);
     }
     let epoch = 0;
-    async function readPhoto(el, blob, earlier) {
+    async function readPhoto(el, blob, earlier, issue) {
       ++ranking; cancelAuto();
       stopCamera();
       const f = blob || el.files[0];
@@ -2007,12 +2140,15 @@ body:has(#unlock[open]) {overflow:hidden}
             "You already used this photo. Take a new one for another copy.";
           return;
         }
-        imageSource = im;
-        turns = 0;
-        resetCrop();
-        renderPhoto(earlier);
-        $("#step").hidden = false;
-        updateMatch();
+        const proceed=()=>{
+          imageSource=im;turns=0;resetCrop();renderPhoto(earlier);
+          $("#step").hidden=false;updateMatch();
+        };
+        if(cameraPhoto&&issue===undefined){
+          try{const result=frameMeter()(im);if(result.kind!=="ready")issue=result}catch{}
+        }
+        if(issue)checkPhoto(im,issue,ticket,proceed);
+        else proceed();
       } catch {
         if (el.isConnected && ticket === epoch)
           $("#preview").textContent = "Try a JPEG or PNG.";
