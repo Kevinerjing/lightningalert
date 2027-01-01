@@ -2341,13 +2341,18 @@
       box.querySelector(".pinSearch").value="";
       filterPicker(box);
     }
+    function updatePinTotal(box) {
+      const checked=[...box.querySelectorAll("input:checked")];
+      const total=checked.reduce((sum,el)=>sum+(el.closest(".tradePin").querySelector(".qty")?.valueAsNumber ?? 1),0);
+      box.querySelector("output").textContent=checked.length+"/6 designs"+(total>0?" · "+total+(total===1?" pin":" pins"):"");
+    }
     function pickTradePin(input) {
       const box=input.closest(".tradePicker");
       let n=box.querySelectorAll("input:checked").length;
       if(n>6) {input.checked=false; n--; notify("Choose up to 6 designs per side.");}
       const qty=input.closest(".tradePin").querySelector(".qty");
       if(qty) qty.hidden=!input.checked;
-      box.querySelector("output").textContent=n+"/6";
+      updatePinTotal(box);
     }
     function bundle(p, o) {
       const side = o?.pair.indexOf(club.id);
@@ -2365,18 +2370,19 @@
             const qty = selected ? ((originalSide===0 ? o.giveQty : o.getQty)?.[index] ?? 1) : 1;
             const multiple = owned>1;
             return `<div class="tradePin"><label><input type="checkbox" name=${give?"give":"get"} value=${i} ${selected?"checked":""}
-              onchange="pickTradePin(this)">${badge(i)}${titleOf(i)}${(give?p.w:user().w).includes(i)?" ♥":""}${owned>1?`<span class="stock">${owned} owned</span>`:""}</label>
-              ${multiple?`<input class="qty" id="${give?"give":"get"}Qty${i}" type="number" inputmode="numeric" min="1" max="${owned}" step="1" value="${qty}" aria-label="Quantity to ${give?"give":"receive"} of ${titleOf(i)}" ${selected?"":"hidden"}>`:""}</div>`;
+              onchange="pickTradePin(this)">${badge(i)}${titleOf(i)}${(give?p.w:user().w).includes(i)?" ♥":""}<span class="stock">${owned} owned</span></label>
+              ${multiple?`<input class="qty" oninput="updatePinTotal(this.closest('.tradePicker'))" id="${give?"give":"get"}Qty${i}" type="number" inputmode="numeric" min="1" max="${owned}" step="1" value="${qty}" aria-label="Quantity to ${give?"give":"receive"} of ${titleOf(i)}" ${selected?"":"hidden"}>`:""}</div>`;
           })
           .join("");
         return `<div class="tradePicker ${open?"open":""}" id="${give?"give":"get"}Picker">
-          <div class=row><b>${heading} <output>${n}/6</output></b><button aria-expanded="${open}" onclick="togglePicker(this.closest('.tradePicker'))">${open?"Done":"Choose pins"}</button></div>
+          <div class=row><b>${heading}<output style="display:block;font-weight:500;font-size:12px;letter-spacing:0;text-transform:none;color:#565656">${n}/6</output></b><button aria-expanded="${open}" onclick="togglePicker(this.closest('.tradePicker'))">${open?"Done":"Choose pins"}</button></div>
           <input type=search class=pinSearch placeholder="Search pins" aria-label="Search pins to ${give?"give":"receive"}" ${list.length<=6?"hidden":""} oninput="filterPicker(this.closest('.tradePicker'))">
           <div class=pinGrid>${tiles}</div><p class=noHits hidden>No matching pins.</p></div>`;
       };
       $("#bundle").toggleAttribute("data-counter", !!o);
       $("#bundle").innerHTML =
-        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>♥ Wishlist</p>${choices(true)}${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
+        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>Pick a pin, then enter how many to trade.</p>${choices(true)}${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
+      $("#bundle").querySelectorAll(".tradePicker").forEach(updatePinTotal);
     }
     function submitBundle(offer) {
       const values = (name) =>
