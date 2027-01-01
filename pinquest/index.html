@@ -1378,11 +1378,16 @@
           if (data.ready !== true) throw Error();
           box.outerHTML = `<p>Choose a nickname. Leave out your real name, school and address. No invitation needed.</p>
  ${loginFields()}
- <button class="cta full" onclick="connectClub('register')">Create account</button>
  <button class=full onclick="connectClub('signin')">Log in</button>
+ <h3>New account</h3>
+ <p>Other signed-in players can find you and send friend requests. Uncheck either option to limit sharing.</p>
+ <label><input type=checkbox id=newDiscover checked> Let players find my exact username</label>
+ <label><input type=checkbox id=newListed checked> Show my pins, extras and wishlist to players</label>
+ <label>Public city (optional)<select id=newCity>${optionsFor(data.cities||[""],"","No city shown")}</select></label>
  <label><input type=checkbox id=importLocal> Copy this device’s catalog counts and wishlist to my new account</label>
- <p>Private by default. You can share pins and an optional city under My profile. Photos stay on this device.</p>
- <details><summary>Join using a friend code instead</summary>
+ <p>Photos stay here. Change sharing anytime in My profile.</p>
+ <button class="cta full" onclick="connectClub('register')">Create account</button>
+ <details><summary>Join using a friend code instead</summary><p>City and collection settings above apply. Animal nicknames cannot be searched by username.</p>
  <label>Nickname<select id=animal>${["Fox", "Hawk", "Otter", "Moose", "Wolf", "Bear", "Lynx", "Owl"].map((n) => "<option>" + n + "</option>").join("")}</select></label>
  <label>Friend code<input id=inviteCode autocomplete=off autocapitalize=none></label>
 
@@ -1400,10 +1405,16 @@
       run(async () => {
         const old = user(),
           importing = ["register","signup"].includes(action) && $("#importLocal").checked;
-        const data = await api(action, ["register","signin"].includes(action) ? await credentials() : {
+        const params = ["register","signin"].includes(action) ? await credentials() : {
           code: $(action === "signup" ? "#inviteCode" : "#code").value.trim(),
           name: $("#animal").value,
-        });
+        };
+        if (["register","signup"].includes(action)) {
+          params.discover = $("#newDiscover").checked;
+          params.listed = $("#newListed").checked;
+          params.city = $("#newCity").value;
+        }
+        const data = await api(action, params);
         if (data.recovery)
           window.prompt(
             "Save this private recovery key in a password manager. It gives full access.",

@@ -222,6 +222,13 @@ async function act(s, b, auth, pilot) {
       seen: [],
       share: false,
     };
+    // Older forms promised private enrollment. Only honor submitted choices.
+    if (simple) {
+      check(cities.includes(b.city ?? ""), "Choose a city from the list.");
+      P[id].city = b.city ?? "";
+      P[id].listed = b.listed === true;
+      P[id].discover = b.discover === true && a === "register";
+    }
     if (a==="register") await setLogin(P[id],b);
     if (simple && inviter) {
       delete s.codes[key];

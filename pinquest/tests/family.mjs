@@ -184,3 +184,15 @@ await firstAlbum("claim",{username:"OldAlbum",proof});
 await other("signin",{username:"OldAlbum",proof});
 assert.equal((await other("view")).id,(await firstAlbum("view")).id);
 console.log("Accounts, privacy, city, trade interest, block, migration passed");
+
+const shared=device(), hidden=device();
+await shared("register",{username:"CityPuck",proof,city:"Ottawa",listed:true,discover:true});
+await shared("initial",{bag:{3:2},w:[1],files:[]});
+assert.equal((await pat("find",{pin:3,city:"Ottawa"})).results[0].name,"CityPuck");
+assert.equal((await pat("find",{query:"CityPuck"})).results[0].city,"Ottawa");
+await hidden("register",{username:"QuietFox",proof,city:"",listed:false,discover:false});
+assert.deepEqual((await pat("find",{query:"QuietFox"})).results,[]);
+await shared("profile",{city:"",icon:"🏒",listed:false,discover:false});
+assert.deepEqual((await pat("find",{pin:3})).results,[]);
+assert.equal((await pat("view")).listed,false);
+console.log("Enrollment sharing and privacy overrides passed");
