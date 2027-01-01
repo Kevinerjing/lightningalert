@@ -1051,6 +1051,27 @@
       }
       return clipped<125 && black<450;
     }
+    function noMatch(panel,canvas,ids){
+      const btn=document.createElement("button");
+      btn.type="button";btn.className="full";btn.textContent="No match";
+      const note=document.createElement("small");note.textContent="Send this thumbnail and suggestions for review.";
+      panel.append(btn,note);
+      btn.onclick=async()=>{
+        ++ranking;cancelAuto();
+        $("#design").value="";delete $("#design").dataset.auto;updateMatch();
+        panel.replaceChildren(btn,note);btn.disabled=true;note.textContent="Sending…";
+        try{
+          const thumb=document.createElement('canvas');thumb.width=thumb.height=192;
+        const g=thumb.getContext('2d'),side=Math.min(canvas.width,canvas.height)*0.94;
+        g.drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,192,192);
+        const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
+        
+          const r=await fetch("/pinquest/club/samples?action=reject&guesses="+ids.join(","),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:rgb});
+          if(!r.ok||!(await r.json()).ok)throw Error();
+          if(btn.parentNode===panel)panel.replaceChildren("Sent for review. Try another photo or search manually.");
+        }catch{btn.disabled=false;note.textContent="Not sent. Tap No match to retry."}
+      };
+    }
     async function suggest(canvas, earlier) {
       const panel = $("#suggest"),
         ticket = ++ranking;
@@ -1073,7 +1094,7 @@
           const id=r.ok?(await r.json()).suggestion:null;
           if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
           if(Number.isInteger(id)&&pins()[id]){
-            panel.innerHTML='<small>Possible match from Pin Lab · tap to confirm</small><button class=card onclick="choose('+id+')">'+badge(id)+'<span>'+esc(pins()[id][0])+'</span></button>';
+            panel.innerHTML='<small>Possible match from Pin Lab · tap to confirm</small><button class=card onclick="choose('+id+')">'+badge(id)+'<span>'+esc(pins()[id][0])+'</span></button>';noMatch(panel,canvas,[id]);
             return;
           }
           if(ticket===ranking&&panel.isConnected)panel.append(r.ok?' Thumbnail shared.':' Thumbnail could not be shared.');
@@ -1083,12 +1104,13 @@
       if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent && !($("#fast").checked && earlier)){
         $("#design").dataset.auto="1"; $("#design").value=best.id;
         updateMatch();
-        panel.textContent="Best match · "+titleOf(best.id);
+        panel.textContent="Best match · "+titleOf(best.id);noMatch(panel,canvas,[best.id]);
         return;
       }
       const picks=matches.filter(m=>m.score<=-.60 && m.score-best.score<.075).slice(0,2);
       panel.innerHTML="<small>Tap your pin if it matches</small><div class=grid>"+picks.map(({id})=>
         `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pins()[id][0])}</span></button>`).join("")+"</div>";
+      noMatch(panel,canvas,picks.map(p=>p.id));
       if(!earlier || !$("#fast").checked || $("#lighting").textContent ||
           !clearFrame(canvas) || !clearFrame(earlier)) return;
       const first=await rank(earlier);
