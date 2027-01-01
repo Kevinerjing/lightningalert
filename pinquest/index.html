@@ -507,10 +507,22 @@
       max-height: 87dvh;
       overflow-y: auto;
     }
-    #bundle .tradePin {display:flex; align-items:center; gap:8px}
-    #bundle .tradePin label {flex:1;min-width:0;overflow-wrap:anywhere}
-    #bundle .tradePin .qty {width:72px;min-width:0;flex:none;padding:9px 4px;text-align:center;font-size:16px}
-    #bundle .qty[hidden] {display:none}
+    .tradePicker {margin:18px 0}
+    .tradePicker button {font-size:14px;padding:9px 12px;min-height:42px}
+    .tradePicker .pinGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px;margin-top:10px;align-items:start}
+    .tradePicker.open .pinGrid {max-height:43vh;max-height:43dvh;overflow-y:auto;overscroll-behavior:contain}
+    .tradePicker:not(.open) .tradePin:not(:has(:checked)), .tradePicker:not(.open) .pinSearch,
+    #bundle .tradePin[hidden],#bundle .qty[hidden],.tradePicker:not(.open) .noHits {display:none}
+    .tradePicker .pinSearch {margin-top:8px;font-size:16px;width:100%;padding:10px}
+    #bundle .tradePin {position:relative;text-align:center;padding:5px 3px;border-radius:12px}
+    #bundle .tradePin:has(:checked) {background:#fff1ec;box-shadow:inset 0 0 0 2px #ce3723}
+    #bundle .tradePin label {margin:0;display:block;cursor:pointer;overflow-wrap:anywhere;font-size:12px;line-height:1.25}
+    #bundle .tradePin input[type=checkbox] {position:absolute;top:4px;right:4px;margin:0;width:17px;height:17px;z-index:1}
+    #bundle .tradePin svg {display:block;width:100%;height:66px;margin:12px auto 5px}
+    #bundle .tradePin .qty {width:72px;max-width:100%;padding:7px 2px;text-align:center;font-size:16px;margin:6px auto 0}
+    #bundle .tradePin .stock {display:block;font-size:11px;color:#68635f;margin-top:3px}
+    .tradeMini {display:inline-flex;align-items:center;gap:5px;vertical-align:middle;margin:3px 6px 3px 0;font-size:14px}
+    .tradeMini svg {width:40px;height:40px;flex:none}
     #bundle label {
       font-weight: 500;
       letter-spacing: 0;
@@ -2212,8 +2224,8 @@
           const waiting = o.yes.includes(club.id);
           const describe = side => o.items[side].map((pin,j) => {
             const qty = (side===0 ? o.giveQty : o.getQty)?.[j] ?? 1;
-            return titleOf(pin) + (qty>1 ? " ×"+qty : "");
-          }).join(", ");
+            return o.status==="Pending" ? `<span class="tradeMini">${badge(pin)}<span>${titleOf(pin)} ×${qty}</span></span>` : titleOf(pin) + (qty>1 ? " ×"+qty : "");
+          }).join(o.status==="Pending" ? "" : ", ");
           const action = waiting ? "<p>Waiting for your friend</p>" :
             o.acceptOnSend ? `<button class="full cta" onclick="acceptTrade('${o.id}')">Accept trade</button>` :
             `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`;
@@ -2270,7 +2282,7 @@
       if(p.id!==selectedPeer)return;
       const pins=remoteIds().filter(i=>p.bag[i]);
       $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>
-      ${pins.length?grid(pins,true,p):"<p>No pins yet.</p>"}
+      ${pins.length?`<details><summary>View collection (${pins.length})</summary>${grid(pins,true,p)}</details>`:"<p>No pins yet.</p>"}
  <p>${p.region || ""}</p><div id=bundle></div>
  <details class="box chat"><summary>Messages</summary>${
    p.chat
@@ -2288,10 +2300,10 @@
  <button onclick="if(confirm('Remove friend and cancel open trades?'))send('remove',{peer:selectedPeer})">Remove friend</button>
  <button onclick="if(confirm('Block this friend and cancel open trades?'))send('block',{peer:selectedPeer})">Block</button>
  ${club.simple ? `<button onclick="if(confirm('Block and save the last five received messages for review by the site operator?'))send('report',{peer:selectedPeer})">Report and block</button>` : `<button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>`}
- <h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
+ <details><summary>Compare collections</summary><h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
    remoteIds().filter((i) => count(i) && !p.bag[i]),
    true,
- )}</section>`);
+ )}</details></section>`);
       bundle(p);
       if(club.simple && (!remoteIds().some(i=>count(i)>0) || !remoteIds().some(i=>p.bag[i]>0)))
         $("#bundle").insertAdjacentHTML("afterend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
@@ -2311,12 +2323,41 @@
       );
       $("#bundle").scrollIntoView();
     }
+    function filterPicker(box) {
+      const term = placeKey(box.querySelector(".pinSearch").value);
+      let hits=0;
+      for (const tile of box.querySelectorAll(".tradePin")) {
+        tile.hidden = !placeKey(tile.textContent).includes(term);
+        if (!tile.hidden) hits++;
+      }
+      box.querySelector(".noHits").hidden = hits>0;
+      box.querySelector(".pinGrid").scrollTop=0;
+    }
+    function togglePicker(box) {
+      const open = box.classList.toggle("open");
+      const button = box.querySelector("button");
+      button.setAttribute("aria-expanded",String(open));
+      button.textContent = open ? "Done" : "Choose pins";
+      box.querySelector(".pinSearch").value="";
+      filterPicker(box);
+    }
+    function pickTradePin(input) {
+      const box=input.closest(".tradePicker");
+      let n=box.querySelectorAll("input:checked").length;
+      if(n>6) {input.checked=false; n--; notify("Choose up to 6 designs per side.");}
+      const qty=input.closest(".tradePin").querySelector(".qty");
+      if(qty) qty.hidden=!input.checked;
+      box.querySelector("output").textContent=n+"/6";
+    }
     function bundle(p, o) {
       const side = o?.pair.indexOf(club.id);
-      const choices = (give) =>
-        remoteIds()
-          .filter((i) => (give ? count(i) : p.bag[i]) > 0)
-          .map(i => {
+      const choices = (give) => {
+        const list=byTeam(remoteIds().filter(i=>(give?count(i):p.bag[i])>0));
+        const heading=give?"You give":"You receive";
+        if(!list.length) return "<b>"+heading+"</b><p>No pins yet</p>";
+        const open=!o && list.length<=6;
+        const n=o ? o.items[give?side:1-side].length : 0;
+        const tiles=list.map(i => {
             const owned = give ? count(i) : p.bag[i];
             const originalSide = give ? side : 1-side;
             const index = o ? o.items[originalSide].indexOf(i) : -1;
@@ -2324,13 +2365,18 @@
             const qty = selected ? ((originalSide===0 ? o.giveQty : o.getQty)?.[index] ?? 1) : 1;
             const multiple = owned>1;
             return `<div class="tradePin"><label><input type="checkbox" name=${give?"give":"get"} value=${i} ${selected?"checked":""}
-              ${multiple?'onchange="this.parentElement.nextElementSibling.hidden=!this.checked"':""}>${titleOf(i)}${owned>1?" · "+owned+" owned":""}${(give?p.w:user().w).includes(i)?" ♥":""}</label>
+              onchange="pickTradePin(this)">${badge(i)}${titleOf(i)}${(give?p.w:user().w).includes(i)?" ♥":""}${owned>1?`<span class="stock">${owned} owned</span>`:""}</label>
               ${multiple?`<input class="qty" id="${give?"give":"get"}Qty${i}" type="number" inputmode="numeric" min="1" max="${owned}" step="1" value="${qty}" aria-label="Quantity to ${give?"give":"receive"} of ${titleOf(i)}" ${selected?"":"hidden"}>`:""}</div>`;
           })
-          .join("") || "<p>No pins yet</p>";
+          .join("");
+        return `<div class="tradePicker ${open?"open":""}" id="${give?"give":"get"}Picker">
+          <div class=row><b>${heading} <output>${n}/6</output></b><button aria-expanded="${open}" onclick="togglePicker(this.closest('.tradePicker'))">${open?"Done":"Choose pins"}</button></div>
+          <input type=search class=pinSearch placeholder="Search pins" aria-label="Search pins to ${give?"give":"receive"}" ${list.length<=6?"hidden":""} oninput="filterPicker(this.closest('.tradePicker'))">
+          <div class=pinGrid>${tiles}</div><p class=noHits hidden>No matching pins.</p></div>`;
+      };
       $("#bundle").toggleAttribute("data-counter", !!o);
       $("#bundle").innerHTML =
-        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>♥ Wishlist</p><b>You give · Pick 1–6 designs</b>${choices(true)}<b>You receive · Pick 1–6 designs</b>${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
+        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>♥ Wishlist</p>${choices(true)}${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
     }
     function submitBundle(offer) {
       const values = (name) =>
@@ -2347,6 +2393,8 @@
         for (const i of list) {
           const input = $("#"+key+i);
           if (input && (!input.value || !input.checkValidity())) {
+            const box=input.closest(".tradePicker");
+            if(input.closest(".tradePin").hidden) {box.querySelector(".pinSearch").value="";filterPicker(box);}
             input.focus();
             return notify("Choose a whole number from 1 to "+input.max+".");
           }
@@ -2445,7 +2493,7 @@
     function canPoll() {
       return club?.simple && !busy && !document.hidden && !modal.open &&
         (page === 3 || page === 4) && !$("#join")?.value &&
-        !main.querySelector("input:focus, select:focus, #bundle input:checked, #bundle[data-counter]");
+        !main.querySelector("input:focus, select:focus, .tradePicker.open .pinSearch:not([hidden]), #bundle input:checked, #bundle[data-counter]");
     }
     async function pollFriends() {
       if (polling || !canPoll()) return;
