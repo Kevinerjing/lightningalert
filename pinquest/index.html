@@ -848,8 +848,7 @@
       photo = "";
       imageSource = null;
       main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Original photos stay on this device.</p>
- <label><input id=shareMiss type=checkbox> Automatically send unmatched thumbnails to the admin for labeling and scanner training while this page is open.</label>
- <p>Optional. Keep faces and personal details out. Uncheck to stop future sharing.</p>
+ <p><strong>Scan one pin only.</strong> Keep faces and personal information out. If local matching fails, a cropped thumbnail is automatically sent for matching. Unrecognized thumbnails are saved for private admin review and scanner training. Unreviewed images expire after 30 days.</p>
  <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
  <p>Center one pin and hold still when you tap Capture. Two strong matches start a 3-second preview. Photos from your library and extra copies always need confirmation.</p>
  <button class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
@@ -1064,13 +1063,19 @@
         panel.textContent="No clear match. Center one pin on a plain background and try again.";
         const postMiss=(action,body)=>fetch('/pinquest/club/samples?action='+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
         postMiss('miss').catch(()=>{});
-        if(!$("#shareMiss")?.checked)return;
+        if(!clearFrame(canvas))return;
         const thumb=document.createElement('canvas');thumb.width=thumb.height=192;
-        const g=thumb.getContext('2d'),scale=192/Math.max(canvas.width,canvas.height),w=canvas.width*scale,h=canvas.height*scale;
-        g.drawImage(canvas,(192-w)/2,(192-h)/2,w,h);
+        const g=thumb.getContext('2d'),side=Math.min(canvas.width,canvas.height)*0.94;
+        g.drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,192,192);
         const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
         try{
-          const r=await postMiss('unmatched&consent=yes',rgb);
+          const r=await postMiss('unmatched',rgb);
+          const id=r.ok?(await r.json()).suggestion:null;
+          if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
+          if(Number.isInteger(id)&&pins()[id]){
+            panel.innerHTML='<small>Possible match from Pin Lab · tap to confirm</small><button class=card onclick="choose('+id+')">'+badge(id)+'<span>'+esc(pins()[id][0])+'</span></button>';
+            return;
+          }
           if(ticket===ranking&&panel.isConnected)panel.append(r.ok?' Thumbnail shared.':' Thumbnail could not be shared.');
         }catch{if(ticket===ranking&&panel.isConnected)panel.append(' Thumbnail could not be shared.')}
         return;
@@ -1479,6 +1484,7 @@
         <label><input id=listed type=checkbox ${club.listed?"checked":""}> Show my collection, wishlist and spare pins to other players</label>
         <p>Either option allows friend requests. Your friends can always compare collections. Collection photos stay here.</p>
         <button class="full cta" onclick="saveProfile()">Save profile</button>
+        ${club.hasLogin&&club.name.toLowerCase()==="ericj"?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
         ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields()}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
       });
     }
