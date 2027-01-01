@@ -1719,7 +1719,7 @@
         state.me = index;
         modal.close();
         applyView(result);
-        go(0);
+        go(pendingInvite?3:0);
       });
     }
     function applyView(data) {
@@ -1742,6 +1742,29 @@
         go(target);
       });
     }
+    let pendingInvite = /^#invite=([a-f0-9]{16})$/.exec(location.hash)?.[1] || "";
+    if(pendingInvite) history.replaceState(null,"",location.pathname+location.search);
+    async function copyFriendLink(button) {
+      button.disabled=true;
+      try {
+        const link=api("invite").then(({code})=>{
+          if(!/^[a-f0-9]{16}$/.test(code)) throw Error("Invalid invitation");
+          return location.origin+location.pathname+"#invite="+code;
+        });
+        let copied=false;
+        try {
+          if(window.ClipboardItem && navigator.clipboard?.write){
+            await navigator.clipboard.write([new ClipboardItem({"text/plain":link.then(url=>new Blob([url],{type:"text/plain"}))})]);
+            copied=true;
+          }
+        } catch {}
+        const url=await link;
+        if(!copied) try {await navigator.clipboard.writeText(url);copied=true;} catch {}
+        if(copied) notify("Invite link copied!");
+        else window.prompt("Copy this private invitation",url);
+      } catch(e){notify(e.message);}
+      finally {button.disabled=false;}
+    }
     async function copyInvitation(button) {
       const input = button.previousElementSibling;
       try {
@@ -1756,13 +1779,14 @@
     function send(action, params = {}, target = page) {
       run(async () => {
         const data = await api(action, params);
+        if(action==="join")pendingInvite="";
         applyView(await api("view"));
         go(target);
         if (action === "message" && $("#phrase")) $("#phrase").closest("details").open = true;
         if (action === "report") notify("Blocked. Report saved.");
         if (action === "join") notify("Request sent. Refresh after your friend accepts.");
         if (data.code) {
-          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · 10 minutes. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="copyInvitation(this)">Copy code</button> <button onclick="modal.close()">Close</button>`;
+          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · ${action === "invite" ? "No time limit. A new invite replaces this one" : "10 minutes"}. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="copyInvitation(this)">Copy code</button> <button onclick="modal.close()">Close</button>`;
           modal.showModal();
         }
       });
@@ -1836,8 +1860,9 @@
         main.innerHTML += `<div class=box><p>${club.icon} <b>${club.name}</b> · ${club.city||"City hidden"}</p>
  <button onclick="editProfile()">My profile</button> <button class=cta onclick="findPlayers()">Find friends</button>
  <p>Open a pin in Discover to find players who own it.</p>
- <details><summary>Invite with a code</summary><button class=cta onclick="send('invite')">Get friend code</button>
- <input id=join placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>
+ <button class="cta full" onclick="copyFriendLink(this)">Copy invite link</button><small>Share privately. Single use. No time limit. A new invite replaces the last one.</small>
+ <details ${pendingInvite?"open":""}><summary>Invite with a code</summary><button class=cta onclick="send('invite')">Get friend code</button>
+ <input id=join value="${pendingInvite}" placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>
  ${club.requests.map((p) => `<p>${p.name} wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
  </div><details><summary>Account</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>`;
       if (club.adult)
@@ -1845,7 +1870,7 @@
  <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
  <p>Share an invitation with a parent you know. Check both animal names together before approving.</p>
  <button onclick="send('invite')">Invite friend</button>
- <input id=join placeholder="Friend invitation code"><button onclick="send('join',{code:$('#join').value.trim()})">Request friendship</button>
+ <input id=join value="${pendingInvite}" placeholder="Friend invitation code"><button onclick="send('join',{code:$('#join').value.trim()})">Request friendship</button>
  ${club.requests.map((p) => `<p>${p.name} <button onclick="send('approve',{peer:'${p.id}'})">Approve</button><button onclick="send('decline',{peer:'${p.id}'})">Decline</button></p>`).join("")}
  <label><input type=checkbox id=chat ${club.chat ? "checked" : ""}> Allow preset messages</label>
  <label><input type=checkbox id=share ${club.share ? "checked" : ""}> Include counts in anonymous statistics</label>
@@ -1939,7 +1964,7 @@
     }
     function friends() {
       if (linked()) return network();
-      welcome("Friends","Find players, compare collections and invite friends.");
+      welcome("Friends",pendingInvite?"Friend invitation received. Sign up or log in, then tap Add friend.":"Find players, compare collections and invite friends.");
     }
     function trading() {
       if (linked()) return network(true);
@@ -2064,8 +2089,8 @@
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
         }
         if(!linked()) guest();
-        go(0);
-        if (linked()) sync(0);
+        go(pendingInvite?3:0);
+        if (linked()) sync(pendingInvite?3:0);
       };
       load.onerror = () =>
         (main.textContent = "Could not open the album. Reload to try again.");
