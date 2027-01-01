@@ -1243,7 +1243,7 @@
           finish(null);
         };
         try{
-          pinWorker??=new Worker("./pin-worker.js?v=2",{type:"module"});
+          pinWorker??=new Worker("./pin-worker.js?v=3",{type:"module"});
           pinWorker.onerror=fail;
           pinWorker.onmessage=({data})=>{
             if(data.ticket===ticket)data.error?fail():finish(data.rows);
