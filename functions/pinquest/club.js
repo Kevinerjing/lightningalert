@@ -298,18 +298,26 @@ async function act(s, b, auth, pilot, approved) {
   if(a==="find"){
     check(u.simple);
     const pinSearch=valid(b.pin);
-    check(pinSearch || (typeof b.query==="string" && /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(b.query)));
+    const browse=!pinSearch && b.query==="" && b.pin===undefined;
+    const offset=b.offset??0;
+    check(!browse || (Number.isSafeInteger(offset)&&offset>=0));
+    check(browse || pinSearch || (typeof b.query==="string" && /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(b.query)));
     const results = Object.values(P).filter(p=>visible(p) && (pinSearch
       ? p.listed && p.bag[b.pin] && (!b.city || p.city===b.city) && (!b.spare || p.bag[b.pin]>1)
-      : p.discover && p.name.toLowerCase()===b.query.toLowerCase()))
+      : p.discover && (browse ? p.listed && p.login : p.name.toLowerCase()===b.query.toLowerCase())))
       .map(p=>({id:p.id,name:p.name,icon:p.icon||icons[0],city:p.city||"",friend:isFriend(p),
         pending:p.requests.includes(id),incoming:u.requests.includes(p.id),
+        total:!pinSearch&&p.listed ? Object.entries(p.bag).reduce((sum,[i,n])=>valid(Number(i))&&Number.isSafeInteger(n)&&n>0?sum+n:sum,0) : undefined,
         pins:p.listed ? Object.keys(p.bag).filter(i=>p.bag[i]>0).map(Number) : null,
         wishes:p.listed ? p.w : null,
         extras:pinSearch ? p.bag[b.pin]-1 : undefined,
         photoShared:!!(pinSearch&&p.sharedPhotos?.[b.pin]),
         match:!!(p.listed && p.w.some(i=>u.bag[i]>0) && u.w.some(i=>p.bag[i]>0))}))
       .sort((x,y)=>Number(!!u.city && y.city===u.city)-Number(!!u.city && x.city===u.city) || Number(y.match)-Number(x.match) || (y.extras||0)-(x.extras||0));
+    if(browse){
+      results.sort((x,y)=>x.name.localeCompare(y.name,"en",{sensitivity:"base"}));
+      return {results:results.slice(offset,offset+20),more:offset+20<results.length};
+    }
     return {results};
   }
   if(a==="request"){
