@@ -5,7 +5,7 @@ export const MODEL = "gpt-6-luna";
 const MAX_CATALOG = 500, MAX_BODY = 650000;
 const FILES = ["catalog.js", "series2.js", "series3.js", "perth.js", "catalog-detail.js", "series4.js", "series5.js", "catalog-20270101-1.js", "catalog-20270101-2.js"];
 const reply = (data, status=200) => Response.json(data, {status, headers:{
-  "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "X-PinQuest-Vision":"3"
+  "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "X-PinQuest-Vision":"4"
 }});
 const validId = i => Number.isSafeInteger(i) && i >= 0;
 async function hash(value) {
@@ -26,17 +26,12 @@ async function reserve(db, key, bucket, cap) {
     .bind(key,bucket,cap).first();
   return !!row;
 }
-async function limit(db, id, request) {
+async function limit(db, id) {
   const t=Date.now(), day=Math.floor(t/86400000), minute=Math.floor(t/60000);
-  const ip=await hash(request.headers.get("CF-Connecting-IP") || "unknown");
   await db.prepare("CREATE TABLE IF NOT EXISTS pq_vision_limits (k TEXT NOT NULL,bucket INTEGER NOT NULL,hits INTEGER NOT NULL,PRIMARY KEY(k,bucket))").run();
-  // Buckets share day units for cleanup; minute key includes day instead.
+  // The day bucket is only for cleanup. Each account has one key per UTC minute.
   await db.prepare("DELETE FROM pq_vision_limits WHERE bucket<?").bind(day-40).run();
-  return await reserve(db,"user:"+id+":minute:"+minute,day,3)
-    && await reserve(db,"ip:"+ip+":day",day,60)
-    && await reserve(db,"user:"+id+":day",day,30)
-    && await reserve(db,"site:day",day,100)
-    && await reserve(db,"site:month",day-new Date(t).getUTCDate()+1,1500);
+  return await reserve(db,"user:"+id+":minute:"+minute,day,50);
 }
 // Only canonical assets from this deployment, never client-provided candidate URLs or labels.
 function objectPart(s) {return JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));}
@@ -140,7 +135,7 @@ export async function onRequestPost({env,request}) {
     if(b.ids!==undefined&&(!Array.isArray(b.ids)||b.ids.length<1||b.ids.length>MAX_CATALOG||
       !b.ids.every(i=>validId(i)&&ids.includes(i))||new Set(b.ids).size!==b.ids.length))
       return reply({error:"Invalid legacy candidate list."},400);
-    if(!await limit(env.PINQUEST_DB,id,request))return reply({error:"AI scan limit reached. Try later."},429);
+    if(!await limit(env.PINQUEST_DB,id))return reply({error:"50 AI scans per minute reached. Try again next minute."},429);
     const start=Date.now();
     const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{
       Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},
