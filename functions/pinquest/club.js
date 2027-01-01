@@ -137,7 +137,7 @@ export async function onRequestPost({ env, request }) {
     if (!["view","find"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
-        return reply({ error: "Pilot full. Ask the organizer for help." }, 409);
+        return reply({ error: "Storage capacity reached. Please contact support." }, 409);
       const r = await db
         .prepare(
           "UPDATE pinquest_pilot SET data=?,rev=rev+1 WHERE id=1 AND rev=?",
@@ -203,8 +203,8 @@ async function act(s, b, auth, pilot) {
       ? first || (hasPilot && b.code === pilot) || inviter?.simple === true
       : hasPilot && b.pilot === pilot;
     check(
-      (a==="register" || (allowed && names.includes(b.name))) && Object.keys(P).length < 50,
-      a==="register" ? "The group is full." : simple ? "Check your invitation or group capacity." : "Check the family pilot key or capacity.",
+      a==="register" || (allowed && names.includes(b.name)),
+      simple ? "Check your invitation." : "Check the family pilot key.",
     );
     if (first) delete s.entry;
     const id = uid();

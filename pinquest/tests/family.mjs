@@ -196,3 +196,18 @@ await shared("profile",{city:"",icon:"🏒",listed:false,discover:false});
 assert.deepEqual((await pat("find",{pin:3})).results,[]);
 assert.equal((await pat("view")).listed,false);
 console.log("Enrollment sharing and privacy overrides passed");
+
+// Start at 50 existing profiles so this test does not trip the per-IP throttle.
+const prior=JSON.parse(db.prepare("SELECT data FROM pinquest_pilot WHERE id=1").get().data);
+while(Object.keys(prior.players).length<50){
+  const id=crypto.randomUUID();
+  prior.players[id]={id,name:"Fixture",blocked:[],friends:[],requests:[],bag:{},w:[],share:false};
+}
+db.prepare("UPDATE pinquest_pilot SET data=? WHERE id=1").run(JSON.stringify(prior));
+const newcomer=device();
+await newcomer("register",{username:"Puck51",proof});
+const clean=await newcomer("view");
+assert.deepEqual(clean.bag,{});
+assert.deepEqual(clean.w,[]);
+assert.equal(db.prepare("SELECT count(*) AS n FROM pinquest_pilot,json_each(data,'$.players')").get().n,51);
+console.log("Account 51 registered with empty collection and wishlist");

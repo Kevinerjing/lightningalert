@@ -547,7 +547,7 @@
     const key = "pq-v2";
     const legacy = JSON.parse(localStorage.getItem("pq-v1"));
     let state = JSON.parse(localStorage.getItem(key)) ||
-      legacy || { people: [blank("Collector")], me: 0, extra: [], offers: [] };
+      legacy || { people: [blank("")], me: 0, extra: [], offers: [] };
     function moveCustom(start, end) {
       const map = (i) => (+i >= start ? +i + end - start : +i);
       for (const u of state.people) {
@@ -563,7 +563,7 @@
       state.version = 2;
     }
     for (const [i, v] of Object.entries(catalog)) teams[i] = v.slice(0, 3);
-    const pins = () => teams.concat(state.extra),
+    const pins = () => teams.concat(user().extra || []),
       user = () => state.people[state.me],
       count = (i, u = user()) => u.bag[i]?.n || 0,
       ids = () =>
@@ -573,18 +573,18 @@
             (i) =>
               catalog[i] ||
               i >= teams.length ||
-              state.people.some((u) => u.bag[i] || u.w.includes(i)),
+              user().bag[i] || user().w.includes(i),
           );
     let serial = 0;
     let page = 0,
       filter = 0,
       photo = "",
-      timer,
-      friend = 0;
+      timer;
     let db;
-    function save() {
+    function save(afterSave) {
       const tx = db.transaction("albums", "readwrite"),
         store = tx.objectStore("albums");
+      if (typeof afterSave === "function") tx.oncomplete = afterSave;
       const rev = state.rev || 0;
       state.rev = rev + 1;
       const value = structuredClone(state),
@@ -652,6 +652,7 @@
       bar = (l) =>
         `<progress aria-label="Designs unlocked" value="${done(l)}" max="${l.length}"></progress>`;
     function collection() {
+      if(!linked()) return welcome("Pin Quest","Start a new collection or log in to see your pins.");
       const all = ids(),
         ca = all.filter((i) => pins()[i][2] === "Canada"),
         areas = [...new Set(all.map((i) => pins()[i][1] || pins()[i][2]))];
@@ -663,7 +664,7 @@
             return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
           })
           .join("") +
-        `<p>${linked() ? "Online album · Photos stay on this browser." : "Device album · Clearing browser data removes your collection."}</p>`;
+        `<p>${linked() ? "Photos stay on this browser." : "Sign in to save your collection."}</p>`;
     }
     function detail(i) {
       const [name, city, country] = pins()[i],
@@ -673,6 +674,7 @@
       if (!modal.open) modal.showModal();
     }
     function wish(i) {
+      if(!linked()) return family();
       if (linked() && known(i))
         return run(async () => {
           const w = user().w.filter(known);
@@ -839,6 +841,7 @@
       });
     }
     function scan(i) {
+      if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
       photo = "";
       imageSource = null;
       main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Photos stay on this device.</p>
@@ -1143,7 +1146,7 @@
       if (prior) user().bag[i] = prior;
       else delete user().bag[i];
       user().used = user().used.filter((x) => x !== file);
-      if (entry.custom) state.extra.pop();
+      if (entry.custom) user().extra.pop();
       undo = null;
       save();
       go(0);
@@ -1161,7 +1164,7 @@
         if (pins().some((p) => p[0].toLowerCase() === n.toLowerCase()))
           return notify("Choose the existing design or add an edition name.");
         i = pins().length;
-        state.extra.push([
+        (user().extra ??= []).push([
           n,
           /^canada$/i.test(a) ? c : "",
           a,
@@ -1244,8 +1247,40 @@
     const known = (i) => Object.hasOwn(catalog, i);
     const remoteIds = () => Object.keys(catalog).map(Number);
     const titleOf = (i) => esc(catalog[i][0]);
-    const onlineButton =
-      '<button class="full" onclick="family()">Sign up · Log in</button>';
+    function welcome(title, message) {
+      main.innerHTML = `<h1>${title}</h1><p>${message}</p>
+        <button class="cta full" onclick="family()">Sign up</button>
+        <button class=full onclick="family(false)">Log in</button>
+        <button class=full onclick="go(1)">Browse pins</button>${cleanupButton()}`;
+    }
+    function guest() {
+      let i = state.people.findIndex(p=>p.guest);
+      if(i<0) i=state.people.push({...blank(""),guest:true})-1;
+      state.me=i;
+      club=null;
+      directory=[];
+      selectedPeer="";
+      undo=null;
+      photo="";
+      imageSource=null;
+    }
+    function cleanupButton(){
+      return state.people.some(p=>!p.account && !p.guest && (Object.keys(p.bag).length || p.name || p.w.length || p.pending?.length)) ?
+        '<details><summary>Device settings</summary><button onclick="clearOld()">Clear old offline data</button></details>' : "";
+    }
+    function clearOld(){
+      if(!confirm("Permanently remove old offline collections, photos, wishes and practice trades from this browser? Online accounts and their saved photos will stay.")) return;
+      const current=user();
+      state.people=state.people.filter(p=>p.account || p.guest);
+      state.me=state.people.indexOf(current);
+      state.extra=[];
+      state.offers=[];
+      save(()=>{
+        localStorage.removeItem("pq-v1");
+        localStorage.removeItem(key);
+        modal.close();go(0);notify("Old offline data cleared");
+      });
+    }
     async function api(action, params = {}) {
       const response = await fetch("./club", {
         method: "POST",
@@ -1366,50 +1401,31 @@
         }
       });
     }
-    function family() {
+    function family(register=true) {
       if (linked()) return sync(3);
-      modal.innerHTML =
-        '<div class=row><h2>Pin Quest account</h2><button onclick="modal.close()">Close</button></div><p id=feedback>Checking availability…</p>';
-      if (!modal.open) modal.showModal();
-      const box = $("#feedback");
-      fetch("./club", { cache: "no-store" })
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.ready !== true) throw Error();
-          box.outerHTML = `<p>Choose a nickname. Leave out your real name, school and address. No invitation needed.</p>
- ${loginFields()}
- <button class=full onclick="connectClub('signin')">Log in</button>
- <h3>New account</h3>
- <p>Other signed-in players can find you and send friend requests. Uncheck either option to limit sharing.</p>
- <label><input type=checkbox id=newDiscover checked> Let players find my exact username</label>
- <label><input type=checkbox id=newListed checked> Show my pins, extras and wishlist to players</label>
- <label>Public city (optional)<select id=newCity>${optionsFor(data.cities||[""],"","No city shown")}</select></label>
- <label><input type=checkbox id=importLocal> Copy this device’s catalog counts and wishlist to my new account</label>
- <p>Photos stay here. Change sharing anytime in My profile.</p>
- <button class="cta full" onclick="connectClub('register')">Create account</button>
- <details><summary>Join using a friend code instead</summary><p>City and collection settings above apply. Animal nicknames cannot be searched by username.</p>
- <label>Nickname<select id=animal>${["Fox", "Hawk", "Otter", "Moose", "Wolf", "Bear", "Lynx", "Owl"].map((n) => "<option>" + n + "</option>").join("")}</select></label>
- <label>Friend code<input id=inviteCode autocomplete=off autocapitalize=none></label>
-
- <button class="full cta" onclick="connectClub('signup')">Join with code</button></details>
- <details><summary>Restore an album or pair a device</summary><input id=code autocomplete=off placeholder="Recovery key or device code">
- <button onclick="connectClub('recover')">Restore album</button> <button onclick="connectClub('link')">Pair device</button></details><p id=feedback></p>`;
-        })
-        .catch(
-          () =>
-            (box.textContent =
-              "The online service isn’t connected yet. You can still scan pins and compare local albums."),
-        );
+      openPanel(register?"Sign up":"Log in",`
+        <p>${register?"Start with an empty collection. Choose a username without your real name or school.":"Welcome back. Enter your username and password."}</p>
+        ${loginFields()}
+        ${register?`<label><input type=checkbox id=newDiscover checked> Let players find my username</label>
+        <label><input type=checkbox id=newListed checked> Share my pins, extras and wishlist with players</label>
+        <label>Public city (optional)<select id=newCity><option value="">No city shown</option></select></label>
+        <button class="cta full" onclick="connectClub('register')">Create account</button>
+        <button class=full onclick="family(false)">Already registered? Log in</button>`:
+        `<button class="cta full" onclick="connectClub('signin')">Log in</button>
+        <button class=full onclick="family()">Create a new account</button>
+        <details><summary>Recover account</summary><input id=code autocomplete=off placeholder="Recovery key">
+        <button onclick="connectClub('recover')">Restore account</button></details>`}`);
+      if(register) {
+        $("#pwd").autocomplete="new-password";
+        const city=$("#newCity");
+        config().then(d=>{if(city.isConnected) city.innerHTML=optionsFor(d.cities,"","No city shown");})
+          .catch(()=>{if(city.isConnected) $("#feedback").textContent="Check your connection and try again.";});
+      }
     }
     function connectClub(action) {
       run(async () => {
-        const old = user(),
-          importing = ["register","signup"].includes(action) && $("#importLocal").checked;
-        const params = ["register","signin"].includes(action) ? await credentials() : {
-          code: $(action === "signup" ? "#inviteCode" : "#code").value.trim(),
-          name: $("#animal").value,
-        };
-        if (["register","signup"].includes(action)) {
+        const params = action==="recover" ? {code:$("#code").value.trim()} : await credentials();
+        if(action==="register"){
           params.discover = $("#newDiscover").checked;
           params.listed = $("#newListed").checked;
           params.city = $("#newCity").value;
@@ -1420,33 +1436,18 @@
             "Save this private recovery key in a password manager. It gives full access.",
             data.recovery,
           );
-        if (importing)
-          await api("initial", {
-            bag: Object.fromEntries(
-              remoteIds()
-                .filter((i) => count(i))
-                .map((i) => [i, count(i)]),
-            ),
-            w: old.w.filter(known),
-            files: (old.used || []).slice(-300),
-          });
         const result = await api("view");
         let index = state.people.findIndex((p) => p.account === result.id);
         if (index < 0) {
           const p = blank(result.name);
           p.account = result.id;
-          if (importing) {
-            p.used = old.used?.slice();
-            for (const i of remoteIds())
-              if (old.bag[i]) p.bag[i] = { ...old.bag[i] };
-          }
+          p.extra=[];
           index = state.people.push(p) - 1;
         }
         state.me = index;
         modal.close();
         applyView(result);
-        go(3);
-        if (data.requested) notify("Request sent. Refresh after your friend accepts.");
+        go(0);
       });
     }
     function applyView(data) {
@@ -1499,7 +1500,7 @@
         !confirm(
           erase
             ? "Delete the online account, trades and friendships? Local photos stay on this device."
-            : "Log out? A local album copy stays on this browser. Keep your recovery key private.",
+            : "Log out and return to the sign-up screen?",
         )
       )
         return;
@@ -1510,20 +1511,20 @@
           if (
             erase ||
             !confirm(
-              "The server did not confirm sign-out. Keep only a local copy here anyway?",
+              "Sign-out failed on the server. Hide this account on this browser anyway?",
             )
           )
             throw e;
         }
-        delete user().account;
-        club = null;
+        if(erase) delete user().account;
+        guest();
         save();
         modal.close();
         go(0);
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Online album · Photos stay on this browser.</p><button onclick="sync(3)">Refresh album</button> <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Photos stay on this browser.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
       modal.showModal();
     }
     function missing(p) {
@@ -1641,16 +1642,7 @@
     }
     function community(i) {
       if (!linked()) {
-        const owners = state.people.filter((p) => p !== user() && count(i, p));
-        return (known(i) ? '<button class="cta full" onclick="family()">Log in to find owners</button>' : "") + (owners.length
-          ? "<h2>Other albums here</h2>" +
-              owners
-                .map(
-                  (p) =>
-                    `<button class=full onclick="modal.close();friend=${state.people.indexOf(p)};go(3)">${esc(p.name)} · ${count(i, p)} owned · ${count(i, p) - 1} spare</button>`,
-                )
-                .join("")
-          : "");
+        return known(i) ? '<button class="cta full" onclick="family(false)">Log in to find owners</button>' : "";
       }
       if (!club || !known(i)) return "";
       const owners = club.friends.filter((p) => p.bag[i]);
@@ -1658,143 +1650,16 @@
     }
 
     function profiles() {
-      if (linked()) return familyPanel();
-      modal.innerHTML = `<h2>Local albums</h2>${onlineButton}<p>Anyone on this browser can switch albums. Use nicknames only.</p>${state.people.map((u, i) => `<button class="full ${i === state.me ? "on" : ""}" onclick="switchTo(${i})">${esc(u.avatar + " " + u.name)}</button>`).join("")}<input id=alias maxlength=20 placeholder="Nickname"><select id=avatar aria-label=Avatar><option>🏒</option><option>🦊</option><option>🐻</option><option>🦅</option></select><button onclick="person(false)">Rename</button> <button class=cta onclick="person(true)">New album</button><button class=full onclick="modal.close()">Close</button><p id=err></p>`;
-      modal.showModal();
-    }
-    function person(create) {
-      const n = $("#alias").value.trim();
-      if (
-        !n ||
-        state.people.some((p, i) => (create || i !== state.me) && p.name === n)
-      )
-        return ($("#err").textContent = "Choose a unique nickname.");
-      if (create) {
-        state.people.push(blank(n));
-        state.me = state.people.length - 1;
-      }
-      Object.assign(user(), { name: n, avatar: $("#avatar").value });
-      switchTo(state.me);
-    }
-    function switchTo(i) {
-      state.me = i;
-      friend = i ? 0 : 1;
-      save();
-      modal.close();
-      go(0);
-    }
-    let replacing = null;
-    function changeOffer(k) {
-      const o = state.offers[k];
-      friend = o.pair.find((x) => x !== state.me);
-      go(3);
-      replacing = o;
-      const side = o.pair.indexOf(state.me);
-      for (const [j, id] of ["give", "get"].entries()) {
-        const el = $("#" + id);
-        if (!el) continue;
-        for (const option of el.options)
-          option.selected = items(o, j ? 1 - side : side).includes(
-            +option.value,
-          );
-      }
-      if ($("#proposal")) {
-        $("#proposal").textContent = "Send counteroffer";
-        $("#proposal").scrollIntoView();
-      }
-    }
-    function items(o, j) {
-      return o.bundle?.[j] || [o.items[j]];
+      if(linked()) return familyPanel();
+      family(false);
     }
     function friends() {
-      replacing = null;
       if (linked()) return network();
-      main.innerHTML =
-        '<h1>Friends</h1><p>Compare two albums on this device. Create an account or log in to find players.</p><button onclick="profiles()">Manage albums</button>' +
-        onlineButton;
-      if (state.people.length < 2) {
-        main.innerHTML +=
-          "<p class=box>Create another album to try a swap together.</p>";
-        return;
-      }
-      if (friend === state.me || !state.people[friend])
-        friend = state.me ? 0 : 1;
-      let v = state.people[friend],
-        mine = ids().filter((i) => count(i) > 1 && !count(i, v)),
-        theirs = ids().filter((i) => count(i, v) > 1 && !count(i));
-      main.innerHTML += `<select aria-label="Compare with" onchange="friend=+this.value;friends()">${state.people.map((u, i) => (i === state.me ? "" : `<option value=${i} ${i === friend ? "selected" : ""}>${esc(u.name)}</option>`)).join("")}</select><h2>They have · You need</h2>${grid(
-        ids().filter((i) => count(i, v) && !count(i)),
-        true,
-      )}<h2>You have · They need</h2>${grid(
-        ids().filter((i) => count(i) && !count(i, v)),
-        true,
-      )}<div class=box><h2>Swap extras</h2>${mine.some((i) => v.w.includes(i)) && theirs.some((i) => user().w.includes(i)) ? "<p>♥ Mutual wishlist match</p>" : ""}${mine.length && theirs.length ? `<p>Select up to six on each side.</p>You give<select id=give multiple>${options(mine)}</select>You get<select id=get multiple>${options(theirs)}</select><button id=proposal class=cta onclick="offer()">Propose swap</button>` : "No mutual matches yet. Each album needs a spare the other is missing."}</div>`;
-      for (const el of main.querySelectorAll("select[multiple]"))
-        el.selectedIndex = 0;
-    }
-    function offer() {
-      const bundle = ["give", "get"].map((id) =>
-        Array.from($("#" + id).selectedOptions, (o) => +o.value),
-      );
-      if (!bundle.every((a) => a.length && a.length <= 6))
-        return notify("Choose one to six on each side");
-      if (replacing?.status === "Pending") replacing.status = "Replaced";
-      replacing = null;
-      state.offers.unshift({
-        pair: [state.me, friend],
-        items: bundle.map((a) => a[0]),
-        bundle,
-        yes: [],
-        status: "Pending",
-      });
-      save();
-      go(4);
+      welcome("Friends","Find players, compare collections and invite friends.");
     }
     function trading() {
       if (linked()) return network(true);
-      main.innerHTML =
-        '<h1>Trading</h1><p>Local practice only. Swap in person, then each confirm from your own album. This cannot verify a physical handoff.</p><button onclick="go(3)">Find matches</button>';
-      state.offers.forEach((o, k) => {
-        if (!o.pair.includes(state.me)) return;
-        main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small>${o.pair
-          .map(
-            (p, j) =>
-              `<p>${esc(state.people[p].name)} gives <b>${items(o, j)
-                .map((i) => esc(pins()[i][0]))
-                .join(", ")}</b></p>`,
-          )
-          .join(
-            "",
-          )}${o.status === "Pending" ? `<button onclick="record(${k},true)">Cancel</button><button onclick="changeOffer(${k})">Counteroffer</button> ${o.yes.includes(state.me) ? "Waiting for partner" : `<button class=cta onclick="record(${k})">Confirm handoff</button>`}` : ""}</div>`;
-      });
-    }
-    function record(k, cancel) {
-      const o = state.offers[k];
-      if (o.status !== "Pending" || !o.pair.includes(state.me)) return;
-      if (cancel) o.status = "Cancelled";
-      else if (!o.yes.includes(state.me)) {
-        if (
-          o.pair.some(
-            (p, j) =>
-              items(o, j).some((i) => count(i, state.people[p]) < 2) ||
-              items(o, 1 - j).some((i) => count(i, state.people[p])),
-          )
-        )
-          o.status = "Expired · stock changed";
-        else {
-          o.yes.push(state.me);
-          if (o.yes.length === 2) {
-            o.pair.forEach((p, j) => {
-              const b = state.people[p].bag;
-              for (const i of items(o, j)) b[i].n--;
-              for (const i of items(o, 1 - j)) b[i] = { ...b[i], n: 1 };
-            });
-            o.status = "Completed";
-          }
-        }
-      }
-      save();
-      go(4);
+      welcome("Trading","Trade extra pins with friends.");
     }
     const paths = [
       "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -1815,7 +1680,7 @@
       stopCamera();
       $("#account").disabled = false;
       page = n;
-      $("#account").textContent = user().avatar + " " + user().name + " ▾";
+      $("#account").textContent = linked() ? user().avatar + " " + user().name + " ▾" : "Log in";
       $("nav").innerHTML = [
         "Collection",
         "Discover",
@@ -1902,6 +1767,10 @@
           moveCustom(31, 48);
           state.version = 3;
         }
+        for (const p of state.people) {
+          if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
+        }
+        if(!linked()) guest();
         go(0);
         if (linked()) sync(0);
       };
