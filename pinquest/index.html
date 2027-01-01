@@ -849,7 +849,7 @@
       imageSource = null;
       main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Original photos stay on this device.</p>
  <label><input id=shareMiss type=checkbox> Automatically send unmatched thumbnails to the admin for labeling and scanner training while this page is open.</label>
- <p>Optional. Kids need a parent’s permission. Keep faces and personal details out. Uncheck to stop future sharing.</p>
+ <p>Optional. Keep faces and personal details out. Uncheck to stop future sharing.</p>
  <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
  <p>Center one pin and hold still when you tap Capture. Two strong matches start a 3-second preview. Photos from your library and extra copies always need confirmation.</p>
  <button class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
