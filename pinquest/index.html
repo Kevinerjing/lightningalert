@@ -1060,6 +1060,20 @@
       const best=matches[0],gap=matches[1].score-best.score;
       if(best.score>-.60){
         panel.textContent="No clear match. Center one pin on a plain background and try again.";
+        const postMiss=(action,body)=>fetch('/pinquest/club/samples?action='+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
+        postMiss('miss').catch(()=>{});
+        const share=document.createElement('button');share.type='button';share.textContent='Share unmatched pin';
+        const thumb=document.createElement('canvas');thumb.width=thumb.height=192;
+        const g=thumb.getContext('2d'),scale=192/Math.max(canvas.width,canvas.height),w=canvas.width*scale,h=canvas.height*scale;
+        g.drawImage(canvas,(192-w)/2,(192-h)/2,w,h);
+        panel.append(document.createElement('br'),share);
+        share.onclick=async()=>{
+          if(!confirm('Send a small copy to the Pin Quest admin for labeling and scanner training? Only share a pin, no personal details. Kids need parent permission.'))return;
+          share.disabled=true;
+          const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
+          try{const r=await postMiss('unmatched&consent=yes',rgb);share.textContent=r.ok?'Sent for labeling':r.status===401?'Sign in to share':'Not saved';share.disabled=r.ok}
+          catch{share.disabled=false;share.textContent='Retry sharing'}
+        };
         return;
       }
       if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent && !($("#fast").checked && earlier)){
