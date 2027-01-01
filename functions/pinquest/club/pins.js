@@ -68,6 +68,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
 <script src="/pinquest/locations.js"></script><script src="/pinquest/discover-story.js?v=profiles3"></script>
 <script>
+function photoURL(id,jpeg){return jpeg?'data:image/jpeg;base64,'+jpeg:'/pinquest/club/catalog?image='+Number(id)}
 const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source','region','lat','lng'];
 const labels=['Name','City','Country','Year','Event','Description','Source','Region','Latitude','Longitude'];
 let info={},ratings={},mode='all',selected=null,baseline='',saving=false,ticket=0;
@@ -115,7 +116,7 @@ function show(id){
  el('photo').hidden=false;el('upload').hidden=true;el('save').textContent='Save changes';el('reset').textContent='Discard';
  const [name,city,country]=catalog[id];
  const v=pinValues(id);displayAudit(id);
- el('photo').src='data:image/jpeg;base64,'+catalog[id][6];el('photo').alt=name;
+ el('photo').src=photoURL(id,catalog[id][6]);el('photo').alt=name;
  el('number').textContent='PIN #'+id;el('title').textContent=name;
  el('geoRef').hidden=!v.geoSource;if(v.geoSource)el('geoRef').href=v.geoSource;
  el('place').textContent=[city,country].filter(Boolean).join(' · ')||'Location pending';
@@ -143,7 +144,7 @@ function render(){
  for(const id of matches){
   const [n,c,t]=catalog[id],button=document.createElement('button'),img=document.createElement('img'),text=document.createElement('span'),small=document.createElement('small');
   button.type='button';button.className='item';button.dataset.id=id;button.setAttribute('aria-current',String(selected===id));
-  img.loading='lazy';img.alt='';img.src='data:image/jpeg;base64,'+catalog[id][6];
+  img.loading='lazy';img.alt='';img.src=photoURL(id,catalog[id][6]);
   text.textContent=n;small.textContent='#'+id+' · '+([c,t].filter(Boolean).join(', ')||'Location pending');text.append(small);
   const tag=document.createElement('small');tag.className=audit[id].needs?'flag':'flag done';tag.textContent=auditText(id);text.append(tag);button.append(img,text);
   button.onclick=()=>{
@@ -252,7 +253,7 @@ async function compareImages(photo){
   const sample=signature(await decodePhoto(photo)),scores=[];
   for(const [id,v] of Object.entries(catalog)){
    if(job!==compareToken)return;
-   if(!fingerprints.has(id))fingerprints.set(id,signature(await decodePhoto('data:image/jpeg;base64,'+v[6])));
+   if(!fingerprints.has(id))fingerprints.set(id,signature(await decodePhoto(photoURL(id,v[6]))));
    const a=fingerprints.get(id);let d=0;for(let i=0;i<a.length;i++)d+=Math.abs(a[i]-sample[i]);
    scores.push({id,d});
   }
@@ -260,7 +261,7 @@ async function compareImages(photo){
   el('matches').textContent='Closest images · check for duplicates';
   for(const {id} of scores.sort((a,b)=>a.d-b.d).slice(0,3)){
    const v=catalog[id],line=document.createElement('div'),pic=document.createElement('img');
-   line.className='row';pic.src='data:image/jpeg;base64,'+v[6];pic.width=52;pic.height=52;pic.style.objectFit='contain';pic.alt='';
+   line.className='row';pic.src=photoURL(id,v[6]);pic.width=52;pic.height=52;pic.style.objectFit='contain';pic.alt='';
    line.append(pic,document.createTextNode('#'+id+' '+v[0]));el('matches').append(line);
   }
  }catch{if(job===compareToken)el('matches').textContent='Image comparison unavailable. Check the list manually.'}
@@ -379,7 +380,7 @@ el('edit').onsubmit=async e=>{
 };
 (async()=>{
  try{
-  const r=await fetch(api,{cache:'no-store'});if(!r.ok)throw Error();
+  const r=await fetch(api+'?compact=1',{cache:'no-store'});if(!r.ok)throw Error();
   const data=await r.json();Object.assign(catalog,data.designs);info=data.info||{};ratings=data.rarities||{};
   applyLocations(data,catalog,info);
   for(const [id,v] of Object.entries(info))if(catalog[id])catalog[id].splice(0,3,v.name,v.city,v.country);

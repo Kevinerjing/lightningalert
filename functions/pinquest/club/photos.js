@@ -1,6 +1,6 @@
 // Optional per-pin sharing. Original collection photos remain on the collector's device.
 import { photoOK } from "./vision.js";
-import {basePin,approvedIds} from "./catalog-data.js";
+import {allowMinute,basePin,approvedIds} from "./catalog-data.js";
 const MAX_BODY=100000, MAX_PHOTO=90000;
 const reply=(data,status=200)=>Response.json(data,{status,headers:{
   "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"
@@ -40,16 +40,6 @@ async function init(db) {
 async function remove(db,token,owner) {
   if(token)try{await db.prepare("DELETE FROM pq_shared_photos WHERE token=? AND owner=?").bind(token,owner).run()}catch{}
 }
-async function reserve(db,id){
-  const day=Math.floor(Date.now()/86400000);
-  await db.prepare("CREATE TABLE IF NOT EXISTS pq_photo_limits (k TEXT PRIMARY KEY,day INTEGER,hits INTEGER)").run();
-  await db.prepare("DELETE FROM pq_photo_limits WHERE day<?").bind(day-2).run();
-  for(const [key,max] of [[id+":"+day,30],["site:"+day,300]]){
-    const row=await db.prepare("INSERT INTO pq_photo_limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits").bind(key,day,max).first();
-    if(!row)return false;
-  }
-  return true;
-}
 export async function onRequestPost({env,request}){
   const db=env.PINQUEST_DB;
   if(!db)return reply({error:"Photo sharing unavailable."},503);
@@ -84,7 +74,7 @@ export async function onRequestPost({env,request}){
     await init(db);
     let next;
     if(b.action==="put"){
-      if(!await reserve(db,user.id))return reply({error:"Daily photo sharing limit reached."},429);
+      if(!await allowMinute(db,user.id,"share"))return reply({error:"50 shares per minute reached. Try again next minute."},429);
       next=crypto.randomUUID();
       let clean;try{clean=stripPhotoMetadata(b.photo)}catch{return reply({error:"Use a valid JPEG."},400)}
       await db.prepare("INSERT INTO pq_shared_photos VALUES(?,?,?,?)").bind(next,user.id,b.pin,clean).run();

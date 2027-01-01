@@ -160,7 +160,7 @@ async function candidates(photo,raw){
  const sample=signature(await decodePhoto(photo)),scores=[];
  for(const [id,v] of Object.entries(catalog)){
   try{
-   if(!fingerprints.has(id))fingerprints.set(id,signature(await decodePhoto("data:image/jpeg;base64,"+v[6])));
+   if(!fingerprints.has(id))fingerprints.set(id,signature(await decodePhoto(photoURL(id,v[6]))));
    const a=fingerprints.get(id);let sum=0;
    for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-sample[i]);
    const saved=hints.get(id);
@@ -235,7 +235,7 @@ async function openReview(section,row,rows){
   caption.textContent=exact?"This name is already in the catalog. Check the edition.":pending?"Similar pending submission. Check both photos.":matches.some(x=>x.distance<19||x.relation>=.75)?"Possible duplicate · compare the designs":matches.length?"Closest designs · check for duplicates":"";
   if(q)caption.textContent=matches.length?"Compare the design and season before matching.":"No matching pins.";
   for(const x of matches.slice(0,q?12:3)){
-   const item=document.createElement("div"),img=new Image();img.src="data:image/jpeg;base64,"+x.jpeg;img.alt=x.name;
+   const item=document.createElement("div"),img=new Image();img.src=photoURL(x.id,x.jpeg);img.alt=x.name;
    const match=button("Match Existing Pin",()=>matchExisting(x));match.disabled=busy||working;
    item.append(img,"#"+x.id+" "+x.name,match);similar.append(item);
   }
@@ -288,7 +288,7 @@ async function openReview(section,row,rows){
    if(Number.isInteger(e.version))version=e.version;
    info.textContent=e.message+" Check the preview below before approving.";edits.open=!prepared;
   }finally{
-   working=false;privateCheck.disabled=false;manual.disabled=false;edits.hidden=false;generate.disabled=version>=3;check();
+   working=false;privateCheck.disabled=false;manual.disabled=false;edits.hidden=false;generate.disabled=false;check();
   }
  }
  section.append(message,info,pair,controls,edits,form,lookup,caption,similar,privacy,publish);
@@ -297,7 +297,7 @@ async function openReview(section,row,rows){
  candidates(photo,raw).then(list=>{originalScores=list;check()}).catch(()=>{});
  if(version===0&&!row.hasEdit){generate.textContent="Generate AI cutout";generate.onclick=()=>{if(confirm("Create a paid cutout for a new design?"))renderAI(false)}}
  else if(Number.isInteger(version)&&row.hasEdit)renderAI(false);
- else if(Number.isInteger(version)){info.textContent="Previous edit unavailable. Regenerate or use the outline.";generate.disabled=version>=3}
+ else if(Number.isInteger(version)){info.textContent="Previous edit unavailable. Regenerate or use the outline.";generate.disabled=false}
 
 }
 async function changeRole(username,grant){
@@ -311,6 +311,7 @@ function defaultRarity(row) {
       if (["thailand","th","tha","泰国"].includes(country)) return "Legendary";
       return !country ? "Unknown" : ["canada","ca","can"].includes(country) ? "Common" : "Rare";
     }
+function photoURL(id,jpeg){return jpeg?"data:image/jpeg;base64,"+jpeg:"../club/catalog?image="+Number(id)}
 let levels={};
 const choice=el("ratingPin"), tier=el("tier"), statusLine=el("ratingStatus"),saveTier=el("setTier");
 for(const label of ["Default","Common","Uncommon","Rare","Epic","Insane","Legendary","Mythic","Godly"])tier.add(new Option(label,label));
@@ -320,7 +321,7 @@ function showPin(){
  statusLine.textContent=row?"Current rating · "+(levels[choice.value]||defaultRarity(row)):"No matching pins.";
  if(!row)return;
  const [,,,w,h,points,jpeg]=row;
- const img=new Image();img.style.width="100%";img.alt=row[0];img.src="data:image/jpeg;base64,"+jpeg;
+ const img=new Image();img.style.width="100%";img.alt=row[0];img.src=photoURL(choice.value,jpeg);
  img.style.clipPath=points?"polygon("+points.trim().split(/\\s+/).map(pair=>{const [x,y]=pair.split(",");return 100*x/w+"% "+100*y/h+"%"}).join(",")+")":"ellipse(50% 50%)";
  el("art").append(img);
 }
@@ -335,7 +336,7 @@ function searchPins(){
  showPin();
 }
 async function loadRatings(){
- const r=await fetch("../club/catalog",{cache:"no-store"});if(!r.ok)throw Error("Unable to load ratings.");
+ const r=await fetch("../club/catalog?compact=1",{cache:"no-store"});if(!r.ok)throw Error("Unable to load ratings.");
  const data=await r.json();Object.assign(catalog,data.designs);for(const [id,v] of Object.entries(data.info||{}))if(catalog[id])catalog[id].splice(0,3,v.name,v.city,v.country);levels=data.rarities||{};searchPins();
 }
 el("findPin").oninput=searchPins;choice.onchange=showPin;

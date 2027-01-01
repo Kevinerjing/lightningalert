@@ -1,4 +1,4 @@
-import { basePin, approvedIds } from "./club/catalog-data.js";
+import { MAX_CATALOG, basePin, approvedIds } from "./club/catalog-data.js";
 // Private family pilot. One versioned record for atomic inventory and offer updates.
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
@@ -191,7 +191,7 @@ export async function onRequestPost({ env, request }) {
 }
 async function act(s, b, auth, pilot, approved) {
   const valid=i=>basePin(i)||approved.has(i);
-  const list=(a,n=500)=>Array.isArray(a)&&a.length<=n&&new Set(a).size===a.length&&a.every(valid);
+  const list=(a,n=MAX_CATALOG)=>Array.isArray(a)&&a.length<=n&&new Set(a).size===a.length&&a.every(valid);
   const a = b.action,
     P = s.players,
     t = now();
@@ -453,7 +453,7 @@ async function act(s, b, auth, pilot, approved) {
     );
     {
       check(!b.automatic || !u.bag[b.pin], "Already collected. Confirm extra copies manually.");
-      check(u.seen.length < 1500, "Album full.");
+      check(u.seen.length < MAX_CATALOG * 2, "Album full.");
       const before=u.bag[b.pin] || 0;
       const total=b.total===undefined ? before+1 : b.total;
       check(b.total===undefined || b.previous===before,"Collection changed. Refresh and try again.");
@@ -500,7 +500,7 @@ async function act(s, b, auth, pilot, approved) {
     );
     check(
       Array.isArray(b.files) &&
-        b.files.length <= 300 &&
+        b.files.length <= MAX_CATALOG &&
         b.files.every((x) => typeof x === "string" && /^\d+-\d+$/.test(x)),
     );
     u.bag = b.bag;

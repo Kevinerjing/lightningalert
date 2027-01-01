@@ -1,9 +1,9 @@
 import {locations} from "../../../lib/hockey-locations.js";
 // Public approved cutouts; private submitted scans; authorized moderation only.
-import {pinInfo,basePin,approvedCatalog,initCatalog,initReviews,normalized,MAX_CATALOG,BASE_COUNT,FIRST_NEW} from "./catalog-data.js";
+import {allowMinute,pinInfo,basePin,approvedCatalog,initCatalog,initReviews,normalized,MAX_CATALOG,BASE_COUNT,FIRST_NEW} from "./catalog-data.js";
 import {MODEL,photoOK,staticCatalog} from "./vision.js";
 import {stripPhotoMetadata} from "./photos.js";
-const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-PinQuest-Catalog":"3"}});
+const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-PinQuest-Catalog":"4"}});
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,"0")).join("");
 const MAX_BODY=650000;
 async function body(request){
@@ -47,15 +47,6 @@ function polygon(s,w,h){
  let area=0;for(let i=0;i<pts.length;i++){const [x,y]=pts[i],[a,b]=pts[(i+1)%pts.length];area+=x*b-a*y}
  return Math.abs(area)>=w*h*.1;
 }
-async function reserve(db,owner,ai=false){
- const day=Math.floor(Date.now()/86400000);
- await db.prepare("CREATE TABLE IF NOT EXISTS pq_catalog_limits(k TEXT PRIMARY KEY, day INTEGER,hits INTEGER)").run();
- await db.prepare("DELETE FROM pq_catalog_limits WHERE day<?").bind(day-2).run();
- for(const [k,cap] of (ai ? [["analysis:"+day,60]] : [[owner+":"+day,20],["site:"+day,200]])){
-  const row=await db.prepare("INSERT INTO pq_catalog_limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits").bind(k,day,cap).first();
-  if(!row)return false;
- }return true;
-}
 const tiers=["Common","Uncommon","Rare","Epic","Insane","Legendary","Mythic","Godly"];
 async function initRarity(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS pq_pin_rarity(pin INTEGER PRIMARY KEY, tier TEXT NOT NULL)").run();
@@ -65,9 +56,18 @@ async function ratings(db){
  const {results}=await db.prepare("SELECT pin,tier FROM pq_pin_rarity").all();
  return Object.fromEntries(results.map(r=>[r.pin,r.tier]));
 }
-export async function onRequestGet({env}){
+export async function onRequestGet({env,request}){
  if(!env.PINQUEST_DB)return reply({error:"Catalog unavailable."},503);
- try{return reply({locations,designs:await approvedCatalog(env.PINQUEST_DB),rarities:await ratings(env.PINQUEST_DB),info:await pinInfo(env.PINQUEST_DB)})}catch{return reply({error:"Catalog unavailable."},503)}
+ try{
+  const params=new URL(request.url).searchParams;
+  if(params.has("image")){
+   const id=Number(params.get("image"));
+   if(!Number.isSafeInteger(id)||id<FIRST_NEW)return reply({error:"Invalid design."},400);
+   const row=await env.PINQUEST_DB.prepare("SELECT jpeg FROM pq_catalog_designs WHERE id=?").bind(id).first();
+   if(!row)return reply({error:"Design not found."},404);
+   return new Response(Uint8Array.from(atob(row.jpeg),c=>c.charCodeAt(0)),{headers:{"Content-Type":"image/jpeg","Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
+  }
+  return reply({locations,designs:await approvedCatalog(env.PINQUEST_DB,params.get("compact")==="1"),rarities:await ratings(env.PINQUEST_DB),info:await pinInfo(env.PINQUEST_DB)})}catch{return reply({error:"Catalog unavailable."},503)}
 }
 // Private suggestions follow the review's lifetime, including withdrawal and expiry.
 async function initDrafts(db){
@@ -78,7 +78,7 @@ async function suggest(db,env,id,photo){
  const finish=(status,draft=null)=>db.prepare("UPDATE pq_review_drafts SET status=?, draft=? WHERE id=? AND status='pending'").bind(status,draft,id).run();
  try {
   const key=env.OPENAI_API_KEY?.trim();
-  if(!key||!await reserve(db,null,true))return await finish("manual");
+  if(!key)return await finish("manual");
   const properties=Object.fromEntries(draftFields.map(k=>[k,{type:"string"}]));
   properties.confidence={type:"string",enum:["high","uncertain"]};
   properties.outline={type:"string"};
@@ -149,7 +149,7 @@ export async function onRequestPost(context){
    if(b.consent!==true||!photoOK(b.photo))return reply({error:"Permission and valid JPEG required."},400);
    const photo=stripPhotoMetadata(b.photo),digest=await hash(photo),now=Date.now(),id=crypto.randomUUID();
    if(await sql("SELECT id FROM pq_catalog_reviews WHERE owner=? AND digest=?",who.owner,digest).first())return reply({ok:true,duplicate:true});
-   if(!await reserve(db,who.owner))return reply({error:"Review limit reached."},429);
+   if(!await allowMinute(db,who.owner,"submit"))return reply({error:"50 submissions per minute reached. Try again next minute."},429);
    const result=await sql("INSERT OR IGNORE INTO pq_catalog_reviews SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM pq_catalog_reviews WHERE owner=?)<50 AND (SELECT count(*) FROM pq_catalog_reviews)<500",id,who.owner,digest,photo,now,who.owner).run();
    if(result.meta.changes&&b.aiReview===true){
     try{
@@ -175,6 +175,7 @@ export async function onRequestPost(context){
    return r.meta.changes?reply({ok:true}):reply({error:"Submission not found."},404);
   }
   if(!who.admin&&b.action!=="rarity")return reply({error:"Admin only."},403);
+  if(["pinSuggest","pinSuggestNew"].includes(b.action)&&!await allowMinute(db,who.owner,"research"))return reply({error:"50 suggestions per minute reached. Try again next minute."},429);
   if(b.action==="pinCreate"||b.action==="pinSuggestNew")return await addPin(db,env,request,b);
   if(b.action==="pinSave"||b.action==="pinSuggest")return await managePin(db,env,request,b);
   if(b.action==="rarity"){
@@ -207,7 +208,7 @@ export async function onRequestPost(context){
    ]);
    return updated.meta.changes?reply({ok:true,id:b.pin}):reply({error:"Review or collection changed. Refresh and retry."},409);
   }
-  if(b.action==="cutout")return await cutout(db,env,b);
+  if(b.action==="cutout")return await cutout(db,env,b,who.owner);
   if(b.action==="list"){
    await initDrafts(db);await initEdits(db);
    const {results}=await sql("SELECT r.id,r.created,d.status,d.draft,e.version AS editVersion,(e.result IS NOT NULL) AS hasEdit FROM pq_catalog_reviews r LEFT JOIN pq_review_drafts d ON r.id=d.id LEFT JOIN pq_review_edits e ON e.id=r.id ORDER BY r.created DESC LIMIT 500").all();
@@ -266,7 +267,7 @@ async function editPin(key,photo){
 async function initEdits(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS pq_review_edits(id TEXT PRIMARY KEY REFERENCES pq_catalog_reviews(id) ON DELETE CASCADE, version INTEGER DEFAULT 0, lease INTEGER DEFAULT 0, result TEXT)").run();
 }
-async function cutout(db,env,b){
+async function cutout(db,env,b,account){
  if(typeof b.id!=="string"||!Number.isInteger(b.version)||b.version<0)return reply({error:"Invalid request."},400);
  await initEdits(db);
  const sql=(s,...a)=>db.prepare(s).bind(...a);
@@ -274,8 +275,9 @@ async function cutout(db,env,b){
  if(!row)return reply({error:"No AI cutout permission for this photo."},403);
  if(row.lease>Date.now())return reply({error:"A cutout is in progress. Reopen this review shortly."},409);
  if(row.result&&(!b.regenerate||b.version!==row.version))return reply({...JSON.parse(row.result),version:row.version,cached:true});
- if(b.version!==row.version||row.version>=3)return reply({error:"Reopen the review or use the manual outline. Three attempts per pin."},409);
+ if(b.version!==row.version)return reply({error:"Review changed. Reopen it."},409);
  if(!env.OPENAI_API_KEY)return reply({error:"AI editing unavailable."},503);
+ if(!await allowMinute(db,account,"cutout"))return reply({error:"50 cutouts per minute reached. Try again next minute."},429);
  const now=Date.now();
  const claim=await sql("UPDATE pq_review_edits SET lease=?,version=version+1 WHERE id=? AND version=? AND lease<=?",now+110000,b.id,b.version,now).run();
  if(!claim.meta.changes)return reply({error:"Review changed. Reopen it."},409);

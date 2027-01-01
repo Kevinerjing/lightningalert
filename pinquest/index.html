@@ -726,6 +726,7 @@ body:has(#unlock[open]) {overflow:hidden}
       state.version = 2;
     }
     for (const [i, v] of Object.entries(catalog)) teams[i] = v.slice(0, 3);
+    const pinAt=i=>catalog[i]||teams[i]||user().extra?.[i-teams.length];
     const pins = () => {
         const all=teams.concat(user().extra||[]);
         for(const [id,v] of Object.entries(catalog))if(+id>=10000)all[id]=v.slice(0,3);
@@ -815,7 +816,25 @@ body:has(#unlock[open]) {overflow:hidden}
       $("#toast").textContent = s;
       timer = setTimeout(() => ($("#toast").hidden = true), duration);
     }
-    function badge(i) {
+    const photoURL=(id,jpeg)=>jpeg?"data:image/jpeg;base64,"+jpeg:"/pinquest/club/catalog?image="+Number(id);
+    const lazyPins=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{
+      for(const entry of entries)if(entry.isIntersecting){
+        const img=entry.target.querySelector("image[data-photo]");
+        if(img){img.setAttribute("href",img.dataset.photo);img.removeAttribute("data-photo")}
+        lazyPins.unobserve(entry.target);
+      }
+    },{rootMargin:"500px"}):null;
+    let observeScheduled=false;
+    function schedulePinImages(){
+      if(!lazyPins||observeScheduled)return;
+      observeScheduled=true;
+      queueMicrotask(()=>{
+        observeScheduled=false;
+        lazyPins.disconnect();
+        for(const img of document.querySelectorAll("svg image[data-photo]"))lazyPins.observe(img.ownerSVGElement);
+      });
+    }
+    function badge(i,lazy=false) {
       if (catalog[i]) {
         const [, , , w, h, points, jpeg] = catalog[i];
         const clip = points
@@ -830,10 +849,10 @@ body:has(#unlock[open]) {overflow:hidden}
             h / 2 +
             '"/>';
         const id = "clip" + ++serial;
-        return `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}"><clipPath id="${id}">${clip}</clipPath><image width="${w}" height="${h}" clip-path="url(#${id})" href="data:image/jpeg;base64,${jpeg}"/></svg>`;
+        return `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}"><clipPath id="${id}">${clip}</clipPath><image width="${w}" height="${h}" clip-path="url(#${id})" ${lazy&&!jpeg&&lazyPins?"data-photo":"href"}="${photoURL(i,jpeg)}"/></svg>`;
       }
 
-      const [, , , letters, color] = pins()[i],
+      const [, , , letters, color] = pinAt(i),
         shape = [
           "M16 22L55 8L94 22V53Q90 80 55 96Q20 80 16 53Z",
           "M5 20L34 30L55 9L76 30L105 20L94 56L77 64L55 94L33 64L16 56Z",
@@ -847,6 +866,7 @@ body:has(#unlock[open]) {overflow:hidden}
       return [...list].sort((a,b) => key(a).localeCompare(key(b), "en", {sensitivity:"base"}) || a-b);
     }
     function grid(list, show = false, owner = null) {
+      schedulePinImages();
       const coverage=page===1&&show&&!owner&&window.pinAudit?.(catalog,pinDetails,ratings);
       const summary=i=>{
         const a=coverage?.[i];if(!a)return "";
@@ -859,7 +879,7 @@ body:has(#unlock[open]) {overflow:hidden}
         list
           .map(
             (i) =>
-              `<button data-pin="${i}"${summary(i)} class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="${page===0&&!owner ? 'collectionStory' : page===1&&show&&!owner ? '(window.showPinStory||detail)' : 'detail'}(${i})">${badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${owner ? "×" + owner.bag[i] : count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
+              `<button data-pin="${i}"${summary(i)} class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="${page===0&&!owner ? 'collectionStory' : page===1&&show&&!owner ? '(window.showPinStory||detail)' : 'detail'}(${i})">${badge(i,true)}<em>${user().w.includes(i) ? "♥ " : ""}${owner ? "×" + owner.bag[i] : count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pinAt(i)[0])}</span></button>`,
           )
           .join("") +
         "</div>"
@@ -949,7 +969,7 @@ body:has(#unlock[open]) {overflow:hidden}
     function editJourney(i){
       const owner=user(), item=owner.bag[i];
       if(!linked()||!count(i))return;
-      modal.innerHTML=`<small>PRIVATE · THIS BROWSER ONLY</small><h2>My Story</h2><p>${esc(pins()[i][0])}</p>
+      modal.innerHTML=`<small>PRIVATE · THIS BROWSER ONLY</small><h2>My Story</h2><p>${esc(pinAt(i)[0])}</p>
         <form id=journalForm autocomplete=off>
         <label>Date collected<input name=date type=date></label>
         <label>Where<input name=place maxlength=100 placeholder="Tournament or city"></label>
@@ -1003,10 +1023,10 @@ body:has(#unlock[open]) {overflow:hidden}
         ${linked()?`<button onclick="closeUnlock();editJourney(${i})">Add My Story</button>`:""}</div>`;
     }
     function detail(i) {
-      const [name, city, country] = pins()[i],
+      const [name, city, country] = pinAt(i),
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i]) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pinAt(i)) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
       const info=pinDetails[i];
       if(info){
@@ -1043,7 +1063,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function photoFigure(owner,pin) {
       const fig=document.createElement("figure");fig.className="collectorPhoto";
-      const img=document.createElement("img");img.alt="Shared photo of "+pins()[pin][0];img.hidden=true;
+      const img=document.createElement("img");img.alt="Shared photo of "+pinAt(pin)[0];img.hidden=true;
       const caption=document.createElement("figcaption");caption.textContent=owner.name;
       fig.append(img,caption);
       photoAPI("get",{pin,owner:owner.id}).then(data=>{
@@ -1106,15 +1126,15 @@ body:has(#unlock[open]) {overflow:hidden}
       run(async()=>{await photoAPI("delete",{pin});applyView(await api("view"));detail(pin);notify("Photo is private again.")});
     }
     function pickCorrection(i){
-      const team=j=>pins()[j][0].split(" · ")[0];
+      const team=j=>pinAt(j)[0].split(" · ")[0];
       const choices=byTeam(remoteIds().filter(j=>j!==i)).sort((a,b)=>Number(team(b)===team(i))-Number(team(a)===team(i)));
-      modal.innerHTML='<button onclick="detail('+i+')">Cancel</button><h2>Move one pin</h2><div class="grid">'+choices.map(j=>`<button class="card" onclick="correctPin(${i},${count(i)},${j})">${badge(j)}<span>${esc(pins()[j][0])}</span></button>`).join("")+'</div>';
+      modal.innerHTML='<button onclick="detail('+i+')">Cancel</button><h2>Move one pin</h2><div class="grid">'+choices.map(j=>`<button class="card" onclick="correctPin(${i},${count(i)},${j})">${badge(j)}<span>${esc(pinAt(j)[0])}</span></button>`).join("")+'</div>';
       modal.scrollTop=0;
     }
     function correctPin(i,previous,to){
       if(!previous||previous!==count(i)||to===i)return detail(i);
-      const name=pins()[i][0];
-      if(!confirm((to===null?'Reset '+name+' to zero? This removes all '+previous+' copies and the saved photo and private story for this design.':'Move one pin from '+name+' to '+pins()[to][0]+'?')+' Pending offers may expire.'))return;
+      const name=pinAt(i)[0];
+      if(!confirm((to===null?'Reset '+name+' to zero? This removes all '+previous+' copies and the saved photo and private story for this design.':'Move one pin from '+name+' to '+pinAt(to)[0]+'?')+' Pending offers may expire.'))return;
       const bag=user().bag,photo=bag[i]?.photo, journal=bag[i]?.journal;
       function finish(online){
         if(to!==null){
@@ -1229,7 +1249,7 @@ body:has(#unlock[open]) {overflow:hidden}
             <circle cx="8" cy="10" r="4"/><circle cx="40" cy="5" r="4"/><circle cx="72" cy="10" r="4"/>
           </svg>`:""}
         ${sparks}<div class=heroPin>${badge(i)}</div></div>
-        <div class=tier>${level<0?"Unlocked":tier}</div><h2 id=unlockedName>${esc(pins()[i][0])}</h2>
+        <div class=tier>${level<0?"Unlocked":tier}</div><h2 id=unlockedName>${esc(pinAt(i)[0])}</h2>
         ${previous ? `<div style="margin:-8px 0 16px;color:var(--glow);font-weight:700">+${added} · ${count(i)} owned</div>` : ""}
         ${previous?"":unlockSummary(i)}<button class=ok onclick="closeUnlock()">Continue</button>`;
       dialog.oncancel=e=>{e.preventDefault();closeUnlock()};
@@ -1246,12 +1266,12 @@ body:has(#unlock[open]) {overflow:hidden}
       if(undo) {notify("Pin saved");showUndo();}
     }
     function searchable(i) {
-      const [name, city, country] = pins()[i];
+      const [name, city, country] = pinAt(i);
       return [
         name,
         city,
         country,
-        country === "Canada" && known(i) ? (collectionArea(pins()[i]) === "Québec" ? "Québec Quebec QC" : "Ontario ON") : "",
+        country === "Canada" && known(i) ? (collectionArea(pinAt(i)) === "Québec" ? "Québec Quebec QC" : "Ontario ON") : "",
         ...(pinDetails[i] ? [pinDetails[i].event,pinDetails[i].year,pinDetails[i].description] : editions[i] || []),
         rarity(i),
       ]
@@ -1276,7 +1296,7 @@ body:has(#unlock[open]) {overflow:hidden}
       );
       const sort = $("#order").value;
       if (sort === "name")
-        l.sort((a, b) => pins()[a][0].localeCompare(pins()[b][0]));
+        l.sort((a, b) => pinAt(a)[0].localeCompare(pinAt(b)[0]));
       if (sort === "rare") l.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
       $("#note").textContent="Estimated rarity reflects trading access in Ottawa and edition details. Open Pin details for the reason. Unknown means there is too little evidence.";
       $("#list").innerHTML = l.length
@@ -1292,7 +1312,7 @@ body:has(#unlock[open]) {overflow:hidden}
       l
         .map(
           (i) =>
-            `<option value="${i}">${esc(pins()[i][0])} · ${esc(pins()[i][1] || pins()[i][2])}</option>`,
+            `<option value="${i}">${esc(pinAt(i)[0])} · ${esc(pinAt(i)[1] || pinAt(i)[2])}</option>`,
         )
         .join("");
     let imageSource,
@@ -1488,7 +1508,7 @@ body:has(#unlock[open]) {overflow:hidden}
             list
               .map(
                 (i) =>
-                  `<button class=card onclick="choose(${i})">${badge(i)}<span>${esc(pins()[i][0])}</span></button>`,
+                  `<button class=card onclick="choose(${i})">${badge(i)}<span>${esc(pinAt(i)[0])}</span></button>`,
               )
               .join("") +
             "</div>"
@@ -1525,11 +1545,23 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       return out;
     }
+    // Avoid decoding thousands of images simultaneously on phones.
+    async function buildBank(entries,decode){
+      let next=0;
+      const out=[];
+      await Promise.all(Array.from({length:6},async()=>{
+        while(next<entries.length){
+          const i=next++;
+          try{out[i]=await decode(entries[i])}catch{out[i]=null}
+        }
+      }));
+      return out.filter(Boolean);
+    }
     let bank;
     async function rank(canvas){
-      bank ??= Promise.all(Object.entries(catalog).map(async ([id,v])=>{
+      bank ??= buildBank(Object.entries(catalog),async ([id,v])=>{
         const im=new Image();
-        im.src="data:image/jpeg;base64,"+v[6];
+        im.src=photoURL(id,v[6]);
         await im.decode();
         const [, , ,w,h,shape]=v, path=new Path2D();
         if(shape) for(const pair of shape.split(" ")) path.lineTo(...pair.split(",").map(Number));
@@ -1550,7 +1582,7 @@ body:has(#unlock[open]) {overflow:hidden}
           norm+=pts[i]**2+.13*(pts[i+1]**2+pts[i+2]**2);
         }
         return {id,rx:w/m,ry:h/m,pts:new Float32Array(pts),n,norm};
-      }));
+      });
       const side=Math.max(canvas.width,canvas.height),w=Math.round(96*canvas.width/side),h=Math.round(96*canvas.height/side);
       const refs=await bank, raw=pixels(canvas,w,h),pix=new Float32Array(96*96*3);
       for(let y=0;y<96;y++)for(let x=0;x<96;x++){
@@ -1587,7 +1619,15 @@ body:has(#unlock[open]) {overflow:hidden}
         if(energy<t.n*180 || !t.norm)return 0;
         return dot/Math.sqrt(energy*t.norm);
       }
-      const result=refs.map(t=>{
+      // Coarse visual pass over every reference, then refine the best alignments.
+      const shortlist=refs.length<=240?refs:refs.map(t=>{
+        let score=0;
+        for(const d of [32,48,64,80,90])for(const a of [0,-.25,.25])
+          score=Math.max(score,compare(t,48,48,d,a));
+        if(clean)for(const a of [0,-.25,.25])score=Math.max(score,compare(t,(left+right+1)/2,(top+bottom+1)/2,Math.max(bw,bh),a));
+        return {t,score};
+      }).sort((a,b)=>b.score-a.score).slice(0,160).map(x=>x.t);
+      const result=shortlist.map(t=>{
         let best=0,pos;
         function tryAt(x,y,d,a){
           const score=compare(t,x,y,d,a);
@@ -1777,7 +1817,7 @@ body:has(#unlock[open]) {overflow:hidden}
         if(!current())return null;
         if(excluded.includes(+id))continue;
         if(!vectors.has(id)){
-          const im=new Image();im.src="data:image/jpeg;base64,"+v[6];await im.decode();
+          const im=new Image();im.src=photoURL(id,v[6]);try{await im.decode()}catch{continue}
           vectors.set(id,embed(im));
           if(vectors.size%5===0)await new Promise(r=>setTimeout(r,0));
         }
@@ -1907,7 +1947,7 @@ body:has(#unlock[open]) {overflow:hidden}
             noMatch(panel,canvas,[id],true);
             if(canUnlock) scheduleAIUnlock(id,currentTicket,panel);
           }
-          note.textContent="AI checked "+result.candidates+" designs in "+(result.elapsedMs/1000).toFixed(1)+" s.";
+          note.textContent=(result.indexed>result.candidates?"Searched "+result.indexed+" designs. ":"")+"AI checked "+result.candidates+" designs in "+(result.elapsedMs/1000).toFixed(1)+" s.";
           button.hidden=true;
           return true;
         }catch(error){if(current()){button.hidden=false;note.textContent=(error.message||"AI unavailable.")+" Local matching is still available.";}return false}
@@ -1952,6 +1992,7 @@ body:has(#unlock[open]) {overflow:hidden}
       const matches = await rank(canvas);
       if(ticket!==ranking || !panel.isConnected) return;
       if($("#design").value || $("#lookup").value || $("#manualScan").open){panel.textContent="";return;}
+      if(matches.length<2){bank=null;throw Error("Reference photos unavailable")}
       const best=matches[0],gap=matches[1].score-best.score;
       let rows=null;
       if(clearFrame(canvas) && (best.score>-.72 || gap<.09)){
@@ -1983,7 +2024,7 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       const picks=matches.filter(m=>m.score<=-.60 && m.score-best.score<.075).slice(0,2);
       panel.innerHTML="<small>Tap your pin if it matches</small><div class=grid>"+picks.map(({id})=>
-        `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pins()[id][0])}</span></button>`).join("")+"</div>";
+        `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pinAt(id)[0])}</span></button>`).join("")+"</div>";
       noMatch(panel,canvas,picks.map(p=>p.id));
       }catch(error){
         if(ticket===ranking&&panel.isConnected){panel.textContent="Scan unavailable. Try again or search manually.";scanActions(panel)}
@@ -2350,7 +2391,7 @@ body:has(#unlock[open]) {overflow:hidden}
           imageSource = null;
           go(0);
           undo = {u:user(), i, prior, pending, file:fingerprint, online:true, rev:state.rev};
-          notify((automatic?"Unlocked ":"Collected ") + pins()[i][0]);
+          notify((automatic?"Unlocked ":"Collected ") + pinAt(i)[0]);
           if(count(i)>previous) revealPin(i,previous,total-previous); else showUndo();
         });
       clearPending(fingerprint);
@@ -2401,7 +2442,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if(!force&&Date.now()-lastCatalogLoad<15000)return;
       if(catalogLoading)return catalogLoading;
       catalogLoading=(async()=>{
-        const r=await fetch("./club/catalog",{cache:"no-store"});
+        const r=await fetch("./club/catalog?compact=1",{cache:"no-store"});
         if(!r.ok)throw Error("Catalog update unavailable.");
         const data=await r.json();let changed=false;
         ratings=data.rarities||{};
