@@ -95,6 +95,10 @@ const {stories,sources,labels}={
   "563": "https://kartanbay.ca/",
   "601": "https://www.nhl.com/flyers/player/oliver-bonk-8484148/bio",
   "602": "https://www.nhl.com/utah/news/utah-hockey-club-signs-forward-owen-allard-to-entry-level-contract-release-10-25-24",
+  "610": "https://silverstick.org/Pages/1629/Hockey_Hall_of_Fame",
+  "650": "https://sensplex.ca/wp-content/uploads/2026/09/Rules-GOB-Blues.pdf#page=1",
+  "652": "https://silverstick.org/Public/Documents/Haliburton/SILVER_STICK_Book_b_2017.pdf#page=2",
+  "654": "https://www.noha-hockey.ca/2025-2026tocwinners",
   "cup": "https://www.bellcapitalcup.ca/counters/",
   "draft": "https://www.nhl.com/senators/news/two-67-s-forwards-headline-local-prospect-pool-for-2026-nhl-entry-draft",
   "site": "https://media.nhl.com/site/asset/public/ext/Draft%20Lottery%20Results/2008.pdf",
@@ -241,7 +245,7 @@ const {stories,sources,labels}={
    [
     "From GO to GOB",
     "The GO Blues started with Gloucester Centre and Orléans. Blackburn joined the partnership in 2015.",
-    "14"
+    "14 650"
    ]
   ],
   "15": [
@@ -1156,6 +1160,13 @@ const {stories,sources,labels}={
     "507"
    ]
   ],
+  "117": [
+   [
+    "From GO to GOB",
+    "The GO Blues started with Gloucester Centre and Orléans. Blackburn joined the partnership in 2015.",
+    "14 650"
+   ]
+  ],
   "118": [
    [
     "Captain’s award",
@@ -1431,6 +1442,67 @@ const {stories,sources,labels}={
     "Flint Ice Raiders Red appear on the International Silver Stick schedule for the Port Huron Regional in Michigan.",
     "519"
    ]
+  ],
+  "10003": [
+   [
+    "The first Silver Stick",
+    "The first tournament took place in Richmond, Ontario, in 1958. The Ottawa Citizen donated a silver hockey stick for the occasion.",
+    "652"
+   ],
+   [
+    "Hall of Fame",
+    "The original stick from the 1958 opening ceremonies has been on display at the Hockey Hall of Fame since 1982.",
+    "610"
+   ]
+  ],
+  "10006": [
+   [
+    "Northern Ontario",
+    "In 2025–26 the Porcupine Jr. Gold Kings won the Northern Ontario Hockey Association’s U15 A Tournament of Champions.",
+    "654"
+   ]
+  ],
+  "10007": [
+   [
+    "The orange K",
+    "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
+    "cup draft site"
+   ],
+   [
+    "Two become one",
+    "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
+    "km"
+   ],
+   [
+    "Mark Borowiecki",
+    "The Bell Capital Cup lists the future NHL defenceman with the Blazers in 2002–03. In 2008, Ottawa hosted the NHL Draft.",
+    "cup site mark"
+   ],
+   [
+    "Hometown pick",
+    "With the 139th pick, the Senators chose Borowiecki. He went on to play 375 games for his hometown team.",
+    "draft mark"
+   ],
+   [
+    "Ryan Spooner",
+    "Spooner played for Kanata at the 2005 Bell Capital Cup. Eleven years later, he faced Carey Price in overtime in Montréal.",
+    "cup ryan"
+   ],
+   [
+    "Overtime winner",
+    "Price was deep in his net. Spooner faked a shot and beat him with 1:40 left in overtime. Boston won 2–1.",
+    "ryan"
+   ],
+   [
+    "Oliver Bonk",
+    "Bonk played U11 AA and U12 AA with Kanata before joining Ottawa Myers at U13 AAA. In his first NHL game, he scored a goal and added an assist for Philadelphia.",
+    "can 601"
+   ],
+   [
+    "Owen Allard",
+    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
+    "can 602"
+   ]
   ]
  },
  "labels": {
@@ -1541,6 +1613,7 @@ const {stories,sources,labels}={
   "114": "Cumberland Jr. Grads · Shield",
   "115": "Timmins North Stars",
   "116": "Georgian Bay Islanders",
+  "117": "Blues Hockey · Round",
   "118": "Perth Blue Wings",
   "119": "Hockey Sherbrooke · Phoenix M13B",
   "120": "Copper Cliff Reds",
@@ -1573,7 +1646,10 @@ const {stories,sources,labels}={
   "150": "Valley Eagles · Syracuse",
   "10000": "Westchester Express · 2024–2025",
   "10001": "Bell Capital Cup · Gold hockey rink with Bisons logo · 2026-2027",
-  "10002": "Flint Ice Raiders · Sticks"
+  "10002": "Flint Ice Raiders · Sticks",
+  "10003": "SILVER STICK FINALS · Canada and United States flags with a green hockey rink · 1992-1993",
+  "10006": "Porcupine Gold Kings · Crown and shield with banner · 1988",
+  "10007": "Kanata Blazers · puck"
  }
 };
 const style=document.createElement('style');
@@ -1642,7 +1718,12 @@ function rings(canvas){
 }
 window.showPinStory=function(i){
  if(document.getElementById('pqStory'))return;
- const [name,city,country]=pins()[i], place=[...new Set([city,country].filter(Boolean))].join(' / ');
+ const [catalogName,city,country]=pins()[i];
+ // Two submitted labels do not match the visible pin. Keep the original catalogue intact.
+ const uncertain=(i===10004&&catalogName.startsWith("Toronto St. Michael's Majors"))||
+  (i===10005&&catalogName==='SILVER STICK · Stick · 1974');
+ const name=uncertain?(i===10004?'Hockey pin · 2024':'Shark 77 · 1974'):catalogName;
+ const place=uncertain?'':[...new Set([city,country].filter(Boolean))].join(' / ');
  const cards=catalog[i]&&labels[i]===name?stories[i]:null;
  const d=document.createElement('dialog');d.id='pqStory';d.setAttribute('aria-label',name);
  d.innerHTML=`<div class="wrap">
@@ -1654,7 +1735,8 @@ window.showPinStory=function(i){
  <div class="tools"><button class="prev" aria-label="Previous slide">‹</button><button class="play"></button><button class="next" aria-label="Next slide">›</button><button class="refs" aria-expanded="false">Sources</button><button class="info">Pin details</button></div>
  <div class="links" hidden></div></div>`;
  const q=s=>d.querySelector(s), title=q('.name'), body=q('.copy div'), linkbox=q('.links'), tracks=q('.tracks');
- title.textContent=name;q('.place').textContent=place;
+ title.textContent=name.length>52?name.split(' · ')[0]:name;
+ if(title.textContent.length>35)title.style.fontSize='26px';q('.place').textContent=place;
  if(!catalog[i]&&user().bag[i]?.photo){const img=new Image();img.src=user().bag[i].photo;img.alt=name;q('.crest').replaceChildren(img)}
  const slides=cards||[['','', '']];
  q('.copy').hidden=!cards;
