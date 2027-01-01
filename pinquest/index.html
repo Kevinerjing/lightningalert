@@ -691,35 +691,29 @@
     const collectionPlaces = new Map();
     const placeKey = value => value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
     function addPlaces(province, cities) {
-      for (const city of cities) collectionPlaces.set(placeKey(city), city + ", " + province);
+      for (const city of cities) collectionPlaces.set(placeKey(city), province);
     }
-    addPlaces("Ontario", ["Ottawa","Toronto","Carleton Place","Waterloo","Sarnia","Otonabee","Smiths Falls","Pickering","Perth","Mount Brydges","Orillia","Kemptville","Clarence-Rockland","Timmins","Penetanguishene","Almonte","Kingston","London","Mississauga","Hamilton","Brampton","Markham","Oakville","Oshawa","Barrie","Burlington","Guelph","Kitchener","Windsor"]);
+    addPlaces("Ontario", ["Toronto","Carleton Place","Waterloo","Sarnia","Otonabee","Smiths Falls","Pickering","Perth","Mount Brydges","Orillia","Kemptville","Clarence-Rockland","Timmins","Penetanguishene","Almonte","Kingston","London","Mississauga","Hamilton","Brampton","Markham","Oakville","Oshawa","Barrie","Burlington","Guelph","Kitchener","Windsor"]);
     addPlaces("Québec", ["Montréal","Gatineau","Laval","Sherbrooke","Québec City","Longueuil"]);
     addPlaces("British Columbia", ["Vancouver","Victoria","Surrey","Burnaby","Kelowna"]);
     addPlaces("Alberta", ["Calgary","Edmonton"]);
     addPlaces("Manitoba", ["Winnipeg"]);
     addPlaces("Saskatchewan", ["Regina","Saskatoon"]);
     addPlaces("Nova Scotia", ["Halifax"]);
-    for (const suburb of ["kanata","nepean","leitrim","stittsville","gloucester","orleans","barrhaven","cumberland","metcalfe","ottawa west","west carleton"])
-      collectionPlaces.set(suburb,"Ottawa, Ontario");
-    // These legacy rows only record the province, but name the locality.
-    const legacyCities = new Map([[56,"Mount Brydges"],[57,"Orillia"],[70,"Kemptville"],[75,"Clarence-Rockland"],[85,"Penetanguishene"],[115,"Timmins"]]);
+    for (const suburb of ["ottawa","kanata","nepean","leitrim","stittsville","gloucester","orleans","barrhaven","cumberland","metcalfe","ottawa west","west carleton"])
+      collectionPlaces.set(suburb,"Ottawa");
     const provinceNames = new Map(Object.entries({ON:"Ontario",QC:"Québec",BC:"British Columbia",AB:"Alberta",MB:"Manitoba",SK:"Saskatchewan",NS:"Nova Scotia",NB:"New Brunswick",PE:"Prince Edward Island",NL:"Newfoundland and Labrador",YT:"Yukon",NT:"Northwest Territories",NU:"Nunavut"}));
-    function collectionArea([,city="",country=""], id) {
+    function collectionArea([,city="",country=""]) {
       const nation = country.trim();
       if (placeKey(nation)!=="canada")
         return /^(?:u\.?s\.?(?:a\.?)?|united states(?: of america)?)$/i.test(nation) ? "United States" : nation || "Location pending";
-      const location = city.trim();
-      const key = placeKey(location);
-      if (!key || key==="canada") return "Other Canadian pins";
-      if (key==="ontario" && legacyCities.has(id)) return legacyCities.get(id)+", Ontario";
-      const region = provinceNames.get(location.toUpperCase()) || [...provinceNames.values()].find(p=>placeKey(p)===key);
-      if (region) return "Elsewhere in " + region;
-      const [town,province] = location.split(",").map(x=>x.trim());
-      const label = collectionPlaces.get(placeKey(town));
-      if (!province) return label || location;
-      const fullProvince = provinceNames.get(province.toUpperCase()) || province;
-      return label && placeKey(label.split(", ")[1])===placeKey(fullProvince) ? label : town + ", " + fullProvince;
+      const [town, province] = city.split(",").map(x => x.trim());
+      const local = collectionPlaces.get(placeKey(town));
+      const region = province || town;
+      const canonical = provinceNames.get(region.toUpperCase()) ||
+        [...provinceNames.values()].find(p => placeKey(p) === placeKey(region));
+      if (local === "Ottawa" && (!province || canonical === "Ontario")) return "Ottawa";
+      return canonical || local || "Other Canadian pins";
     }
     function collection() {
       if(!linked()) return welcome("Pin Quest","Start a new collection or log in to see your pins.");
@@ -727,11 +721,16 @@
         personal = ids().filter(i=>!catalog[i]),
         entries = pins(), groups = new Map();
       for (const id of all) {
-        const area = collectionArea(entries[id],id);
+        const area = collectionArea(entries[id]);
         if (!groups.has(area)) groups.set(area,[]);
         groups.get(area).push(id);
       }
-      const rank = area => area==="Ottawa, Ontario" ? 0 : placeKey(entries[groups.get(area)[0]][2])!=="canada" ? 3 : /^(Elsewhere in |Other Canadian pins)/.test(area) ? 2 : 1;
+      const rank = area => {
+        if (area === "Ottawa") return 0;
+        if (area === "Ontario") return 1;
+        if (area === "Other Canadian pins") return 3;
+        return placeKey(entries[groups.get(area)[0]][2]) === "canada" ? 2 : 4;
+      };
       const areas = [...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,"en"));
       main.innerHTML =
         `<div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
@@ -747,7 +746,7 @@
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i],i) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i]) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
       if($("#collectorGallery"))loadCollectorGallery(i,$("#collectorGallery"));
     }
