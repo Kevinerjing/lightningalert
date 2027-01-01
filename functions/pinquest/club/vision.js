@@ -128,7 +128,13 @@ export async function onRequestPost({env,request}) {
     const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{
       Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
       body:JSON.stringify(makePayload(b.photo,b.ids,refs)),signal:AbortSignal.timeout(40000)});
-    if(!r.ok)return reply({error:"AI provider unavailable. Use local matching.",providerStatus:r.status},502);
+    if(!r.ok){
+      const problem=await r.json().catch(()=>null);
+      const code=problem?.error?.code;
+      // Never echo provider messages, secrets or submitted images.
+      return reply({error:"AI provider unavailable. Use local matching.",providerStatus:r.status,
+        providerCode:typeof code==="string"&&/^[a-z0-9_]{1,64}$/.test(code)?code:null},424);
+    }
     const data=await r.json(), match=parseResult(data,b.ids);
     return reply({match,model:MODEL,candidates:b.ids.length,elapsedMs:Date.now()-start,usage:usageOf(data)});
   }catch{return reply({error:"AI verification unavailable. Use local matching."},503)}
