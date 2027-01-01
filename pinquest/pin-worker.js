@@ -9,7 +9,7 @@ async function load(){
   });
   if(!res.ok) throw Error("Model unavailable");
   const session=await ort.InferenceSession.create(new Uint8Array(await res.arrayBuffer()));
-  const data=await (await fetch("./pin-v1.json")).json();
+  const data=await (await fetch("./pin-v1.json?v=c746e28")).json();
   const refs=Object.entries(data).map(([id,s])=>{
     const v=Int8Array.from(atob(s),c=>c.charCodeAt(0));
     return {id:+id,v,n:Math.hypot(...v)};
