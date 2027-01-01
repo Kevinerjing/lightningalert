@@ -1,12 +1,25 @@
-# PinQuest | Design draft
-## Mobile interaction
-Collection opens with lifetime progress and jump chips above city albums. Dimmed enamel badges reveal color on first acquisition. Tap an unlocked design for inventory and the first saved photo. Discover presents every design in color. Scan opens the rear camera or file picker. The browser decodes orientation before a quarter-turn correction and JPEG export. A local color and contrast comparison at four scales suggests three candidates. The collector confirms each match. An identical file check discourages repeat uploads but cannot establish ownership. Friends compares local albums. Trading records a pending exchange until both confirmations. Local profiles share browser access and provide no identity checks.
+# PinQuest mobile and family pilot
 
-## Device release hosting
-Serve this directory as static files at /pinquest/ or deploy it alone as Cloudflare Pages assets. Serve index.html and catalog.js together. IndexedDB keeps local albums including resized unlock images. A revision check prevents stale writes from another tab. The original prototype store remains available for migration. No build or server credentials. Test from the repository root with python3 -m http.server 8000 and visit /pinquest/. Clearing browser data removes the local collection. Use only pin photos on a trusted device. 22 entries use individual pin artwork extracted from a permission-cleared guide. Legacy entries without artwork and new local designs use temporary monograms.
+## Collection
 
-## Proposed shared service
-Keep the static shell. Add a Cloudflare Worker with authenticated sessions. D1 stores designs, geographic groups, members, guardian approvals, inventory (member, design, count, first acquisition), wishes, friendships, offers, confirmations and reports. Keep stripped, resized photos in private R2 storage with owner checks and deletion. Keep reviewed reference images separate.
-- GET /api/designs accepts search and filters. GET /api/me returns the private album. POST /api/acquisitions uses an idempotency key.
-- GET /api/compare/:friend requires mutual approval. POST /api/offers creates a proposal. POST /api/offers/:id/confirm binds a confirmation to one participant and revision. Commit transfers in one conditional transaction after rechecking stock, approval and state. Counteroffers reset confirmations.
-- Restrict chat and notifications server-side. Rate limit, allow blocking and reporting, expire invites and deny access after revocation. Review retention, abuse handling and parental controls before opening registration.
+The static entry point at /pinquest/ loads catalog.js and series2.js. The 44 catalog entries contain individual designs. Keep the guide, source photos and collector scans private. Local artwork uses SVG clipping, with a grayscale filter until acquisition. IndexedDB stores personal images and counts in a versioned album. Moving custom IDs requires migrating inventory, wishes and all pending trade references. Clearing browser storage removes the local data.
+
+The scanner compares normalized color and structure at five crop sizes and seven angles. A second photograph of each of 15 pins gave nine first choices and 12 matches among the first three during tuning. These were manually cropped examples and informed the algorithm. They cannot establish general camera accuracy. Confirm every save. Unknown photos can wait in a private review list. A duplicate file check only discourages exact repeat uploads. All inventories and exchanges are self-reported.
+
+## Family pilot setup
+
+The Pages Function in functions/pinquest/club.js handles /pinquest/club. It stays disabled unless a dedicated D1 binding named PINQUEST_DB and a private PINQUEST_PILOT secret are both present. Create an empty database for this pilot only. Generate a random 32-byte secret outside GitHub. Add both to the correct Pages environment and deploy again. Verify GET /pinquest/club returns the ready flag. Keep the pilot key with participating parents. Rotate it to close enrollment. Never publish private keys, recovery codes or cookies.
+
+Run node pinquest/tests/family.mjs with Node 24 from the repository root. This uses SQLite in memory. Before involving families, repeat the checks with synthetic accounts and separate browsers on the deployed service. Check failed invitations, concurrent confirmations, deletion, revoked sessions and the absence of images in requests.
+
+## Access and data
+
+Use a separate trusted parent browser. Friends → Family connection → Parent setup creates one animal alias and a recovery key. Store it privately. A parent can optionally import current catalog counts, wishes and up to 300 file fingerprints. New catalog scans send the design ID and file fingerprint. Photos and private designs remain on the device. Local practice albums are independent. Disconnecting leaves a local copy.
+
+Parents create one-time device or friendship codes valid for ten minutes. A second parent enters the friendship invitation and the first approves the request. Both families share inventory and wishlists with approved friends. Preset chat and broad region are optional. Reporting blocks contact and saves recent received phrases for both parents. Refresh to get updated information. Anonymous owner totals require ten participating albums and at least five owners and five nonowners per design.
+
+Sessions use a secure HTTP-only cookie for 90 days. Paired child sessions can be revoked. Parent recovery replaces the parent session. Parent deletion removes server records for that account. Local copies must be managed separately. Disappearing chat history is filtered at seven days and trimmed on subsequent sends. Reports persist until an involved account is deleted.
+
+## Operational limits
+
+A single D1 record with optimistic revision checks commits both inventory changes together. Conflicting writes require refreshing. Each replacement offer gets a new ID. Transfers always retain the last copy. Limits include 50 accounts, 1,500 fingerprints per account and 800,000 serialized characters for the pilot. Monitor capacity. Before public rollout, isolate the app origin, normalize storage, add service-level rate limits, verify guardian consent and review retention, moderation and recovery. No public child directory, precise locations, open messaging or real-world verification.
