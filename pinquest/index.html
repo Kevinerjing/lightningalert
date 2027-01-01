@@ -678,6 +678,8 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./series5.js?v=841afce3f"></script>
   <script src="./catalog-20270101-1.js"></script>
   <script src="./catalog-20270101-2.js?v=2"></script>
+  <link rel="stylesheet" href="./passport.css">
+  <script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js"></script>
   <script src="./discover-story.js?v=profiles3"></script>
   <script>
     const $ = (s) => document.querySelector(s),
@@ -896,6 +898,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function collection() {
       if(!linked()) return welcome("Pin Quest","Start a collection or log in to explore your pins and add private stories.");
+      if(Passport.active)return Passport.render();
       const all = Object.keys(catalog).map(Number),
         personal = ids().filter(i=>!catalog[i]),
         entries = pins(), groups = new Map();
@@ -912,7 +915,7 @@ body:has(#unlock[open]) {overflow:hidden}
       };
       const areas = [...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,"en"));
       main.innerHTML =
-        `<div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
+        `${Passport.tabs()}<div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
         areas
           .map((a, j) => {
             const l = groups.get(a);
@@ -1017,6 +1020,7 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         modal.querySelector("h2").after(block);
       }
+      modal.querySelector("h2").insertAdjacentHTML("afterend",Passport.preview(i));
       const estimate=ratingEstimate(i);
       if(estimate||rarity(i)==="Unknown"){
         const p=document.createElement("p");
@@ -1231,9 +1235,10 @@ body:has(#unlock[open]) {overflow:hidden}
       dialog.oncancel=e=>{e.preventDefault();closeUnlock()};
       dialog.showModal();
       dialog.scrollTop=0;
-      if(!previous)playUnlock(level<0?"Common":tier,dialog);
+      if(!previous){playUnlock(level<0?"Common":tier,dialog);Passport.unlock(dialog,i)}
     }
     function closeUnlock(){
+      Passport.cancel();
       try{chime?.stop()}catch{}
       chime=null;
       $("#unlock").close();
@@ -2405,7 +2410,7 @@ body:has(#unlock[open]) {overflow:hidden}
           if(!/^1\d{4}$/.test(id)||!Array.isArray(v)||v.length!==7)continue;
           if(!catalog[id]){catalog[id]=v;changed=true;}
         }
-        window.applyPinProfiles?.(catalog,pinDetails);
+        applyLocations(data,catalog,pinDetails);
         for(const [id,v] of Object.entries(pinDetails)){
           const row=catalog[id];if(!row)continue;
           if(row[0]!==v.name||row[1]!==v.city||row[2]!==v.country){
@@ -2522,7 +2527,7 @@ body:has(#unlock[open]) {overflow:hidden}
       run(async()=>{
         const d=await config();
         openPanel("My profile",`<p>${club.icon} ${club.name} · ${Object.keys(club.bag).length} designs · ${club.w.length} wishes</p>
-        <label>Avatar<select id=icon>${optionsFor(d.icons,club.icon)}</select></label>
+        ${Passport.preview()}<label>Avatar<select id=icon>${optionsFor(d.icons,club.icon)}</select></label>
         <label>City shown on your profile<select id=cityChoice>${optionsFor(d.cities,club.city,"Hidden")}</select></label>
         <p>Choose Hidden to keep your city private. No GPS or street addresses.</p>
         <label><input id=discoverable type=checkbox ${club.discover?"checked":""}> Let players find my exact username</label>
@@ -2911,7 +2916,7 @@ body:has(#unlock[open]) {overflow:hidden}
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<h2>${esc(user().name)}</h2>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
       modal.showModal();
     }
     function missing(p) {
@@ -3001,7 +3006,7 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       if(p.id!==selectedPeer)return;
       const pins=remoteIds().filter(i=>p.bag[i]);
-      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>
+      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>${Passport.preview(null,p)}
       ${pins.length?`<details><summary>View collection (${pins.length})</summary>${grid(pins,true,p)}</details>`:"<p>No pins yet.</p>"}
  <p>${p.region || ""}</p>${p.freeChat?`<button class="cta full" onclick="openFriendChat()">Chat with ${esc(p.name)}</button>`:""}<div id=bundle></div>
  <details class="box chat" ${p.freeChat?"hidden":""}><summary>Messages</summary>${
@@ -3175,6 +3180,7 @@ body:has(#unlock[open]) {overflow:hidden}
       "M3 7h18l-5-5M21 17H3l5 5",
     ];
     function go(n, i) {
+      if(i!=="passport")Passport.reset();
       stopRecognition();
       ++ranking; cancelAuto();
       if (n !== 0 && undo) {

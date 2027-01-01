@@ -1,0 +1,50 @@
+.ppTabs{display:flex;margin:8px 0 16px;background:#edf4f8;border-radius:18px;padding:4px;gap:4px}
+.ppTabs button{flex:1;background:transparent;color:#365572;border:none;min-height:40px;border-radius:14px}
+.ppTabs button[aria-pressed=true]{background:white;color:#075c95;box-shadow:0 2px 6px #0c47891c}
+#pp{color:#112f4c}
+#pp h1{margin:2px 0 12px;font-size:29px}
+#pp small{color:#1075a5;font-weight:850;letter-spacing:2px}
+#pp p{font-size:13px;color:#4a6378;line-height:1.5}
+.ppStats{display:flex;text-align:center;justify-content:space-around;font-size:12px;color:#496683;margin:12px 0 16px}
+.ppStats b{display:block;color:#073356;font-size:24px}
+#ppMap,.ppMini{background:radial-gradient(ellipse at 45% 35%,white,#d6f2ff);border-radius:18px}
+#ppMap{position:relative;overflow:hidden;touch-action:none;height:clamp(280px,40svh,430px);border:1px solid #cee6f3;isolation:isolate}
+#ppMap.expanded{position:fixed;inset:0;z-index:9999;height:100dvh;border-radius:0}
+#ppWorld,#ppMarks{position:absolute;inset:0;width:100%;height:100%}
+#ppWorld path{vector-effect:non-scaling-stroke;stroke:#fff;stroke-width:.65px}
+#ppWorld:not(.local) [data-zone*="-"]{display:none}
+#ppMarks{pointer-events:none}
+#ppTools{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));display:grid;gap:5px}
+#ppTools button,.ppMark{padding:0;margin:0;min-height:36px;min-width:36px;background:white;border:0;border-radius:12px;box-shadow:0 2px 8px #27557d2b;color:#123a57;font-size:21px}
+.ppMark,.ppMark:active{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);font-size:13px;background:#07568a;color:white;border-radius:100px;padding:3px;border:2px solid white;white-space:nowrap}
+.ppMark svg{width:35px;height:35px;display:block}
+.ppMark.cold{background:#536878}
+.ppMark.cold svg,.ppLocked svg{filter:brightness(0) opacity(.48)}
+.ppMark.wished{border-color:#ab52f6}
+.ppMark.gold{box-shadow:0 0 0 3px #ffc24b,0 0 15px #ffa800}
+.ppCredit{position:absolute;bottom:7px;left:12px;font-size:10px;color:#466d84;pointer-events:none}
+#ppCountries{display:flex;gap:6px;flex-wrap:wrap}
+#ppCountries button,.ppFar{background:#ecf7ff;border:0;color:#10486d;font-size:13px;padding:10px 12px}
+.ppGoal{font-size:14px;margin:14px 0}
+.ppGoal b{float:right}
+.ppGoal progress{display:block;width:100%;height:10px;accent-color:#1484b6;margin-top:4px}
+.ppFar{width:100%;line-height:1.6}
+button.ppPreview{display:flex;align-items:center;text-align:left;gap:12px;margin:12px 0;padding:10px;background:#eff8ff;color:#135782;width:100%;line-height:1.55;border:0}
+.ppPreview svg.ppMini{width:38%;max-width:160px;height:auto;margin:0;flex:none}
+#unlock .ppFlight{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:white;line-height:1.2;z-index:4}
+#unlock .ppFlight svg.ppMini{width:100%;height:auto;margin:0 auto 10px;display:block}
+.ppArc{stroke-dasharray:380;animation:ppTravel 1.6s ease-out both}
+.ppPulse{transform-box:fill-box;transform-origin:center;animation:ppPop 1s ease-in-out 2}
+@keyframes ppTravel{from{stroke-dashoffset:380}to{stroke-dashoffset:0}}
+@keyframes ppPop{50%{transform:scale(1.8)}}
+@media(prefers-reduced-motion:reduce){.ppPulse,.ppArc{animation:none}}
+#ppWorld,.ppMini,button.ppMark svg{max-width:none;max-height:none;filter:none;margin:0}
+#unlock .ppFlight svg.ppMini{max-width:255px}
+#unlock .ok+.ok{background:transparent;color:white;margin-top:4px}
+#ppMap{height:clamp(244px,65vw,370px);background:linear-gradient(165deg,#e9f8ff,#cdefff)}
+#ppWorld path{stroke:#b3cbda;stroke-width:.55px}
+#ppWorld path[fill="#67c8f3"]{stroke:#3a98c1}
+#ppList{scroll-margin-top:60px}
+.ppMark.gold{animation:ppGold 2s infinite alternate}
+@keyframes ppGold{to{box-shadow:0 0 0 2px #ffc24b,0 0 4px #ffac12}}
+@media(prefers-reduced-motion:reduce){.ppMark.gold{animation:none}}

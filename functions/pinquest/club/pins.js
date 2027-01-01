@@ -20,7 +20,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <main><div class="row" style="justify-content:space-between;margin-bottom:12px"><h1>Manage pins</h1><button class="primary" id="add" disabled>＋ Add pin</button></div><p id="error" role="alert"></p><div class="layout"><aside>
 <input type="search" id="search" placeholder="Search by ID, name, city or event" aria-label="Search pins">
 <div class="filters"><button data-mode="all"></button><button data-mode="needs"></button><button data-mode="story"></button><button data-mode="unassigned"></button><button data-mode="both"></button></div>
-<details id="extra"><summary>More filters</summary><div class="filters"><button data-mode="none"></button><button data-mode="shared"></button><button data-mode="automatic"></button><button data-mode="unknown"></button><button data-mode="location"></button><button data-mode="identity"></button><button data-mode="city"></button><button data-mode="year"></button><button data-mode="event"></button><button data-mode="source"></button><button data-mode="edited"></button></div>
+<details id="extra"><summary>More filters</summary><div class="filters"><button data-mode="none"></button><button data-mode="shared"></button><button data-mode="automatic"></button><button data-mode="unknown"></button><button data-mode="location"></button><button data-mode="identity"></button><button data-mode="unmapped"></button><button data-mode="city"></button><button data-mode="year"></button><button data-mode="event"></button><button data-mode="source"></button><button data-mode="edited"></button></div>
 <p>Needs review includes missing countries, flagged names, missing or shared stories, and rarity without a manual rating. City, source, year and event are separate checks.</p>
 <p>Story + rarity missing means no individual story and no manual rating. Counts follow your search.</p></details>
 <p id="count" role="status">Loading pins…</p><div id="list"></div></aside>
@@ -44,6 +44,10 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <div class="grid">
 <label class="wide">Pin name &amp; edition<input required id="name" maxlength="90"></label>
 <label>City / province<input id="city" maxlength="60" placeholder="Ottawa"></label>
+<label>Province / state code<input id="region" maxlength="40" placeholder="ON"></label>
+<label>City latitude<input id="lat" maxlength="14" placeholder="45.42"></label>
+<label>City longitude<input id="lng" maxlength="14" placeholder="-75.70"></label>
+<p>Public city centres only. Leave coordinates blank if uncertain. <a id="geoRef" target="_blank" rel="noopener noreferrer" hidden>Location source</a></p>
 <label>Country<input id="country" maxlength="60" placeholder="Canada"></label>
 <label>Season or year<input id="year" maxlength="15" placeholder="2026–27"></label>
 <label>Rarity<select id="tier"><option value="Default">Use estimate if available</option><option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Insane</option><option>Legendary</option><option>Mythic</option><option>Godly</option></select></label>
@@ -62,10 +66,10 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/series5.js?v=841afce3f"></script>
   <script src="/pinquest/catalog-20270101-1.js"></script>
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
-<script src="/pinquest/discover-story.js?v=profiles3"></script>
+<script src="/pinquest/locations.js"></script><script src="/pinquest/discover-story.js?v=profiles3"></script>
 <script>
-const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source'];
-const labels=['Name','City','Country','Year','Event','Description','Source'];
+const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source','region','lat','lng'];
+const labels=['Name','City','Country','Year','Event','Description','Source','Region','Latitude','Longitude'];
 let info={},ratings={},mode='all',selected=null,baseline='',saving=false,ticket=0;
 const read=()=>Object.fromEntries(fields.map(k=>[k,el(k).value.trim()]));
 const snapshot=()=>JSON.stringify([read(),el('tier').value]);
@@ -80,7 +84,7 @@ async function post(action,args){
  const data=await res.json();if(!res.ok)throw Error(data.error||'Request failed');return data;
 }
 let audit={};
-const auditFilters={all:'All',needs:'Needs review',story:'No individual story',none:'No story',shared:'Shared only',unassigned:'No manual rarity',automatic:'Estimated rarity',unknown:'Unknown rarity',both:'Story + rarity missing',location:'Missing country',identity:'Check name',city:'Missing city',source:'Missing source',year:'Missing year',event:'Missing event',edited:'Edited'};
+const auditFilters={all:'All',needs:'Needs review',story:'No individual story',none:'No story',shared:'Shared only',unassigned:'No manual rarity',automatic:'Estimated rarity',unknown:'Unknown rarity',both:'Story + rarity missing',unmapped:'No city marker',location:'Missing country',identity:'Check name',city:'Missing city',source:'Missing source',year:'Missing year',event:'Missing event',edited:'Edited'};
 function pinValues(id){
  const [name,city,country]=catalog[id];
  return {name,city,country,...([26,28,30,37,39].includes(+id)?{event:"Bell Capital Cup",year:({"30":"2026–27","39":"2022"})[id]||""}:{}),...info[id]};
@@ -88,7 +92,7 @@ function pinValues(id){
 function auditCatalog(){
  audit=window.pinAudit(catalog,info,ratings);
  for(const [id,r] of Object.entries(audit)){
-  const v=pinValues(id);r.year=!v.year;r.event=!v.event;r.all=true;
+  const v=pinValues(id);r.unmapped=!v.lat||!v.lng;r.year=!v.year;r.event=!v.event;r.all=true;
  }
 }
 function auditText(id){
@@ -113,6 +117,7 @@ function show(id){
  const v=pinValues(id);displayAudit(id);
  el('photo').src='data:image/jpeg;base64,'+catalog[id][6];el('photo').alt=name;
  el('number').textContent='PIN #'+id;el('title').textContent=name;
+ el('geoRef').hidden=!v.geoSource;if(v.geoSource)el('geoRef').href=v.geoSource;
  el('place').textContent=[city,country].filter(Boolean).join(' · ')||'Location pending';
  fields.forEach(k=>el(k).value=v[k]||'');el('tier').value=ratings[id]||'Default';
  el('edit').hidden=false;el('research').open=false;el('hint').value='';el('draft').replaceChildren();
@@ -220,9 +225,10 @@ function startAdd(){
  if(saving||dirty()&&!confirm('Discard unsaved changes?'))return;
  el('pinAuditPanel').hidden=true;selected='new';loadToken++;original=null;outline=[];
  el('edit').hidden=false;el('upload').hidden=false;el('tools').hidden=true;el('hint').value='';el('file').value='';
- el('number').textContent='NEW DESIGN';el('title').textContent='Add a pin';el('place').textContent='One collectible per photo';
+ el('number').textContent='NEW DESIGN';el('title').textContent='Add a pin';
+ el('place').textContent='One collectible per photo';
  el('save').textContent='Publish pin';el('reset').textContent='Cancel';el('research').open=false;el('cropNote').textContent='';
- fields.forEach(k=>el(k).value='');el('tier').value='Default';baseline=snapshot();clearPreview();
+ el('geoRef').hidden=true;fields.forEach(k=>el(k).value='');el('tier').value='Default';baseline=snapshot();clearPreview();
  for(const item of el('list').children)item.setAttribute('aria-current','false');
  el('edit').scrollIntoView({block:'start'});
 }
@@ -375,7 +381,7 @@ el('edit').onsubmit=async e=>{
  try{
   const r=await fetch(api,{cache:'no-store'});if(!r.ok)throw Error();
   const data=await r.json();Object.assign(catalog,data.designs);info=data.info||{};ratings=data.rarities||{};
-  window.applyPinProfiles(catalog,info);
+  applyLocations(data,catalog,info);
   for(const [id,v] of Object.entries(info))if(catalog[id])catalog[id].splice(0,3,v.name,v.city,v.country);
   auditCatalog();el('add').disabled=false;render();
  }catch{el('count').textContent='';el('error').textContent='Could not load the catalog. Reload to try again.'}
