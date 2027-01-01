@@ -508,6 +508,9 @@
       font-size: 14px;
     }
   #scanHelp summary{cursor:pointer;padding:10px 0;font-weight:600}
+  .scanHint{font-size:13px;margin:4px 0 8px;color:var(--muted)}
+  #scanHelp{margin-top:4px}
+  #aiCheck small{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
     #live[hidden],#openCamera[hidden],#photoOptions[hidden],#scanIntro[hidden],#fallback[hidden]{display:none!important}
     #live video{display:block;object-fit:contain;max-height:min(42vh,calc(100dvh - 260px))!important}
     #live:not([hidden]){display:grid;gap:8px;scroll-margin-bottom:120px}
@@ -836,6 +839,7 @@
       im.src = entry.photo;
       im.onload = () => {
         if (page !== 2 || user().pending?.[index] !== entry) return;
+        cameraPhoto=false;
         imageSource = im;
         turns = 0;
         resetCrop();
@@ -887,32 +891,43 @@
         if (added) save();
         go(2);
         const remaining = files.length - added - duplicates - unreadable;
+        $("#scanHelp").open=true;
         $("#batchStatus").textContent = added + " saved for review · " + duplicates +
           " duplicates · " + unreadable + " unreadable" +
           (remaining ? " · Queue full. " + remaining + " not imported." : "");
       });
     }
+    function scanPreference(key) {
+      try{return localStorage.getItem("pq-scan-"+key)!=="off"}catch{return true}
+    }
+    function setScanPreference(key,on) {
+      try{localStorage.setItem("pq-scan-"+key,on?"on":"off")}catch{}
+      if(key==="ai"){
+        const hint=$("#aiPrivacy");
+        if(hint)hint.textContent=on?"AI scans send the pin photo to OpenAI.":"Local recognition only.";
+        if(!on){++ranking;pendingPin?.(null);cancelAuto();}
+      }
+    }
     function scan(i) {
-      autoVisionPhoto=undefined;
+      autoVisionPhoto=undefined;cameraPhoto=false;
       if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
       photo = "";
       imageSource = null;
-      main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><div id=scanIntro>
- <p>Center one pin. Keep faces and personal details out.</p>
- <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
- <label><input id=aiOpt type=checkbox> Verify scans with AI (sends the cropped pin to OpenAI)</label>
- <small>Keep people and personal details out of the photo. You can also choose AI verification after a scan.</small>
- <details id=scanHelp><summary>Photo tips &amp; privacy</summary>
- <p>Fill the frame with one pin. Use even light and hold still to avoid blur and glare.</p>
- <p>With auto-unlock on, two strong matches start a 3-second preview. Library photos and extra copies always need confirmation.</p>
- <p>Original photos stay on this device. Unrecognized thumbnails are saved for private admin review and scanner training. Unreviewed images expire after 30 days.</p></details>
- <p style="font-size:13px">Unmatched scans and “No match” reports automatically share a cropped thumbnail for review.</p>
+      main.innerHTML = `<h1>Collect a pin</h1><div id=scanIntro>
+ <p class="scanHint">Center one pin. Keep people out of the photo.</p>
+ <p class="scanHint" id=aiPrivacy>${scanPreference("ai")?"AI scans send the pin photo to OpenAI.":"Local recognition only."}</p>
  </div>
  <button id=openCamera class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
  <div id=photoOptions><button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
+ <details id=scanHelp><summary>Scan settings &amp; privacy</summary>
+ <label><input id=aiOpt type=checkbox ${scanPreference("ai")?"checked":""} onchange="setScanPreference('ai',this.checked)"> AI recognition</label>
+ <label><input id=fast type=checkbox ${scanPreference("auto")?"checked":""} onchange="setScanPreference('auto',this.checked);cancelAuto()"> Auto-unlock new pins</label>
+ <p>AI compares your pin photo with catalog designs using OpenAI. Keep faces and personal details out. Turn AI off for local recognition only.</p>
+ <p>Camera photos with a confident AI match auto-unlock new pins. Local-only scans, library photos, saved photos and extra copies require confirmation. You can cancel or undo an automatic unlock.</p>
+ <p>Collection photos stay on this device. Unmatched local scans and “No match” reports may share a small thumbnail for private admin review and training. Unreviewed images expire after 30 days.</p>
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
- <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p></div>
+ <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p></details></div>
  <div id=autoNotice role=status></div><div id=preview></div><div id=step hidden>
  <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
  <details><summary>Crop around one pin</summary>
@@ -1272,7 +1287,7 @@
       }
       return ids;
     }
-    let autoVisionPhoto;
+    let autoVisionPhoto,cameraPhoto=false;
     function visionUI(canvas,matches,deep,ticket) {
       let ids=visionCandidates(matches,deep);
       const box=$("#aiCheck");
@@ -1280,14 +1295,14 @@
       box.replaceChildren();
       const button=document.createElement("button"),note=document.createElement("small");
       button.type="button";button.className="full";button.textContent="Verify with AI";
-      note.textContent="Sends the cropped pin to OpenAI for comparison. No automatic collection save.";
+      note.textContent="Compare this pin with the catalog using AI.";
       box.append(button,note);
-      const runVision=async(currentTicket)=>{
+      const runVision=async(currentTicket,automatic=false)=>{
         const panel=$("#suggest"),design=$("#design");
         const initial=design.value;
         const current=()=>ranking===currentTicket&&box.isConnected&&!document.hidden&&design.value===initial&&!$("#lookup").value&&!$("#manualScan").open;
         if(!current())return false;
-        cancelAuto();button.disabled=true;note.textContent="Checking up to "+ids.length+" pin designs with AI…";
+        cancelAuto();button.disabled=true;button.hidden=true;note.textContent="Identifying your pin…";
         try{
           const thumb=document.createElement("canvas"),scale=Math.min(1,768/Math.max(canvas.width,canvas.height));
           thumb.width=Math.max(1,Math.round(canvas.width*scale));thumb.height=Math.max(1,Math.round(canvas.height*scale));
@@ -1303,13 +1318,16 @@
             panel.textContent="No confident catalog match. Try a clearer photo or search manually.";
           }else{
             design.value=String(result.match);design.dataset.auto="1";updateMatch();
-            panel.innerHTML='<small>AI match · review before saving</small><div class=card>'+badge(result.match)+'<span>'+titleOf(result.match)+'</span></div>';
-            noMatch(panel,canvas,[result.match],true);
+            const id=result.match;
+            const canUnlock=automatic&&cameraPhoto&&$("#fast").checked&&$("#aiOpt").checked&&!count(id)&&photo&&!user().used?.includes(fingerprint);
+            panel.innerHTML='<small>'+(canUnlock?"Pin found!":count(id)?"Already collected · confirm extra copies":"AI match · review before saving")+'</small><div class=card>'+badge(id)+'<span>'+titleOf(id)+'</span></div>';
+            noMatch(panel,canvas,[id],true);
+            if(canUnlock) scheduleAIUnlock(id,currentTicket,panel);
           }
           note.textContent="AI checked "+result.candidates+" designs in "+(result.elapsedMs/1000).toFixed(1)+" s.";
           button.hidden=true;
           return true;
-        }catch(error){if(current())note.textContent=(error.message||"AI unavailable.")+" Local matching is still available.";return false}
+        }catch(error){if(current()){button.hidden=false;note.textContent=(error.message||"AI unavailable.")+" Local matching is still available.";}return false}
         finally{button.disabled=false}
       };
       button.onclick=async()=>{if(!confirm("Send this cropped pin photo to OpenAI for identification?"))return;
@@ -1323,7 +1341,20 @@
           ids=visionCandidates(matches,deep);button.disabled=false;
         }
         runVision(next)};
-      return ()=>runVision(ticket);
+      return ()=>runVision(ticket,true);
+    }
+    function scheduleAIUnlock(id,ticket,panel) {
+      const file=fingerprint, image=photo, account=user().account, notice=$("#autoNotice");
+      if(!notice)return;
+      notice.innerHTML='<section class=box><b>Unlocking '+titleOf(id)+'…</b> <button type="button" onclick="cancelAuto()">Cancel</button></section>';
+      notice.scrollIntoView({block:"nearest"});
+      autoTimer=setTimeout(()=>{
+        if(ticket===ranking&&panel.isConnected&&!document.hidden&&!busy&&!modal.open&&cameraPhoto&&
+           user().account===account&&file===fingerprint&&image===photo&&$("#fast").checked&&$("#aiOpt").checked&&
+           !$("#manualScan").open&&!$("#lookup").value&&$("#design").value===String(id)&&!count(id)&&!user().used?.includes(file))
+          add(true);
+        cancelAuto();
+      },2000);
     }
     async function suggest(canvas, earlier) {
       const panel = $("#suggest"),
@@ -1377,7 +1408,7 @@
         if(ticket===ranking&&panel.isConnected)secondLook(panel,canvas,[],ticket);
         return;
       }
-      if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent && !($("#fast").checked && earlier)){
+      if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent){
         $("#design").dataset.auto="1"; $("#design").value=best.id;
         updateMatch();
         panel.textContent="Best match · "+titleOf(best.id);noMatch(panel,canvas,[best.id]);
@@ -1387,23 +1418,7 @@
       panel.innerHTML="<small>Tap your pin if it matches</small><div class=grid>"+picks.map(({id})=>
         `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pins()[id][0])}</span></button>`).join("")+"</div>";
       noMatch(panel,canvas,picks.map(p=>p.id));
-      if($("#aiOpt").checked || !earlier || !$("#fast").checked || $("#lighting").textContent ||
-          !clearFrame(canvas) || !clearFrame(earlier)) return;
-      const first=await rank(earlier);
-      const id=matches[0].id, file=fingerprint;
-      if(ticket!==ranking || !panel.isConnected || !$("#fast").checked || document.hidden ||
-         $("#design").value || $("#lookup").value || user().bag[id] || $("#manualScan").open || !strongPair(first,matches)) return;
-      $("#design").dataset.auto="1"; $("#design").value=id;
-      updateMatch();
-      const notice=$("#autoNotice");
-      notice.innerHTML=`<section class=box><b>Unlocking ${titleOf(id)} in 3 seconds</b>
-        <button class=full onclick="cancelAuto()">Cancel automatic save</button></section>`;
-      notice.scrollIntoView({block:"nearest"});
-      autoTimer=setTimeout(()=>{
-        if(ticket===ranking && panel.isConnected && !document.hidden && !busy && !modal.open &&
-          fingerprint===file && photo && $("#fast").checked && $("#design").value===id && !user().bag[id]) add(true);
-        cancelAuto();
-      },3000);
+
     }
     function choose(id) {
       $("#lookup").value = "";
@@ -1464,17 +1479,7 @@
     async function snap() {
       const v = $("video");
       if (!v.videoWidth) return;
-      let earlier;
-      const active=stream, seq=++epoch;
-      if($("#fast").checked && !$("#design").value){
-        const time=v.currentTime;
-        const frame=document.createElement("canvas");
-        frame.width=v.videoWidth; frame.height=v.videoHeight;
-        frame.getContext("2d").drawImage(v,0,0);
-        await new Promise(done=>setTimeout(done,270));
-        if(!v.isConnected || !stream || stream!==active || seq!==epoch || document.hidden) return;
-        if(v.currentTime>time && v.videoWidth===frame.width && v.videoHeight===frame.height) earlier=frame;
-      }
+      const seq=++epoch;
       const c = document.createElement("canvas");
       c.width = v.videoWidth;
       c.height = v.videoHeight;
@@ -1483,7 +1488,7 @@
       const el = $("#camera");
       c.toBlob(
         (blob) => {
-          if (blob && el.isConnected && seq===epoch) readPhoto(el, blob, earlier);
+          if (blob && el.isConnected && seq===epoch) readPhoto(el, blob);
         },
         "image/jpeg",
         0.93,
@@ -1544,6 +1549,9 @@
       const ticket = ++epoch;
       el.value = "";
       $("#step").hidden = true;
+      cameraPhoto=el.id==="camera";
+      $("#design").value="";delete $("#design").dataset.auto;
+      $("#lookup").value="";$("#manualScan").open=false;$("#results").replaceChildren();
       photo = "";
       $("#preview").textContent = "Reading photo…";
       const url = URL.createObjectURL(f);
@@ -1640,7 +1648,7 @@
           imageSource = null;
           go(0);
           undo = {u:user(), i, prior, pending, file:fingerprint, online:true, rev:state.rev};
-          notify("Collected " + pins()[i][0]);
+          notify((automatic?"Unlocked ":"Collected ") + pins()[i][0]);
           showUndo();
         });
       clearPending(fingerprint);
@@ -2303,4 +2311,5 @@
     };
   </script>
 </html>
+
 
