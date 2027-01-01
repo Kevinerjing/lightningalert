@@ -374,6 +374,16 @@ async function act(s, b, auth, pilot) {
     delete s.sessions[auth];
     return {};
   }
+  if (a === "quantity") {
+    check(valid(b.pin) && u.bag[b.pin]>0 && b.previous===u.bag[b.pin],"Collection changed. Refresh and try again.");
+    check(Number.isSafeInteger(b.total) && b.total>=1 && b.total<=b.previous+1500,"Invalid quantity.");
+    u.bag[b.pin]=b.total;
+    if(u.lastScan?.pin===b.pin) delete u.lastScan;
+    for(const offer of s.offers)
+      if(offer.status==="Pending" && offer.pair.includes(id) && offer.items[offer.pair.indexOf(id)].includes(b.pin) && b.total<2)
+        offer.status="Expired";
+    return {};
+  }
   if (a === "scan") {
     check(
       valid(b.pin) && typeof b.file === "string" && /^\d+-\d+$/.test(b.file),
