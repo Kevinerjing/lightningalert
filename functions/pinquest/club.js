@@ -385,16 +385,20 @@ async function act(s, b, auth, pilot) {
     {
       check(!b.automatic || !u.bag[b.pin], "Already collected. Confirm extra copies manually.");
       check(u.seen.length < 1500, "Album full.");
-      u.lastScan = { file:b.file, pin:b.pin, until:t+30000, count:u.bag[b.pin] || 0 };
+      const before=u.bag[b.pin] || 0;
+      const total=b.total===undefined ? before+1 : b.total;
+      check(b.total===undefined || b.previous===before,"Collection changed. Refresh and try again.");
+      check(Number.isSafeInteger(total) && total>before && total-before<=1500 && (!b.automatic || total===1),"Invalid quantity.");
+      u.lastScan = { total, file:b.file, pin:b.pin, until:t+30000, count:u.bag[b.pin] || 0 };
       u.seen.push(b.file);
-      u.bag[b.pin] = (u.bag[b.pin] || 0) + 1;
+      u.bag[b.pin] = total;
     }
     return {};
   }
   if (a === "undoScan") {
     const last = u.lastScan;
     check(last && last.file === b.file && last.until > t &&
-      u.bag[last.pin] === last.count + 1, "Scan changed or undo expired.");
+      u.bag[last.pin] === (last.total ?? last.count + 1), "Scan changed or undo expired.");
     if (last.count) u.bag[last.pin] = last.count;
     else delete u.bag[last.pin];
     u.seen = u.seen.filter(x => x !== last.file);

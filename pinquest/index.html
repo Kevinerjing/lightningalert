@@ -875,6 +875,7 @@
  <button onclick="resetCrop();renderPhoto()">Reset crop</button></details>
  <p role=status id=lighting></p><div id=suggest></div><details id=manualScan ontoggle="if(this.open)cancelAuto()"><summary>Search manually or add a new design</summary><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label></details>
  <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
+ <div hidden id=qtyBox><label>Total copies you own (including those already saved)<input type=number required step=1 inputmode=numeric id=qty onfocus="cancelAuto()" oninput="cancelAuto();previewQty()"></label><p role=status id=qtyHint></p></div>
  <button id=add class="cta full" onclick="add()">Save to collection</button><button class=full onclick="queuePhoto()">Save privately for later</button></div>
  ${
    user().pending?.length
@@ -905,12 +906,22 @@
             "</div>"
           : "<p>No matches. Choose New design below to save it locally.</p>";
     }
+    function previewQty(){
+      const q=$("#qty"), old=Number(q.min)-1;
+      $("#qtyHint").textContent="Already saved: "+old+(q.validity.valid ?
+        " · After saving: "+q.valueAsNumber+" · Extras: "+(q.valueAsNumber-1) :
+        " · Enter a whole number from "+q.min+" to "+q.max+".");
+    }
     function updateMatch() {
       cancelAuto();
       let id = $("#design").value;
       $("#fields").hidden = id !== "new";
       $("#match").innerHTML = id && id !== "new" ? badge(+id) : "";
       $("#add").disabled = !id;
+      $("#qtyBox").hidden=!id;
+      const q=$("#qty"), old=count(id);
+      q.min=old+1; q.max=old+1500; q.value=old+1;
+      previewQty();
     }
     // Match the interior of each pin, retaining aspect ratio and ignoring the surrounding fabric.
     function pixels(im,w,h){
@@ -1474,6 +1485,10 @@
       if (!photo) return;
       let i = $("#design").value;
       if (!i) return notify("Choose a design first");
+      const q=$("#qty"), previous=count(i);
+      if(!automatic && !q.reportValidity())return;
+      if(previous!==Number(q.min)-1){updateMatch();return notify("Collection changed. Check the total again.");}
+      const total=automatic?1:q.valueAsNumber;
       if (i === "new") {
         const n = $("#pin").value.trim(),
           a = $("#country").value.trim(),
@@ -1495,7 +1510,7 @@
         return run(async () => {
           const prior = user().bag[i] && {...user().bag[i]};
           const pending = user().pending?.find(x => x.file === fingerprint);
-          await api("scan", { pin: i, file: fingerprint, automatic });
+          await api("scan", { pin: i, file: fingerprint, automatic, previous, total });
           const data = await api("view");
           clearPending(fingerprint);
           (user().used ??= []).push(fingerprint);
@@ -1518,7 +1533,7 @@
         custom: $("#design").value === "new",
         rev: (state.rev || 0) + 1,
       };
-      change(i, 1, photo);
+      change(i, total-previous, photo);
       photo = "";
       imageSource = null;
       go(0);
