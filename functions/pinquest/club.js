@@ -315,8 +315,15 @@ async function act(s, b, auth, pilot, approved) {
         match:!!(p.listed && p.w.some(i=>u.bag[i]>0) && u.w.some(i=>p.bag[i]>0))}))
       .sort((x,y)=>Number(!!u.city && y.city===u.city)-Number(!!u.city && x.city===u.city) || Number(y.match)-Number(x.match) || (y.extras||0)-(x.extras||0));
     if(browse){
-      results.sort((x,y)=>x.name.localeCompare(y.name,"en",{sensitivity:"base"}));
-      return {results:results.slice(offset,offset+20),more:offset+20<results.length};
+      // Ordering and filters only narrow the shared profiles visible above.
+      const groups=b.groups??[];
+      check(Array.isArray(groups)&&groups.length<=10&&groups.every(group=>Array.isArray(group)&&group.every(Number.isSafeInteger)));
+      const ranks=new Map();
+      groups.forEach((group,index)=>group.forEach(pin=>ranks.set(pin,index+1)));
+      const rank=p=>p.pins.reduce((best,pin)=>Math.max(best,ranks.get(pin)||0),0);
+      const scored=results.map(p=>({p,rank:rank(p)})).filter(x=>!groups.length||x.rank);
+      scored.sort((x,y)=>y.rank-x.rank||y.p.total-x.p.total||x.p.name.localeCompare(y.p.name,"en",{sensitivity:"base"}));
+      return {results:scored.slice(offset,offset+20).map(x=>x.p),more:offset+20<scored.length};
     }
     return {results};
   }
