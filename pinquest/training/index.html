@@ -11,10 +11,10 @@ body{font:16px/1.45 system-ui;color:#142e44;max-width:650px;margin:auto;padding:
 <h2>2 · Show different angles</h2><p>One pin per photo. Try straight on, slightly tilted and on a different background. Keep faces, names and addresses out.</p>
 <input hidden type=file id=cam accept="image/*" capture=environment><input hidden type=file id=library accept="image/*" multiple>
 <button id=take>Take photo</button> <button id=pick>Choose photos</button><p id=hint>Up to 10 at a time. Tap a preview to remove it.</p><div id=photos></div>
-<label><input type=checkbox id=allow> I have a parent’s permission to share these pin photos privately for review and scanner training.</label>
+<label><input type=checkbox id=allow> I have a parent’s permission to share these pin photos privately for scanner training.</label>
 <small>Only resized pixels are sent. Pending photos expire after 30 days. You can remove submissions below.</small>
-<section><button disabled class=green id=send>Upload for review</button><div id=status role=status></div></section>
-<h2>Submissions</h2><div id=history></div></fieldset>
+<section><button disabled class=green id=send>Save samples</button><div id=status role=status></div></section>
+<h2>Unmatched scans & samples <span id=misses></span></h2><div id=history></div></fieldset>
 <script src="../catalog.js"></script><script src="../series2.js"></script><script src="../series3.js"></script>
 <script>
 const el=id=>document.getElementById(id),say=t=>el('status').textContent=t;
@@ -39,7 +39,7 @@ function draw(){
  el('photos').replaceChildren();
  queue.forEach((q,i)=>{let b=button('Remove '+(i+1),()=>{queue.splice(i,1);draw()});b.prepend(q.c);el('photos').append(b)});
  el('send').disabled=busy||pin===null||!queue.length||!el('allow').checked;
- el('send').textContent='Upload for review · '+queue.length;
+ el('send').textContent='Save samples · '+queue.length;
 }
 function canvas(){let c=document.createElement('canvas');c.width=c.height=192;return c}
 async function read(input){
@@ -55,15 +55,18 @@ async function read(input){
 async function list(){
  const j=await api('list');if(!Array.isArray(j.results))throw Error('Training service unavailable.');
  if(account&&account!==j.account)throw Error('Account changed. Reload this page.');
- account=j.account;el('login').hidden=true;el('form').hidden=false;el('history').replaceChildren();
+ if(!j.admin)throw Error('Admin only');el('misses').textContent=' · '+j.misses+' failed scans';account=j.account;el('login').hidden=true;el('form').hidden=false;el('history').replaceChildren();
  for(const row of j.results){
  const a=document.createElement('article'),p={key:row.key};
- a.textContent=catalog[row.pin][0]+(row.approved?' · Approved ':' · Pending ');
+ a.textContent=(catalog[row.pin]?.[0]||'Unmatched')+(row.approved?' · Approved ':' · Pending ');
  if(j.admin){
  const c=canvas(),g=c.getContext('2d'),d=g.createImageData(192,192),rgb=await api('preview',p);
  for(let i=0,k=0;i<d.data.length;i++)d.data[i]=i%4===3?255:rgb[k++];
  g.putImageData(d,0,0);a.append(c);
- if(!row.approved)a.append(button('Approve',()=>api('approve',p).then(list).catch(e=>say(e.message))));
+ const select=document.createElement('select');select.style.maxWidth='100%';select.add(new Option('Choose design…',''));
+ for(const [id,v] of Object.entries(catalog))select.add(new Option(v.slice(0,3).join(' · '),id));
+ select.value=row.pin<0?'':String(row.pin);
+ a.append(select,button('Save label',()=>select.value?api('label',{...p,pin:select.value}).then(list).catch(e=>say(e.message)):say('Choose a design first.')));
  }
  a.append(button('Remove',()=>{if(confirm('Remove this photo?'))api('remove',p).then(list).catch(e=>say(e.message))}));el('history').append(a);
  }}
@@ -74,7 +77,7 @@ el('send').onclick=async()=>{
  if(busy||el('send').disabled)return;
  busy=true;el('form').disabled=true;let n=0;
  try{while(queue.length){say('Sending photo '+(n+1)+'…');await api('upload',{pin,account,consent:'yes'},queue[0].data);queue.shift();n++}
- say(n+' submitted for review. Thank you!')}catch(e){say(n+' sent. '+e.message)}
+ say(n+' saved.')}catch(e){say(n+' sent. '+e.message)}
  finally{busy=false;el('form').disabled=false;el('allow').checked=false;draw();list().catch(e=>say(e.message))}
 };
 grid();list().catch(e=>el('login').textContent=e.message);
