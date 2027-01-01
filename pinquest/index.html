@@ -650,28 +650,67 @@ body:has(#unlock[open]) {overflow:hidden}
       filter = 0,
       photo = "",
       timer;
-    let db;
+    let db, writes = Promise.resolve(), storageFailed = false;
+    function openAlbum() {
+      return new Promise((resolve,reject)=>{
+        const req = indexedDB.open(key,1);
+        req.onupgradeneeded = () => req.result.createObjectStore("albums");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const conn = req.result;
+          conn.onclose = () => { if(db===conn) db=null; };
+          conn.onversionchange = () => { conn.close(); conn.onclose(); };
+          db=conn;
+          resolve(conn);
+        };
+      });
+    }
+    async function albumTransaction(value) {
+      for(let attempt=0;;attempt++) {
+        let conn;
+        try {
+          conn = db || await openAlbum();
+          return await new Promise((resolve,reject)=>{
+            const tx=conn.transaction("albums",value ? "readwrite" : "readonly");
+            const store=tx.objectStore("albums"), check=store.get("current");
+            let conflict=false;
+            tx.oncomplete=()=>resolve(check.result);
+            tx.onabort=()=>reject(conflict ? Error("Album changed") :
+              tx.error || new DOMException("Interrupted","AbortError"));
+            check.onsuccess=()=>{
+              if(!value) return;
+              if((check.result?.rev || 0)!==value.rev-1) {
+                conflict=true;
+                tx.abort();
+                return;
+              }
+              store.put(value,"current");
+            };
+          });
+        } catch(e) {
+          if(attempt>=2 || !["InvalidStateError","AbortError","UnknownError"].includes(e.name)) throw e;
+          if(conn) conn.close();
+          if(db===conn) db=null;
+          await new Promise(done=>setTimeout(done,80*(attempt+1)));
+        }
+      }
+    }
     function save(afterSave) {
-      const tx = db.transaction("albums", "readwrite"),
-        store = tx.objectStore("albums");
-      if (typeof afterSave === "function") tx.oncomplete = afterSave;
-      const rev = state.rev || 0;
-      state.rev = rev + 1;
-      const value = structuredClone(state),
-        check = store.get("current");
-      check.onsuccess = () => {
-        if ((check.result?.rev || 0) !== rev) {
-          tx.abort();
+      if(storageFailed) return;
+      state.rev=(state.rev || 0)+1;
+      const value=structuredClone(state);
+      // Preserve write order and revision checks while reconnecting after mobile suspension.
+      writes=writes.then(async()=>{
+        if(storageFailed) return;
+        try { await albumTransaction(value); }
+        catch {
+          storageFailed=true;
+          alert("Unable to save. Check storage or close other PinQuest tabs. Reloading the last saved album.");
+          location.reload();
           return;
         }
-        store.put(value, "current");
-      };
-      tx.onabort = () => {
-        alert(
-          "Unable to save. Check storage or close other PinQuest tabs. Reloading the last saved album.",
-        );
-        location.reload();
-      };
+        if(typeof afterSave==="function") afterSave();
+      });
     }
     function notify(s) {
       clearTimeout(timer);
@@ -2148,16 +2187,18 @@ body:has(#unlock[open]) {overflow:hidden}
         go(pendingInvite?3:0);
       });
     }
-    let roleAccount=null,roleChecked=0;
+    let roleAccount=null,roleChecked=0,roleGeneration=0,renderedAccount=null;
     function applyView(data) {
       if (data.id !== user().account)
         throw Error("Online account changed. Reconnect.");
       club = data;
       if (data.id!==roleAccount || Date.now()-roleChecked>60000) {
         roleAccount=data.id; roleChecked=Date.now();
+        const generation=++roleGeneration;
+        $("#adminNav").hidden=true;
         reviewApi("access").then(r=>{
-          if (club?.id===data.id && user().account===data.id) $("#adminNav").hidden=!r.canRate;
-        }).catch(()=>{roleChecked=0;$("#adminNav").hidden=true;});
+          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) $("#adminNav").hidden=!r.canRate;
+        }).catch(()=>{if(generation!==roleGeneration)return;roleChecked=0;$("#adminNav").hidden=true;});
       }
       user().name=data.name;
       user().avatar=data.icon||"🏒";
@@ -2528,8 +2569,9 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       stopCamera();
       if (!linked() || roleAccount!==user().account || club?.id!==roleAccount) {
-        $("#adminNav").hidden=true; roleAccount=null;
+        $("#adminNav").hidden=true; roleAccount=null; ++roleGeneration;
       }
+      renderedAccount=linked()?user().account:null;
       $("#account").disabled = false;
       page = n;
       $("#account").textContent = linked() ? user().avatar + " " + user().name + " ▾" : "Log in";
@@ -2594,19 +2636,14 @@ body:has(#unlock[open]) {overflow:hidden}
       } finally { polling = false; }
     }
     setInterval(pollFriends, 15000);
-    const request = indexedDB.open(key, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("albums");
-    request.onerror = () =>
-      (main.textContent =
-        "Allow website storage and reload to use your album.");
-    request.onsuccess = () => {
-      db = request.result;
-      const load = db
-        .transaction("albums")
-        .objectStore("albums")
-        .get("current");
-      load.onsuccess = async () => {
-        if (load.result) state = load.result;
+    async function startAlbum(){
+        let saved;
+        try { saved=await albumTransaction(); }
+        catch {
+          main.textContent="Could not open the album. Allow website storage and reload to try again.";
+          return;
+        }
+        if(saved) state=saved;
         if (
           teams.length !== 119 ||
           Object.keys(catalog).length !== 115 ||
@@ -2634,10 +2671,8 @@ body:has(#unlock[open]) {overflow:hidden}
         await refreshCatalog(true).catch(()=>{});
         go(pendingInvite?3:0);
         if (linked()) sync(pendingInvite?3:0);
-      };
-      load.onerror = () =>
-        (main.textContent = "Could not open the album. Reload to try again.");
-    };
+    }
+    startAlbum();
   </script>
 </html>
 
