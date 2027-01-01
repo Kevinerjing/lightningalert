@@ -5,6 +5,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}body{font:16px/1.5 system-ui,-apple-system,sans-serif;color:#191b1c;background:white;max-width:680px;margin:auto;padding:24px 20px 40px}a{color:#b92b1b;font-weight:650;text-decoration:none}h1{font-size:38px;letter-spacing:-1.6px;margin:20px 0 2px}p{margin:8px 0 16px;color:#626467}small{color:#626467;display:block}button,input{font:inherit;color:inherit}button{padding:11px 14px;border-radius:10px;border:1px solid #d9d9d6;background:white;cursor:pointer;font-weight:650}button:disabled{opacity:.45;cursor:default}button.primary{display:block;background:#c63120;color:white;border-color:#c63120;width:100%;margin-top:14px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}.top p{font-weight:700;margin:0;color:#191b1c}.empty{padding:28px 16px;text-align:center;background:#f6f6f4;border-radius:12px;margin-top:16px}article{border-top:1px solid #e4e4e0;margin-top:18px;padding:16px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.actions button:first-child{color:#b92b1b}.reviewCanvas{display:block;width:100%;height:auto;touch-action:none;background:#eee;cursor:crosshair;border-radius:8px;margin:8px 0}.reviewResult{display:block;max-width:100%;max-height:300px;margin:14px auto;object-fit:contain}.reviewForm input{width:100%;padding:11px;border:1px solid #d9d9d6;border-radius:8px;display:block;margin-top:5px}.reviewForm label{display:block;margin:12px 0}.reviewForm input[type=checkbox]{width:auto}article>button{margin:5px 6px 5px 0}#published{color:#167044;font-weight:600}#login{color:#626467;margin:18px 0}
 #ratings input,#ratings select{font:inherit;width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;background:white;color:#222;margin:6px 0}#ratings summary{cursor:pointer}#art svg{width:100%;max-height:128px}
 .reviewHead{display:grid;grid-template-columns:82px 1fr;gap:14px;align-items:center;overflow-wrap:anywhere}.reviewHead img{width:82px;height:82px;object-fit:contain;border-radius:12px;background:#f6f6f4}.reviewHead button{font-size:14px;padding:10px}.similar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;overflow-wrap:anywhere;margin-bottom:18px}.similar img{display:block;width:100%;height:84px;object-fit:contain;margin-bottom:6px}summary{cursor:pointer;color:#ac2418;font-weight:650;padding:12px 0}article details button{margin:4px}.reviewForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reviewForm label{margin:0;min-width:0}.reviewForm label:first-child,.reviewForm label:last-child{grid-column:1/-1}.reviewResult{max-height:210px}article input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#bd291b}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-weight:600;font-size:14px}.compare figure{margin:0}.compare img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#f4f4f2;margin:0 0 6px;border-radius:10px;max-height:none}.compare figure+figure img{background:conic-gradient(#f1f1ef 25%,white 0 50%,#f1f1ef 0 75%,white 0) 0 0/18px 18px}article{overflow-wrap:anywhere}
 </style>
 <a href="../">← PinQuest</a>
 <h1>Pin Lab</h1>
@@ -35,7 +36,7 @@ async function reviewApi(action,params={}){
  const r=await fetch("../club/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...params})});
  if(r.status===401)throw Error("Sign in to PinQuest in this browser, then reopen Pin Lab.");
  if(r.status===403)throw Error("Admin access only.");
- const j=await r.json();if(!r.ok)throw Error(j.error||"Review unavailable.");return j;
+ const j=await r.json();if(!r.ok)throw Object.assign(Error(j.error||"Review unavailable."),{version:j.version});return j;
 }
 async function reviewList(){
  try{
@@ -106,17 +107,18 @@ function showRow(section,row,rows){
 async function decodePhoto(src){const im=new Image();im.src=src;await im.decode();return im}
 // Estimate a silhouette locally when the edge background is consistent.
 // Flood from the perimeter, then walk the largest closed foreground boundary.
-function traceLocal(im){
+function traceLocal(im,alpha=false){
  const n=144,c=document.createElement("canvas");c.width=c.height=n;
  const g=c.getContext("2d");g.drawImage(im,0,0,n,n);
  const pixels=g.getImageData(0,0,n,n).data,edge=[];
  for(let k=0;k<n;k++)edge.push(k,n*k,n*k+n-1,n*(n-1)+k);
+ if(alpha)for(let i=0;i<pixels.length;i+=4)pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]>100?255:0;
  const bg=[0,1,2].map(j=>edge.map(i=>pixels[4*i+j]).sort((a,b)=>a-b)[edge.length/2]);
  const diff=i=>Math.max(...bg.map((v,j)=>Math.abs(pixels[i*4+j]-v)));
  const limit=edge.map(diff).sort((a,b)=>a-b)[Math.floor(edge.length*.88)]+14;
- if(limit>80)return [];
+ if(!alpha&&limit>80)return [];
  const seen=new Uint8Array(n*n),q=[];
- function visit(i){if(i>=0&&i<seen.length&&!seen[i]&&diff(i)<Math.max(21,limit)){seen[i]=1;q.push(i)}}
+ function visit(i){if(i>=0&&i<seen.length&&!seen[i]&&(alpha?pixels[i*4]===0:diff(i)<Math.max(21,limit))){seen[i]=1;q.push(i)}}
  edge.forEach(visit);
  for(let k=0;k<q.length;k++){const i=q[k];if(i%n)visit(i-1);if(i%n<n-1)visit(i+1);visit(i-n);visit(i+n)}
  const lines=new Map(),m=n+1;
@@ -173,7 +175,7 @@ async function openReview(section,row,rows){
   }catch(e){message.textContent=e.message;busy=false;check();}
  });
  publish.className="primary";publish.disabled=true;
- function invalidate(){cycle++;scores=[];similar.replaceChildren();caption.textContent='';prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
+ function invalidate(){label.textContent='Outline preview';cycle++;scores=[];similar.replaceChildren();caption.textContent='';prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
  canvas.addEventListener("pointerdown",e=>{if(pts.length>=150)return;const r=canvas.getBoundingClientRect();pts.push([Math.max(0,Math.min(im.width,Math.round((e.clientX-r.left)*im.width/r.width))),Math.max(0,Math.min(im.height,Math.round((e.clientY-r.top)*im.height/r.height)))]);invalidate()});
  const undo=button("Undo point",()=>{pts.pop();invalidate()}),reset=button("Reset outline",()=>{pts.length=0;invalidate()});
  const make=button("Preview isolated pin",()=>{
@@ -185,7 +187,7 @@ async function openReview(section,row,rows){
   prepared={photo:c.toDataURL("image/jpeg",.92),points:pts.map(([a,b])=>(a-x)+","+(b-y)).join(" ")};
   const ticket=++cycle;
   scores=[];candidates(prepared.photo).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
-  preview.src=prepared.photo;preview.hidden=false;privateCheck.checked=false;publish.disabled=true;message.textContent="Check the isolated preview. No face, name, address or other private detail may remain.";
+  label.textContent='Outline preview';preview.src=prepared.photo;preview.hidden=false;privateCheck.checked=false;publish.disabled=true;message.textContent="Check the isolated preview. No face, name, address or other private detail may remain.";
  });
  function field(label,max,value=""){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.maxLength=max;i.value=value;l.append(i);form.append(l);return i}
  const d=row.draft||{};
@@ -210,21 +212,64 @@ async function openReview(section,row,rows){
    const item=document.createElement("div"),img=new Image();img.src="data:image/jpeg;base64,"+x.jpeg;img.alt=x.name;
    item.append(img,"#"+x.id+" "+x.name);similar.append(item);
   }
-  publish.disabled=busy||!prepared||!privateCheck.checked||!team.value.trim()||!country.value.trim()||name.length>90||place().length>60;
+  publish.disabled=busy||working||!prepared||!privateCheck.checked||!team.value.trim()||!country.value.trim()||name.length>90||place().length>60;
   if(name.length>90||place().length>60)caption.textContent="Shorten the name to 90 characters or the location to 60.";
  }
  similar.className="similar";form.oninput=check;
  const privacy=document.createElement("label"),privateCheck=document.createElement("input");privateCheck.type="checkbox";privateCheck.onchange=check;
- privacy.append(privateCheck," I checked the cutout and similar designs. Only the pin is visible, with no personal details. This is a distinct design.");
+ privacy.append(privateCheck," I checked the text, dates, edges and similar designs. Only the pin is visible, with no personal details. This is a distinct design.");
  const edits=document.createElement("details"),summary=document.createElement("summary");summary.textContent="Edit outline · tap around the edge";
  edits.append(summary,canvas,undo,reset,make);
  const original=button("Restore automatic outline",()=>{pts.splice(0,pts.length,...auto);invalidate();make.click()});
  const auto=d.outline?.map(([x,y])=>[Math.round(x*im.width/1000),Math.round(y*im.height/1000)])||traceLocal(im);
  if(auto.length)edits.append(original);
  if(d.outline)edits.append(button("Try local outline",()=>{const alt=traceLocal(im);if(!alt.length){message.textContent="No clear background. Reset and trace by hand.";return}pts.splice(0,pts.length,...alt);invalidate();make.click()}));
- section.append(message,preview,edits,form,caption,similar,privacy,publish);
+  const pair=document.createElement("div"),info=document.createElement("p"),controls=document.createElement("div");
+ pair.className="compare";controls.className="actions";info.setAttribute("role","status");
+ function frame(img,title){
+  const f=document.createElement("figure"),caption=document.createElement("figcaption");
+  caption.textContent=title;f.append(img,caption);pair.append(f);return caption
+ }
+ const source=im.cloneNode();source.alt="Original pin";frame(source,"Original photo");
+ preview.alt="Prepared cutout";const label=frame(preview,"Outline preview");
+ let working=false,version=row.editVersion;
+ const generate=button("Regenerate",()=>{if(confirm("Create another paid cutout from the original photo?"))renderAI(true)});
+ const manual=button("Edit outline",()=>{edits.open=true;original.click();if(!auto.length){pts.length=0;invalidate()}});
+ if(Number.isInteger(version))controls.append(generate);
+ controls.append(manual);
+ async function renderAI(regenerate){
+  if(working||busy)return;
+  working=true;privateCheck.checked=false;privateCheck.disabled=true;generate.disabled=manual.disabled=true;edits.hidden=true;check();
+  info.textContent="Creating a transparent cutout… You can edit the details while you wait.";
+  try{
+   const r=await reviewApi("cutout",{id:row.id,version,regenerate});
+   version=r.version;
+   const ai=await decodePhoto(r.image),mask=traceLocal(ai,true);
+   if(mask.length<3)throw Error("No usable transparent edge. Try again or trace manually.");
+   const c=document.createElement("canvas");c.width=c.height=768;
+   const g=c.getContext("2d");g.fillStyle="white";g.fillRect(0,0,768,768);g.drawImage(ai,0,0,768,768);
+   let photo=c.toDataURL("image/jpeg",.92);
+   if(photo.length>640000)photo=c.toDataURL("image/jpeg",.78);
+   if(photo.length>640000)throw Error("Image too large. Use the manual outline.");
+   const points=mask.map(([x,y])=>Math.round(x*768/ai.width)+","+Math.round(y*768/ai.height)).join(" ");
+   prepared={photo,points};const ticket=++cycle;scores=[];
+   candidates(photo).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
+   preview.src=r.image;preview.hidden=false;edits.open=false;
+   label.textContent="AI cutout";message.textContent="Compare every letter, year and edge with the original before publishing.";
+   info.textContent=(r.cached?"Saved cutout":"Generated")+" · "+(r.ms/1000).toFixed(1)+" s"+(r.usage?.total_tokens?" · "+r.usage.total_tokens+" tokens":"");
+  }catch(e){
+   if(Number.isInteger(e.version))version=e.version;
+   info.textContent=e.message+" Check the preview below before approving.";edits.open=!prepared;
+  }finally{
+   working=false;privateCheck.disabled=false;manual.disabled=false;edits.hidden=false;generate.disabled=version>=3;check();
+  }
+ }
+ section.append(message,info,pair,controls,edits,form,caption,similar,privacy,publish);
  drawOutline();if(auto.length)original.click();
  edits.open=!prepared;check();
+ if(Number.isInteger(version)&&(!version||row.hasEdit))renderAI(false);
+ else if(Number.isInteger(version)){info.textContent="Previous edit unavailable. Regenerate or use the outline.";generate.disabled=version>=3}
+
 }
 async function changeRole(username,grant){
  if(!confirm((grant?"Grant rating access to ":"Revoke rating access for ")+username+"?"))return;

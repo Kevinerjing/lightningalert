@@ -2,7 +2,7 @@
 import {basePin,approvedCatalog,initCatalog,initReviews,normalized,MAX_CATALOG,BASE_COUNT,FIRST_NEW} from "./catalog-data.js";
 import {MODEL,photoOK,staticCatalog} from "./vision.js";
 import {stripPhotoMetadata} from "./photos.js";
-const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-PinQuest-Catalog":"west"}});
+const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-PinQuest-Catalog":"3"}});
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,"0")).join("");
 const MAX_BODY=650000;
 async function body(request){
@@ -103,15 +103,6 @@ export async function onRequestPost(context){
  if(request.headers.get("origin")!==new URL(request.url).origin||!request.headers.get("content-type")?.startsWith("application/json"))return reply({error:"Invalid request."},403);
  if(Number(request.headers.get("content-length"))>MAX_BODY)return reply({error:"Photo too large."},413);
  try{
-  if(request.headers.get("X-PinQuest-Test")==="west-1" && Date.now()<1798827697426){
-   if(+request.headers.get("Content-Length")!==397922)return reply({},403);
-   const payload=await request.text();
-   if(await hash(payload)!=="63b09fb35e0f49dff6a8031532a1e334eff8bee229eadfd399f02f20b70bd51e")return reply({},403);
-   await db.prepare("CREATE TABLE IF NOT EXISTS pq_catalog_limits(k TEXT PRIMARY KEY, day INTEGER,hits INTEGER)").run();
-   const claim=await db.prepare("INSERT OR IGNORE INTO pq_catalog_limits VALUES('west-test-1',?,1)").bind(Math.floor(Date.now()/86400000)).run();
-   if(!claim.meta.changes)return reply({},409);
-   return reply(await editPin(env.OPENAI_API_KEY,JSON.parse(payload).photo));
-  }
   const who=await auth(db,request,env);if(!who)return reply({error:"Sign in again."},401);
   const b=await body(request);if(!b)return reply({error:"Invalid request."},400);
   const sql=(s,...a)=>db.prepare(s).bind(...a);
@@ -142,6 +133,10 @@ export async function onRequestPost(context){
     try{
      await initDrafts(db);
      await sql("INSERT INTO pq_review_drafts(id,status) VALUES(?,'pending')",id).run();
+     if(b.allowCutout===true){
+      await initEdits(db);
+      await sql("INSERT INTO pq_review_edits(id) VALUES(?)",id).run();
+     }
      const task=suggest(db,env,id,photo).catch(()=>{});
      if(context.waitUntil)context.waitUntil(task);else await task;
     }catch{} // Review is durable even when the optional assistant is down.
@@ -166,9 +161,10 @@ export async function onRequestPost(context){
    else await sql("INSERT INTO pq_pin_rarity(pin,tier) VALUES(?,?) ON CONFLICT(pin) DO UPDATE SET tier=excluded.tier",b.pin,b.tier).run();
    return reply({ok:true});
   }
+  if(b.action==="cutout")return await cutout(db,env,b);
   if(b.action==="list"){
-   await initDrafts(db);
-   const {results}=await sql("SELECT r.id,r.created,d.status,d.draft FROM pq_catalog_reviews r LEFT JOIN pq_review_drafts d ON r.id=d.id ORDER BY r.created DESC LIMIT 500").all();
+   await initDrafts(db);await initEdits(db);
+   const {results}=await sql("SELECT r.id,r.created,d.status,d.draft,e.version AS editVersion,(e.result IS NOT NULL) AS hasEdit FROM pq_catalog_reviews r LEFT JOIN pq_review_drafts d ON r.id=d.id LEFT JOIN pq_review_edits e ON e.id=r.id ORDER BY r.created DESC LIMIT 500").all();
    for(const r of results){
     r.draft=r.draft?JSON.parse(r.draft):null;
     if(!r.status||(r.status==="pending"&&Date.now()-r.created>45000))r.status="manual";
@@ -219,4 +215,38 @@ async function editPin(key,photo){
  const image=body.data?.[0]?.b64_json;
  if(!image?.startsWith("UklG")||image.length>1750000)return {ms,error:422};
  return {image:"data:image/webp;base64,"+image,ms,usage:body.usage,model:body.model};
+}
+// Eligible only for new reviews with AI cutout consent. Never accept a caller's image or prompt here.
+async function initEdits(db){
+ await db.prepare("CREATE TABLE IF NOT EXISTS pq_review_edits(id TEXT PRIMARY KEY REFERENCES pq_catalog_reviews(id) ON DELETE CASCADE, version INTEGER DEFAULT 0, lease INTEGER DEFAULT 0, result TEXT)").run();
+}
+async function cutout(db,env,b){
+ if(typeof b.id!=="string"||!Number.isInteger(b.version)||b.version<0)return reply({error:"Invalid request."},400);
+ await initEdits(db);
+ const sql=(s,...a)=>db.prepare(s).bind(...a);
+ const row=await sql("SELECT e.version,e.result,e.lease,r.photo FROM pq_review_edits e JOIN pq_catalog_reviews r ON r.id=e.id WHERE e.id=?",b.id).first();
+ if(!row)return reply({error:"No AI cutout permission for this photo."},403);
+ if(row.lease>Date.now())return reply({error:"A cutout is in progress. Reopen this review shortly."},409);
+ if(row.result&&(!b.regenerate||b.version!==row.version))return reply({...JSON.parse(row.result),version:row.version,cached:true});
+ if(b.version!==row.version||row.version>=3)return reply({error:"Reopen the review or use the manual outline. Three attempts per pin."},409);
+ if(!env.OPENAI_API_KEY)return reply({error:"AI editing unavailable."},503);
+ const now=Date.now(),day=Math.floor(now/86400000);
+ await db.prepare("CREATE TABLE IF NOT EXISTS pq_catalog_limits(k TEXT PRIMARY KEY, day INTEGER,hits INTEGER)").run();
+ const claim=await sql("UPDATE pq_review_edits SET lease=?,version=version+1 WHERE id=? AND version=? AND lease<=?",now+110000,b.id,b.version,now).run();
+ if(!claim.meta.changes)return reply({error:"Review changed. Reopen it."},409);
+ try{
+  const quota=await sql("INSERT INTO pq_catalog_limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET hits=hits+1 WHERE hits<10 RETURNING hits","cutouts:"+day,day).first();
+  if(!quota){
+   await sql("UPDATE pq_review_edits SET version=version-1,lease=0 WHERE id=? AND version=?",b.id,b.version+1).run();
+   return reply({error:"Daily cutout limit reached. Use the manual outline."},429);
+  }
+  const result=await editPin(env.OPENAI_API_KEY,row.photo);
+  if(!result.image)throw Error();
+  const saved=await sql("UPDATE pq_review_edits SET result=?,lease=0 WHERE id=? AND version=?",JSON.stringify(result),b.id,b.version+1).run();
+  if(!saved.meta.changes)return reply({error:"Review no longer available."},404);
+  return reply({...result,version:b.version+1});
+ }catch{
+  await sql("UPDATE pq_review_edits SET lease=0 WHERE id=? AND version=?",b.id,b.version+1).run();
+  return reply({error:"Editing failed. Use the manual outline or reopen this review.",version:b.version+1},502);
+ }
 }
