@@ -30,7 +30,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <div class="row"><button type="button" id="rotate">Rotate ↻</button><button type="button" id="auto">Auto outline</button><button type="button" id="whole">Full image</button><button type="button" id="trace">Trace</button><button type="button" id="undo">Undo point</button><button type="button" id="preview">Preview</button></div>
 </div>
 <p id="cropNote" role="status"></p>
-<label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="confirmPhoto">The preview shows one pin with no personal information. I can share it publicly.</label>
+<label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="confirmPhoto" checked>The preview shows one pin with no personal information. I can share it publicly.</label>
 <div id="matches" style="margin:14px 0;font-size:14px"></div></section>
 <details id="research"><summary>✦ AI · Research &amp; fill</summary>
 <p>Check the pin preview and your clue against web sources using OpenAI. Do not include personal information.</p>
@@ -175,7 +175,7 @@ let prepared=null,original=null,outline=[],loadToken=0,compareToken=0;
 const canvas=el('imageCanvas');
 function clearPreview(){
  prepared=null;ticket++;compareToken++;el('ask').disabled=false;el('draft').replaceChildren();el('note').textContent='';
- el('apply').hidden=true;el('confirmPhoto').checked=false;el('photo').hidden=true;el('matches').replaceChildren();refresh()
+ el('apply').hidden=true;el('confirmPhoto').checked=true;el('photo').hidden=true;el('matches').replaceChildren();refresh()
 }
 function startAdd(){
  if(saving||dirty()&&!confirm('Discard unsaved changes?'))return;
