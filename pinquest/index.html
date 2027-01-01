@@ -568,7 +568,11 @@ body:has(#unlock[open]) {overflow:hidden}
 @keyframes pqBurst {0%{transform:scale(.2);opacity:0}45%{opacity:1}100%{transform:scale(1);opacity:.48}}
 @keyframes pqSpark {0%{transform:rotate(var(--a)) translateY(0);opacity:0}28%{opacity:1}100%{transform:rotate(var(--a)) translateY(var(--r));opacity:0}}
 @media(prefers-reduced-motion:reduce){#unlock *{animation:none!important}#unlock .spark,#unlock .flare{display:none}}
-</style>
+  .passwordRow {display:flex;align-items:center;gap:6px;margin:5px 0 12px}
+    .passwordRow #pwd {margin:0;min-width:0;flex:1}
+    .passwordRow button {display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;color:#383b3a}
+    .passwordRow input[type=password] + button .slash {display:none}
+  </style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
@@ -2038,7 +2042,18 @@ body:has(#unlock[open]) {overflow:hidden}
       }
     }
     const loginFields = (creating=false) => `<label>Username<input id=uname autocomplete=username autocapitalize=none maxlength=20 placeholder="e.g. BluePuck27"></label>
-      <label>Password<input type=password id=pwd autocomplete="${creating?"new-password":"current-password"}" placeholder="${creating?"3–20 characters":"Your password"}"></label>`;
+      <label for=pwd>Password</label><div class="passwordRow"><input autocapitalize=none spellcheck=false type=password id=pwd autocomplete="${creating?"new-password":"current-password"}" placeholder="${creating?"3–20 characters":"Your password"}">
+        <button type="button" aria-controls="pwd" aria-label="Show password" onclick="togglePassword(this)">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+            <path class="slash" d="M3 3L21 21"/>
+          </svg>
+        </button></div>`;
+    function togglePassword(button) {
+      const input = $("#pwd"), reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    }
     async function credentials(creating=false) {
       const username = $("#uname").value.trim(), pass = $("#pwd").value;
       if (!/^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(username)) throw Error("Username must start with a letter. Use 3–20 letters, numbers or underscores.");
