@@ -543,7 +543,7 @@
   <script src="./series2.js?v=b01550d7"></script>
   <script src="./series3.js?v=1"></script>
   <script src="./perth.js"></script>
-  <script src="./catalog-detail.js?v=3974aab8"></script>
+  <script src="./catalog-detail.js?v=blazers-jersey-2"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -1353,7 +1353,7 @@
           finish(null);
         };
         try{
-          pinWorker??=new Worker("./pin-worker.js?v=4",{type:"module"});
+          pinWorker??=new Worker("./pin-worker.js?v=5",{type:"module"});
           pinWorker.onerror=fail;
           pinWorker.onmessage=({data})=>{
             if(data.ticket===ticket)data.error?fail():finish(data.rows);
