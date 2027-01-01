@@ -4,13 +4,14 @@
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{font:16px/1.5 system-ui,-apple-system,sans-serif;color:#191b1c;background:white;max-width:680px;margin:auto;padding:24px 20px 40px}a{color:#b92b1b;font-weight:650;text-decoration:none}h1{font-size:38px;letter-spacing:-1.6px;margin:20px 0 2px}p{margin:8px 0 16px;color:#626467}small{color:#626467;display:block}button,input{font:inherit;color:inherit}button{padding:11px 14px;border-radius:10px;border:1px solid #d9d9d6;background:white;cursor:pointer;font-weight:650}button:disabled{opacity:.45;cursor:default}button.primary{display:block;background:#c63120;color:white;border-color:#c63120;width:100%;margin-top:14px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}.top p{font-weight:700;margin:0;color:#191b1c}.empty{padding:28px 16px;text-align:center;background:#f6f6f4;border-radius:12px;margin-top:16px}article{border-top:1px solid #e4e4e0;margin-top:18px;padding:16px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.actions button:first-child{color:#b92b1b}.reviewCanvas{display:block;width:100%;height:auto;touch-action:none;background:#eee;cursor:crosshair;border-radius:8px;margin:8px 0}.reviewResult{display:block;max-width:100%;max-height:300px;margin:14px auto;object-fit:contain}.reviewForm input{width:100%;padding:11px;border:1px solid #d9d9d6;border-radius:8px;display:block;margin-top:5px}.reviewForm label{display:block;margin:12px 0}.reviewForm input[type=checkbox]{width:auto}article>button{margin:5px 6px 5px 0}#published{color:#167044;font-weight:600}#login{color:#626467;margin:18px 0}
 #ratings input,#ratings select{font:inherit;width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;background:white;color:#222;margin:6px 0}#ratings summary{cursor:pointer}#art svg{width:100%;max-height:128px}
+.reviewHead{display:grid;grid-template-columns:82px 1fr;gap:14px;align-items:center;overflow-wrap:anywhere}.reviewHead img{width:82px;height:82px;object-fit:contain;border-radius:12px;background:#f6f6f4}.reviewHead button{font-size:14px;padding:10px}.similar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;overflow-wrap:anywhere;margin-bottom:18px}.similar img{display:block;width:100%;height:84px;object-fit:contain;margin-bottom:6px}summary{cursor:pointer;color:#ac2418;font-weight:650;padding:12px 0}article details button{margin:4px}.reviewForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reviewForm label{margin:0;min-width:0}.reviewForm label:first-child,.reviewForm label:last-child{grid-column:1/-1}.reviewResult{max-height:210px}article input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#bd291b}
 </style>
 <a href="../">← PinQuest</a>
 <h1>Pin Lab</h1>
-<p>Manage pin rarity.</p>
+<p>Review pin photos and manage rarity.</p>
 <div id="login" role="status">Checking admin access…</div>
 <div id="reviewBox" hidden>
-<details open id="ratings"><summary><strong>Pin rarity</strong></summary>
+<details id="ratings"><summary><strong>Pin rarity</strong></summary>
 <p>Canada defaults to Common, Thailand to Legendary and other countries to Rare. Pick a tier to override the default.</p>
 <input id="findPin" type="search" placeholder="Find a team, design or #ID" aria-label="Find a pin">
 <select id="ratingPin" aria-label="Pin design"></select>
@@ -39,10 +40,10 @@ async function reviewApi(action,params={}){
 async function reviewList(){
  try{
   const {results,owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
-  loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
+  await loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
   el("queue").hidden=el("roles").hidden=!owner;
   el("roleList").replaceChildren();el("reviewRows").replaceChildren();
-  if(!owner)return;
+  if(!owner){el("ratings").open=true;return;}
   for(const username of admins||[]){
     const row=document.createElement("p");
     row.append(username+" ",button("Revoke",()=>changeRole(username,false)));
@@ -50,32 +51,129 @@ async function reviewList(){
   }
   reviewSay(results.length+" pending");
   if(!results.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No pins waiting for review.";el("reviewRows").append(empty);}
-  for(const row of results){
-   const section=document.createElement("article"),date=document.createElement("small");
-   date.textContent=new Date(row.created).toLocaleString()+" · New design candidate";
-   const open=button("Review photo",async()=>{open.disabled=true;try{await openReview(section,row)}catch(e){reviewSay(e.message);open.disabled=false}});
-   const remove=button("Reject / delete",async()=>{if(confirm("Delete this pending photo?")){try{await reviewApi("remove",{id:row.id});await reviewList()}catch(e){reviewSay(e.message)}}});
-   const actions=document.createElement("div");actions.className="actions";actions.append(open,remove);section.append(date,actions);el("reviewRows").append(section);
-  }
+  for(const row of results)showRow(document.createElement("article"),row,results);
  }catch(e){el("reviewBox").hidden=true;el("reviewRows").replaceChildren();el("login").hidden=false;el("login").textContent=e.message;}
 }
-async function openReview(section,row){
+function labelFor(d){
+ return [d?.team,d?.design,d?.year].filter(Boolean).join(" · ");
+}
+function words(s){
+ return new Set(s.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").split(/[^\p{L}\d]+/u).filter(w=>w.length>1&&!["hockey","club","team","the","pin"].includes(w)));
+}
+function related(s,t){
+ const a=words(s),b=words(t);
+ return [...a].filter(k=>b.has(k)).length/Math.max(1,Math.min(a.size,b.size));
+}
+function showRow(section,row,rows){
+ const head=document.createElement("div"),thumb=new Image(),info=document.createElement("div"),title=document.createElement("strong"),status=document.createElement("small"),date=document.createElement("small");
+ head.className="reviewHead";thumb.alt="Pin photo";date.textContent=new Date(row.created).toLocaleString();
+ function describe(){
+  title.textContent=labelFor(row.draft)||"Unmatched pin";
+  const similar=row.draft?.team&&([...Object.values(catalog).map(v=>v[0]),...rows.filter(r=>r!==row).map(r=>r.draft?.team||"")].some(n=>related(row.draft.team,n)>=.8));
+  status.textContent=(row.status==="pending"?"Analyzing…":row.draft?"AI draft · "+row.draft.confidence+" confidence":"Manual review")+(similar?" · Check similar designs":"");
+ }
+ const open=button("Review & edit",async()=>{
+  open.disabled=true;
+  try{await openReview(section,row,rows);open.hidden=true}catch(e){status.textContent=e.message;open.disabled=false}
+ });
+ const remove=button("Reject",async()=>{if(confirm("Delete this pending photo?")){try{await reviewApi("remove",{id:row.id});section.remove();reviewSay(el("reviewRows").childElementCount+" pending")}catch(e){reviewSay(e.message)}}});
+ const actions=document.createElement("div");actions.className="actions";actions.append(open,remove);info.append(title,date,status,actions);head.append(thumb,info);section.append(head);el("reviewRows").append(section);describe();
+ // Fetch only visible private photos. Store a small preview in the DOM.
+ const observer=new IntersectionObserver(async entries=>{
+  if(!entries.some(e=>e.isIntersecting))return;
+  observer.disconnect();
+  try{
+   const im=await decodePhoto((await reviewApi("preview",{id:row.id})).photo);
+   const c=document.createElement("canvas");c.width=c.height=168;
+   const s=168/Math.max(im.width,im.height);
+   c.getContext("2d").drawImage(im,(168-s*im.width)/2,(168-s*im.height)/2,s*im.width,s*im.height);
+   thumb.src=c.toDataURL();
+  }catch{thumb.alt="Preview unavailable"}
+ },{rootMargin:"160px"});observer.observe(section);
+ if(row.status==="pending"){
+  open.disabled=true;
+  (async()=>{
+   try{
+    for(let k=0;k<12&&section.isConnected&&row.status==="pending";k++){
+     await new Promise(r=>setTimeout(r,2500));
+     if(section.isConnected)Object.assign(row,await reviewApi("draft",{id:row.id}));
+    }
+   }catch{}
+   if(row.status==="pending")row.status="manual";describe();open.disabled=false;
+  })();
+ }
+}
+async function decodePhoto(src){const im=new Image();im.src=src;await im.decode();return im}
+// Estimate a silhouette locally when the edge background is consistent.
+// Flood from the perimeter, then walk the largest closed foreground boundary.
+function traceLocal(im){
+ const n=144,c=document.createElement("canvas");c.width=c.height=n;
+ const g=c.getContext("2d");g.drawImage(im,0,0,n,n);
+ const pixels=g.getImageData(0,0,n,n).data,edge=[];
+ for(let k=0;k<n;k++)edge.push(k,n*k,n*k+n-1,n*(n-1)+k);
+ const bg=[0,1,2].map(j=>edge.map(i=>pixels[4*i+j]).sort((a,b)=>a-b)[edge.length/2]);
+ const diff=i=>Math.max(...bg.map((v,j)=>Math.abs(pixels[i*4+j]-v)));
+ const limit=edge.map(diff).sort((a,b)=>a-b)[Math.floor(edge.length*.88)]+14;
+ if(limit>80)return [];
+ const seen=new Uint8Array(n*n),q=[];
+ function visit(i){if(i>=0&&i<seen.length&&!seen[i]&&diff(i)<Math.max(21,limit)){seen[i]=1;q.push(i)}}
+ edge.forEach(visit);
+ for(let k=0;k<q.length;k++){const i=q[k];if(i%n)visit(i-1);if(i%n<n-1)visit(i+1);visit(i-n);visit(i+n)}
+ const lines=new Map(),m=n+1;
+ for(let i=0;i<n*n;i++)if(!seen[i]){
+  const x=i%n,y=Math.floor(i/n),p=y*m+x;
+  if(!y||seen[i-n])lines.set(p,p+1);
+  if(x===n-1||seen[i+1])lines.set(p+1,p+m+1);
+  if(y===n-1||seen[i+n])lines.set(p+m+1,p+m);
+  if(!x||seen[i-1])lines.set(p+m,p);
+ }
+ let best=[],area=n*n*.16;
+ while(lines.size){
+  let p=lines.keys().next().value,start=p,a=0,path=[];
+  while(lines.has(p)){
+   const b=lines.get(p);lines.delete(p);path.push([p%m,Math.floor(p/m)]);
+   a+=(p%m)*Math.floor(b/m)-(b%m)*Math.floor(p/m);p=b;
+  }
+  if(p===start&&a>area&&a<1.85*n*n){best=path;area=a}
+ }
+ return best.filter((_,i)=>i%Math.ceil(best.length/110)===0).map(([x,y])=>[Math.round(x*im.width/n),Math.round(y*im.height/n)]);
+}
+const fingerprints=new Map();
+function signature(im){
+ const c=document.createElement("canvas");c.width=c.height=12;const g=c.getContext("2d");
+ g.imageSmoothingQuality="high";g.drawImage(im,0,0,12,12);
+ return g.getImageData(0,0,12,12).data;
+}
+async function candidates(photo){
+ const sample=signature(await decodePhoto(photo)),scores=[];
+ for(const [id,v] of Object.entries(catalog)){
+  try{
+   if(!fingerprints.has(id))fingerprints.set(id,signature(await decodePhoto("data:image/jpeg;base64,"+v[6])));
+   const a=fingerprints.get(id);let sum=0;
+   for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-sample[i]);
+   scores.push({id,name:v[0],jpeg:v[6],distance:sum/432});
+  }catch{}
+ }
+ return scores;
+}
+
+async function openReview(section,row,rows){
  const {photo}=await reviewApi("preview",{id:row.id});const im=new Image();im.src=photo;await im.decode();
  const form=document.createElement("div");form.className="reviewForm";
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.className="reviewCanvas";canvas.width=im.width;canvas.height=im.height;
  const pts=[];let prepared=null;
  const preview=document.createElement("img");preview.className="reviewResult";preview.hidden=true;
  const message=document.createElement("p");message.textContent="Tap points clockwise around the pin outline. Add at least 3 points; use more for curved edges.";
- function drawOutline(){ctx.drawImage(im,0,0);if(!pts.length)return;ctx.fillStyle="rgba(255,255,255,.15)";ctx.strokeStyle="#00dd8e";ctx.lineWidth=3;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle="#00dd8e";ctx.fill()}}
- const publish=button("Publish new design",async()=>{
-  if(!prepared||!privateCheck.checked||!name.value.trim()||!country.value.trim()){message.textContent="Trace and preview the pin, enter name/country and confirm privacy.";return;}
+ function drawOutline(){ctx.drawImage(im,0,0);if(!pts.length)return;ctx.fillStyle="rgba(255,255,255,.15)";ctx.strokeStyle="#00dd8e";ctx.lineWidth=3;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle="#00dd8e";ctx.fill()}}
+ const publish=button("Approve & publish",async()=>{
+  if(!prepared||!privateCheck.checked||!team.value.trim()||!country.value.trim()){message.textContent="Trace and preview the pin, enter name/country and confirm privacy.";return;}
   if(!confirm("Publish this isolated pin design to the shared catalog?"))return;
-  publish.disabled=true;try{const r=await reviewApi("approve",{id:row.id,name:name.value.trim(),city:city.value.trim(),country:country.value.trim(),photo:prepared.photo,points:prepared.points,confirmIsolated:true});
+  busy=true;publish.disabled=true;try{const r=await reviewApi("approve",{id:row.id,name:fullName(),city:place(),tier:rarity.value,country:country.value.trim(),photo:prepared.photo,points:prepared.points,confirmIsolated:true});
    await reviewList();el("published").textContent="Published design #"+r.id+" to the catalog.";
-  }catch(e){message.textContent=e.message;publish.disabled=false;}
+  }catch(e){message.textContent=e.message;busy=false;check();}
  });
  publish.className="primary";publish.disabled=true;
- function invalidate(){prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
+ function invalidate(){cycle++;scores=[];similar.replaceChildren();caption.textContent='';prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
  canvas.addEventListener("pointerdown",e=>{if(pts.length>=150)return;const r=canvas.getBoundingClientRect();pts.push([Math.max(0,Math.min(im.width,Math.round((e.clientX-r.left)*im.width/r.width))),Math.max(0,Math.min(im.height,Math.round((e.clientY-r.top)*im.height/r.height)))]);invalidate()});
  const undo=button("Undo point",()=>{pts.pop();invalidate()}),reset=button("Reset outline",()=>{pts.length=0;invalidate()});
  const make=button("Preview isolated pin",()=>{
@@ -85,13 +183,48 @@ async function openReview(section,row){
   const c=document.createElement("canvas"),g=c.getContext("2d");c.width=w;c.height=h;g.fillStyle="#fff";g.fillRect(0,0,w,h);
   g.save();g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a-x,b-y):g.moveTo(a-x,b-y));g.closePath();g.clip();g.drawImage(im,-x,-y);g.restore();
   prepared={photo:c.toDataURL("image/jpeg",.92),points:pts.map(([a,b])=>(a-x)+","+(b-y)).join(" ")};
+  const ticket=++cycle;
+  scores=[];candidates(prepared.photo).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
   preview.src=prepared.photo;preview.hidden=false;privateCheck.checked=false;publish.disabled=true;message.textContent="Check the isolated preview. No face, name, address or other private detail may remain.";
  });
  function field(label,max,value=""){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.maxLength=max;i.value=value;l.append(i);form.append(l);return i}
- const name=field("Team and design / edition",90),city=field("City (optional)",60),country=field("Country or region",60,"Canada");
- const privacy=document.createElement("label"),privateCheck=document.createElement("input");privateCheck.type="checkbox";privateCheck.onchange=()=>publish.disabled=!privateCheck.checked||!prepared;
- privacy.append(privateCheck," I checked the preview: only the pin, no personal details; this is a new distinct design.");
- section.append(message,canvas,undo,reset,make,preview,form,privacy,publish);drawOutline();
+ const d=row.draft||{};
+ const team=field("Team or event",60,d.team),design=field("Design",60,d.design),year=field("Year / season",12,d.year);
+ const city=field("City",60,d.city),province=field("Province",40,d.province),country=field("Country or region",60,d.country);
+ const rarity=document.createElement("select"),rl=document.createElement("label");
+ rl.textContent="Rarity";rl.append(rarity);form.append(rl);
+ for(const t of ["","Common","Uncommon","Rare","Epic","Legendary","Mythic"])rarity.add(new Option(t,t));
+ const fullName=()=>labelFor({team:team.value.trim(),design:design.value.trim(),year:year.value.trim()});
+ const place=()=>[city.value.trim(),province.value.trim()].filter(Boolean).join(", ");
+ const similar=document.createElement("div"),caption=document.createElement("p");
+ let scores=[],cycle=0,busy=false;
+ function check(){
+  const name=fullName();
+  rarity.options[0].text="Default · "+defaultRarity(["","",country.value]);
+  const matches=scores.map(x=>({...x,relation:related(name,x.name)})).sort((a,b)=>(a.distance-a.relation*45)-(b.distance-b.relation*45));
+  const exact=Object.values(catalog).some(v=>v[0].toLowerCase()===name.toLowerCase());
+  const pending=team.value.trim()&&rows.some(r=>r!==row&&related(name,labelFor(r.draft))>=.8);
+  similar.replaceChildren();
+  caption.textContent=exact?"This name is already in the catalog. Check the edition.":pending?"Similar pending submission. Check both photos.":matches.some(x=>x.distance<19||x.relation>=.75)?"Possible duplicate · compare the designs":matches.length?"Closest designs · check for duplicates":"";
+  for(const x of matches.slice(0,3)){
+   const item=document.createElement("div"),img=new Image();img.src="data:image/jpeg;base64,"+x.jpeg;img.alt=x.name;
+   item.append(img,"#"+x.id+" "+x.name);similar.append(item);
+  }
+  publish.disabled=busy||!prepared||!privateCheck.checked||!team.value.trim()||!country.value.trim()||name.length>90||place().length>60;
+  if(name.length>90||place().length>60)caption.textContent="Shorten the name to 90 characters or the location to 60.";
+ }
+ similar.className="similar";form.oninput=check;
+ const privacy=document.createElement("label"),privateCheck=document.createElement("input");privateCheck.type="checkbox";privateCheck.onchange=check;
+ privacy.append(privateCheck," I checked the cutout and similar designs. Only the pin is visible, with no personal details. This is a distinct design.");
+ const edits=document.createElement("details"),summary=document.createElement("summary");summary.textContent="Edit outline · tap around the edge";
+ edits.append(summary,canvas,undo,reset,make);
+ const original=button("Restore automatic outline",()=>{pts.splice(0,pts.length,...auto);invalidate();make.click()});
+ const auto=d.outline?.map(([x,y])=>[Math.round(x*im.width/1000),Math.round(y*im.height/1000)])||traceLocal(im);
+ if(auto.length)edits.append(original);
+ if(d.outline)edits.append(button("Try local outline",()=>{const alt=traceLocal(im);if(!alt.length){message.textContent="No clear background. Reset and trace by hand.";return}pts.splice(0,pts.length,...alt);invalidate();make.click()}));
+ section.append(message,preview,edits,form,caption,similar,privacy,publish);
+ drawOutline();if(auto.length)original.click();
+ edits.open=!prepared;check();
 }
 async function changeRole(username,grant){
  if(!confirm((grant?"Grant rating access to ":"Revoke rating access for ")+username+"?"))return;

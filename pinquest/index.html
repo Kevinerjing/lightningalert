@@ -1165,7 +1165,7 @@ body:has(#unlock[open]) {overflow:hidden}
       try{localStorage.setItem("pq-scan-"+key,on?"on":"off")}catch{}
       if(key==="ai"){
         const hint=$("#aiPrivacy");
-        if(hint)hint.textContent=on?"AI scans send the pin photo to OpenAI.":"Local recognition only.";
+        if(hint)hint.textContent=on?"OpenAI checks the pin and helps prepare unmatched submissions for review.":"Local recognition only.";
         if(!on){++ranking;pendingPin?.(null);cancelAuto();}
       }
     }
@@ -1191,7 +1191,7 @@ body:has(#unlock[open]) {overflow:hidden}
           const c=document.createElement("canvas"),scale=Math.min(1,768/Math.max(canvas.width,canvas.height));
           c.width=Math.round(canvas.width*scale);c.height=Math.round(canvas.height*scale);
           c.getContext("2d").drawImage(canvas,0,0,c.width,c.height);
-          await reviewApi("submit",{consent:true,photo:c.toDataURL("image/jpeg",.90)});
+          await reviewApi("submit",{consent:true,aiReview:$("#aiOpt")?.checked===true,photo:c.toDataURL("image/jpeg",.90)});
           if(panel.isConnected&&ticket===ranking){btn.hidden=true;note.textContent="Sent for private review. Check the catalog later.";}
         }catch(e){btn.disabled=false;note.textContent=e.message+" Tap to retry.";}
       };
@@ -1224,7 +1224,7 @@ body:has(#unlock[open]) {overflow:hidden}
       imageSource = null;
       main.innerHTML = `<h1>Collect a pin</h1><div id=scanIntro>
  <p class="scanHint">Center one pin. Keep people out of the photo.</p>
- <p class="scanHint" id=aiPrivacy>${scanPreference("ai")?"AI scans send the pin photo to OpenAI.":"Local recognition only."}</p>
+ <p class="scanHint" id=aiPrivacy>${scanPreference("ai")?"OpenAI checks the pin and helps prepare unmatched submissions for review.":"Local recognition only."}</p>
  </div>
  <button id=openCamera class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
  <div id=photoOptions><button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
@@ -1234,7 +1234,7 @@ body:has(#unlock[open]) {overflow:hidden}
  <p>AI compares your pin photo with catalog designs using OpenAI. Keep faces and personal details out. Turn AI off for local recognition only.</p>
  <p>Camera photos with a confident AI match auto-unlock new pins. Local-only scans, library photos, saved photos and extra copies require confirmation. You can cancel or undo an automatic unlock.</p>
  <label><input id=reviewOpt type=checkbox ${reviewPermission()==="on"?"checked":""} onchange="if(this.checked&&!confirm('Allow cropped unknown pin photos to be sent privately for review?'))this.checked=false;setReviewPermission(this.checked)"> Auto-submit unknown pins for review</label>
- <p>With your permission, unmatched photos are sent privately for review. Keep people and personal details out. Pending photos expire after 30 days. Only an approved isolated pin design becomes public.</p>
+ <p>With AI on, OpenAI also suggests an outline and pin details. With your permission, unmatched photos are sent privately for review. Keep people and personal details out. Pending photos expire after 30 days. Only an approved isolated pin design becomes public.</p>
  <button class=full onclick="myReviews()">My pending reviews</button>
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">

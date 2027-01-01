@@ -1,6 +1,6 @@
 import { approvedCatalog } from "./catalog-data.js";
 // PinQuest paid vision verification. No account or scan data is stored here.
-const MODEL = "gpt-6-luna";
+export const MODEL = "gpt-6-luna";
 // Fail closed instead of silently truncating a future oversized catalog.
 const MAX_CATALOG = 500, MAX_BODY = 650000;
 const FILES = ["catalog.js", "series2.js", "series3.js", "perth.js", "catalog-detail.js", "series4.js"];
