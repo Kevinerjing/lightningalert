@@ -114,7 +114,7 @@ const {stories,sources,labels}={
   "28.1": "https://lambtonjrsting.ca/Pages/1164/Organization_and_Mission_Statement/",
   "561.1": "https://www.bellcapitalcupstats.ca/en/stats/schedule.html?category=7269&season=3742&subSeason=4810",
   "can": "https://cdn.hockeycanada.ca/hockey-canada/Team-Canada/Men/Junior/2024/downloads/2024-can-njt-media-guide.pdf",
-  "ref0": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U12-A.pdf#page=2",
+  "ref0": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U12-A9.pdf#page=1",
   "ref2": "https://my.200x85.com/tournaments/e3da7029-3552-4bb4-9735-27ae00d5d57e/teams/9c554c60-882a-471e-a742-b9badb37f51d",
   "ref6": "https://colonialshockey.org/home-page/club-history/",
   "ref11": "https://peterboroughhockey.com/Articles/31507/Liftlock_U11_ATOM_Tournament_2027_and_BEYOND_/",
@@ -1139,7 +1139,7 @@ const {stories,sources,labels}={
    ],
    [
     "On the Ottawa schedule",
-    "The 2026 U10 AA schedule pairs Adirondack Thunder with the Ottawa Sting. The shorter Thunder name on this pin alone cannot confirm which club made it.",
+    "The 2026 U10 AA schedule pairs Adirondack Thunder with South Simcoe Storm. The shorter Thunder name on this pin alone cannot confirm which club made it.",
     "ref1"
    ]
   ],
@@ -1878,7 +1878,7 @@ const {stories,sources,labels}={
   "10": "Greater Bay Lions · Black",
   "11": "GIHA Korea",
   "13": "Blackburn Stingers",
-  "14": "GOB Blues",
+  "14": "Blues Hockey · Navy ring",
   "15": "Leitrim Hawks · Profile",
   "16": "Nepean Raiders · Script",
   "17": "Ottawa Myers Automotive",
@@ -2045,6 +2045,9 @@ const {facts,tiers:estimates,prior}={
  "facts": {
   "3": {
    "event": "Bell Capital Cup"
+  },
+  "14": {
+   "name": "Blues Hockey · Navy ring"
   },
   "19": {
    "event": "Bell Capital Cup",
@@ -2931,6 +2934,7 @@ const {facts,tiers:estimates,prior}={
   ]
  },
  "aliases": {
+  "14": "Blues Hockey · Navy ring",
   "63": "Gloucester Rangers · Star",
   "98": "Syracuse Nationals · Net · 2016 AAA",
   "99": "Syracuse Nationals · Crossed flags",
@@ -2941,6 +2945,7 @@ const {facts,tiers:estimates,prior}={
   "10012": "Capital Blues Hockey Fest · Round pin"
  },
  "prior": {
+  "14": "GOB Blues",
   "63": "Gloucester Rangers · Sticks",
   "98": "Syracuse Nationals · 25 Years",
   "99": "Syracuse Nationals · 2016 AAA",

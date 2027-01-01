@@ -62,7 +62,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/series5.js?v=841afce3f"></script>
   <script src="/pinquest/catalog-20270101-1.js"></script>
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
-<script src="/pinquest/discover-story.js?v=profiles2"></script>
+<script src="/pinquest/discover-story.js?v=profiles3"></script>
 <script>
 const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source'];
 const labels=['Name','City','Country','Year','Event','Description','Source'];
