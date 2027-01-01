@@ -300,6 +300,11 @@
     #toast {
       pointer-events: none;
     }
+    #toast button {
+      pointer-events: auto;
+      color: #191919;
+      background: white;
+    }
     input,
     select {
       font-size: 16px;
@@ -476,6 +481,32 @@
         grid-template-columns: repeat(4, 1fr);
       }
     }
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      vertical-align: middle;
+      margin-right: 10px;
+      accent-color: #d53018;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+    }
+    details.box summary {
+      cursor: pointer;
+      font-weight: bold;
+      padding: 8px 0;
+    }
+    dialog {
+      max-height: 87dvh;
+      overflow-y: auto;
+    }
+    #bundle label {
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: 14px;
+    }
   </style>
   <header>
     <strong><i>◆</i> <span id="brand"></span></strong
@@ -632,16 +663,26 @@
             return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
           })
           .join("") +
-        "<p>Device album · Clearing browser data removes your collection.</p>";
+        `<p>${linked() ? "Family album · Photos stay on this browser." : "Device album · Clearing browser data removes your collection."}</p>`;
     }
     function detail(i) {
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity unknown<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b><button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
     }
     function wish(i) {
+      if (linked() && known(i))
+        return run(async () => {
+          const w = user().w.filter(known);
+          await api("wish", {
+            w: w.includes(i) ? w.filter((x) => x !== i) : w.concat(i),
+          });
+          applyView(await api("view"));
+          refresh();
+          detail(i);
+        });
       let u = user();
       u.w = u.w.includes(i) ? u.w.filter((x) => x !== i) : u.w.concat(i);
       save();
@@ -654,22 +695,58 @@
       save();
       refresh();
     }
+    // Edition facts visible on the designs. Record rarity only with a source.
+    const editions = {
+      26: ["Bell Capital Cup", ""],
+      28: ["Bell Capital Cup", ""],
+      30: ["Bell Capital Cup", "2026 2027"],
+      37: ["Bell Capital Cup", ""],
+      39: ["Bell Capital Cup", "2022"],
+    };
+    const evidence = {};
+    const rarity = (i) => (evidence[i]?.source ? evidence[i].label : "Unknown");
+    function searchable(i) {
+      const [name, city, country] = pins()[i];
+      return [
+        name,
+        city,
+        country,
+        country === "Canada" && known(i) ? "Ontario ON" : "",
+        ...(editions[i] || []),
+        rarity(i),
+      ]
+        .join(" ")
+        .toLowerCase();
+    }
     function discover() {
       main.innerHTML =
-        '<h1>Discover</h1><input type=search id=q placeholder="Search teams or places" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><p>Real-world rarity stays unknown until production or distribution records are available.</p><div id=list></div>';
+        '<h1>Discover</h1><input type=search id=q placeholder="Search by team, region, event or year" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><select id=order aria-label="Sort designs" onchange="results()"><option value=album>Catalog order</option><option value=name>Team A–Z</option><option value=rare>Rarest first · verified only</option></select><p id=note>Rarity needs production or distribution records. Unknown designs appear last.</p><div id=list></div>';
       $("select").selectedIndex = filter;
       results();
     }
     function results() {
       let l = ids().filter(
         (i) =>
-          pins()
-            [i].slice(0, 3)
-            .join(" ")
-            .toLowerCase()
-            .includes($("#q").value.toLowerCase().trim()) &&
+          $("#q")
+            .value.toLowerCase()
+            .trim()
+            .split(/\s+/)
+            .every((term) => searchable(i).includes(term)) &&
           [true, user().w.includes(i), count(i) > 1, !user().bag[i]][filter],
       );
+      const sort = $("#order").value;
+      if (sort === "name")
+        l.sort((a, b) => pins()[a][0].localeCompare(pins()[b][0]));
+      if (sort === "rare")
+        l.sort(
+          (a, b) =>
+            (evidence[a]?.source ? evidence[a].rank : 999) -
+            (evidence[b]?.source ? evidence[b].rank : 999),
+        );
+      $("#note").textContent =
+        sort === "rare" && !l.some((i) => evidence[i]?.source)
+          ? "No verified production or distribution records yet. All rarities are unknown."
+          : "Rarity needs production or distribution records. Unknown designs appear last.";
       $("#list").innerHTML = l.length
         ? grid(l, true)
         : "<p>No matches. Use Scan to add a design.</p>";
@@ -689,6 +766,34 @@
     let imageSource,
       turns = 0,
       fingerprint;
+    function queuePhoto() {
+      const q = (user().pending ??= []);
+      if (!photo || q.some((x) => x.file === fingerprint))
+        return notify("Already saved for later");
+      if (q.length >= 25) return notify("Review a saved photo first");
+      q.push({ file: fingerprint, photo });
+      save();
+      go(2);
+      notify("Saved on this device");
+    }
+    function revisit(index) {
+      const entry = user().pending[index],
+        im = new Image();
+      im.src = entry.photo;
+      im.onload = () => {
+        if (page !== 2 || user().pending?.[index] !== entry) return;
+        imageSource = im;
+        turns = 0;
+        fingerprint = entry.file;
+        renderPhoto();
+        $("#step").hidden = false;
+        updateMatch();
+        $("#preview").scrollIntoView();
+      };
+    }
+    function clearPending(file) {
+      user().pending = user().pending?.filter((x) => x.file !== file);
+    }
     function scan(i) {
       photo = "";
       imageSource = null;
@@ -697,16 +802,24 @@
  <button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
  <div id=preview></div><div id=step hidden>
  <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
- <div id=suggest></div><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label>
+ <p role=status id=lighting></p><div id=suggest></div><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label>
  <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
- <button id=add class="cta full" onclick="add()">Save to collection</button></div>`;
+ <button id=add class="cta full" onclick="add()">Save to collection</button><button class=full onclick="queuePhoto()">Save privately for later</button></div>
+ ${
+   user().pending?.length
+     ? `<h2>Review later · ${user().pending.length}</h2><p>Only on this device. These photos don’t count as collected.</p><div class=grid>${user()
+         .pending.map(
+           (x, j) =>
+             `<div><button onclick="revisit(${j})"><img width="72" alt="Review photo ${j + 1}" src="${x.photo}"></button><button onclick="if(confirm('Remove this saved photo?')){clearPending(user().pending[${j}].file);save();go(2)}">Remove</button></div>`,
+         )
+         .join("")}</div>`
+     : ""
+ }`;
       if (i != null) $("#design").value = i;
     }
     function findDesign(value) {
       const q = value.trim().toLowerCase();
-      const list = ids().filter((i) =>
-        pins()[i].slice(0, 3).join(" ").toLowerCase().includes(q),
-      );
+      const list = ids().filter((i) => searchable(i).includes(q));
       $("#results").innerHTML = !q
         ? ""
         : list.length
@@ -888,6 +1001,24 @@
       ctx.translate(c.width / 2, c.height / 2);
       ctx.rotate((turns * Math.PI) / 2);
       ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      const sample = document.createElement("canvas");
+      sample.width = sample.height = 24;
+      const light = sample.getContext("2d");
+      light.drawImage(c, 0, 0, 24, 24);
+      const px = light.getImageData(0, 0, 24, 24).data;
+      let bright = 0,
+        dark = 0;
+      for (let j = 0; j < px.length; j += 4) {
+        const lum = px[j] + px[j + 1] + px[j + 2];
+        if (lum > 745) bright++;
+        if (lum < 70) dark++;
+      }
+      $("#lighting").textContent =
+        bright > 180
+          ? "Possible glare. Tilt the pin away from the light."
+          : dark > 370
+            ? "Try a brighter spot with indirect light."
+            : "";
       suggest(c).catch(() => {});
       photo = c.toDataURL("image/jpeg", 0.87);
       $("#preview").innerHTML =
@@ -930,6 +1061,21 @@
         URL.revokeObjectURL(url);
       }
     }
+    let undo;
+    function undoScan() {
+      const entry = undo;
+      if (!entry || entry.u !== user() || entry.rev !== state.rev)
+        return notify("Album changed. Undo unavailable.");
+      const { i, prior, file } = entry;
+      if (prior) user().bag[i] = prior;
+      else delete user().bag[i];
+      user().used = user().used.filter((x) => x !== file);
+      if (entry.custom) state.extra.pop();
+      undo = null;
+      save();
+      go(0);
+      notify("Scan undone");
+    }
     function add() {
       if (!photo) return;
       let i = $("#design").value;
@@ -951,7 +1097,29 @@
         ]);
       }
       i = +i;
+      if (linked() && known(i))
+        return run(async () => {
+          await api("scan", { pin: i, file: fingerprint });
+          const data = await api("view");
+          clearPending(fingerprint);
+          (user().used ??= []).push(fingerprint);
+          (user().bag[i] ??= {}).photo ||= photo;
+          applyView(data);
+          photo = "";
+          imageSource = null;
+          go(0);
+          notify("Collected " + pins()[i][0]);
+        });
+      clearPending(fingerprint);
       (user().used ??= []).push(fingerprint);
+      undo = {
+        u: user(),
+        i,
+        prior: user().bag[i],
+        file: fingerprint,
+        custom: $("#design").value === "new",
+        rev: (state.rev || 0) + 1,
+      };
       change(i, 1, photo);
       photo = "";
       imageSource = null;
@@ -970,10 +1138,309 @@
             { duration: 680 },
           );
       notify((count(i) === 1 ? "Unlocked " : "Added another ") + pins()[i][0]);
+      $("#toast").insertAdjacentHTML(
+        "beforeend",
+        ' <button onclick="undoScan()">Undo</button>',
+      );
+      clearTimeout(timer);
+      timer = setTimeout(() => ($("#toast").hidden = true), 8500);
+    }
+
+    let club,
+      busy = false,
+      selectedPeer = "",
+      revision = 0;
+    const phrases = [
+      "Want to trade?",
+      "Yes, please!",
+      "No thanks",
+      "Can we change the offer?",
+      "Ask our parents first",
+      "I handed over the pins",
+      "Thanks for trading!",
+      "Great collection!",
+    ];
+    const linked = () => !!user().account;
+    const known = (i) => Object.hasOwn(catalog, i);
+    const remoteIds = () => Object.keys(catalog).map(Number);
+    const titleOf = (i) => esc(catalog[i][0]);
+    const onlineButton =
+      '<button class="full" onclick="family()">Family connection</button>';
+    async function api(action, params = {}) {
+      const response = await fetch("./club", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, account: user().account, ...params }),
+      });
+      if (!response.headers.get("Content-Type")?.includes("application/json"))
+        throw Error("Family service unavailable.");
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || "Please retry.");
+      return data;
+    }
+    async function run(task) {
+      if (busy) return;
+      busy = true;
+      document.body.inert = true;
+      try {
+        await task();
+      } catch (e) {
+        notify(e.message);
+        if ($("#feedback")) $("#feedback").textContent = e.message;
+      } finally {
+        busy = false;
+        document.body.inert = false;
+      }
+    }
+    function family() {
+      if (linked()) return sync(3);
+      modal.innerHTML =
+        '<div class=row><h2>Family connection</h2><button onclick="modal.close()">Close</button></div><p id=feedback>Checking availability…</p>';
+      if (!modal.open) modal.showModal();
+      const box = $("#feedback");
+      fetch("./club", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.ready !== true) throw Error();
+          box.outerHTML = `<p>Use a trusted browser for one family account. Anyone using it can access that account. Approved friends can see your animal nickname, catalog counts and wishlist. Photos and custom pins stay here.</p>
+ <label>Device code or parent recovery key<input id=code autocomplete=off></label>
+ <button class=cta onclick="connectClub('link')">Pair device</button> <button onclick="connectClub('recover')">Restore parent</button>
+ <details><summary>Parent setup</summary><p>Keep parent access on your own device. Save the recovery key before pairing a child’s device.</p>
+ <input id=pilot type=password placeholder="Private pilot key"><select id=animal>${["Fox", "Hawk", "Otter", "Moose", "Wolf", "Bear", "Lynx", "Owl"].map((n) => "<option>" + n + "</option>").join("")}</select>
+ <label><input type=checkbox id=importLocal> Copy this album’s catalog counts, wishlist and duplicate checks</label>
+ <button class=cta onclick="connectClub('create')">Create family album</button></details><p id=feedback></p>`;
+        })
+        .catch(
+          () =>
+            (box.textContent =
+              "The family service isn’t connected yet. You can still scan pins and compare local albums."),
+        );
+    }
+    function connectClub(action) {
+      run(async () => {
+        const old = user(),
+          importing = action === "create" && $("#importLocal").checked;
+        const data = await api(action, {
+          code: $("#code").value.trim(),
+          pilot: $("#pilot").value,
+          name: $("#animal").value,
+        });
+        if (data.recovery)
+          window.prompt(
+            "Save this private parent recovery key in a password manager. It gives full access.",
+            data.recovery,
+          );
+        if (importing)
+          await api("initial", {
+            bag: Object.fromEntries(
+              remoteIds()
+                .filter((i) => count(i))
+                .map((i) => [i, count(i)]),
+            ),
+            w: old.w.filter(known),
+            files: (old.used || []).slice(-300),
+          });
+        const result = await api("view");
+        let index = state.people.findIndex((p) => p.account === result.id);
+        if (index < 0) {
+          const p = blank(result.name);
+          p.account = result.id;
+          if (importing) {
+            p.used = old.used?.slice();
+            for (const i of remoteIds())
+              if (old.bag[i]) p.bag[i] = { ...old.bag[i] };
+          }
+          index = state.people.push(p) - 1;
+        }
+        state.me = index;
+        modal.close();
+        applyView(result);
+        go(3);
+      });
+    }
+    function applyView(data) {
+      if (data.id !== user().account)
+        throw Error("Family account changed. Pair again.");
+      club = data;
+      user().w = [...user().w.filter((i) => !known(i)), ...data.w];
+      for (const i of remoteIds())
+        if (data.bag[i] || user().bag[i])
+          user().bag[i] = { ...user().bag[i], n: data.bag[i] || 0 };
+      save();
+      revision++;
+    }
+    function sync(target = page) {
+      run(async () => {
+        applyView(await api("view"));
+        modal.close();
+        go(target);
+      });
+    }
+    function send(action, params = {}, target = page) {
+      run(async () => {
+        const data = await api(action, params);
+        applyView(await api("view"));
+        go(target);
+        if (data.code) {
+          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · 10 minutes. Share privately with ${action === "invite" ? "the other parent" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="modal.close()">Close</button>`;
+          modal.showModal();
+        }
+      });
+    }
+    function leave(erase = false) {
+      if (
+        !confirm(
+          erase
+            ? "Delete the family account, trades and friendships? Local photos stay on this device."
+            : "Disconnect this browser? Save your parent recovery key first. The album becomes a local copy.",
+        )
+      )
+        return;
+      run(async () => {
+        try {
+          await api(erase ? "erase" : "logout");
+        } catch (e) {
+          if (
+            erase ||
+            !confirm(
+              "The server did not confirm sign-out. Keep only a local copy here anyway?",
+            )
+          )
+            throw e;
+        }
+        delete user().account;
+        club = null;
+        save();
+        modal.close();
+        go(0);
+      });
+    }
+    function familyPanel() {
+      modal.innerHTML = `<h2>${esc(user().name)}</h2><p>Family album · Photos stay on this browser.</p><button onclick="sync(3)">Refresh family</button> <button onclick="leave()">Disconnect</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.showModal();
+    }
+    function missing(p) {
+      return remoteIds().filter((i) => p.bag[i] && !count(i));
+    }
+    const mutual = (p) =>
+      p.w.some((i) => count(i) > 1) && user().w.some((i) => p.bag[i] > 1);
+    function network(trades = false) {
+      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Family album · Refresh to see changes.</p>`;
+      if (!club) {
+        main.innerHTML +=
+          '<button onclick="sync()">Connect again</button> <button onclick="leave()">Disconnect</button>';
+        return;
+      }
+      if (trades) {
+        main.innerHTML +=
+          '<p>Exchange in person with an adult, then both confirm. Only spare pins move.</p><button onclick="go(3)">Plan a trade</button>';
+        for (const o of club.offers) {
+          const k = o.pair.indexOf(club.id);
+          main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small><h2>${o.names[1 - k]}</h2><p>You give · ${o.items[k].map(titleOf).join(", ")}</p><p>You receive · ${o.items[1 - k].map(titleOf).join(", ")}</p>${o.status === "Pending" ? `<button onclick="send('cancel',{offer:'${o.id}'})">Cancel</button> <button onclick="counter('${o.id}')">Counteroffer</button>${o.yes.includes(club.id) ? "<p>Waiting for your friend</p>" : `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`}` : ""}</div>`;
+        }
+        if (!club.offers.length)
+          main.innerHTML += "<p class=box>No trades yet.</p>";
+        return;
+      }
+      if (club.adult)
+        main.innerHTML += `<details class=box><summary>Parent controls · ${club.requests.length} requests</summary>
+ <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
+ <p>Share an invitation with a parent you know. Check both animal names together before approving.</p>
+ <button onclick="send('invite')">Invite friend</button>
+ <input id=join placeholder="Friend invitation code"><button onclick="send('join',{code:$('#join').value.trim()})">Request friendship</button>
+ ${club.requests.map((p) => `<p>${p.name} <button onclick="send('approve',{peer:'${p.id}'})">Approve</button><button onclick="send('decline',{peer:'${p.id}'})">Decline</button></p>`).join("")}
+ <label><input type=checkbox id=chat ${club.chat ? "checked" : ""}> Allow preset messages</label>
+ <label><input type=checkbox id=share ${club.share ? "checked" : ""}> Include counts in anonymous statistics</label>
+ <label>Region visible to friends<select id=region>${["", "Ontario", "Quebec", "Other Canada", "United States", "International"].map((r) => `<option value="${r}" ${r === club.region ? "selected" : ""}>${r || "Hidden"}</option>`).join("")}</select></label>
+ <button onclick="send('settings',{region:$('#region').value,chat:$('#chat').checked,share:$('#share').checked})">Save settings</button>
+ <h2>Reports</h2>${club.reports.map((r) => `<p>${r.names.join(" · ")} · ${new Date(r.at).toLocaleDateString()}<br>${r.last.join(" / ")}</p>`).join("") || "<p>No reports</p>"}
+ <button onclick="leave(true)">Delete family account</button></details>`;
+      const p =
+        club.friends.find((p) => p.id === selectedPeer) || club.friends[0];
+      if (!p) {
+        main.innerHTML +=
+          "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
+        return;
+      }
+      selectedPeer = p.id;
+      main.innerHTML += `<select id=peer onchange="selectedPeer=this.value;network()">${club.friends.map((v) => `<option value="${v.id}" ${p === v ? "selected" : ""}>${v.name}${mutual(v) ? " · Wishlist match" : ""}</option>`).join("")}</select>
+ <p>${p.region || ""}</p><div id=bundle></div>
+ <details class=box><summary>Messages</summary>${
+   p.chat
+     ? club.messages
+         .filter((m) => [m.from, m.to].includes(p.id))
+         .slice(-16)
+         .map(
+           (m) =>
+             `<p><b>${m.from === p.id ? p.name : "You"}</b> · ${phrases[m.text]}</p>`,
+         )
+         .join("") +
+       `<select id=phrase>${phrases.map((t) => "<option>" + t + "</option>").join("")}</select><button onclick="send('message',{peer:selectedPeer,text:$('#phrase').selectedIndex})">Send message</button>`
+     : "Both parents must enable messages."
+ }</details>
+ <button onclick="if(confirm('End contact?'))send('block',{peer:selectedPeer})">Block</button> <button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>
+ <h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
+   remoteIds().filter((i) => count(i) && !p.bag[i]),
+   true,
+ )}`;
+      bundle(p);
+    }
+    function counter(id) {
+      const o = club.offers.find((x) => x.id === id);
+      selectedPeer = o.pair.find((x) => x !== club.id);
+      go(3);
+      bundle(
+        club.friends.find((p) => p.id === selectedPeer),
+        o,
+      );
+      $("#bundle").scrollIntoView();
+    }
+    function bundle(p, o) {
+      const side = o?.pair.indexOf(club.id);
+      const choices = (give) =>
+        remoteIds()
+          .filter((i) => (give ? count(i) : p.bag[i]) > 1)
+          .map(
+            (i) =>
+              `<label><input type=checkbox name=${give ? "give" : "get"} value=${i} ${o?.items[give ? side : 1 - side].includes(i) ? "checked" : ""}>${titleOf(i)} · ×${(give ? count(i) : p.bag[i]) - 1} spare ${(give ? p.w : user().w).includes(i) ? "♥" : ""}</label>`,
+          )
+          .join("") || "<p>No spares yet</p>";
+      $("#bundle").innerHTML =
+        `<section class=box><h2>${o ? "Counteroffer" : "Swap extras"}</h2><p>Up to six designs each · ♥ Wishlist</p><b>You give</b>${choices(true)}<b>You receive</b>${choices(false)}<button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Propose trade"}</button></section>`;
+    }
+    function submitBundle(offer) {
+      const values = (name) =>
+        Array.from(
+          document.querySelectorAll("#bundle input[name=" + name + "]:checked"),
+          (el) => +el.value,
+        );
+      send(
+        offer ? "counter" : "offer",
+        { peer: selectedPeer, offer, give: values("give"), get: values("get") },
+        4,
+      );
+    }
+    function community(i) {
+      if (!linked()) {
+        const owners = state.people.filter((p) => p !== user() && count(i, p));
+        return owners.length
+          ? "<h2>Other albums here</h2>" +
+              owners
+                .map(
+                  (p) =>
+                    `<button class=full onclick="modal.close();friend=${state.people.indexOf(p)};go(3)">${esc(p.name)} · ${count(i, p)} owned · ${count(i, p) - 1} spare</button>`,
+                )
+                .join("")
+          : "";
+      }
+      if (!club || !known(i)) return "";
+      const owners = club.friends.filter((p) => p.bag[i]);
+      return `<h2>Family network</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i] - 1} spare ${p.region}</button>`).join("")}`;
     }
 
     function profiles() {
-      modal.innerHTML = `<h2>Local albums</h2><p>Anyone on this browser can switch albums. Use nicknames only.</p>${state.people.map((u, i) => `<button class="full ${i === state.me ? "on" : ""}" onclick="switchTo(${i})">${esc(u.avatar + " " + u.name)}</button>`).join("")}<input id=alias maxlength=20 placeholder="Nickname"><select id=avatar aria-label=Avatar><option>🏒</option><option>🦊</option><option>🐻</option><option>🦅</option></select><button onclick="person(false)">Rename</button> <button class=cta onclick="person(true)">New album</button><button class=full onclick="modal.close()">Close</button><p id=err></p>`;
+      if (linked()) return familyPanel();
+      modal.innerHTML = `<h2>Local albums</h2>${onlineButton}<p>Anyone on this browser can switch albums. Use nicknames only.</p>${state.people.map((u, i) => `<button class="full ${i === state.me ? "on" : ""}" onclick="switchTo(${i})">${esc(u.avatar + " " + u.name)}</button>`).join("")}<input id=alias maxlength=20 placeholder="Nickname"><select id=avatar aria-label=Avatar><option>🏒</option><option>🦊</option><option>🐻</option><option>🦅</option></select><button onclick="person(false)">Rename</button> <button class=cta onclick="person(true)">New album</button><button class=full onclick="modal.close()">Close</button><p id=err></p>`;
       modal.showModal();
     }
     function person(create) {
@@ -997,9 +1464,35 @@
       modal.close();
       go(0);
     }
+    let replacing = null;
+    function changeOffer(k) {
+      const o = state.offers[k];
+      friend = o.pair.find((x) => x !== state.me);
+      go(3);
+      replacing = o;
+      const side = o.pair.indexOf(state.me);
+      for (const [j, id] of ["give", "get"].entries()) {
+        const el = $("#" + id);
+        if (!el) continue;
+        for (const option of el.options)
+          option.selected = items(o, j ? 1 - side : side).includes(
+            +option.value,
+          );
+      }
+      if ($("#proposal")) {
+        $("#proposal").textContent = "Send counteroffer";
+        $("#proposal").scrollIntoView();
+      }
+    }
+    function items(o, j) {
+      return o.bundle?.[j] || [o.items[j]];
+    }
     function friends() {
+      replacing = null;
+      if (linked()) return network();
       main.innerHTML =
-        '<h1>Friends</h1><p>Compare two albums on this device. Online chat and friend invitations are planned.</p><button onclick="profiles()">Manage albums</button>';
+        '<h1>Friends</h1><p>Compare two albums on this device. Use Family connection for shared albums.</p><button onclick="profiles()">Manage albums</button>' +
+        onlineButton;
       if (state.people.length < 2) {
         main.innerHTML +=
           "<p class=box>Create another album to try a swap together.</p>";
@@ -1016,12 +1509,22 @@
       )}<h2>You have · They need</h2>${grid(
         ids().filter((i) => count(i) && !count(i, v)),
         true,
-      )}<div class=box><h2>Swap extras</h2>${mine.length && theirs.length ? `You give<select id=give>${options(mine)}</select>You get<select id=get>${options(theirs)}</select><button class=cta onclick="offer()">Propose swap</button>` : "No mutual matches yet. Each album needs a spare the other is missing."}</div>`;
+      )}<div class=box><h2>Swap extras</h2>${mine.some((i) => v.w.includes(i)) && theirs.some((i) => user().w.includes(i)) ? "<p>♥ Mutual wishlist match</p>" : ""}${mine.length && theirs.length ? `<p>Select up to six on each side.</p>You give<select id=give multiple>${options(mine)}</select>You get<select id=get multiple>${options(theirs)}</select><button id=proposal class=cta onclick="offer()">Propose swap</button>` : "No mutual matches yet. Each album needs a spare the other is missing."}</div>`;
+      for (const el of main.querySelectorAll("select[multiple]"))
+        el.selectedIndex = 0;
     }
     function offer() {
+      const bundle = ["give", "get"].map((id) =>
+        Array.from($("#" + id).selectedOptions, (o) => +o.value),
+      );
+      if (!bundle.every((a) => a.length && a.length <= 6))
+        return notify("Choose one to six on each side");
+      if (replacing?.status === "Pending") replacing.status = "Replaced";
+      replacing = null;
       state.offers.unshift({
         pair: [state.me, friend],
-        items: [+$("#give").value, +$("#get").value],
+        items: bundle.map((a) => a[0]),
+        bundle,
         yes: [],
         status: "Pending",
       });
@@ -1029,11 +1532,21 @@
       go(4);
     }
     function trading() {
+      if (linked()) return network(true);
       main.innerHTML =
         '<h1>Trading</h1><p>Local practice only. Swap in person, then each confirm from your own album. This cannot verify a physical handoff.</p><button onclick="go(3)">Find matches</button>';
       state.offers.forEach((o, k) => {
         if (!o.pair.includes(state.me)) return;
-        main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small>${o.pair.map((p, j) => `<p>${esc(state.people[p].name)} gives <b>${esc(pins()[o.items[j]][0])}</b></p>`).join("")}${o.status === "Pending" ? `<button onclick="record(${k},true)">Cancel</button> ${o.yes.includes(state.me) ? "Waiting for partner" : `<button class=cta onclick="record(${k})">Confirm handoff</button>`}` : ""}</div>`;
+        main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small>${o.pair
+          .map(
+            (p, j) =>
+              `<p>${esc(state.people[p].name)} gives <b>${items(o, j)
+                .map((i) => esc(pins()[i][0]))
+                .join(", ")}</b></p>`,
+          )
+          .join(
+            "",
+          )}${o.status === "Pending" ? `<button onclick="record(${k},true)">Cancel</button><button onclick="changeOffer(${k})">Counteroffer</button> ${o.yes.includes(state.me) ? "Waiting for partner" : `<button class=cta onclick="record(${k})">Confirm handoff</button>`}` : ""}</div>`;
       });
     }
     function record(k, cancel) {
@@ -1044,8 +1557,8 @@
         if (
           o.pair.some(
             (p, j) =>
-              count(o.items[j], state.people[p]) < 2 ||
-              count(o.items[1 - j], state.people[p]),
+              items(o, j).some((i) => count(i, state.people[p]) < 2) ||
+              items(o, 1 - j).some((i) => count(i, state.people[p])),
           )
         )
           o.status = "Expired · stock changed";
@@ -1054,9 +1567,8 @@
           if (o.yes.length === 2) {
             o.pair.forEach((p, j) => {
               const b = state.people[p].bag;
-              b[o.items[j]].n--;
-              const i = o.items[1 - j];
-              b[i] = { ...b[i], n: 1 };
+              for (const i of items(o, j)) b[i].n--;
+              for (const i of items(o, 1 - j)) b[i] = { ...b[i], n: 1 };
             });
             o.status = "Completed";
           }
@@ -1073,6 +1585,14 @@
       "M3 7h18l-5-5M21 17H3l5 5",
     ];
     function go(n, i) {
+      if (n !== 0 && undo) {
+        undo = null;
+        $("#toast").hidden = true;
+      }
+      if (undo && undo.u !== user()) {
+        $("#toast").hidden = true;
+        undo = null;
+      }
       stopCamera();
       $("#account").disabled = false;
       page = n;
@@ -1090,6 +1610,17 @@
         )
         .join("");
       [collection, discover, scan, friends, trading][n](i);
+      if (club && linked()) {
+        const nav = document.querySelectorAll("nav button");
+        if (club.requests.length || club.friends.some(mutual))
+          nav[3].append(" •");
+        if (
+          club.offers.some(
+            (o) => o.status === "Pending" && !o.yes.includes(club.id),
+          )
+        )
+          nav[4].append(" •");
+      }
       scrollTo(0, 0);
     }
     const request = indexedDB.open(key, 1);
@@ -1118,6 +1649,7 @@
           state.version = 3;
         }
         go(0);
+        if (linked()) sync(0);
       };
       load.onerror = () =>
         (main.textContent = "Could not open the album. Reload to try again.");
