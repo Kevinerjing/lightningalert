@@ -597,6 +597,17 @@ body:has(#unlock[open]) {overflow:hidden}
     #people select,#browseMode{width:100%;font-size:16px;min-width:0}
     #people label{display:block;min-width:0}
     #people .cta{margin:8px 0}
+    #thread{height:min(38dvh,360px);overflow:auto;padding:10px;background:#f6f6f4;border-radius:14px;text-align:left;overscroll-behavior:contain}
+    #thread div{margin:7px 0;padding:9px 13px;border-radius:16px 16px 16px 4px;max-width:84%;width:fit-content;overflow-wrap:anywhere;white-space:pre-wrap;background:white}
+    #thread .sent{margin-left:auto;background:#ffe4dd;border-radius:16px 16px 4px 16px}
+    #thread small{display:block;color:#606060;font:11px system-ui;margin-top:3px}
+    #compose .row{display:flex;align-items:center;gap:6px;margin:10px 0}
+    #compose #messageText{min-width:0;flex:1;margin:0;font-size:16px}
+    #compose button{width:auto;margin:0}
+    #quickReply{width:100%;font-size:16px}
+    .chatHint{font-size:14px;color:#555}
+    #chatReport{font-size:14px;color:#a32a17}
+    dialog:has(#thread) #feedback{color:#a32a17;font-size:14px}
     </style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
@@ -2337,6 +2348,69 @@ body:has(#unlock[open]) {overflow:hidden}
         button.textContent = "Select Copy on your device";
       }
     }
+    // Friend conversation stays separate from the trade form.
+    function openFriendChat(){
+      const peer=selectedPeer,friend=club?.friends.find(p=>p.id===peer);
+      if(!friend?.freeChat)return;
+      openPanel("Chat with "+esc(friend.name),`
+        <div id=thread role=log aria-label="Conversation"></div>
+        <form id=compose>
+          <div class=row><input id=messageText type=text aria-label="Message" placeholder="Type a message" maxlength=240 autocomplete=off enterkeyhint=send required><button class=cta>Send</button></div>
+        </form>
+        <select id=quickReply aria-label="Quick replies"><option value="">Quick replies</option>${phrases.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join("")}</select>
+        <p class=chatHint>Keep personal details private. Messages show for up to 7 days.</p>
+        <button id=chatReport>Report and block</button>`);
+      const log=$("#thread"),input=$("#messageText"),form=$("#compose"),quick=$("#quickReply"),status=$("#feedback");
+      const active=()=>modal.open&&log.isConnected&&selectedPeer===peer;
+      let serial=0,sending=false,last="",reading=false;
+      function render(messages){
+        const key=JSON.stringify(messages);
+        if(last===key)return;
+        const bottom=!last||log.scrollHeight-log.scrollTop-log.clientHeight<36;
+        last=key;
+        log.replaceChildren();
+        for(const m of messages){
+          const line=document.createElement("div"),stamp=document.createElement("small");
+          line.className=m.from===peer?"received":"sent";
+          line.textContent=typeof m.text==="string"?m.text:phrases[m.text];
+          stamp.textContent=new Date(m.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+          line.append(stamp);log.append(line);
+        }
+        if(!messages.length)log.textContent="Say hello to "+friend.name+"!";
+        if(bottom)log.scrollTop=log.scrollHeight;
+      }
+      async function update(text){
+        const post=text!==undefined;
+        if(!active()||sending||(!post&&(reading||document.hidden)))return;
+        const token=++serial;
+        if(post){sending=true;form.querySelector("button").disabled=quick.disabled=true;status.textContent=""}
+        else reading=true;
+        try{
+          const data=await api(post?"message":"thread",{peer,text});
+          if(!active()||token!==serial)return;
+          if(post&&input.value===text)input.value="";
+          render(data.messages);
+          if(post){log.scrollTop=log.scrollHeight;input.focus()}
+        }catch(e){
+          if(active()&&token===serial){
+            if(e.message==="Chat is unavailable."||e.message.startsWith("Sign in")){
+              modal.close();notify(e.message);sync(3);
+            }else status.textContent=e.message;
+          }
+        }finally{
+          if(post){sending=false;form.querySelector("button").disabled=quick.disabled=false}
+          else reading=false;
+        }
+      }
+      form.onsubmit=e=>{e.preventDefault();if(input.value.trim())update(input.value)};
+      quick.onchange=()=>{if(quick.value!=="")update(Number(quick.value));quick.value=""};
+      $("#chatReport").onclick=()=>{
+        if(confirm("Block this player and save their last five messages for review?")){modal.close();send("report",{peer})}
+      };
+      update();
+      const timer=setInterval(()=>update(),4000);
+      modal.addEventListener("close",()=>clearInterval(timer),{once:true});
+    }
     function send(action, params = {}, target = page) {
       run(async () => {
         const data = await api(action, params);
@@ -2459,7 +2533,7 @@ body:has(#unlock[open]) {overflow:hidden}
  <label><input type=checkbox id=share ${club.share ? "checked" : ""}> Include counts in anonymous statistics</label>
  <label>Region visible to friends<select id=region>${["", "Ontario", "Quebec", "Other Canada", "United States", "International"].map((r) => `<option value="${r}" ${r === club.region ? "selected" : ""}>${r || "Hidden"}</option>`).join("")}</select></label>
  <button onclick="send('settings',{region:$('#region').value,chat:$('#chat').checked,share:$('#share').checked})">Save settings</button>
- <h2>Reports</h2>${club.reports.map((r) => `<p>${r.names.join(" · ")} · ${new Date(r.at).toLocaleDateString()}<br>${r.last.join(" / ")}</p>`).join("") || "<p>No reports</p>"}
+ <h2>Reports</h2>${club.reports.map((r) => `<p>${r.names.join(" · ")} · ${new Date(r.at).toLocaleDateString()}<br>${r.last.map(esc).join(" / ")}</p>`).join("") || "<p>No reports</p>"}
  <button onclick="leave(true)">Delete family account</button></details>`;
       if(pendingInvite) main.innerHTML+=roster;
       const p =
@@ -2473,15 +2547,15 @@ body:has(#unlock[open]) {overflow:hidden}
       const pins=remoteIds().filter(i=>p.bag[i]);
       $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>
       ${pins.length?`<details><summary>View collection (${pins.length})</summary>${grid(pins,true,p)}</details>`:"<p>No pins yet.</p>"}
- <p>${p.region || ""}</p><div id=bundle></div>
- <details class="box chat"><summary>Messages</summary>${
+ <p>${p.region || ""}</p>${p.freeChat?`<button class="cta full" onclick="openFriendChat()">Chat with ${esc(p.name)}</button>`:""}<div id=bundle></div>
+ <details class="box chat" ${p.freeChat?"hidden":""}><summary>Messages</summary>${
    p.chat
      ? club.messages
          .filter((m) => [m.from, m.to].includes(p.id))
          .slice(-16)
          .map(
            (m) =>
-             `<p><b>${m.from === p.id ? p.name : "You"}</b> · ${phrases[m.text]}</p>`,
+             `<p><b>${m.from === p.id ? p.name : "You"}</b> · ${esc(typeof m.text==="string"?m.text:phrases[m.text])}</p>`,
          )
          .join("") +
        `<select id=phrase>${phrases.map((t) => "<option>" + t + "</option>").join("")}</select><button onclick="send('message',{peer:selectedPeer,text:$('#phrase').selectedIndex})">Send message</button>`

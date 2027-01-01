@@ -12,6 +12,14 @@ const hash = async (key) =>
 const check = (ok, msg = "This action is unavailable.") => {
   if (!ok) throw new Error(msg);
 };
+const hiddenPlayer=p=>p?.name?.toLowerCase()==="pinquestqa_47";
+function chatText(text){
+  check(typeof text==="string","Type a message.");
+  const value=text.trim().normalize("NFKC");
+  check(value.length>0 && value.length<=240 && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value),"Use 1–240 characters on one line.");
+  check(!/(?:https?:|www\.|@|[\p{L}\d-]+\.[a-z]{2,}\b|(?:\p{Nd}[ .()+-]*){7})/iu.test(value),"Keep links, contact details and phone numbers out of chat.");
+  return value;
+}
 const phrases = [
   "Want to trade?",
   "Yes, please!",
@@ -141,7 +149,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (!["view","find"].includes(b.action)) {
+    if (!["view","find","thread"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Storage capacity reached. Please contact support." }, 409);
@@ -213,7 +221,7 @@ async function act(s, b, auth, pilot, approved) {
     const simple = a !== "create";
     const key = a==="signup" ? await hash(b.code) : null;
     const invitation = s.codes[key];
-    const inviter = invitation?.type === "invite" && P[invitation.id];
+    const inviter = invitation?.type === "invite" && !hiddenPlayer(P[invitation.id]) && P[invitation.id];
     const hasPilot = typeof pilot === "string" && pilot.length >= 16;
     const first = a==="signup" && typeof s.entry === "string" && s.entry.length === 32 && b.code === s.entry;
     const allowed = simple
@@ -276,14 +284,14 @@ async function act(s, b, auth, pilot, approved) {
     u = P[id],
     v = typeof b.peer==="string" && Object.hasOwn(P,b.peer) ? P[b.peer] : undefined,
     isFriend = (p) =>
-      p &&
+      p && !hiddenPlayer(p) && !hiddenPlayer(u) &&
       u.friends.includes(p.id) &&
       p.friends.includes(id) &&
       !u.blocked.includes(p.id) &&
       !p.blocked.includes(id);
   const contacts = Object.values(P).filter(isFriend);
   check(!b.account || b.account === id, "Profile changed. Reload the page.");
-  const visible = p => u.simple && p?.simple && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
+  const visible = p => u.simple && p?.simple && !hiddenPlayer(p) && !hiddenPlayer(u) && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
   if(a==="claim"){
     check(u.simple && !u.login);
     await setLogin(u,b);
@@ -347,7 +355,7 @@ async function act(s, b, auth, pilot, approved) {
   };
   const publicInfo = ({ id, name }) => ({ id, name });
   if (a === "view") {
-    const pool = Object.values(P).filter((p) => p.share);
+    const pool = Object.values(P).filter((p) => p.share && !hiddenPlayer(p));
     const owners = {};
     if (pool.length >= 10)
       for (const i of [...Array.from({length:152},(_,i)=>i).filter(basePin),...approved]) {
@@ -372,7 +380,7 @@ async function act(s, b, auth, pilot, approved) {
         ? Object.values(s.sessions).filter((x) => x.id === id && !x.adult)
             .length
         : undefined,
-      requests: adult || u.simple ? u.requests.map((k) => ({...publicInfo(P[k]), interest:u.interest?.[k]})) : [],
+      requests: adult || u.simple ? u.requests.filter(k=>P[k]&&!hiddenPlayer(P[k])).map((k) => ({...publicInfo(P[k]), interest:u.interest?.[k]})) : [],
       friends: contacts.map((p) => ({
         ...publicInfo(p),
         bag: p.bag,
@@ -380,6 +388,7 @@ async function act(s, b, auth, pilot, approved) {
         region: p.city || p.region,
         icon:p.icon||icons[0],
         chat: p.chat && u.chat,
+        freeChat:!!(p.chat&&u.chat&&p.simple&&u.simple&&p.login&&u.login),
       })),
       reports: adult
         ? s.reports.filter((r) => r.by === id || r.peer === id)
@@ -518,7 +527,7 @@ async function act(s, b, auth, pilot, approved) {
     check(
       c?.type === "invite" &&
         p &&
-        p !== u &&
+        !hiddenPlayer(p) && !hiddenPlayer(u) && p !== u &&
         !!p.simple === !!u.simple &&
         !isFriend(p) &&
         !p.blocked.includes(id) &&
@@ -535,7 +544,7 @@ async function act(s, b, auth, pilot, approved) {
     remove(u, v);
     remove(v, u);
     if (a === "approve") {
-      check(!v.blocked.includes(id) && !u.blocked.includes(v.id));
+      check(!hiddenPlayer(v)&&!hiddenPlayer(u)&&!v.blocked.includes(id) && !u.blocked.includes(v.id));
       u.friends.push(v.id);
       v.friends.push(id);
     }
@@ -583,7 +592,7 @@ async function act(s, b, auth, pilot, approved) {
         last: s.messages
           .filter((m) => m.from === v.id && m.to === id)
           .slice(-5)
-          .map((m) => phrases[m.text]),
+          .map((m) => typeof m.text==="string"?m.text:phrases[m.text]),
       });
     remove(u, v);
     remove(v, u);
@@ -598,21 +607,21 @@ async function act(s, b, auth, pilot, approved) {
         o.status = "Cancelled";
     return {};
   }
-  if (a === "message") {
-    check(
-      isFriend(v) &&
-        u.chat &&
-        v.chat &&
-        Number.isInteger(b.text) &&
-        phrases[b.text],
-    );
+  if (a === "message" || a === "thread") {
+    check(isFriend(v)&&u.chat&&v.chat,"Chat is unavailable.");
+    const thread=()=>s.messages.filter(m=>m.at>t-7*86400000 &&
+      ((m.from===id&&m.to===v.id)||(m.from===v.id&&m.to===id))).slice(-60);
+    if(a==="thread")return {messages:thread()};
+    const preset=Number.isInteger(b.text)&&!!phrases[b.text];
+    check(preset||(u.simple&&v.simple&&u.login&&v.login),"Use a quick reply.");
+    const text=preset?b.text:chatText(b.text);
     check(
       !s.messages.some((m) => m.from === id && m.at > t - 2500),
       "Wait a moment before sending again.",
     );
     s.messages = s.messages.filter((m) => m.at > t - 7 * 86400000).slice(-499);
-    s.messages.push({ from: id, to: v.id, text: b.text, at: t });
-    return {};
+    s.messages.push({ from: id, to: v.id, text, at: t });
+    return {messages:thread()};
   }
   if (a==="practice") {
     check(isFriend(v) && u.simple && v.simple);
