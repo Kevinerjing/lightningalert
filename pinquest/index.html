@@ -523,6 +523,7 @@
   <script src="./catalog.js?v=a101c78"></script>
   <script src="./series2.js?v=b01550d7"></script>
   <script src="./series3.js?v=1"></script>
+  <script src="./perth.js"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -1157,7 +1158,14 @@
         const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
         
           const r=await fetch("/pinquest/club/samples?action=reject&guesses="+ids.join(","),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:rgb});
-          if(!r.ok||!(await r.json()).ok)throw Error();
+          const result=await r.json();
+          if(!r.ok||!result.ok)throw Error();
+          const id=result.suggestion;
+          if(Number.isInteger(id)&&catalog[id]&&btn.parentNode===panel&&reviewTicket===ranking){
+            if($("#design").value||$("#lookup").value||$("#manualScan").open){note.textContent="Use manual search.";return}
+            panel.innerHTML='<small>Possible match from Pin Lab · tap to confirm</small><button type="button" class="card" onclick="choose('+id+')">'+badge(id)+'<span>'+titleOf(id)+'</span></button>';
+            return;
+          }
           if(btn.parentNode===panel&&reviewTicket===ranking){panel.replaceChildren("Sent for review.");if(!finalCheck)secondLook(panel,canvas,ids,reviewTicket)}
         }catch{btn.disabled=false;note.textContent="Not sent. Tap No match to retry."}
       };
@@ -2033,9 +2041,9 @@
       load.onsuccess = () => {
         if (load.result) state = load.result;
         if (
-          teams.length !== 118 ||
-          Object.keys(catalog).length !== 114 ||
-          state.version > 4
+          teams.length !== 119 ||
+          Object.keys(catalog).length !== 115 ||
+          state.version > 5
         ) {
           main.textContent = "Reload PinQuest to finish updating your album.";
           return;
@@ -2045,8 +2053,12 @@
           state.version = 3;
         }
         if (state.version === 3) {
-          moveCustom(48, teams.length);
+          moveCustom(48, 118);
           state.version = 4;
+        }
+        if (state.version === 4) {
+          moveCustom(118, teams.length);
+          state.version = 5;
         }
         for (const p of state.people) {
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
