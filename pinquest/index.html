@@ -558,6 +558,19 @@
   header #account{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   @media(max-width:340px){header .brandLockup img{width:38px}header .brandLockup{font-size:22px;gap:4px}}
   .friendRow{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;margin:6px 0}.friendRow[aria-expanded=true]{background:#fff4f1;border-color:#ca3524}.friendRow>span:last-child{color:#b32c1b;font-size:14px}#unlock {--glow:#bce4ff;color:white;background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--glow) 20%,#080d19),#070b14 72%);width:min(94vw,440px);max-width:96vw;max-height:94dvh;border:1px solid #ffffff38;border-radius:26px;padding:24px 20px;text-align:center;overflow:auto;overscroll-behavior:contain}
+#pqStory .wrap button.journalLink{border:1px solid #8bcfff70;color:#bce5ff;padding:8px 20px;margin-top:8px}
+.journalCard{background:#eff6ff;padding:16px;border-radius:16px;overflow-wrap:anywhere;margin:14px auto;line-height:1.55}
+#journalForm label{display:block;text-align:left;margin:12px 0}
+#journalForm textarea,#journalForm input{box-sizing:border-box;width:100%;display:block;padding:12px;border-radius:12px;border:1px solid #abbacc;font:16px system-ui}
+#unlock .stage{max-width:26dvh}
+#unlock[data-repeat=true] .stage{max-width:17dvh}
+#unlock[data-repeat=true] .stage>*:not(.heroPin){display:none}
+#unlock[data-repeat=true] .heroPin{animation:none}
+#unlock .journey{font:14px/1.45 system-ui;color:#dbeafe;overflow-wrap:anywhere;margin:-10px 0 8px}
+#unlock .journey strong{display:block;margin:8px 0;color:var(--glow);font-size:16px}
+#unlock .journey aside{background:#ffffff12;padding:12px;text-align:left;border-radius:14px;margin:10px 0}
+#unlock .journey b{color:var(--glow)}
+#unlock .journey button{background:none;color:white;border:none;text-decoration:underline;min-height:44px;padding:8px;font-size:14px}
 #unlock::backdrop {background:#030712db;backdrop-filter:blur(7px)}
 body:has(#unlock[open]) {overflow:hidden}
 #unlock .dismiss {position:absolute;top:10px;right:10px;border:1px solid #ffffff3d;color:white;background:#ffffff10;width:44px;height:44px;border-radius:50%;padding:0;font-size:26px;z-index:2}
@@ -844,7 +857,7 @@ body:has(#unlock[open]) {overflow:hidden}
         list
           .map(
             (i) =>
-              `<button data-pin="${i}"${summary(i)} class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="${page===1&&show&&!owner ? '(window.showPinStory||detail)' : 'detail'}(${i})">${badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${owner ? "×" + owner.bag[i] : count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
+              `<button data-pin="${i}"${summary(i)} class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="${page===0&&!owner ? 'collectionStory' : page===1&&show&&!owner ? '(window.showPinStory||detail)' : 'detail'}(${i})">${badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${owner ? "×" + owner.bag[i] : count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
           )
           .join("") +
         "</div>"
@@ -882,7 +895,7 @@ body:has(#unlock[open]) {overflow:hidden}
       return canonical || local || "Other Canadian pins";
     }
     function collection() {
-      if(!linked()) return welcome("Pin Quest","Start a new collection or log in to see your pins.");
+      if(!linked()) return welcome("Pin Quest","Start a collection or log in to explore your pins and add private stories.");
       const all = Object.keys(catalog).map(Number),
         personal = ids().filter(i=>!catalog[i]),
         entries = pins(), groups = new Map();
@@ -908,11 +921,89 @@ body:has(#unlock[open]) {overflow:hidden}
           .join("") +
         `<p>${linked() ? "Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin." : "Sign in to save your collection."}</p>`;
     }
+    function collectionStory(i){
+      if(!window.showPinStory)return detail(i);
+      showPinStory(i);
+      const story=$("#pqStory");
+      if(!story)return;
+      story.querySelector(".brand small").textContent="COLLECTION";
+      const tools=story.querySelector(".tools");
+      if(!tools || !linked() || !count(i))return;
+      const button=document.createElement("button");
+      button.className="journalLink";
+      button.textContent=user().bag[i].journal?"Read My Story":"Add My Story";
+      button.onclick=()=>{story.querySelector(".exit").click();editJourney(i)};
+      tools.after(button);
+    }
+    function journalCard(i){
+      const item=user().bag[i], j=item.journal||{};
+      const meta=[j.date,j.place,j.source].filter(Boolean);
+      return `<section class="journalCard"><strong>My Story</strong> · Private
+        ${item.scannedAt?`<div>Added here · ${new Date(item.scannedAt).toLocaleDateString()}</div>`:""}
+        <div>${meta.map(esc).join(" · ")}</div><div style="white-space:pre-wrap">${esc(j.note||"")}</div>
+        <button onclick="editJourney(${i})">${item.journal?"Edit":"Add"} My Story</button></section>`;
+    }
+    function editJourney(i){
+      const owner=user(), item=owner.bag[i];
+      if(!linked()||!count(i))return;
+      modal.innerHTML=`<small>PRIVATE · THIS BROWSER ONLY</small><h2>My Story</h2><p>${esc(pins()[i][0])}</p>
+        <form id=journalForm autocomplete=off>
+        <label>Date collected<input name=date type=date></label>
+        <label>Where<input name=place maxlength=100 placeholder="Tournament or city"></label>
+        <label>How I got it<input name=source maxlength=100 placeholder="Trade, gift or team pin"></label>
+        <label>My memory<textarea name=note rows=5 maxlength=800 placeholder="What made this pin special?"></textarea></label>
+        <button class="full cta">Save story</button>
+        <button type=button id=journalCancel>Cancel</button>
+        ${item.journal?'<button type=button id=journalDelete>Delete story</button>':""}</form>`;
+      const form=$("#journalForm");
+      for(const [key,value] of Object.entries(item.journal||{}))form.elements.namedItem(key).value=value;
+      const finish=(data)=>{
+        if(user()!==owner||!linked()||owner.bag[i]!==item)return modal.close();
+        if(owner.journals)delete owner.journals[i];
+        if(data)item.journal=data;else delete item.journal;
+        undo=null;
+        save(()=>{if(user()===owner)notify(data?"Saved privately on this browser":"Story deleted")});
+        detail(i);
+      };
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const data=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]).filter(([,v])=>v));
+        if(!Object.keys(data).length)return form.elements.note.focus();
+        finish(data);
+      };
+      $("#journalCancel").onclick=()=>detail(i);
+      if($("#journalDelete"))$("#journalDelete").onclick=()=>{if(confirm("Delete this private story?"))finish(null)};
+      if(!modal.open)modal.showModal();
+      modal.scrollTop=0;
+    }
+    function journeyRegions(row){
+      if(!row||!row[2]?.trim()||/^(unknown|n\/a|pending|international|worldwide|tbd|other|\?)$/i.test(row[2].trim()))return [];
+      const area=collectionArea(row);
+      if(placeKey(row[2])!=="canada")return [area];
+      const province=area==="Ottawa"?"Ontario":area;
+      return ["Canada",...([...provinceNames.values()].includes(province)?[province]:[])];
+    }
+    function unlockSummary(i){
+      const rows=pins(),row=rows[i], info=pinDetails[i];
+      const audit=catalog[i]&&window.pinAudit?.({[i]:row},pinDetails,ratings)?.[i];
+      const uncertain=audit?.identity;
+      const owned=Object.keys(user().bag).map(Number).filter(j=>count(j)&&rows[j]);
+      const seen=new Set(owned.filter(j=>j!==i).flatMap(j=>journeyRegions(rows[j])).map(placeKey));
+      const fresh=uncertain?[]:journeyRegions(row).filter(s=>!seen.has(placeKey(s)));
+      const place=uncertain?"":[...new Set(row.slice(1,3).filter(Boolean))].join(" · ");
+      const fact=uncertain?"":audit?.slides.find(s=>s[2]&&s[1])?.[1]||
+        (/^https:\/\//i.test(info?.source||"")?info.description:"");
+      return `<div class=journey>${esc(place)}<div>Collection · ${owned.length-1} → ${owned.length}</div>
+        ${fresh.length?`<strong>First pin from ${fresh.map(esc).join(" · ")}!</strong>`:""}
+        ${fact?`<aside><b>Did you know?</b> ${esc(fact)}</aside>`:""}
+        <button onclick="closeUnlock();collectionStory(${i})">Learn more</button>
+        ${linked()?`<button onclick="closeUnlock();editJourney(${i})">Add My Story</button>`:""}</div>`;
+    }
     function detail(i) {
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i]) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pins()[i]) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
       const info=pinDetails[i];
       if(info){
@@ -926,6 +1017,7 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         modal.querySelector("h2").after(block);
       }
+      modal.scrollTop=0;
       if($("#collectorGallery"))loadCollectorGallery(i,$("#collectorGallery"));
     }
     function sharePhotoControls(i,item) {
@@ -1012,15 +1104,19 @@ body:has(#unlock[open]) {overflow:hidden}
     function correctPin(i,previous,to){
       if(!previous||previous!==count(i)||to===i)return detail(i);
       const name=pins()[i][0];
-      if(!confirm((to===null?'Reset '+name+' to zero? This removes all '+previous+' copies and the saved photo for this design.':'Move one pin from '+name+' to '+pins()[to][0]+'?')+' Pending offers may expire.'))return;
-      const bag=user().bag,photo=bag[i]?.photo;
+      if(!confirm((to===null?'Reset '+name+' to zero? This removes all '+previous+' copies and the saved photo and private story for this design.':'Move one pin from '+name+' to '+pins()[to][0]+'?')+' Pending offers may expire.'))return;
+      const bag=user().bag,photo=bag[i]?.photo, journal=bag[i]?.journal;
       function finish(online){
         if(to!==null){
           const n=count(to)+(online?0:1);
           if(n)bag[to]={...bag[to],n,photo:bag[to]?.photo||photo||""};
         }
         if(!online)bag[i].n=to===null?0:previous-1;
-        if(!count(i))delete bag[i];
+        if(!count(i)){
+          if(to!==null && journal && bag[to] && !bag[to].journal)bag[to].journal=journal;
+          if(user().journals && (to===null||bag[to]?.journal===journal))delete user().journals[i];
+          delete bag[i];
+        }
         undo=null;save();modal.close();refresh();
         if(to!==null)detail(to);
         notify(to===null?"Pin reset":"Design changed");
@@ -1061,7 +1157,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function change(i, d, p = "") {
       let b = user().bag;
-      b[i] = { n: Math.max(0, count(i) + d), photo: b[i]?.photo || p || "" };
+      b[i] = { ...b[i], ...(!count(i)&&d>0?{scannedAt:Date.now()}:{}), n: Math.max(0, count(i) + d), photo: b[i]?.photo || p || "" };
       save();
       refresh();
     }
@@ -1104,6 +1200,7 @@ body:has(#unlock[open]) {overflow:hidden}
     function revealPin(i,previous=0,added=1){
       const dialog=$("#unlock"),tier=rarity(i),level=tiers.indexOf(tier);
       if(dialog.open)return;
+      dialog.dataset.repeat=String(!!previous);
       dialog.dataset.tier=tier;
       dialog.style.setProperty("--glow",colors[level]||"#e3ebf6");
       const sparks=Array.from({length:[8,16,24,32,36,40,48,56][level]||0},(_,j)=>
@@ -1128,10 +1225,11 @@ body:has(#unlock[open]) {overflow:hidden}
         ${sparks}<div class=heroPin>${badge(i)}</div></div>
         <div class=tier>${level<0?"Unlocked":tier}</div><h2 id=unlockedName>${esc(pins()[i][0])}</h2>
         ${previous ? `<div style="margin:-8px 0 16px;color:var(--glow);font-weight:700">+${added} · ${count(i)} owned</div>` : ""}
-        <button class=ok autofocus onclick="closeUnlock()">OK</button>`;
-      dialog.oncancel=e=>e.preventDefault();
+        ${previous?"":unlockSummary(i)}<button class=ok onclick="closeUnlock()">Continue</button>`;
+      dialog.oncancel=e=>{e.preventDefault();closeUnlock()};
       dialog.showModal();
-      playUnlock(level<0?"Common":tier,dialog);
+      dialog.scrollTop=0;
+      if(!previous)playUnlock(level<0?"Common":tier,dialog);
     }
     function closeUnlock(){
       try{chime?.stop()}catch{}
@@ -2239,6 +2337,7 @@ body:has(#unlock[open]) {overflow:hidden}
           clearPending(fingerprint);
           (user().used ??= []).push(fingerprint);
           (user().bag[i] ??= {}).photo ||= photo;
+          if(!previous)user().bag[i].scannedAt=Date.now();
           applyView(data);
           photo = "";
           imageSource = null;
@@ -2591,8 +2690,11 @@ body:has(#unlock[open]) {overflow:hidden}
       user().avatar=data.icon||"🏒";
       user().w = [...user().w.filter((i) => !known(i)), ...data.w];
       for (const i of remoteIds())
-        if (!data.bag[i]) delete user().bag[i]; else
-          user().bag[i] = { ...user().bag[i], n: data.bag[i] || 0 };
+        if (!data.bag[i]) {
+          if(user().bag[i]?.journal)(user().journals??={})[i]=user().bag[i].journal;
+          delete user().bag[i];
+        } else
+          user().bag[i] = { journal:user().journals?.[i], ...user().bag[i], n: data.bag[i] || 0 };
       save();
       revision++;
     }
@@ -2798,7 +2900,7 @@ body:has(#unlock[open]) {overflow:hidden}
           )
             throw e;
         }
-        if(erase) delete user().account;
+        if(erase){for(const item of Object.values(user().bag))delete item.journal; delete user().journals; delete user().account;}
         guest();
         save();
         modal.close();
