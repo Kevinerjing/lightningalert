@@ -406,7 +406,7 @@ async function act(s, b, auth, pilot, approved) {
     if(b.total) u.bag[b.pin]=b.total; else delete u.bag[b.pin];
     if(u.lastScan?.pin===b.pin) delete u.lastScan;
     for(const offer of s.offers)
-      if(offer.status==="Pending" && offer.pair.includes(id) && offer.items[offer.pair.indexOf(id)].includes(b.pin) && b.total<1)
+      if(offer.status==="Pending" && offer.pair.includes(id) && !hasTradeStock(offer,offer.pair.indexOf(id),u))
         offer.status="Expired";
     return {};
   }
@@ -441,7 +441,7 @@ async function act(s, b, auth, pilot, approved) {
     delete u.lastScan;
     for (const offer of s.offers)
       if (offer.status === "Pending" && offer.pair.includes(id) &&
-          offer.items[offer.pair.indexOf(id)].includes(last.pin) && last.count < 1)
+          !hasTradeStock(offer,offer.pair.indexOf(id),u))
         offer.status = "Expired";
     return {};
   }
@@ -620,6 +620,13 @@ async function act(s, b, auth, pilot, approved) {
   }
   return trade(s,b,id,P,isFriend,t,a,list);
 }
+// Quantities follow items[1] in order. Older offers requested one of each.
+function tradeQuantity(offer, side, index) {
+  return side === 1 ? (offer.getQty?.[index] ?? 1) : 1;
+}
+function hasTradeStock(offer, side, player) {
+  return offer.items[side].every((pin,i)=>player?.bag[pin] >= tradeQuantity(offer,side,i));
+}
 function trade(s,b,id,P,isFriend,t,a,list){
   const u=P[id], v=Object.hasOwn(P,b.peer)?P[b.peer]:undefined;
   const o = s.offers.find((x) => x.id === b.offer);
@@ -630,7 +637,6 @@ function trade(s,b,id,P,isFriend,t,a,list){
         o.pair.every((k) => k === id || isFriend(P[k])),
       "This trade has changed.",
     );
-  const stocked = (p, items) => items.every((i) => p.bag[i] >= 1);
   if (a === "offer" || a === "counter") {
     check(
       isFriend(v) &&
@@ -639,10 +645,13 @@ function trade(s,b,id,P,isFriend,t,a,list){
         b.give.length &&
         b.get.length &&
         !b.give.some((x) => b.get.includes(x)) &&
-        stocked(u, b.give) &&
-        stocked(v, b.get),
+        u.bag[b.give[0]] >= 1,
       "Choose one pin to give and one to six different pins to receive.",
     );
+    const getQty = b.getQty === undefined ? b.get.map(()=>1) : b.getQty;
+    check(Array.isArray(getQty) && getQty.length === b.get.length &&
+      getQty.every((q,i)=>Number.isSafeInteger(q) && q>=1 && q<=v.bag[b.get[i]] && (b.action!=="practice" || q===1)),
+      "Check the quantities against your friend's collection.");
     // Older clients promise a second confirmation, so require the new UI for real offers.
     if (b.action !== "practice") check(b.acceptOnSend === true, "Reload PinQuest to use the new trading rules.");
     if (a === "counter") {
@@ -659,6 +668,7 @@ function trade(s,b,id,P,isFriend,t,a,list){
       pair: [id, v.id],
       names: [u.name, v.name],
       items: [b.give, b.get],
+      ...(getQty.some(q=>q>1) ? {getQty} : {}),
       yes: [id],
       acceptOnSend: true,
       status: "Pending",
@@ -671,7 +681,10 @@ function trade(s,b,id,P,isFriend,t,a,list){
     return {};
   }
   check(a === "confirm" && !o.yes.includes(id), "Already confirmed.");
-  if (!o.pair.every((k, j) => stocked(P[k], o.items[j]))) {
+  // A stale client may have displayed just one copy. Require the exact counts it showed.
+  if (o.getQty) check(Array.isArray(b.getQty) && b.getQty.length===o.getQty.length &&
+    o.getQty.every((q,i)=>q===b.getQty[i]), "Refresh to review the requested quantities.");
+  if (!o.pair.every((k, j) => hasTradeStock(o,j,P[k]))) {
     o.status = "Expired";
     return {};
   }
@@ -679,20 +692,22 @@ function trade(s,b,id,P,isFriend,t,a,list){
   if (o.yes.length === 2) {
     o.pair.forEach((k, j) => {
       delete P[k].lastScan;
-      for (const i of o.items[j]) {
-        if (--P[k].bag[i] === 0) {
+      for (const [index,i] of o.items[j].entries()) {
+        const amount = tradeQuantity(o,j,index);
+        P[k].bag[i] -= amount;
+        if (P[k].bag[i] === 0) {
           delete P[k].bag[i];
           if (P[k].sharedPhotos) delete P[k].sharedPhotos[i];
         }
         const recipient = P[o.pair[1 - j]];
-        recipient.bag[i] = (recipient.bag[i] || 0) + 1;
+        recipient.bag[i] = (recipient.bag[i] || 0) + amount;
       }
     });
     o.status = "Completed";
     for (const x of s.offers)
       if (
         x.status === "Pending" &&
-        !x.pair.every((k, j) => stocked(P[k], x.items[j]))
+        !x.pair.every((k, j) => hasTradeStock(x,j,P[k]))
       )
         x.status = "Expired";
   }
