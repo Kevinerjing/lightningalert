@@ -7,18 +7,22 @@
 </style>
 <a href="../">← PinQuest</a>
 <h1>Pin Lab</h1>
-<p>Set pin rarity and review new designs.</p>
+<p>Manage pin rarity.</p>
 <div id="login" role="status">Checking admin access…</div>
 <div id="reviewBox" hidden>
 <details open id="ratings"><summary><strong>Pin rarity</strong></summary>
-<p>Rate the real pin, regardless of how many players own it. Choose Unknown to clear a rating.</p>
+<p>Canada defaults to Common, Thailand to Legendary and other countries to Rare. Pick a tier to override the default.</p>
 <input id="findPin" type="search" placeholder="Find a team, design or #ID" aria-label="Find a pin">
 <select id="ratingPin" aria-label="Pin design"></select>
 <div style="display:flex;gap:14px;align-items:center"><div id="art" style="width:32%"></div><div style="flex:1"><label>Rarity<select id="tier"></select></label><button class="primary" id="setTier" disabled>Save rarity</button></div></div>
 <p id="ratingStatus" role="status"></p></details>
-<div class="top"><p id="reviewStatus" role="status"></p><button id="refreshReviews">Refresh queue</button></div>
+<details id="roles" hidden><summary><strong>Rarity admins</strong></summary>
+<p>These players can set rarity only. Private review photos and access settings stay with the owner.</p>
+<form id="assign"><input id="playerName" required maxlength="20" autocomplete="off" aria-label="Exact username" placeholder="Exact username"><button>Grant access</button></form>
+<p id="roleMessage" role="status"></p><div id="roleList"></div></details>
+<div id="queue" hidden><div class="top"><p id="reviewStatus" role="status"></p><button id="refreshReviews">Refresh queue</button></div>
 <p id="published" role="status"></p>
-<div id="reviewRows"></div>
+<div id="reviewRows"></div></div>
 </div>
 <script src="../catalog.js"></script><script src="../series2.js"></script><script src="../series3.js"></script><script src="../perth.js"></script><script src="../catalog-detail.js"></script>
 <script>
@@ -33,9 +37,17 @@ async function reviewApi(action,params={}){
 }
 async function reviewList(){
  try{
-  const {results}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
+  const {results,owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
   loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
-  el("reviewRows").replaceChildren();reviewSay(results.length+" pending");
+  el("queue").hidden=el("roles").hidden=!owner;
+  el("roleList").replaceChildren();el("reviewRows").replaceChildren();
+  if(!owner)return;
+  for(const username of admins||[]){
+    const row=document.createElement("p");
+    row.append(username+" ",button("Revoke",()=>changeRole(username,false)));
+    el("roleList").append(row);
+  }
+  reviewSay(results.length+" pending");
   if(!results.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No pins waiting for review.";el("reviewRows").append(empty);}
   for(const row of results){
    const section=document.createElement("article"),date=document.createElement("small");
@@ -80,13 +92,24 @@ async function openReview(section,row){
  privacy.append(privateCheck," I checked the preview: only the pin, no personal details; this is a new distinct design.");
  section.append(message,canvas,undo,reset,make,preview,form,privacy,publish);drawOutline();
 }
+async function changeRole(username,grant){
+ if(!confirm((grant?"Grant rating access to ":"Revoke rating access for ")+username+"?"))return;
+ try{await reviewApi("ratingAdmin",{username,grant});el("playerName").value="";el("roleMessage").textContent=grant?"Access granted.":"Access revoked.";await reviewList();}
+ catch(e){el("roleMessage").textContent=e.message;}
+}
+el("assign").onsubmit=e=>{e.preventDefault();changeRole(el("playerName").value.trim(),true)};
+function defaultRarity(row) {
+      const country=(row?.[2]||"").trim().toLowerCase();
+      if (["thailand","th","tha","泰国"].includes(country)) return "Legendary";
+      return !country ? "Unknown" : ["canada","ca","can"].includes(country) ? "Common" : "Rare";
+    }
 let levels={};
 const choice=el("ratingPin"), tier=el("tier"), statusLine=el("ratingStatus"),saveTier=el("setTier");
-for(const label of ["Unknown","Common","Uncommon","Rare","Epic","Legendary","Mythic"])tier.add(new Option(label,label));
+for(const label of ["Default","Common","Uncommon","Rare","Epic","Legendary","Mythic"])tier.add(new Option(label,label));
 function showPin(){
  const row=catalog[choice.value];saveTier.disabled=!row;tier.disabled=!row;
- tier.value=levels[choice.value]||"Unknown";el("art").replaceChildren();
- statusLine.textContent=row?"Current rating · "+tier.value:"No matching pins.";
+ tier.options[0].text="Default · "+defaultRarity(row);tier.value=levels[choice.value]||"Default";el("art").replaceChildren();
+ statusLine.textContent=row?"Current rating · "+(levels[choice.value]||defaultRarity(row)):"No matching pins.";
  if(!row)return;
  const [,,,w,h,points,jpeg]=row;
  const img=new Image();img.style.width="100%";img.alt=row[0];img.src="data:image/jpeg;base64,"+jpeg;
@@ -111,7 +134,7 @@ el("findPin").oninput=searchPins;choice.onchange=showPin;
 saveTier.onclick=async()=>{
  const pin=Number(choice.value),value=tier.value;
  saveTier.disabled=choice.disabled=tier.disabled=el("findPin").disabled=true;
- try{await reviewApi("rarity",{pin,tier:value});levels[pin]=value;statusLine.textContent="Saved · "+catalog[pin][0]+" · "+value;}
+ try{await reviewApi("rarity",{pin,tier:value==="Default"?"Unknown":value});if(value==="Default")delete levels[pin];else levels[pin]=value;statusLine.textContent="Saved · "+catalog[pin][0]+" · "+(levels[pin]||defaultRarity(catalog[pin]));}
  catch(e){statusLine.textContent=e.message;}
  finally{saveTier.disabled=choice.disabled=tier.disabled=el("findPin").disabled=false;}
 };

@@ -23,7 +23,7 @@ async function auth(db,request,env){
   await db.prepare("INSERT OR IGNORE INTO pq_reviewer VALUES(1,?)").bind(reviewers.length===1?reviewers[0][0]:"").run();
   reviewer=(await db.prepare("SELECT uid FROM pq_reviewer WHERE slot=1").first())?.uid;
  }
- return {owner:u.id,admin:!!reviewer&&reviewer===u.id&&reviewers.length===1&&reviewers[0][0]===reviewer};
+ return {players:state.players,owner:u.id,admin:!!reviewer&&reviewer===u.id&&reviewers.length===1&&reviewers[0][0]===reviewer};
 }
 function dimensions(photo){
  const bytes=atob(photo.slice(23));let p=2;
@@ -71,8 +71,24 @@ export async function onRequestPost({env,request}){
  try{
   const who=await auth(db,request,env);if(!who)return reply({error:"Sign in again."},401);
   const b=await body(request);if(!b)return reply({error:"Invalid request."},400);
-  await initReviews(db);await initCatalog(db);
   const sql=(s,...a)=>db.prepare(s).bind(...a);
+  if(["access","list","rarity","ratingAdmin"].includes(b.action)){
+   await db.prepare("CREATE TABLE IF NOT EXISTS pq_rating_admin(uid TEXT PRIMARY KEY)").run();
+   const self=who.players[who.owner];
+   const allowed=who.admin||!!(self.simple&&self.login&&await sql("SELECT uid FROM pq_rating_admin WHERE uid=?",who.owner).first());
+   if(b.action==="access")return reply({canRate:allowed});
+   if(b.action==="ratingAdmin"){
+    if(!who.admin)return reply({error:"Owner only."},403);
+    const name=typeof b.username==="string"?b.username.trim().toLowerCase():"";
+    const player=Object.values(who.players).find(p=>p.simple&&p.login&&p.name.toLowerCase()===name);
+    if(!player||player.id===who.owner||typeof b.grant!=="boolean")return reply({error:"Choose another registered player by exact username."},400);
+    await sql(b.grant?"INSERT OR IGNORE INTO pq_rating_admin(uid) VALUES(?)":"DELETE FROM pq_rating_admin WHERE uid=?",player.id).run();
+    return reply({ok:true});
+   }
+   if(!allowed)return reply({error:"Admin only."},403);
+   if(!who.admin&&b.action==="list")return reply({results:[],owner:false});
+  }
+  await initReviews(db);await initCatalog(db);
   if(b.action==="submit"){
    if(b.consent!==true||!photoOK(b.photo))return reply({error:"Permission and valid JPEG required."},400);
    const photo=stripPhotoMetadata(b.photo),digest=await hash(photo),now=Date.now(),id=crypto.randomUUID();
@@ -90,7 +106,7 @@ export async function onRequestPost({env,request}){
    const r=await sql("DELETE FROM pq_catalog_reviews WHERE id=? AND (owner=? OR ?=1)",b.id,who.owner,+who.admin).run();
    return r.meta.changes?reply({ok:true}):reply({error:"Submission not found."},404);
   }
-  if(!who.admin)return reply({error:"Admin only."},403);
+  if(!who.admin&&b.action!=="rarity")return reply({error:"Admin only."},403);
   if(b.action==="rarity"){
    if(!Number.isSafeInteger(b.pin) || (!basePin(b.pin) && !await sql("SELECT id FROM pq_catalog_designs WHERE id=?",b.pin).first()) ||
       !(tiers.includes(b.tier)||b.tier==="Unknown"))return reply({error:"Invalid pin or rarity."},400);
@@ -100,7 +116,9 @@ export async function onRequestPost({env,request}){
    return reply({ok:true});
   }
   if(b.action==="list"){
-   const {results}=await sql("SELECT id,created FROM pq_catalog_reviews ORDER BY created DESC LIMIT 500").all();return reply({results});
+   const {results}=await sql("SELECT id,created FROM pq_catalog_reviews ORDER BY created DESC LIMIT 500").all();
+   const roles=await db.prepare("SELECT uid FROM pq_rating_admin").all();
+   return reply({results,owner:true,admins:roles.results.map(r=>who.players[r.uid]?.name).filter(Boolean)});
   }
   if(b.action==="preview"){
    const row=await sql("SELECT photo FROM pq_catalog_reviews WHERE id=?",b.id).first();return row?reply({photo:row.photo}):reply({error:"Submission not found."},404);

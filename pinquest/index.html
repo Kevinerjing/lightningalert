@@ -573,6 +573,7 @@ body:has(#unlock[open]) {overflow:hidden}
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
   </header>
+  <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
   <main></main>
   <nav></nav>
   <dialog></dialog>
@@ -936,7 +937,12 @@ body:has(#unlock[open]) {overflow:hidden}
     const tiers=["Common","Uncommon","Rare","Epic","Legendary","Mythic"];
     const colors=["#cfdfef","#4ff3bc","#47caff","#c59aff","#ffcf55","#ff648b"];
     let ratings={},chimeContext,chime;
-    const rarity=i=>tiers.includes(ratings[i]) ? ratings[i] : "Unknown";
+    function defaultRarity(row) {
+      const country=(row?.[2]||"").trim().toLowerCase();
+      if (["thailand","th","tha","泰国"].includes(country)) return "Legendary";
+      return !country ? "Unknown" : ["canada","ca","can"].includes(country) ? "Common" : "Rare";
+    }
+    const rarity=i=>tiers.includes(ratings[i]) ? ratings[i] : defaultRarity(catalog[i]||pins()[i]);
     function primeChime(){
       try{
         chimeContext ??= new AudioContext();
@@ -1013,7 +1019,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if (sort === "name")
         l.sort((a, b) => pins()[a][0].localeCompare(pins()[b][0]));
       if (sort === "rare") l.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
-      $("#note").textContent="Rarity is set by PinQuest admins. Unrated designs show as Unknown.";
+      $("#note").textContent="Canada starts at Common, Thailand at Legendary and other countries at Rare. Pin Lab can adjust individual ratings.";
       $("#list").innerHTML = l.length
         ? grid(sort === "album" ? byTeam(l) : l, true)
         : "<p>No matches. Use Scan to add a design.</p>";
@@ -2029,7 +2035,7 @@ body:has(#unlock[open]) {overflow:hidden}
         <p>Either option allows friend requests. Your friends can always compare collections. Pin photos are private unless you share them individually. Turning collection sharing off removes shared photos.</p>
         <button class="full cta" onclick="saveProfile()">Save profile</button>
  <details><summary>My account settings</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>
-        ${club.hasLogin&&club.name.toLowerCase()==="ericj"?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
+        ${!$("#adminNav").hidden?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
         ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields()}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
       });
     }
@@ -2142,10 +2148,17 @@ body:has(#unlock[open]) {overflow:hidden}
         go(pendingInvite?3:0);
       });
     }
+    let roleAccount=null,roleChecked=0;
     function applyView(data) {
       if (data.id !== user().account)
         throw Error("Online account changed. Reconnect.");
       club = data;
+      if (data.id!==roleAccount || Date.now()-roleChecked>60000) {
+        roleAccount=data.id; roleChecked=Date.now();
+        reviewApi("access").then(r=>{
+          if (club?.id===data.id && user().account===data.id) $("#adminNav").hidden=!r.canRate;
+        }).catch(()=>{roleChecked=0;$("#adminNav").hidden=true;});
+      }
       user().name=data.name;
       user().avatar=data.icon||"🏒";
       user().w = [...user().w.filter((i) => !known(i)), ...data.w];
@@ -2514,6 +2527,9 @@ body:has(#unlock[open]) {overflow:hidden}
         undo = null;
       }
       stopCamera();
+      if (!linked() || roleAccount!==user().account || club?.id!==roleAccount) {
+        $("#adminNav").hidden=true; roleAccount=null;
+      }
       $("#account").disabled = false;
       page = n;
       $("#account").textContent = linked() ? user().avatar + " " + user().name + " ▾" : "Log in";
