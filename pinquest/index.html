@@ -507,6 +507,10 @@
       text-transform: none;
       font-size: 14px;
     }
+  #scanHelp summary{cursor:pointer;padding:10px 0;font-weight:600}
+    #live[hidden],#openCamera[hidden],#photoOptions[hidden],#scanIntro[hidden],#fallback[hidden]{display:none!important}
+    #live video{display:block;object-fit:contain;max-height:min(42vh,calc(100dvh - 260px))!important}
+    #live:not([hidden]){display:grid;gap:8px;scroll-margin-bottom:120px}
   </style>
   <header>
     <strong><i>◆</i> <span id="brand"></span></strong
@@ -847,15 +851,20 @@
       if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
       photo = "";
       imageSource = null;
-      main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Original photos stay on this device.</p>
- <p><strong>Scan one pin only.</strong> Keep faces and personal information out. If local matching fails, a cropped thumbnail is automatically sent for matching. Unrecognized thumbnails are saved for private admin review and scanner training. Unreviewed images expire after 30 days.</p>
+      main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><div id=scanIntro>
+ <p>Center one pin. Keep faces and personal details out.</p>
  <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
- <p>Center one pin and hold still when you tap Capture. Two strong matches start a 3-second preview. Photos from your library and extra copies always need confirmation.</p>
- <button class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
- <button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
+ <details id=scanHelp><summary>Photo tips &amp; privacy</summary>
+ <p>Fill the frame with one pin. Use even light and hold still to avoid blur and glare.</p>
+ <p>With auto-unlock on, two strong matches start a 3-second preview. Library photos and extra copies always need confirmation.</p>
+ <p>Original photos stay on this device. Unrecognized thumbnails are saved for private admin review and scanner training. Unreviewed images expire after 30 days.</p></details>
+ <p style="font-size:13px">Unmatched scans and “No match” reports automatically share a cropped thumbnail for review.</p>
+ </div>
+ <button id=openCamera class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
+ <div id=photoOptions><button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
- <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p>
+ <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p></div>
  <div id=autoNotice role=status></div><div id=preview></div><div id=step hidden>
  <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
  <details><summary>Crop around one pin</summary>
@@ -1222,7 +1231,12 @@
     function stopCamera() {
       stream?.getTracks().forEach((t) => t.stop());
       stream = null;
-      if ($("#live")) $("#live").hidden = true;
+      if ($("#live")) {
+        $("#live").hidden=true;
+        $("#scanIntro").hidden=$("#photoOptions").hidden=false;
+        $("#openCamera").disabled=false;
+        $("#openCamera").hidden=!$("#fallback").hidden;
+      }
     }
     window.addEventListener("pagehide", stopCamera);
     document.addEventListener("visibilitychange", () => {
@@ -1233,6 +1247,7 @@
       const box = $("#live");
       if (!navigator.mediaDevices?.getUserMedia) return $("#camera").click();
       stopCamera();
+      $("#openCamera").disabled=true;
       const ticket = ++epoch;
       try {
         const video = $("video"),
@@ -1246,15 +1261,18 @@
         }
         stream = media;
         video.srcObject = stream;
+        $("#scanIntro").hidden=$("#openCamera").hidden=$("#photoOptions").hidden=true;
         box.hidden = false;
         $("#step").hidden = true;
         $("#preview").innerHTML = "";
         await video.play();
+        if(stream===media)box.scrollIntoView({block:"start"});
       } catch {
         if (box.isConnected && ticket === epoch) {
           stopCamera();
           notify("Camera unavailable. Choose a photo below.");
           $("#fallback").hidden = false;
+          $("#openCamera").hidden=true;
         }
       }
     }
