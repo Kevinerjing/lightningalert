@@ -53,7 +53,7 @@ export function onRequestGet({ env }) {
 export async function onRequestPost({ env, request }) {
   const db = env.PINQUEST_DB;
   if (!db || !(env.PINQUEST_PILOT?.length >= 16))
-    return reply({ error: "Family pilot is offline." }, 503);
+    return reply({ error: "Online albums are offline." }, 503);
   if (
     request.headers.get("origin") !== new URL(request.url).origin ||
     !request.headers.get("content-type")?.startsWith("application/json") ||
@@ -69,7 +69,7 @@ export async function onRequestPost({ env, request }) {
           .get("cookie")
           ?.match(/(?:^|; *)pq_session=([a-f0-9-]+)/)?.[1] || "",
       );
-    if (b.action === "create") {
+    if (["create", "signup"].includes(b.action)) {
       await db
         .prepare(
           "CREATE TABLE IF NOT EXISTS pinquest_pilot (id INTEGER PRIMARY KEY, rev INTEGER, data TEXT)",
@@ -145,16 +145,24 @@ async function act(s, b, auth, pilot) {
     s.sessions[await hash(token)] = { id, adult, until: t + 90 * 86400000 };
     return { token };
   };
-  if (a === "create") {
+  if (a === "create" || a === "signup") {
+    const simple = a === "signup";
+    const key = simple ? await hash(b.code) : null;
+    const invitation = s.codes[key];
+    const inviter = invitation?.type === "invite" && P[invitation.id];
+    const allowed = simple
+      ? b.code === pilot || inviter?.simple === true
+      : b.pilot === pilot;
     check(
-      b.pilot === pilot && Object.keys(P).length < 50 && names.includes(b.name),
-      "Check the family pilot key or capacity.",
+      allowed && Object.keys(P).length < 50 && names.includes(b.name),
+      simple ? "Check your invitation or group capacity." : "Check the family pilot key or capacity.",
     );
     const id = uid();
     P[id] = {
       id,
       name: b.name + " " + id.slice(0, 5),
-      chat: false,
+      simple,
+      chat: simple,
       region: "",
       friends: [],
       requests: [],
@@ -164,17 +172,21 @@ async function act(s, b, auth, pilot) {
       seen: [],
       share: false,
     };
+    if (simple && inviter) {
+      delete s.codes[key];
+      inviter.requests.push(id);
+    }
     const recovery = uid();
     P[id].recovery = await hash(recovery);
-    return { ...(await login(id, true)), recovery };
+    return { ...(await login(id, !simple)), recovery, requested: !!inviter };
   }
   if (a === "recover") {
     const secret = await hash(b.code),
       p = Object.values(P).find((p) => p.recovery === secret);
-    check(p, "Check your parent recovery key.");
+    check(p, "Check your recovery key.");
     for (const [k, c] of Object.entries(s.sessions))
-      if (c.id === p.id && c.adult) delete s.sessions[k];
-    return login(p.id, true);
+      if (c.id === p.id && (p.simple || c.adult)) delete s.sessions[k];
+    return login(p.id, !p.simple);
   }
   if (a === "link") {
     const k = await hash(b.code),
@@ -211,6 +223,7 @@ async function act(s, b, auth, pilot) {
       }
     return {
       adult,
+      simple: !!u.simple,
       id,
       name: u.name,
       chat: u.chat,
@@ -224,7 +237,7 @@ async function act(s, b, auth, pilot) {
         ? Object.values(s.sessions).filter((x) => x.id === id && !x.adult)
             .length
         : undefined,
-      requests: adult ? u.requests.map((k) => publicInfo(P[k])) : [],
+      requests: adult || u.simple ? u.requests.map((k) => publicInfo(P[k])) : [],
       friends: contacts.map((p) => ({
         ...publicInfo(p),
         bag: p.bag,
@@ -262,7 +275,7 @@ async function act(s, b, auth, pilot) {
     );
     check(
       !u.seen.includes(b.file),
-      "Already scanned. Refresh your family album.",
+      "Already scanned. Refresh your online album.",
     );
     {
       check(u.seen.length < 1500, "Album full.");
@@ -278,7 +291,7 @@ async function act(s, b, auth, pilot) {
   }
   if (a === "initial") {
     check(
-      adult &&
+      (adult || u.simple) &&
         !u.initial &&
         !Object.keys(u.bag).length &&
         list(b.w) &&
@@ -314,7 +327,7 @@ async function act(s, b, auth, pilot) {
       "erase",
     ].includes(a)
   )
-    check(adult, "Parent access required.");
+    check(adult || (u.simple && ["invite", "join", "approve", "decline", "erase"].includes(a)), "Parent access required.");
   if (a === "device" || a === "invite") {
     for (const [k, c] of Object.entries(s.codes))
       if (c.id === id && c.type === a) delete s.codes[k];
@@ -330,6 +343,7 @@ async function act(s, b, auth, pilot) {
       c?.type === "invite" &&
         p &&
         p !== u &&
+        !!p.simple === !!u.simple &&
         !isFriend(p) &&
         !p.blocked.includes(id) &&
         !u.blocked.includes(p.id),
@@ -374,7 +388,7 @@ async function act(s, b, auth, pilot) {
     }
     return {};
   }
-  if (a === "block" || a === "report") {
+  if (a === "block" || a === "report" || a === "remove") {
     check(isFriend(v));
     if (a === "report")
       s.reports.unshift({
@@ -389,7 +403,7 @@ async function act(s, b, auth, pilot) {
       });
     remove(u, v);
     remove(v, u);
-    u.blocked.push(v.id);
+    if (a !== "remove") u.blocked.push(v.id);
     for (const o of s.offers)
       if (
         o.pair.includes(id) &&

@@ -663,7 +663,7 @@
             return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
           })
           .join("") +
-        `<p>${linked() ? "Family album · Photos stay on this browser." : "Device album · Clearing browser data removes your collection."}</p>`;
+        `<p>${linked() ? "Online album · Photos stay on this browser." : "Device album · Clearing browser data removes your collection."}</p>`;
     }
     function detail(i) {
       const [name, city, country] = pins()[i],
@@ -1165,7 +1165,7 @@
     const remoteIds = () => Object.keys(catalog).map(Number);
     const titleOf = (i) => esc(catalog[i][0]);
     const onlineButton =
-      '<button class="full" onclick="family()">Family connection</button>';
+      '<button class="full" onclick="family()">Play with friends</button>';
     async function api(action, params = {}) {
       const response = await fetch("./club", {
         method: "POST",
@@ -1173,7 +1173,7 @@
         body: JSON.stringify({ action, account: user().account, ...params }),
       });
       if (!response.headers.get("Content-Type")?.includes("application/json"))
-        throw Error("Family service unavailable.");
+        throw Error("Online service unavailable.");
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "Please retry.");
       return data;
@@ -1195,39 +1195,38 @@
     function family() {
       if (linked()) return sync(3);
       modal.innerHTML =
-        '<div class=row><h2>Family connection</h2><button onclick="modal.close()">Close</button></div><p id=feedback>Checking availability…</p>';
+        '<div class=row><h2>Play with friends</h2><button onclick="modal.close()">Close</button></div><p id=feedback>Checking availability…</p>';
       if (!modal.open) modal.showModal();
       const box = $("#feedback");
       fetch("./club", { cache: "no-store" })
         .then((r) => r.json())
         .then((data) => {
           if (data.ready !== true) throw Error();
-          box.outerHTML = `<p>Use a trusted browser for one family account. Anyone using it can access that account. Approved friends can see your animal nickname, catalog counts and wishlist. Photos and custom pins stay here.</p>
- <label>Device code or parent recovery key<input id=code autocomplete=off></label>
- <button class=cta onclick="connectClub('link')">Pair device</button> <button onclick="connectClub('recover')">Restore parent</button>
- <details><summary>Parent setup</summary><p>Keep parent access on your own device. Save the recovery key before pairing a child’s device.</p>
- <input id=pilot type=password placeholder="Private pilot key"><select id=animal>${["Fox", "Hawk", "Otter", "Moose", "Wolf", "Bear", "Lynx", "Owl"].map((n) => "<option>" + n + "</option>").join("")}</select>
- <label><input type=checkbox id=importLocal> Copy this album’s catalog counts, wishlist and duplicate checks</label>
- <button class=cta onclick="connectClub('create')">Create family album</button></details><p id=feedback></p>`;
+          box.outerHTML = `<p>Choose a nickname and enter a code from someone you know. Once they accept, you can compare pins, trade and send preset messages. Photos stay on this browser.</p>
+ <label>Nickname<select id=animal>${["Fox", "Hawk", "Otter", "Moose", "Wolf", "Bear", "Lynx", "Owl"].map((n) => "<option>" + n + "</option>").join("")}</select></label>
+ <label>Friend code<input id=inviteCode autocomplete=off autocapitalize=none></label>
+ <label><input type=checkbox id=importLocal> Copy my catalog counts and wishlist from this device</label>
+ <button class="full cta" onclick="connectClub('signup')">Join with code</button>
+ <details><summary>Restore an album or pair a device</summary><input id=code autocomplete=off placeholder="Recovery key or device code">
+ <button onclick="connectClub('recover')">Restore album</button> <button onclick="connectClub('link')">Pair device</button></details><p id=feedback></p>`;
         })
         .catch(
           () =>
             (box.textContent =
-              "The family service isn’t connected yet. You can still scan pins and compare local albums."),
+              "The online service isn’t connected yet. You can still scan pins and compare local albums."),
         );
     }
     function connectClub(action) {
       run(async () => {
         const old = user(),
-          importing = action === "create" && $("#importLocal").checked;
+          importing = action === "signup" && $("#importLocal").checked;
         const data = await api(action, {
-          code: $("#code").value.trim(),
-          pilot: $("#pilot").value,
+          code: $(action === "signup" ? "#inviteCode" : "#code").value.trim(),
           name: $("#animal").value,
         });
         if (data.recovery)
           window.prompt(
-            "Save this private parent recovery key in a password manager. It gives full access.",
+            "Save this private recovery key in a password manager. It gives full access.",
             data.recovery,
           );
         if (importing)
@@ -1256,11 +1255,12 @@
         modal.close();
         applyView(result);
         go(3);
+        if (data.requested) notify("Request sent. Refresh after your friend accepts.");
       });
     }
     function applyView(data) {
       if (data.id !== user().account)
-        throw Error("Family account changed. Pair again.");
+        throw Error("Online account changed. Reconnect.");
       club = data;
       user().w = [...user().w.filter((i) => !known(i)), ...data.w];
       for (const i of remoteIds())
@@ -1281,8 +1281,9 @@
         const data = await api(action, params);
         applyView(await api("view"));
         go(target);
+        if (action === "join") notify("Request sent. Refresh after your friend accepts.");
         if (data.code) {
-          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · 10 minutes. Share privately with ${action === "invite" ? "the other parent" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="modal.close()">Close</button>`;
+          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · 10 minutes. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="modal.close()">Close</button>`;
           modal.showModal();
         }
       });
@@ -1291,8 +1292,8 @@
       if (
         !confirm(
           erase
-            ? "Delete the family account, trades and friendships? Local photos stay on this device."
-            : "Disconnect this browser? Save your parent recovery key first. The album becomes a local copy.",
+            ? "Delete the online account, trades and friendships? Local photos stay on this device."
+            : "Disconnect this browser? Save your recovery key first. The album becomes a local copy.",
         )
       )
         return;
@@ -1316,7 +1317,7 @@
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2><p>Family album · Photos stay on this browser.</p><button onclick="sync(3)">Refresh family</button> <button onclick="leave()">Disconnect</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<h2>${esc(user().name)}</h2><p>Online album · Photos stay on this browser.</p><button onclick="sync(3)">Refresh family</button> <button onclick="leave()">Disconnect</button><button class=full onclick="modal.close()">Close</button>`;
       modal.showModal();
     }
     function missing(p) {
@@ -1325,7 +1326,7 @@
     const mutual = (p) =>
       p.w.some((i) => count(i) > 1) && user().w.some((i) => p.bag[i] > 1);
     function network(trades = false) {
-      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Family album · Refresh to see changes.</p>`;
+      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Online album · Refresh to see changes.</p>`;
       if (!club) {
         main.innerHTML +=
           '<button onclick="sync()">Connect again</button> <button onclick="leave()">Disconnect</button>';
@@ -1342,6 +1343,12 @@
           main.innerHTML += "<p class=box>No trades yet.</p>";
         return;
       }
+      if (club.simple)
+        main.innerHTML += `<div class=box><p>Your nickname · <b>${club.name}</b></p>
+ <button class=cta onclick="send('invite')">Get friend code</button>
+ <input id=join placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button>
+ ${club.requests.map((p) => `<p>${p.name} wants to be friends. Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
+ </div><details><summary>Account</summary><button onclick="leave()">Disconnect</button><button onclick="leave(true)">Delete online album</button></details>`;
       if (club.adult)
         main.innerHTML += `<details class=box><summary>Parent controls · ${club.requests.length} requests</summary>
  <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
@@ -1359,7 +1366,7 @@
         club.friends.find((p) => p.id === selectedPeer) || club.friends[0];
       if (!p) {
         main.innerHTML +=
-          "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
+          club.simple ? "<p>Share a code privately. Refresh to see requests and new friends.</p>" : "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
         return;
       }
       selectedPeer = p.id;
@@ -1378,7 +1385,9 @@
        `<select id=phrase>${phrases.map((t) => "<option>" + t + "</option>").join("")}</select><button onclick="send('message',{peer:selectedPeer,text:$('#phrase').selectedIndex})">Send message</button>`
      : "Both parents must enable messages."
  }</details>
- <button onclick="if(confirm('End contact?'))send('block',{peer:selectedPeer})">Block</button> <button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>
+ <button onclick="if(confirm('Remove friend and cancel open trades?'))send('remove',{peer:selectedPeer})">Remove friend</button>
+ <button onclick="if(confirm('Block this friend and cancel open trades?'))send('block',{peer:selectedPeer})">Block</button>
+ ${club.simple ? "" : `<button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>`}
  <h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
    remoteIds().filter((i) => count(i) && !p.bag[i]),
    true,
@@ -1435,7 +1444,7 @@
       }
       if (!club || !known(i)) return "";
       const owners = club.friends.filter((p) => p.bag[i]);
-      return `<h2>Family network</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i] - 1} spare ${p.region}</button>`).join("")}`;
+      return `<h2>Friends</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i] - 1} spare ${p.region}</button>`).join("")}`;
     }
 
     function profiles() {
@@ -1491,7 +1500,7 @@
       replacing = null;
       if (linked()) return network();
       main.innerHTML =
-        '<h1>Friends</h1><p>Compare two albums on this device. Use Family connection for shared albums.</p><button onclick="profiles()">Manage albums</button>' +
+        '<h1>Friends</h1><p>Compare two albums on this device. Use a friend code to connect online.</p><button onclick="profiles()">Manage albums</button>' +
         onlineButton;
       if (state.people.length < 2) {
         main.innerHTML +=
