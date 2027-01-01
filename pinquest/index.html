@@ -511,7 +511,7 @@
     #live[hidden],#openCamera[hidden],#photoOptions[hidden],#scanIntro[hidden],#fallback[hidden]{display:none!important}
     #live video{display:block;object-fit:contain;max-height:min(42vh,calc(100dvh - 260px))!important}
     #live:not([hidden]){display:grid;gap:8px;scroll-margin-bottom:120px}
-  .friendRow{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;margin:6px 0}.friendRow[aria-pressed=true]{background:#fff4f1;border-color:#ca3524}.friendRow>span:last-child{color:#b32c1b;font-size:14px}</style>
+  .friendRow{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;margin:6px 0}.friendRow[aria-expanded=true]{background:#fff4f1;border-color:#ca3524}.friendRow>span:last-child{color:#b32c1b;font-size:14px}</style>
   <header>
     <strong><i>◆</i> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
@@ -1614,6 +1614,7 @@
         <label><input id=listed type=checkbox ${club.listed?"checked":""}> Show my collection, wishlist and spare pins to other players</label>
         <p>Either option allows friend requests. Your friends can always compare collections. Collection photos stay here.</p>
         <button class="full cta" onclick="saveProfile()">Save profile</button>
+ <details><summary>My account settings</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>
         ${club.hasLogin&&club.name.toLowerCase()==="ericj"?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
         ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields()}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
       });
@@ -1861,8 +1862,8 @@
  ${club.requests.map((p) => `<p>${p.name} wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
       ` : ""}
       <h2>My friends (${club.friends.length})</h2>
-      ${club.friends.map((v,j)=>`<button class="full friendRow" aria-pressed="${v.id===(selectedPeer||club.friends[0].id)}" onclick="selectedPeer=club.friends[${j}].id;network();$('#friendInfo').scrollIntoView({block:'start'})">
-      <span aria-hidden="true">${v.icon||"🏒"}</span><span style="flex:1;overflow-wrap:anywhere">${v.name}<small style="display:block;font-weight:400">${remoteIds().filter(i=>v.bag[i]).length} designs${mutual(v)?" · Wishlist match":""}</small></span><span>View ›</span></button>`).join("")||"<p>No friends yet. Accepted friends will appear here.</p>"}</section>`;
+      ${club.friends.map((v,j)=>`<button class="full friendRow" aria-expanded="${v.id===selectedPeer}" onclick="toggleFriend(this,${j})">
+      <span aria-hidden="true">${v.icon||"🏒"}</span><span style="flex:1;overflow-wrap:anywhere">${v.name}<small style="display:block;font-weight:400;text-transform:none;letter-spacing:normal">${friendPinCount(v)}${mutual(v)?" · Wishlist match":""}</small></span><span>${v.id===selectedPeer?"Hide ↑":"View ↓"}</span></button>`).join("")||"<p>No friends yet. Accepted friends will appear here.</p>"}</section>`;
       if(club.simple) main.innerHTML+=` <button class="cta full" onclick="copyFriendLink(this)">Copy invite link</button><small>Share privately. Single use. No time limit. A new invite replaces the last one.</small>`;
       if(!pendingInvite) main.innerHTML+=roster;
       if (club.simple)
@@ -1873,7 +1874,7 @@
  <details ${pendingInvite?"open":""}><summary>Invite with a code</summary><button class=cta onclick="send('invite')">Get friend code</button>
  <input id=join value="${pendingInvite}" placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>
 
- </div><details><summary>Account</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>`;
+</div>`;
       if (club.adult)
         main.innerHTML += `<details class=box><summary>Parent controls · ${club.requests.length} requests</summary>
  <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
@@ -1895,10 +1896,10 @@
           club.simple ? "<p>Search by exact username or share a friend code privately.</p>" : "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
         return;
       }
-      selectedPeer = p.id;
-      document.querySelectorAll(".friendRow").forEach((el,j)=>el.setAttribute("aria-pressed",String(club.friends[j]===p)));
-      main.innerHTML += `<h2 id="friendInfo" style="scroll-margin-top:90px">${p.name}</h2>
- <details class=box><summary>${p.name}’s collection · ${remoteIds().filter(i=>p.bag[i]).length} designs</summary>${grid(remoteIds().filter(i=>p.bag[i]), true, p)}</details>
+      if(p.id!==selectedPeer)return;
+      const pins=remoteIds().filter(i=>p.bag[i]);
+      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>
+      ${pins.length?grid(pins,true,p):"<p>No pins yet.</p>"}
  <p>${p.region || ""}</p><div id=bundle></div>
  <details class="box chat"><summary>Messages</summary>${
    p.chat
@@ -1919,7 +1920,7 @@
  <h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
    remoteIds().filter((i) => count(i) && !p.bag[i]),
    true,
- )}`;
+ )}</section>`);
       bundle(p);
       if(club.simple && (!remoteIds().some(i=>count(i)>1) || !remoteIds().some(i=>p.bag[i]>1)))
         $("#bundle").insertAdjacentHTML("afterend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
@@ -1972,6 +1973,18 @@
     function profiles() {
       if(linked()) return familyPanel();
       family(false);
+    }
+    function friendPinCount(player) {
+      const n=remoteIds().reduce((n,i)=>n+Number(player.bag[i]||0),0);
+      return n+(n===1?" Pin":" Pins")+" Collected";
+    }
+    function toggleFriend(button,j){
+      const y=button.getBoundingClientRect().top,id=club.friends[j].id;
+      selectedPeer=selectedPeer===id?"":id;
+      network();
+      const row=document.querySelectorAll(".friendRow")[j];
+      row.focus({preventScroll:true});
+      scrollBy(0,row.getBoundingClientRect().top-y);
     }
     function friends() {
       if (linked()) return network();
