@@ -11,7 +11,7 @@ body{font:16px/1.45 system-ui;color:#142e44;max-width:650px;margin:auto;padding:
 <h2>2 · Show different angles</h2><p>One pin per photo. Try straight on, slightly tilted and on a different background. Keep faces, names and addresses out.</p>
 <input hidden type=file id=cam accept="image/*" capture=environment><input hidden type=file id=library accept="image/*" multiple>
 <button id=take>Take photo</button> <button id=pick>Choose photos</button><p id=hint>Up to 10 at a time. Tap a preview to remove it.</p><div id=photos></div>
-<label><input type=checkbox id=allow> I have a parent’s permission to share these pin photos privately for scanner training.</label>
+
 <small>Only resized pixels are sent. Pending photos expire after 30 days. You can remove submissions below.</small>
 <section><button disabled class=green id=send>Save samples</button><div id=status role=status></div></section>
 <h2>Unmatched scans & samples <span id=misses></span></h2><div id=history></div></fieldset>
@@ -32,18 +32,18 @@ function grid(){
  el('grid').replaceChildren();
  for(const [id,v] of Object.entries(catalog)){
  if(!v.slice(0,3).join(' ').toLowerCase().includes(el('search').value.trim().toLowerCase()))continue;
- let b=button(v[0],()=>{pin=id;el('name').textContent=v[0];el('picker').open=false;el('allow').checked=false;draw()});
+ let b=button(v[0],()=>{pin=id;el('name').textContent=v[0];el('picker').open=false;draw()});
  let im=new Image();im.src='data:image/jpeg;base64,'+v[6];b.prepend(im);b.setAttribute('aria-pressed',id===pin);el('grid').append(b);
  }}
 function draw(){
  el('photos').replaceChildren();
  queue.forEach((q,i)=>{let b=button('Remove '+(i+1),()=>{queue.splice(i,1);draw()});b.prepend(q.c);el('photos').append(b)});
- el('send').disabled=busy||pin===null||!queue.length||!el('allow').checked;
+ el('send').disabled=busy||pin===null||!queue.length;
  el('send').textContent='Save samples · '+queue.length;
 }
 function canvas(){let c=document.createElement('canvas');c.width=c.height=192;return c}
 async function read(input){
- const files=[...input.files];input.value='';el('allow').checked=false;el('form').disabled=true;say('');
+ const files=[...input.files];input.value='';el('form').disabled=true;say('');
  try{for(const file of files){
  if(queue.length>=10){say('Batch full. Send these first.');break}
  const im=await createImageBitmap(file),c=canvas(),g=c.getContext('2d'),k=192/Math.max(im.width,im.height);
@@ -72,13 +72,13 @@ async function list(){
  }}
 el('take').onclick=()=>el('cam').click();el('pick').onclick=()=>el('library').click();
 for(const id of ['cam','library'])el(id).onchange=()=>read(el(id));
-el('search').oninput=grid;el('allow').onchange=draw;
+el('search').oninput=grid;
 el('send').onclick=async()=>{
  if(busy||el('send').disabled)return;
  busy=true;el('form').disabled=true;let n=0;
- try{while(queue.length){say('Sending photo '+(n+1)+'…');await api('upload',{pin,account,consent:'yes'},queue[0].data);queue.shift();n++}
+ try{while(queue.length){say('Sending photo '+(n+1)+'…');await api('upload',{pin,account},queue[0].data);queue.shift();n++}
  say(n+' saved.')}catch(e){say(n+' sent. '+e.message)}
- finally{busy=false;el('form').disabled=false;el('allow').checked=false;draw();list().catch(e=>say(e.message))}
+ finally{busy=false;el('form').disabled=false;draw();list().catch(e=>say(e.message))}
 };
 grid();list().catch(e=>el('login').textContent=e.message);
 </script></html>
