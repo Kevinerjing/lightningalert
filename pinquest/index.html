@@ -1542,11 +1542,21 @@
       if (trades) {
         main.innerHTML +=
           '<p>Exchange in person with an adult, then both confirm. Only spare pins move.</p><button onclick="go(3)">Plan a trade</button>';
+        for (const o of club.practice||[]) {
+          const side=o.pair.indexOf(club.id), peer=o.pair[1-side];
+          const button=(step,label,give=[],get=[])=>`<button class="full ${step==="confirm"?"cta":""}" onclick="send('practice',{step:'${step}',peer:'${peer}',offer:'${o.id}',give:[${give}],get:[${get}]},4)">${label}</button>`;
+          const alt=[31,0].includes(o.items[1-side][0]) ? (o.items[1-side][0]===31?0:31) : (o.items[1-side][0]===15?1:15);
+          main.innerHTML+=`<section class=box style="border:2px solid #00776b"><small>Practice · ${o.status} · ${o.yes.length}/2 confirmed</small>
+          <h2>${o.names[1-side]}</h2><p>Sample pins only. Your collection stays unchanged. Expires after one hour.</p>
+          <div style="display:flex;gap:12px">${[side,1-side].map((j,i)=>`<div style="flex:1;min-width:0"><b>${i?"You receive":"You give"}</b><div style="max-width:92px;margin:auto">${badge(o.items[j][0])}</div>${titleOf(o.items[j][0])}</div>`).join("")}</div>
+          ${o.status==="Pending" ? (o.yes.includes(club.id)?"<p>Waiting for your friend</p>":button("confirm","Confirm practice swap"))+button("counter","Counteroffer · Get "+titleOf(alt),o.items[side],[alt])+button("cancel","Cancel practice") : ""}
+          </section>`;
+        }
         for (const o of club.offers) {
           const k = o.pair.indexOf(club.id);
           main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small><h2>${o.names[1 - k]}</h2><p>You give · ${o.items[k].map(titleOf).join(", ")}</p><p>You receive · ${o.items[1 - k].map(titleOf).join(", ")}</p>${o.status === "Pending" ? `<button onclick="send('cancel',{offer:'${o.id}'})">Cancel</button> <button onclick="counter('${o.id}')">Counteroffer</button>${o.yes.includes(club.id) ? "<p>Waiting for your friend</p>" : `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`}` : ""}</div>`;
         }
-        if (!club.offers.length)
+        if (!club.offers.length && !club.practice?.length)
           main.innerHTML += "<p class=box>No trades yet.</p>";
         return;
       }
@@ -1603,6 +1613,8 @@
    true,
  )}`;
       bundle(p);
+      if(club.simple && (!remoteIds().some(i=>count(i)>1) || !remoteIds().some(i=>p.bag[i]>1)))
+        $("#bundle").insertAdjacentHTML("afterend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
     }
     function counter(id) {
       const o = club.offers.find((x) => x.id === id);
@@ -1699,7 +1711,7 @@
         if (club.requests.length || club.friends.some(mutual))
           nav[3].append(" •");
         if (
-          club.offers.some(
+          club.practice?.some(o=>o.status==="Pending" && !o.yes.includes(club.id)) || club.offers.some(
             (o) => o.status === "Pending" && !o.yes.includes(club.id),
           )
         )

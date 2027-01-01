@@ -120,6 +120,7 @@ export async function onRequestPost({ env, request }) {
     s.sessions ??= {};
     s.codes ??= {};
     s.offers ??= [];
+    s.practice = (s.practice || []).filter(d=>d.until>Date.now());
     s.reports ??= [];
     s.messages ??= [];
     let response;
@@ -350,6 +351,8 @@ async function act(s, b, auth, pilot) {
       reports: adult
         ? s.reports.filter((r) => r.by === id || r.peer === id)
         : [],
+      practice: s.practice.filter(d=>d.pair.includes(id) && d.pair.every(k=>k===id || isFriend(P[k])))
+        .map(d=>({...d.offers[0],inventory:d.players[id].bag})),
       offers: s.offers.filter(
         (o) =>
           o.pair.includes(id) &&
@@ -505,6 +508,7 @@ async function act(s, b, auth, pilot) {
         if(p.cooldowns) delete p.cooldowns[id];
         p.blocked = p.blocked.filter((x) => x !== id);
       }
+      s.practice=s.practice.filter(d=>!d.pair.includes(id));
       delete P[id];
       s.offers = s.offers.filter((o) => !o.pair.includes(id));
       s.messages = s.messages.filter((m) => ![m.from, m.to].includes(id));
@@ -527,6 +531,7 @@ async function act(s, b, auth, pilot) {
       });
     remove(u, v);
     remove(v, u);
+    s.practice=s.practice.filter(d=>!d.pair.includes(id)||!d.pair.includes(v.id));
     if (a !== "remove") u.blocked.push(v.id);
     for (const o of s.offers)
       if (
@@ -553,6 +558,29 @@ async function act(s, b, auth, pilot) {
     s.messages.push({ from: id, to: v.id, text: b.text, at: t });
     return {};
   }
+  if (a==="practice") {
+    check(isFriend(v) && u.simple && v.simple);
+    let d=s.practice.find(x=>x.pair.includes(id) && x.pair.includes(v.id));
+    if(b.step==="offer"){
+      check(!d || d.offers[0].status!=="Pending","Finish your current practice swap first.");
+      if(d) s.practice.splice(s.practice.indexOf(d),1);
+      d={pair:[id,v.id],until:t+3600000,offers:[],players:{
+        [id]:{id,name:u.name,bag:{31:2,0:2}},
+        [v.id]:{id:v.id,name:v.name,bag:{15:2,1:2}}
+      }};
+      s.practice.push(d);
+    } else {
+      check(d && ["counter","confirm","cancel"].includes(b.step) && d.offers[0].id===b.offer,
+        "Practice changed. Refresh first.");
+    }
+    const result=trade(d,b,id,d.players,p=>p && isFriend(P[p.id]),t,b.step);
+    d.offers=d.offers.slice(0,1);
+    return result;
+  }
+  return trade(s,b,id,P,isFriend,t,a);
+}
+function trade(s,b,id,P,isFriend,t,a){
+  const u=P[id], v=Object.hasOwn(P,b.peer)?P[b.peer]:undefined;
   const o = s.offers.find((x) => x.id === b.offer);
   if (a !== "offer")
     check(
