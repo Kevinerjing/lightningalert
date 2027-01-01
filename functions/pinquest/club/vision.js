@@ -3,7 +3,7 @@ const MODEL = "gpt-6-luna";
 const MAX_CANDIDATES = 50, MAX_BODY = 650000;
 const FILES = ["catalog.js", "series2.js", "series3.js", "perth.js", "catalog-detail.js"];
 const reply = (data, status=200) => Response.json(data, {status, headers:{
-  "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"
+  "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "X-PinQuest-Vision":"2"
 }});
 const validId = i => Number.isInteger(i) && i >= 0 && i < 119 && ![6,7,8,12].includes(i);
 async function hash(value) {
@@ -107,7 +107,8 @@ export function usageOf(data) {
 export async function onRequestPost({env,request}) {
   if(request.headers.get("origin")!==new URL(request.url).origin||
      !request.headers.get("content-type")?.startsWith("application/json"))return reply({error:"Invalid request."},403);
-  if(!env.OPENAI_API_KEY||!env.PINQUEST_DB||!env.ASSETS)return reply({error:"AI verification unavailable."},503);
+  const apiKey=typeof env.OPENAI_API_KEY==="string" ? env.OPENAI_API_KEY.trim() : ""; 
+  if(!apiKey||!env.PINQUEST_DB||!env.ASSETS)return reply({error:"AI verification unavailable."},503);
   if(Number(request.headers.get("content-length"))>MAX_BODY)return reply({error:"Photo too large."},413);
   try {
     const id=await sessionId(env.PINQUEST_DB,request);
@@ -126,7 +127,7 @@ export async function onRequestPost({env,request}) {
     if(!await limit(env.PINQUEST_DB,id,request))return reply({error:"AI scan limit reached. Try later."},429);
     const start=Date.now();
     const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{
-      Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
+      Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},
       body:JSON.stringify(makePayload(b.photo,b.ids,refs)),signal:AbortSignal.timeout(40000)});
     if(!r.ok){
       const problem=await r.json().catch(()=>null);
