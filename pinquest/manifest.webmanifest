@@ -1,0 +1,15 @@
+{
+  "id": "/pinquest/",
+  "name": "PinQuest",
+  "short_name": "PinQuest",
+  "description": "Collect and trade real hockey pins.",
+  "start_url": "/pinquest/",
+  "scope": "/pinquest/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {"src": "/pinquest/icon-pq-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/pinquest/icon-pq-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

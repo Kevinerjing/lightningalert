@@ -7,6 +7,11 @@
   />
   <meta name="theme-color" content="#ffffff" />
   <title>PinQuest</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/pinquest/favicon-pq.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/pinquest/apple-touch-icon-pq.png" />
+  <link rel="manifest" href="/pinquest/manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="PinQuest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>
     * {
       box-sizing: border-box;
@@ -520,9 +525,14 @@
   .collectorPhoto figcaption{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
   .collectorPhoto[hidden],.collectorPhoto img[hidden]{display:none}
   #sharePreview{display:block;width:min(100%,280px);height:auto;border-radius:12px;margin:12px auto;background:#eee}
+  header .brandLockup{display:flex;align-items:center;gap:6px;min-width:0;flex-shrink:0}
+  header .brandLockup img{width:48px;height:auto;display:block;flex:none;border-radius:0}
+  header .brandLockup span{white-space:nowrap}
+  header #account{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media(max-width:340px){header .brandLockup img{width:38px}header .brandLockup{font-size:22px;gap:4px}}
   .friendRow{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;margin:6px 0}.friendRow[aria-expanded=true]{background:#fff4f1;border-color:#ca3524}.friendRow>span:last-child{color:#b32c1b;font-size:14px}</style>
   <header>
-    <strong><i>◆</i> <span id="brand"></span></strong
+    <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
   </header>
   <main></main>
@@ -2398,6 +2408,7 @@
     };
   </script>
 </html>
+
 
 
 
