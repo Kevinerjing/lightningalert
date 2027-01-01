@@ -589,6 +589,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./perth.js"></script>
   <script src="./catalog-detail.js?v=hawks-profile-4"></script>
   <script src="./series4.js?v=3d69fd2b7"></script>
+  <script src="./series5.js?v=841afce3f"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -2662,9 +2663,9 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         if(saved) state=saved;
         if (
-          teams.length !== 122 ||
-          Object.keys(catalog).length !== 118 ||
-          state.version > 6
+          teams.length !== 152 ||
+          Object.keys(catalog).length !== 148 ||
+          state.version > 7
         ) {
           main.textContent = "Reload PinQuest to finish updating your album.";
           return;
@@ -2682,8 +2683,12 @@ body:has(#unlock[open]) {overflow:hidden}
           state.version = 5;
         }
         if (state.version === 5) {
-          moveCustom(119, teams.length);
+          moveCustom(119, 122);
           state.version = 6;
+        }
+        if (state.version === 6) {
+          moveCustom(122, teams.length);
+          state.version = 7;
         }
         for (const p of state.people) {
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);

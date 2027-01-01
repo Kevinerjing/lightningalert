@@ -1,6 +1,6 @@
 // Shared approved-catalog registry. Private review photos never enter these reads.
-export const BASE_COUNT=118, MAX_CATALOG=500, FIRST_NEW=10000;
-export const basePin=i=>Number.isInteger(i)&&i>=0&&i<122&&![6,7,8,12].includes(i);
+export const BASE_COUNT=148, MAX_CATALOG=500, FIRST_NEW=10000;
+export const basePin=i=>Number.isInteger(i)&&i>=0&&i<152&&![6,7,8,12].includes(i);
 export async function initCatalog(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS pq_catalog_designs (id INTEGER PRIMARY KEY, source TEXT NOT NULL UNIQUE, name TEXT NOT NULL, city TEXT NOT NULL, country TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, w INTEGER NOT NULL,h INTEGER NOT NULL, points TEXT NOT NULL, jpeg TEXT NOT NULL, created INTEGER NOT NULL)").run();
 }
