@@ -618,7 +618,22 @@ body:has(#unlock[open]) {overflow:hidden}
     .chatHint{font-size:14px;color:#555}
     #chatReport{font-size:14px;color:#a32a17}
     dialog:has(#thread) #feedback{color:#a32a17;font-size:14px}
-    </style>
+        .scanStage{position:relative;isolation:isolate}
+    #scanProgress:not([hidden]){display:grid;place-content:center;justify-items:center;gap:6px;position:absolute;inset:0;overflow:hidden;border-radius:18px;color:white;text-align:center;background:rgba(4,20,42,.78);padding:8px}
+    .scanStage:has(#scanProgress:not([hidden])){min-height:170px;background:#0c1e34;border-radius:18px;display:grid;align-items:center}
+    #scanProgress:before{content:"";position:absolute;top:4%;left:4%;width:92%;height:2px;background:#70e3ff;box-shadow:0 0 12px 2px #269fff;animation:pinSweep 1.9s ease-in-out infinite alternate;z-index:0}
+    #scanProgress>*{position:relative;text-shadow:0 1px 4px #00132c}
+    #scanProgress strong{font-size:20px}
+    #scanProgress time{font-variant-numeric:tabular-nums;color:#a3efff;font-weight:700}
+    #scanProgress small{color:white;font-size:14px}
+    #scanProgress button{padding:6px 16px;background:#10243d;color:white;border:1px solid #ffffff88;min-height:38px}
+    .scanActions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+    .scanActions button{flex:1}
+    #autoNotice,#suggest{scroll-margin-block:80px 105px}
+    #autoNotice .box{border:2px solid #14875d;text-align:center}
+    @keyframes pinSweep{to{top:95%}}
+    @media(prefers-reduced-motion:reduce){#scanProgress:before{animation:none}}
+</style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
     ><button id="account" onclick="profiles()" disabled></button>
@@ -1229,7 +1244,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if(key==="ai"){
         const hint=$("#aiPrivacy");
         if(hint)hint.textContent=on?"OpenAI checks your pin and can cut out the background for private review.":"Local recognition only.";
-        if(!on){++ranking;pendingPin?.(null);cancelAuto();}
+        if(!on){stopRecognition();++ranking;pendingPin?.(null);cancelAuto();}
       }
     }
     function reviewPermission(){
@@ -1244,8 +1259,9 @@ body:has(#unlock[open]) {overflow:hidden}
       const data=await r.json();if(!r.ok)throw Error(data.error||"Review unavailable.");return data;
     }
     function reviewPanel(panel,canvas,ticket){
+      finishScan(ticket);scanActions(panel);
       const btn=document.createElement("button"),note=document.createElement("small");
-      btn.type="button";btn.className="full";btn.textContent="Send pin for review";panel.append(btn,note);
+      btn.type="button";btn.className="full";btn.textContent="Submit for Review";panel.append(btn,note);
       const owner=user().account;
       const send=async()=>{
         if(!linked()||user().account!==owner||!panel.isConnected||ticket!==ranking)return;
@@ -1302,14 +1318,14 @@ body:has(#unlock[open]) {overflow:hidden}
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
  <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p></details></div>
- <div id=autoNotice role=status></div><div id=preview></div><div id=step hidden>
+ <div id=autoNotice role=status></div><div class=scanStage><div id=preview></div><div id=scanProgress hidden><strong role=status></strong><time></time><small></small><button type=button onclick="stopRecognition()">Cancel scan</button></div></div><div id=step hidden>
  <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
  <details><summary>Crop around one pin</summary>
  <label>Zoom<input type=range id=zoom min=1 max=5 step=0.1 value=1 onchange="renderPhoto()"></label>
  <label>Left to right<input type=range id=cropX min=0 max=100 value=50 onchange="renderPhoto()"></label>
  <label>Top to bottom<input type=range id=cropY min=0 max=100 value=50 onchange="renderPhoto()"></label>
  <button onclick="resetCrop();renderPhoto()">Reset crop</button></details>
- <p role=status id=lighting></p><div id=suggest></div><div id=aiCheck role=status></div><details id=manualScan ontoggle="if(this.open)cancelAuto()"><summary>Search manually or add a new design</summary><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label></details>
+ <p role=status id=lighting></p><div id=suggest></div><div id=aiCheck role=status></div><details id=manualScan ontoggle="if(this.open){stopRecognition();cancelAuto()}"><summary>Search manually or add a new design</summary><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label></details>
  <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
  <div hidden id=qtyBox><label>Total copies you own (including those already saved)<input type=number required step=1 inputmode=numeric id=qty onfocus="cancelAuto()" oninput="cancelAuto();previewQty()"></label><p role=status id=qtyHint></p></div>
  <button id=add class="cta full" onclick="add()">Save to collection</button><button class=full onclick="queuePhoto()">Save privately for later</button></div>
@@ -1488,9 +1504,82 @@ body:has(#unlock[open]) {overflow:hidden}
         m[0].score <= -0.79 && m[1].score - m[0].score >= 0.22;
       return strong(first) && strong(second) && first[0].id === second[0].id;
     }
+    let scanJob=null, countdownTick;
+    function warnOnExit(e){
+      if(scanJob||autoTimer){e.preventDefault();e.returnValue=true}
+    }
+    function finishScan(ticket){
+      if(!scanJob||scanJob.ticket!==ticket)return;
+      clearInterval(scanJob.tick);
+      scanJob.overlay.hidden=true;
+      scanJob=null;
+      if(!autoTimer)window.removeEventListener("beforeunload",warnOnExit);
+    }
+    function beginScan(ticket){
+      if(scanJob){scanJob.controller.abort();finishScan(scanJob.ticket)}
+      const overlay=$("#scanProgress"),start=performance.now();
+      const job=scanJob={ticket,overlay,controller:new AbortController()};
+      overlay.hidden=false;
+      const title=overlay.querySelector("strong"),hint=overlay.querySelector("small");
+      title.textContent="Identifying your pin…";
+      hint.textContent="Please stay on this screen.";
+      function update(){
+        if(ticket!==ranking||!overlay.isConnected){finishScan(ticket);return}
+        const seconds=Math.floor((performance.now()-start)/1000);
+        overlay.querySelector("time").textContent=seconds+"s elapsed";
+        if(seconds>=10&&title.textContent!=="Still searching…"){
+          title.textContent="Still searching…";
+          hint.textContent="Checking more designs. Please wait.";
+        }
+      }
+      job.tick=setInterval(update,500);update();
+      window.addEventListener("beforeunload",warnOnExit);
+      overlay.scrollIntoView({block:"center"});
+    }
+    function retryScan(){
+      if(!imageSource||scanJob)return;
+      $("#manualScan").open=false;
+      $("#lookup").value="";$("#design").value="";
+      autoVisionPhoto=undefined;renderPhoto();
+    }
+    function scanActions(panel){
+      const actions=document.createElement("div");
+      actions.className="scanActions";
+      const retry=document.createElement("button"),manual=document.createElement("button");
+      retry.type=manual.type="button";
+      retry.textContent="Try Again";retry.onclick=retryScan;
+      manual.textContent="Search Manually";manual.onclick=()=>{
+        $("#manualScan").open=true;$("#lookup").focus();
+      };
+      actions.append(retry,manual);panel.append(actions);
+    }
+    function stopRecognition(){
+      if(!scanJob&&!autoTimer)return;
+      ++ranking;
+      if(scanJob){
+        scanJob.controller.abort();finishScan(scanJob.ticket);
+        pendingPin?.(null);
+        const panel=$("#suggest");
+        if(panel){
+          $("#aiCheck").replaceChildren();
+          panel.textContent="Scan stopped. Your photo is still here.";
+          scanActions(panel);
+        }
+      }
+      cancelAuto();
+    }
+    document.addEventListener("click",e=>{
+      if(!scanJob&&!autoTimer)return;
+      if(!e.target.closest("nav button,#openCamera,#fallback,#photoOptions>button,#batch,#library,#camera,button[onclick^='revisit'],a[href]"))return;
+      if(!confirm(scanJob?"Your pin is still being identified. Stop scanning and continue?":"Your pin is about to unlock. Cancel the unlock and continue?")){
+        e.preventDefault();e.stopImmediatePropagation();return;
+      }
+      stopRecognition();
+    },true);
     let autoTimer;
     function cancelAuto(){
-      clearTimeout(autoTimer);
+      clearTimeout(autoTimer);clearTimeout(countdownTick);autoTimer=null;
+      if(!scanJob)window.removeEventListener("beforeunload",warnOnExit);
       const box=$("#autoNotice");
       if(box) box.textContent="";
     }
@@ -1597,7 +1686,13 @@ body:has(#unlock[open]) {overflow:hidden}
       btn.onclick=async()=>{
         const reviewTicket=++ranking;cancelAuto();
         $("#design").value="";delete $("#design").dataset.auto;updateMatch();
-        panel.textContent="No match.";reviewPanel(panel,canvas,reviewTicket);if(!finalCheck)secondLook(panel,canvas,ids,reviewTicket);return;
+        panel.textContent="No match.";
+        if(!finalCheck){
+          beginScan(reviewTicket);
+          try{await secondLook(panel,canvas,ids,reviewTicket)}finally{finishScan(reviewTicket)}
+          if(reviewTicket!==ranking||!panel.isConnected)return;
+        }
+        reviewPanel(panel,canvas,reviewTicket);return;
       };
     }
     let pinWorker, pendingPin, retryPinAt=0;
@@ -1655,7 +1750,7 @@ body:has(#unlock[open]) {overflow:hidden}
           thumb.width=Math.max(1,Math.round(canvas.width*scale));thumb.height=Math.max(1,Math.round(canvas.height*scale));
           thumb.getContext("2d").drawImage(canvas,0,0,thumb.width,thumb.height);
           const response=await fetch("./club/vision",{method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({photo:thumb.toDataURL("image/jpeg",.84)}),signal:AbortSignal.timeout(45000)});
+            body:JSON.stringify({photo:thumb.toDataURL("image/jpeg",.84)}),signal:typeof AbortSignal.any==="function"&&scanJob?.ticket===currentTicket?AbortSignal.any([scanJob.controller.signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000)});
           const result=await response.json();
           if(!current())return false;
           if(!response.ok)throw Error(result.error||"AI unavailable.");
@@ -1666,7 +1761,7 @@ body:has(#unlock[open]) {overflow:hidden}
           if(result.match!==null && (!Number.isInteger(result.match)||!catalog[result.match]))throw Error("Invalid AI response.");
           if(result.match===null){
             design.value="";delete design.dataset.auto;updateMatch();
-            panel.textContent="No confident catalog match. Try a clearer photo or search manually.";
+            panel.textContent="No exact match found. Try a clearer photo or search manually.";
             reviewPanel(panel,canvas,currentTicket);
           }else{
             design.value=String(result.match);design.dataset.auto="1";updateMatch();
@@ -1684,13 +1779,17 @@ body:has(#unlock[open]) {overflow:hidden}
       };
       button.onclick=async()=>{if(!confirm("Send this cropped pin photo to OpenAI for identification?"))return;
         const next=++ranking;pendingPin?.(null);cancelAuto();
-        runVision(next)};
+        beginScan(next);
+        try{await runVision(next)}finally{finishScan(next)}};
       return ()=>runVision(ticket,true);
     }
     function scheduleAIUnlock(id,ticket,panel) {
       const file=fingerprint, image=photo, account=user().account, notice=$("#autoNotice");
       if(!notice)return;
-      notice.innerHTML='<section class=box><b>Unlocking '+titleOf(id)+'…</b> <button type="button" onclick="cancelAuto()">Cancel</button></section>';
+      finishScan(ticket);
+      notice.innerHTML='<section class=box><b>Pin found! · '+esc(titleOf(id))+'</b><div>Unlocking in <strong>2</strong>…</div><button type="button" onclick="cancelAuto()">Cancel</button></section>';
+      window.addEventListener("beforeunload",warnOnExit);
+      countdownTick=setTimeout(()=>{const n=notice.querySelector("strong");if(n)n.textContent="1"},1000);
       notice.scrollIntoView({block:"nearest"});
       autoTimer=setTimeout(()=>{
         if(ticket===ranking&&panel.isConnected&&!document.hidden&&!busy&&!modal.open&&cameraPhoto&&
@@ -1703,6 +1802,8 @@ body:has(#unlock[open]) {overflow:hidden}
     async function suggest(canvas, earlier) {
       const panel = $("#suggest"),
         ticket = ++ranking;
+      beginScan(ticket);
+      try{
       $("#aiCheck")?.replaceChildren();
       panel.textContent="Matching your pin…";
       const checkVision=visionUI(canvas,ticket);
@@ -1732,10 +1833,10 @@ body:has(#unlock[open]) {overflow:hidden}
         }
       }
       if(best.score>-.60){
-        panel.textContent="No clear match. Center one pin on a plain background and try again.";
+        panel.textContent="No exact match found. Center one pin on a plain background and try again.";
         fetch('/pinquest/club/samples?action=miss',{method:'POST',headers:{'Content-Type':'application/octet-stream'}}).catch(()=>{});
-        reviewPanel(panel,canvas,ticket);
-        if(clearFrame(canvas))secondLook(panel,canvas,[],ticket);
+        if(clearFrame(canvas))await secondLook(panel,canvas,[],ticket);
+        if(ticket===ranking&&panel.isConnected)reviewPanel(panel,canvas,ticket);
         return;
       }
       if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent){
@@ -1748,6 +1849,12 @@ body:has(#unlock[open]) {overflow:hidden}
       panel.innerHTML="<small>Tap your pin if it matches</small><div class=grid>"+picks.map(({id})=>
         `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pins()[id][0])}</span></button>`).join("")+"</div>";
       noMatch(panel,canvas,picks.map(p=>p.id));
+      }catch(error){
+        if(ticket===ranking&&panel.isConnected){panel.textContent="Scan unavailable. Try again or search manually.";scanActions(panel)}
+      }finally{
+        finishScan(ticket);
+        if(ticket===ranking&&panel.isConnected&&!autoTimer&&!$("#manualScan").open)panel.scrollIntoView({block:"nearest"});
+      }
 
     }
     function choose(id) {
@@ -1770,7 +1877,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     window.addEventListener("pagehide", stopCamera);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) { ++ranking; cancelAuto(); stopCamera(); }
+      if (document.hidden) { stopRecognition();++ranking; cancelAuto(); stopCamera(); }
     });
     async function startCamera() {
       primeChime();
@@ -1866,10 +1973,11 @@ body:has(#unlock[open]) {overflow:hidden}
           : dark > 370
             ? "Try a brighter spot with indirect light."
             : "";
-      suggest(c,earlier).catch(() => {if($("#suggest"))$("#suggest").textContent="Try again or search manually.";});
+      stopRecognition();
       photo = c.toDataURL("image/jpeg", 0.87);
       $("#preview").innerHTML =
         '<img alt="Photo confirmation" src="' + photo + '">';
+      if(!$("#manualScan").open)suggest(c,earlier);
     }
     let epoch = 0;
     async function readPhoto(el, blob, earlier) {
@@ -2798,6 +2906,7 @@ body:has(#unlock[open]) {overflow:hidden}
       "M3 7h18l-5-5M21 17H3l5 5",
     ];
     function go(n, i) {
+      stopRecognition();
       ++ranking; cancelAuto();
       if (n !== 0 && undo) {
         undo = null;
