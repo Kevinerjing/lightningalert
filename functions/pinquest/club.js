@@ -123,6 +123,8 @@ export async function onRequestPost({ env, request }) {
     s.practice = (s.practice || []).filter(d=>d.until>Date.now());
     s.reports ??= [];
     s.messages ??= [];
+    const photoOwner=s.sessions[auth]?.id;
+    const priorPhotos=["correctPin","undoScan","profile","erase"].includes(b.action) ? {...s.players[photoOwner]?.sharedPhotos} : {};
     let response;
     try {
       response = await act(s, b, auth, env.PINQUEST_PILOT);
@@ -150,6 +152,12 @@ export async function onRequestPost({ env, request }) {
           { error: "Another change arrived. Refresh before retrying." },
           409,
         );
+      // Deleting blobs is best effort; the committed album map is the authoritative access check.
+      for(const [pin,token] of Object.entries(priorPhotos)){
+        if(s.players[photoOwner]?.sharedPhotos?.[pin]!==token){
+          try{await db.prepare("DELETE FROM pq_shared_photos WHERE token=? AND owner=?").bind(token,photoOwner).run()}catch{}
+        }
+      }
     }
     const token = response.token;
     delete response.token;
@@ -276,6 +284,7 @@ async function act(s, b, auth, pilot) {
   if(a==="profile"){
     check(u.simple && cities.includes(b.city) && icons.includes(b.icon));
     u.city=b.city; u.icon=b.icon; u.listed=b.listed===true; u.discover=b.discover===true;
+    if(!u.listed)delete u.sharedPhotos;
     return {};
   }
   if(a==="find"){
@@ -290,6 +299,7 @@ async function act(s, b, auth, pilot) {
         pins:p.listed ? Object.keys(p.bag).filter(i=>p.bag[i]>0).map(Number) : null,
         wishes:p.listed ? p.w : null,
         extras:pinSearch ? p.bag[b.pin]-1 : undefined,
+        photoShared:!!(pinSearch&&p.sharedPhotos?.[b.pin]),
         match:!!(p.listed && p.w.some(i=>u.bag[i]>1) && u.w.some(i=>p.bag[i]>1))}))
       .sort((x,y)=>Number(!!u.city && y.city===u.city)-Number(!!u.city && x.city===u.city) || Number(y.match)-Number(x.match) || (y.extras||0)-(x.extras||0));
     return {results};
@@ -325,7 +335,7 @@ async function act(s, b, auth, pilot) {
       adult,
       simple: !!u.simple,
       hasLogin:!!u.login, city:u.city||"", icon:u.icon||icons[0],
-      listed:!!u.listed, discover:!!u.discover,
+      listed:!!u.listed, discover:!!u.discover, sharedPhotos:Object.keys(u.sharedPhotos||{}).map(Number),
       id,
       name: u.name,
       chat: u.chat,
@@ -377,6 +387,7 @@ async function act(s, b, auth, pilot) {
   if (a === "quantity" || a === "correctPin") {
     check(valid(b.pin) && u.bag[b.pin]>0 && b.previous===u.bag[b.pin],"Collection changed. Refresh and try again.");
     if(a==="correctPin"){
+      if(u.sharedPhotos)delete u.sharedPhotos[b.pin];
       if(b.to!==null){
         check(valid(b.to)&&b.to!==b.pin);
         u.bag[b.to]=(u.bag[b.to]||0)+1;
@@ -417,7 +428,7 @@ async function act(s, b, auth, pilot) {
     check(last && last.file === b.file && last.until > t &&
       u.bag[last.pin] === (last.total ?? last.count + 1), "Scan changed or undo expired.");
     if (last.count) u.bag[last.pin] = last.count;
-    else delete u.bag[last.pin];
+    else {delete u.bag[last.pin];if(u.sharedPhotos)delete u.sharedPhotos[last.pin]}
     u.seen = u.seen.filter(x => x !== last.file);
     delete u.lastScan;
     for (const offer of s.offers)
@@ -673,3 +684,4 @@ function trade(s,b,id,P,isFriend,t,a){
   }
   return {};
 }
+
