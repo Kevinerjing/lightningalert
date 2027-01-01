@@ -524,6 +524,7 @@
   <script src="./series2.js?v=b01550d7"></script>
   <script src="./series3.js?v=1"></script>
   <script src="./perth.js"></script>
+  <script src="./catalog-detail.js?v=c42596c"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -641,6 +642,11 @@
         ][i % 3];
       return `<svg viewBox="0 0 110 106" aria-hidden="true"><path d="${shape}" stroke="#63513c" stroke-width="8"/><path d="${shape}" fill="#111c32" stroke="#ffdd99" stroke-width="4"/><path d="${shape}" transform="translate(7 7) scale(.87)" fill="#${color}" stroke="#ffefbd" stroke-width="1.5"/><path d="M24 44L38 28L44 36L55 21L75 44" fill="#fff" opacity=".65"/><path d="M8 42H102L94 70H16Z" fill="#101b30" stroke="#f9dc9e" stroke-width="2"/><text x="55" y="65" text-anchor="middle" font-size="26" font-weight="1000" font-style="italic" fill="white">${esc(letters)}</text><path fill="#ffdf93" d="M55 73l2 5h6l-5 3 2 6-5-4-5 4 2-6-5-3h6Z"/></svg>`;
     }
+    function byTeam(list) {
+      const entries = pins();
+      const key = i => entries[i][0].split("·")[0].trim().replace(/^Ottawa Myers Automotive$/, "Ottawa Myers");
+      return [...list].sort((a,b) => key(a).localeCompare(key(b), "en", {sensitivity:"base"}) || a-b);
+    }
     function grid(list, show = false, owner = null) {
       if (!list.length) return "<p>No missing designs here.</p>";
       return (
@@ -669,7 +675,7 @@
         areas
           .map((a, j) => {
             const l = all.filter((i) => (pins()[i][1] || pins()[i][2]) === a);
-            return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
+            return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(byTeam(l))}</section>`;
           })
           .join("") +
         `<p>${linked() ? "Collection photos stay on this browser. Shared scan thumbnails go to the admin." : "Sign in to save your collection."}</p>`;
@@ -758,7 +764,7 @@
           ? "No verified production or distribution records yet. All rarities are unknown."
           : "Rarity needs production or distribution records. Unknown designs appear last.";
       $("#list").innerHTML = l.length
-        ? grid(l, true)
+        ? grid(sort === "album" ? byTeam(l) : l, true)
         : "<p>No matches. Use Scan to add a design.</p>";
     }
     function refresh() {
