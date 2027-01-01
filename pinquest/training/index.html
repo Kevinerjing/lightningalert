@@ -1,130 +1,41 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Pin Lab · Pin Quest</title>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pin Lab · PinQuest</title>
 <style>
-body{font:16px/1.45 system-ui;color:#142e44;max-width:650px;margin:auto;padding:22px}a,small{color:#006f66;font-weight:bold}h1{font-size:38px;letter-spacing:-2px;margin:14px 0}h2{font-size:21px;margin:24px 0 10px}button,input{font:inherit}button,input[type=search]{padding:13px;border-radius:14px;border:1px solid #bccfcf;background:white;color:inherit}button{font-weight:650;cursor:pointer}button:disabled{opacity:.5}.green,[aria-pressed=true]{background:#006c62;color:white}#grid,#photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:300px;overflow:auto}#grid button,#photos button{font-size:13px;padding:7px;border:0}img,canvas{display:block;width:100%;height:82px;object-fit:contain;margin:auto}input[type=search],#send{width:100%;margin:10px 0}label{display:block;margin:16px 0}details{padding:14px;background:#eef6f5;border-radius:15px}summary{font-weight:bold}#status{font-weight:bold;color:#006c62}article{border-top:1px solid #ddd;padding:10px 0}article button{font-size:13px;padding:8px;margin:4px}fieldset{padding:0;border:0;min-width:0}section{position:sticky;bottom:0;background:white;padding:5px 0}
-.matches{max-height:220px;overflow:auto}.matches button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;margin:0;border:0;border-bottom:1px solid #ddd;border-radius:0;font-size:15px}.matches img{width:48px;height:44px;margin:0}article details{padding:6px;font-size:13px}article input{box-sizing:border-box}.reviewCanvas{width:100%;height:auto;max-height:none;object-fit:contain;touch-action:none;background:#eee;cursor:crosshair}.reviewResult{height:auto;max-height:300px}.reviewForm input{box-sizing:border-box;width:100%;padding:10px}.reviewForm label{margin:8px 0}.reviewForm input[type=checkbox]{width:auto}</style>
-<a href="../">← Pin Quest</a><h1>Pin Lab</h1><small>TRAINING PHOTOS</small>
-<p>Help Scan recognize your pins. Your collection stays the same.</p>
-<div id=login>Checking sign-in…</div>
-<div hidden id=reviewBox><h2>New design reviews</h2><p>Open a pending photo, trace only the pin, then publish the isolated design. Reject duplicates, blurred photos or photos containing personal details.</p><button id=refreshReviews>Refresh queue</button><p id=reviewStatus role=status></p><div id=reviewRows></div></div>
-<fieldset hidden id=form>
-<h2>1 · Pick a pin</h2><details open id=picker><summary id=name>Choose the matching design</summary>
-<input type=search placeholder="Try Hong Kong or Blazers" id=search><div id=grid></div></details>
-<h2>2 · Show different angles</h2><p>One pin per photo. Try straight on, slightly tilted and on a different background. Keep faces, names and addresses out.</p>
-<input hidden type=file id=cam accept="image/*" capture=environment><input hidden type=file id=library accept="image/*" multiple>
-<button id=take>Take photo</button> <button id=pick>Choose photos</button><p id=hint>Up to 10 at a time. Tap a preview to remove it.</p><div id=photos></div>
-
-<small>Only resized pixels are sent. Pending photos expire after 30 days. You can remove submissions below.</small>
-<section><button disabled class=green id=send>Save samples</button><div id=status role=status></div></section>
-<h2>Unmatched scans & samples <span id=misses></span></h2><div id=history></div></fieldset>
-<script src="../catalog.js"></script><script src="../series2.js"></script><script src="../series3.js"></script><script src="../perth.js"></script><script src="../catalog-detail.js?v=silver-seven-3"></script>
+*{box-sizing:border-box}[hidden]{display:none!important}body{font:16px/1.5 system-ui,-apple-system,sans-serif;color:#191b1c;background:white;max-width:680px;margin:auto;padding:24px 20px 40px}a{color:#b92b1b;font-weight:650;text-decoration:none}h1{font-size:38px;letter-spacing:-1.6px;margin:20px 0 2px}p{margin:8px 0 16px;color:#626467}small{color:#626467;display:block}button,input{font:inherit;color:inherit}button{padding:11px 14px;border-radius:10px;border:1px solid #d9d9d6;background:white;cursor:pointer;font-weight:650}button:disabled{opacity:.45;cursor:default}button.primary{display:block;background:#c63120;color:white;border-color:#c63120;width:100%;margin-top:14px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}.top p{font-weight:700;margin:0;color:#191b1c}.empty{padding:28px 16px;text-align:center;background:#f6f6f4;border-radius:12px;margin-top:16px}article{border-top:1px solid #e4e4e0;margin-top:18px;padding:16px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.actions button:first-child{color:#b92b1b}.reviewCanvas{display:block;width:100%;height:auto;touch-action:none;background:#eee;cursor:crosshair;border-radius:8px;margin:8px 0}.reviewResult{display:block;max-width:100%;max-height:300px;margin:14px auto;object-fit:contain}.reviewForm input{width:100%;padding:11px;border:1px solid #d9d9d6;border-radius:8px;display:block;margin-top:5px}.reviewForm label{display:block;margin:12px 0}.reviewForm input[type=checkbox]{width:auto}article>button{margin:5px 6px 5px 0}#published{color:#167044;font-weight:600}#login{color:#626467;margin:18px 0}
+</style>
+<a href="../">← PinQuest</a>
+<h1>Pin Lab</h1>
+<p>Review unknown pins and publish new designs to the catalog.</p>
+<div id="login" role="status">Checking admin access…</div>
+<div id="reviewBox" hidden>
+<div class="top"><p id="reviewStatus" role="status"></p><button id="refreshReviews">Refresh queue</button></div>
+<p id="published" role="status"></p>
+<div id="reviewRows"></div>
+</div>
 <script>
-const el=id=>document.getElementById(id),say=t=>el('status').textContent=t;
-let pin=null,queue=[],account,busy=false;
-async function api(action,params={},body){
- const r=await fetch('../club/samples?'+new URLSearchParams({action,...params}),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
- if(r.status===401)throw Error('Sign in to Pin Quest in this browser, then reopen Pin Lab.');
- if(action==='preview'&&r.ok)return new Uint8Array(await r.arrayBuffer());
- const j=await r.json().catch(()=>({}));
- if(!r.ok)throw Error(j.error||'Could not connect. Try again.');
- return j;
-}
-function button(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}
-function grid(){
- el('grid').replaceChildren();
- for(const [id,v] of Object.entries(catalog)){
- if(!v.slice(0,3).join(' ').toLowerCase().includes(el('search').value.trim().toLowerCase()))continue;
- let b=button(v[0],()=>{pin=id;el('name').textContent=v[0];el('picker').open=false;draw()});
- let im=new Image();im.src='data:image/jpeg;base64,'+v[6];b.prepend(im);b.setAttribute('aria-pressed',id===pin);el('grid').append(b);
- }}
-function draw(){
- el('photos').replaceChildren();
- queue.forEach((q,i)=>{let b=button('Remove '+(i+1),()=>{queue.splice(i,1);draw()});b.prepend(q.c);el('photos').append(b)});
- el('send').disabled=busy||pin===null||!queue.length;
- el('send').textContent='Save samples · '+queue.length;
-}
-function canvas(){let c=document.createElement('canvas');c.width=c.height=192;return c}
-async function read(input){
- const files=[...input.files];input.value='';el('form').disabled=true;say('');
- try{for(const file of files){
- if(queue.length>=10){say('Batch full. Send these first.');break}
- const im=await createImageBitmap(file),c=canvas(),g=c.getContext('2d'),k=192/Math.max(im.width,im.height);
- g.fillStyle='white';g.fillRect(0,0,192,192);g.drawImage(im,(192-im.width*k)/2,(192-im.height*k)/2,im.width*k,im.height*k);im.close();
- const rgba=g.getImageData(0,0,192,192).data;
- queue.push({c,data:new Uint8Array(rgba.filter((_,i)=>i%4!==3))});
- }}catch{say('Could not read a photo. Try JPEG or PNG.')}finally{el('form').disabled=false;draw()}
-}
-async function list(){
- const j=await api('list');if(!Array.isArray(j.results))throw Error('Training service unavailable.');
- if(account&&account!==j.account)throw Error('Account changed. Reload this page.');
- if(!j.admin)throw Error('Admin only');el('misses').textContent=' · '+j.misses+' failed scans';account=j.account;el('login').hidden=true;el('form').hidden=false;el('history').replaceChildren();
- for(const row of j.results){
- const a=document.createElement('article'),p={key:row.key};
- a.textContent=(catalog[row.pin]?.[0]||'Unmatched')+(row.approved?' · Approved ':' · Pending ');
- if(row.rejected){
- const info=document.createElement('details'),summary=document.createElement('summary');
- summary.textContent='Rejected matches';
- info.append(summary,row.rejected.split(',').map(id=>catalog[id]?.[0]||id).join(' / '));a.append(info);
- }
- if(j.admin){
- const c=canvas(),g=c.getContext('2d'),d=g.createImageData(192,192),rgb=await api('preview',p);
- for(let i=0,k=0;i<d.data.length;i++)d.data[i]=i%4===3?255:rgb[k++];
- g.putImageData(d,0,0);a.append(c);
- const q=document.createElement('input'),results=document.createElement('div');
- q.type='search';q.placeholder='Search team, design or #';q.setAttribute('aria-label',q.placeholder);q.autocomplete='off';
- results.className='matches';
- let chosen=catalog[row.pin]?String(row.pin):'';
- q.value=catalog[chosen]?.[0]||'';
- const save=button('Save label',()=>{if(chosen)api('label',{...p,pin:chosen}).then(list).catch(e=>say(e.message))});
- save.disabled=!chosen;
- function show(){
- results.replaceChildren();
- const words=q.value.trim().toLowerCase().split(/\s+/);
- for(const [id,v] of Object.entries(catalog)){
- const name=v.slice(0,3).join(' ').toLowerCase();
- if(!words.every(w=>name.includes(w)||w===id||w==='#'+id))continue;
- const b=button(v[0],()=>{chosen=id;q.value=v[0];save.disabled=false;results.replaceChildren()});
- b.type='button';const img=new Image();img.loading='lazy';img.alt='';img.src='data:image/jpeg;base64,'+v[6];b.prepend(img);results.append(b);
- }
- if(!results.childElementCount)results.textContent='No designs found';
- results.scrollTop=0;
- }
- q.onfocus=()=>{q.select();show()};
- q.oninput=()=>{chosen='';save.disabled=true;show()};
- q.onkeydown=e=>{if(e.key==='Escape')results.replaceChildren()};
- a.append(q,results,save);
- }
- a.append(button('Remove',()=>{if(confirm('Remove this photo?'))api('remove',p).then(list).catch(e=>say(e.message))}));el('history').append(a);
- }}
-el('take').onclick=()=>el('cam').click();el('pick').onclick=()=>el('library').click();
-for(const id of ['cam','library'])el(id).onchange=()=>read(el(id));
-el('search').oninput=grid;
-el('send').onclick=async()=>{
- if(busy||el('send').disabled)return;
- busy=true;el('form').disabled=true;let n=0;
- try{while(queue.length){say('Sending photo '+(n+1)+'…');await api('upload',{pin,account},queue[0].data);queue.shift();n++}
- say(n+' saved.')}catch(e){say(n+' sent. '+e.message)}
- finally{busy=false;el('form').disabled=false;draw();list().catch(e=>say(e.message))}
-};
+const el=id=>document.getElementById(id);
+function button(t,fn){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=fn;return b}
 const reviewSay=t=>el("reviewStatus").textContent=t;
 async function reviewApi(action,params={}){
  const r=await fetch("../club/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...params})});
+ if(r.status===401)throw Error("Sign in to PinQuest in this browser, then reopen Pin Lab.");
+ if(r.status===403)throw Error("Admin access only.");
  const j=await r.json();if(!r.ok)throw Error(j.error||"Review unavailable.");return j;
-}
-async function loadApproved(){
- const r=await fetch("../club/catalog",{cache:"no-store"});if(r.ok)Object.assign(catalog,(await r.json()).designs||{});
 }
 async function reviewList(){
  try{
-  const {results}=await reviewApi("list");el("reviewBox").hidden=false;
+  const {results}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
   el("reviewRows").replaceChildren();reviewSay(results.length+" pending");
+  if(!results.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No pins waiting for review.";el("reviewRows").append(empty);}
   for(const row of results){
    const section=document.createElement("article"),date=document.createElement("small");
    date.textContent=new Date(row.created).toLocaleString()+" · New design candidate";
    const open=button("Review photo",async()=>{open.disabled=true;try{await openReview(section,row)}catch(e){reviewSay(e.message);open.disabled=false}});
    const remove=button("Reject / delete",async()=>{if(confirm("Delete this pending photo?")){try{await reviewApi("remove",{id:row.id});await reviewList()}catch(e){reviewSay(e.message)}}});
-   section.append(date,open,remove);el("reviewRows").append(section);
+   const actions=document.createElement("div");actions.className="actions";actions.append(open,remove);section.append(date,actions);el("reviewRows").append(section);
   }
- }catch(e){if(!el("reviewBox").hidden)reviewSay(e.message);}
+ }catch(e){el("reviewBox").hidden=true;el("reviewRows").replaceChildren();el("login").hidden=false;el("login").textContent=e.message;}
 }
 async function openReview(section,row){
  const {photo}=await reviewApi("preview",{id:row.id});const im=new Image();im.src=photo;await im.decode();
@@ -138,10 +49,10 @@ async function openReview(section,row){
   if(!prepared||!privateCheck.checked||!name.value.trim()||!country.value.trim()){message.textContent="Trace and preview the pin, enter name/country and confirm privacy.";return;}
   if(!confirm("Publish this isolated pin design to the shared catalog?"))return;
   publish.disabled=true;try{const r=await reviewApi("approve",{id:row.id,name:name.value.trim(),city:city.value.trim(),country:country.value.trim(),photo:prepared.photo,points:prepared.points,confirmIsolated:true});
-   reviewSay("Published #"+r.id);await loadApproved();grid();await reviewList();
+   await reviewList();el("published").textContent="Published design #"+r.id+" to the catalog.";
   }catch(e){message.textContent=e.message;publish.disabled=false;}
  });
- publish.disabled=true;
+ publish.className="primary";publish.disabled=true;
  function invalidate(){prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
  canvas.addEventListener("pointerdown",e=>{if(pts.length>=150)return;const r=canvas.getBoundingClientRect();pts.push([Math.max(0,Math.min(im.width,Math.round((e.clientX-r.left)*im.width/r.width))),Math.max(0,Math.min(im.height,Math.round((e.clientY-r.top)*im.height/r.height)))]);invalidate()});
  const undo=button("Undo point",()=>{pts.pop();invalidate()}),reset=button("Reset outline",()=>{pts.length=0;invalidate()});
@@ -161,6 +72,5 @@ async function openReview(section,row){
  section.append(message,canvas,undo,reset,make,preview,form,privacy,publish);drawOutline();
 }
 el("refreshReviews").onclick=reviewList;
-loadApproved().catch(()=>{}).finally(grid);reviewList();
-grid();list().catch(e=>el('login').textContent=e.message);
+reviewList();
 </script></html>
