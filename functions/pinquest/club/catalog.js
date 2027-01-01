@@ -51,7 +51,7 @@ async function reserve(db,owner,ai=false){
   if(!row)return false;
  }return true;
 }
-const tiers=["Trash","Common","Uncommon","Rare","Epic","Insane","Legendary","Mythic","Godly"];
+const tiers=["Common","Uncommon","Rare","Epic","Insane","Legendary","Mythic","Godly"];
 async function initRarity(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS pq_pin_rarity(pin INTEGER PRIMARY KEY, tier TEXT NOT NULL)").run();
 }
