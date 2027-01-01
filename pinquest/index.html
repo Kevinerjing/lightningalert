@@ -667,7 +667,7 @@
             return `<section id=a${j}><small>${pins()[l[0]][1] ? "Canada" : "International"}</small><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(l)}</section>`;
           })
           .join("") +
-        `<p>${linked() ? "Photos stay on this browser." : "Sign in to save your collection."}</p>`;
+        `<p>${linked() ? "Collection photos stay on this browser. Shared scan thumbnails go to the admin." : "Sign in to save your collection."}</p>`;
     }
     function detail(i) {
       const [name, city, country] = pins()[i],
@@ -847,7 +847,9 @@
       if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
       photo = "";
       imageSource = null;
-      main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Photos stay on this device.</p>
+      main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Original photos stay on this device.</p>
+ <label><input id=shareMiss type=checkbox> Automatically send unmatched thumbnails to the admin for labeling and scanner training while this page is open.</label>
+ <p>Optional. Kids need a parent’s permission. Keep faces and personal details out. Uncheck to stop future sharing.</p>
  <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
  <p>Center one pin and hold still when you tap Capture. Two strong matches start a 3-second preview. Photos from your library and extra copies always need confirmation.</p>
  <button class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
@@ -1062,18 +1064,15 @@
         panel.textContent="No clear match. Center one pin on a plain background and try again.";
         const postMiss=(action,body)=>fetch('/pinquest/club/samples?action='+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
         postMiss('miss').catch(()=>{});
-        const share=document.createElement('button');share.type='button';share.textContent='Share unmatched pin';
+        if(!$("#shareMiss")?.checked)return;
         const thumb=document.createElement('canvas');thumb.width=thumb.height=192;
         const g=thumb.getContext('2d'),scale=192/Math.max(canvas.width,canvas.height),w=canvas.width*scale,h=canvas.height*scale;
         g.drawImage(canvas,(192-w)/2,(192-h)/2,w,h);
-        panel.append(document.createElement('br'),share);
-        share.onclick=async()=>{
-          if(!confirm('Send a small copy to the Pin Quest admin for labeling and scanner training? Only share a pin, no personal details. Kids need parent permission.'))return;
-          share.disabled=true;
-          const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
-          try{const r=await postMiss('unmatched&consent=yes',rgb);share.textContent=r.ok?'Sent for labeling':r.status===401?'Sign in to share':'Not saved';share.disabled=r.ok}
-          catch{share.disabled=false;share.textContent='Retry sharing'}
-        };
+        const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
+        try{
+          const r=await postMiss('unmatched&consent=yes',rgb);
+          if(ticket===ranking&&panel.isConnected)panel.append(r.ok?' Thumbnail shared.':' Thumbnail could not be shared.');
+        }catch{if(ticket===ranking&&panel.isConnected)panel.append(' Thumbnail could not be shared.')}
         return;
       }
       if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent && !($("#fast").checked && earlier)){
@@ -1478,7 +1477,7 @@
         <p>Choose Hidden to keep your city private. No GPS or street addresses.</p>
         <label><input id=discoverable type=checkbox ${club.discover?"checked":""}> Let players find my exact username</label>
         <label><input id=listed type=checkbox ${club.listed?"checked":""}> Show my collection, wishlist and spare pins to other players</label>
-        <p>Either option allows friend requests. Your friends can always compare collections. Photos stay here.</p>
+        <p>Either option allows friend requests. Your friends can always compare collections. Collection photos stay here.</p>
         <button class="full cta" onclick="saveProfile()">Save profile</button>
         ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields()}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
       });
@@ -1661,7 +1660,7 @@
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Photos stay on this browser.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<h2>${esc(user().name)}</h2>${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Collection photos stay on this browser. Shared scan thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
       modal.showModal();
     }
     function missing(p) {
