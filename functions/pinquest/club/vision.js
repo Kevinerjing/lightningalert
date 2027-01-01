@@ -3,7 +3,7 @@ import { approvedCatalog } from "./catalog-data.js";
 export const MODEL = "gpt-6-luna";
 // Fail closed instead of silently truncating a future oversized catalog.
 const MAX_CATALOG = 500, MAX_BODY = 650000;
-const FILES = ["catalog.js", "series2.js", "series3.js", "perth.js", "catalog-detail.js", "series4.js", "series5.js"];
+const FILES = ["catalog.js", "series2.js", "series3.js", "perth.js", "catalog-detail.js", "series4.js", "series5.js", "catalog-20270101-1.js", "catalog-20270101-2.js"];
 const reply = (data, status=200) => Response.json(data, {status, headers:{
   "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "X-PinQuest-Vision":"3"
 }});
@@ -46,6 +46,10 @@ export function parseCatalog(sources) {
   const detail=sources[4].slice(sources[4].indexOf("{"),sources[4].indexOf("}))")+1);
   for(const [id,photo] of Object.entries(JSON.parse(detail))) if(out[id]) out[id].splice(3,4,...photo);
   Object.assign(out,objectPart(sources[5]),objectPart(sources[6]));
+  for (const source of sources.slice(7)) {
+    const photos = JSON.parse(source.slice(source.indexOf("{"), source.indexOf("}))")+1));
+    for (const [id, photo] of Object.entries(photos)) if (out[id]) out[id].splice(3,4,...photo);
+  }
   return out;
 }
 export async function staticCatalog(env, url) {
