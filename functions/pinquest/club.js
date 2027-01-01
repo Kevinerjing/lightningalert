@@ -620,9 +620,9 @@ async function act(s, b, auth, pilot, approved) {
   }
   return trade(s,b,id,P,isFriend,t,a,list);
 }
-// Quantities follow items[1] in order. Older offers requested one of each.
+// Each quantity array follows its own item list. Missing quantities mean one copy.
 function tradeQuantity(offer, side, index) {
-  return side === 1 ? (offer.getQty?.[index] ?? 1) : 1;
+  return (side === 0 ? offer.giveQty : offer.getQty)?.[index] ?? 1;
 }
 function hasTradeStock(offer, side, player) {
   return offer.items[side].every((pin,i)=>player?.bag[pin] >= tradeQuantity(offer,side,i));
@@ -640,18 +640,23 @@ function trade(s,b,id,P,isFriend,t,a,list){
   if (a === "offer" || a === "counter") {
     check(
       isFriend(v) &&
-        list(b.give, 1) &&
+        list(b.give, 6) &&
         list(b.get, 6) &&
         b.give.length &&
         b.get.length &&
-        !b.give.some((x) => b.get.includes(x)) &&
-        u.bag[b.give[0]] >= 1,
-      "Choose one pin to give and one to six different pins to receive.",
+        !b.give.some(pin => b.get.includes(pin)),
+      "Select 1–6 different designs per side. A design cannot appear on both sides.",
     );
-    const getQty = b.getQty === undefined ? b.get.map(()=>1) : b.getQty;
-    check(Array.isArray(getQty) && getQty.length === b.get.length &&
-      getQty.every((q,i)=>Number.isSafeInteger(q) && q>=1 && q<=v.bag[b.get[i]] && (b.action!=="practice" || q===1)),
-      "Check the quantities against your friend's collection.");
+    const quantities = {};
+    for (const [side, owner] of [["give", u], ["get", v]]) {
+      const pins = b[side], key = side + "Qty";
+      const amounts = b[key] === undefined ? pins.map(()=>1) : b[key];
+      check(Array.isArray(amounts) && amounts.length === pins.length &&
+        amounts.every((q,i)=>Number.isSafeInteger(q) && q>=1 && q<=owner.bag[pins[i]]),
+        "Check the quantities in both collections.");
+      if (b.action === "practice") check(pins.length === 1 && amounts[0] === 1);
+      if (amounts.some(q=>q>1)) quantities[key] = amounts;
+    }
     // Older clients promise a second confirmation, so require the new UI for real offers.
     if (b.action !== "practice") check(b.acceptOnSend === true, "Reload PinQuest to use the new trading rules.");
     if (a === "counter") {
@@ -668,7 +673,7 @@ function trade(s,b,id,P,isFriend,t,a,list){
       pair: [id, v.id],
       names: [u.name, v.name],
       items: [b.give, b.get],
-      ...(getQty.some(q=>q>1) ? {getQty} : {}),
+      ...quantities,
       yes: [id],
       acceptOnSend: true,
       status: "Pending",
@@ -682,8 +687,10 @@ function trade(s,b,id,P,isFriend,t,a,list){
   }
   check(a === "confirm" && !o.yes.includes(id), "Already confirmed.");
   // A stale client may have displayed just one copy. Require the exact counts it showed.
-  if (o.getQty) check(Array.isArray(b.getQty) && b.getQty.length===o.getQty.length &&
-    o.getQty.every((q,i)=>q===b.getQty[i]), "Refresh to review the requested quantities.");
+  for (const key of ["giveQty","getQty"]) {
+    if (o[key]) check(Array.isArray(b[key]) && b[key].length===o[key].length &&
+      o[key].every((q,i)=>q===b[key][i]), "Refresh to review both trade quantities.");
+  }
   if (!o.pair.every((k, j) => hasTradeStock(o,j,P[k]))) {
     o.status = "Expired";
     return {};

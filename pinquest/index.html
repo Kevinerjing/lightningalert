@@ -2211,11 +2211,11 @@
           const k = o.pair.indexOf(club.id);
           const waiting = o.yes.includes(club.id);
           const describe = side => o.items[side].map((pin,j) => {
-            const qty = side===1 ? o.getQty?.[j] ?? 1 : 1;
+            const qty = (side===0 ? o.giveQty : o.getQty)?.[j] ?? 1;
             return titleOf(pin) + (qty>1 ? " ×"+qty : "");
           }).join(", ");
           const action = waiting ? "<p>Waiting for your friend</p>" :
-            o.acceptOnSend ? `<button class="full cta" onclick="send('confirm',{offer:'${o.id}'${o.getQty?',getQty:['+o.getQty.join(',')+']':''}})">Accept trade</button>` :
+            o.acceptOnSend ? `<button class="full cta" onclick="acceptTrade('${o.id}')">Accept trade</button>` :
             `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`;
           main.innerHTML += `<div class=box><small>${o.status}</small><h2>${o.names[1-k]}</h2>
             <p>You give · ${describe(k)}</p>
@@ -2296,6 +2296,11 @@
       if(club.simple && (!remoteIds().some(i=>count(i)>0) || !remoteIds().some(i=>p.bag[i]>0)))
         $("#bundle").insertAdjacentHTML("afterend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
     }
+    function acceptTrade(id) {
+      const o = club.offers.find(x=>x.id===id);
+      if (!o || o.status!=="Pending") return notify("Refresh to see the latest offer.");
+      send("confirm", {offer:id, ...(o.giveQty ? {giveQty:o.giveQty} : {}), ...(o.getQty ? {getQty:o.getQty} : {})});
+    }
     function counter(id) {
       const o = club.offers.find((x) => x.id === id);
       selectedPeer = o.pair.find((x) => x !== club.id);
@@ -2313,17 +2318,19 @@
           .filter((i) => (give ? count(i) : p.bag[i]) > 0)
           .map(i => {
             const owned = give ? count(i) : p.bag[i];
-            const selected = o && (give ? o.items[side].length===1 && o.items[side][0]===i : o.items[1-side].includes(i));
-            const qty = !give && side===0 ? o.getQty?.[o.items[1].indexOf(i)] ?? 1 : 1;
-            const multiple = !give && owned>1;
-            return `<div class="tradePin"><label><input type=${give?"radio":"checkbox"} name=${give?"give":"get"} value=${i} ${selected?"checked":""}
+            const originalSide = give ? side : 1-side;
+            const index = o ? o.items[originalSide].indexOf(i) : -1;
+            const selected = index>=0;
+            const qty = selected ? ((originalSide===0 ? o.giveQty : o.getQty)?.[index] ?? 1) : 1;
+            const multiple = owned>1;
+            return `<div class="tradePin"><label><input type="checkbox" name=${give?"give":"get"} value=${i} ${selected?"checked":""}
               ${multiple?'onchange="this.parentElement.nextElementSibling.hidden=!this.checked"':""}>${titleOf(i)}${owned>1?" · "+owned+" owned":""}${(give?p.w:user().w).includes(i)?" ♥":""}</label>
-              ${multiple?`<input class="qty" id="qty${i}" type="number" inputmode="numeric" min="1" max="${owned}" step="1" value="${qty}" aria-label="Quantity of ${titleOf(i)}" ${selected?"":"hidden"}>`:""}</div>`;
+              ${multiple?`<input class="qty" id="${give?"give":"get"}Qty${i}" type="number" inputmode="numeric" min="1" max="${owned}" step="1" value="${qty}" aria-label="Quantity to ${give?"give":"receive"} of ${titleOf(i)}" ${selected?"":"hidden"}>`:""}</div>`;
           })
           .join("") || "<p>No pins yet</p>";
       $("#bundle").toggleAttribute("data-counter", !!o);
       $("#bundle").innerHTML =
-        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>♥ Wishlist</p><b>You give · Pick one</b>${choices(true)}<b>You receive · Pick 1–6 designs</b>${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
+        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>♥ Wishlist</p><b>You give · Pick 1–6 designs</b>${choices(true)}<b>You receive · Pick 1–6 designs</b>${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
     }
     function submitBundle(offer) {
       const values = (name) =>
@@ -2332,19 +2339,24 @@
           (el) => +el.value,
         );
       const give = values("give"), get = values("get");
-      if (give.length !== 1 || !get.length || get.length > 6) return notify("Pick one pin to give and 1–6 to receive.");
-      if (get.includes(give[0])) return notify("Choose different pins on each side.");
-      const getQty = get.map(i=>$("#qty"+i)?.valueAsNumber ?? 1);
-      for (const i of get) {
-        const input = $("#qty"+i);
-        if (input && (!input.value || !input.checkValidity())) {
-          input.focus();
-          return notify("Choose a whole number from 1 to "+input.max+".");
+      if ([give,get].some(list=>!list.length || list.length>6)) return notify("Pick 1–6 designs on each side.");
+      if (give.some(pin=>get.includes(pin))) return notify("Choose different pins on each side.");
+      const quantities = {};
+      for (const [side,list] of [["give",give],["get",get]]) {
+        const key = side+"Qty", amounts = [];
+        for (const i of list) {
+          const input = $("#"+key+i);
+          if (input && (!input.value || !input.checkValidity())) {
+            input.focus();
+            return notify("Choose a whole number from 1 to "+input.max+".");
+          }
+          amounts.push(input?.valueAsNumber ?? 1);
         }
+        if (amounts.some(q=>q>1)) quantities[key]=amounts;
       }
       send(
         offer ? "counter" : "offer",
-        { peer: selectedPeer, offer, give, get, ...(getQty.some(q=>q>1)?{getQty}:{}), acceptOnSend:true },
+        { peer: selectedPeer, offer, give, get, ...quantities, acceptOnSend:true },
         4,
       );
     }
