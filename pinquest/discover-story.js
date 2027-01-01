@@ -113,10 +113,30 @@ const {stories,sources,labels}={
   "118.2": "https://www.theeojhl.ca/mack-miller-named-2019-20-cchl2-sportsmanship-ability-award-winner/",
   "28.1": "https://lambtonjrsting.ca/Pages/1164/Organization_and_Mission_Statement/",
   "561.1": "https://www.bellcapitalcupstats.ca/en/stats/schedule.html?category=7269&season=3742&subSeason=4810",
-  "can": "https://cdn.hockeycanada.ca/hockey-canada/Team-Canada/Men/Junior/2024/downloads/2024-can-njt-media-guide.pdf"
+  "can": "https://cdn.hockeycanada.ca/hockey-canada/Team-Canada/Men/Junior/2024/downloads/2024-can-njt-media-guide.pdf",
+  "ref0": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U12-A.pdf#page=2",
+  "ref2": "https://my.200x85.com/tournaments/e3da7029-3552-4bb4-9735-27ae00d5d57e/teams/9c554c60-882a-471e-a742-b9badb37f51d",
+  "ref6": "https://colonialshockey.org/home-page/club-history/",
+  "ref11": "https://peterboroughhockey.com/Articles/31507/Liftlock_U11_ATOM_Tournament_2027_and_BEYOND_/",
+  "ref13": "https://www.hockeyeasternontario.ca/about-us/",
+  "ref5": "https://lcmhl.ca/lcmhl/WhatisDistrict4",
+  "ref9": "https://sensplex.ca/tournaments/capital-blues-hockey-fest-presented-by-the-g-o-b-blues",
+  "ref10": "https://www.canada.ca/en/canadian-heritage/services/flag-canada-description.html",
+  "ref4": "https://icedogshockey.ca/casselmanembrunicedogs/Links",
+  "ref3": "https://barrieaaazone.ca/Public/Documents/Administration/Policy%20Manuals/Barrie_AAA_Policy_Manual_-_34th_Edition_-_Mar_24_24.pdf#page=7",
+  "ref7": "https://www.restonraiders.com/?org=site.restonraiders.com",
+  "ref12": "https://www.stittsvilleminorhockey.com/smharams/MissionStatement",
+  "ref8": "https://eastendstorm.ca/about-the-emha/",
+  "ref14": "https://atlantichockeyfederation.com/rockets-hockey-club/",
+  "ref1": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U10-AA9.pdf#page=1"
  },
  "stories": {
   "0": [
+   [
+    "Two sticks, two programs",
+    "Follow the two sticks to the orange K. Kanata’s hockey story also starts with a pair. In 1979, Glen Cairn and March Township brought their players together under one association.",
+    "km"
+   ],
    [
     "The orange K",
     "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
@@ -160,6 +180,11 @@ const {stories,sources,labels}={
   ],
   "1": [
    [
+    "Ready for takeoff",
+    "The outstretched wings frame the Leitrim name. Fold them away in your mind and you’re left with the sharp beak that takes centre stage on the Hawks’ side-view pin.",
+    ""
+   ],
+   [
     "The Hawks",
     "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
     "1"
@@ -184,6 +209,11 @@ const {stories,sources,labels}={
   ],
   "3": [
    [
+    "A city inside a leaf",
+    "Look behind the Raiders name. A skyline rises inside the red maple leaf while crossed sticks frame the city. At the bottom, the Bell Capital Cup gets a line of its own.",
+    ""
+   ],
+   [
     "Six decades",
     "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
     "202.1"
@@ -196,12 +226,22 @@ const {stories,sources,labels}={
   ],
   "4": [
    [
+    "Reading upside down",
+    "The ram’s horns curl back towards its ears while STITTSVILLE stretches along the bottom. Cover that last line and see if you can still tell this team from the other Rams in the album.",
+    ""
+   ],
+   [
     "The Rams",
     "Stittsville’s house league teams play as the Rams in the Lanark Carleton Minor Hockey League.",
     "204"
    ]
   ],
   "5": [
+   [
+    "A knight in a circle",
+    "A plume curves around a gold helmet on this Ottawa West crest. One Golden Knight who came through the Cup, Paul Byron, would later win a playoff game from his knees.",
+    "cup 5"
+   ],
    [
     "Paul Byron",
     "Before playing for the Montréal Canadiens, Paul Byron skated for the Ottawa West Golden Knights at the 2001 Bell Capital Cup.",
@@ -215,12 +255,22 @@ const {stories,sources,labels}={
   ],
   "9": [
    [
+    "Two flags, one crossing",
+    "Start at the point where the poles cross. Above it, stars fill one red field while a white flower fills the other. Look for tiny stars inside that flower, too.",
+    "9"
+   ],
+   [
     "The bauhinia",
     "Hong Kong’s regional emblem features a bauhinia flower. Each of its five stamens ends in a star.",
     "9"
    ]
   ],
   "10": [
+   [
+    "A lion after dark",
+    "On the dark Greater Bay pin the gold mane nearly disappears into the black centre. Read the outer ring from top to bottom to find both the Lions and their Hong Kong home.",
+    ""
+   ],
    [
     "Hong Kong to Ottawa",
     "The Greater Bay Lions prepared two teams, the 2014 and 2015 age groups, to represent Hong Kong at the Bell Capital Cup.",
@@ -229,8 +279,8 @@ const {stories,sources,labels}={
   ],
   "11": [
    [
-    "Seven games",
-    "GIHA Korea’s AA Blue team scored 28 goals in seven games at the 2025 Bell Capital Cup. That’s four goals per game.",
+    "A clear path to goal",
+    "A single skater bears down on an empty net on this GIHA Korea badge. GIHA’s AA Blue squad scored 28 goals in seven games at the 2025 Bell Capital Cup.",
     "208.1"
    ]
   ],
@@ -243,12 +293,17 @@ const {stories,sources,labels}={
   ],
   "14": [
    [
-    "From GO to GOB",
-    "The GO Blues started with Gloucester Centre and Orléans. Blackburn joined the partnership in 2015.",
-    "14 650"
+    "The little leaf",
+    "Look between BLUES and HOCKEY on the navy ring. A tiny maple leaf marks the gap. The pale blue shape in the middle is much harder to read than the name around it.",
+    ""
    ]
   ],
   "15": [
+   [
+    "A hawk in profile",
+    "The Leitrim hawk faces right. Its beak meets a stick standing almost straight up, and the striped handle drops below the HAWKS lettering.",
+    ""
+   ],
    [
     "The Hawks",
     "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
@@ -262,6 +317,11 @@ const {stories,sources,labels}={
   ],
   "16": [
    [
+    "The long underline",
+    "Follow the bottom stroke of Nepean’s opening N. It runs beneath almost the entire name, making a shelf just wide enough for RAIDERS.",
+    ""
+   ],
+   [
     "Six decades",
     "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
     "202.1"
@@ -273,6 +333,11 @@ const {stories,sources,labels}={
    ]
   ],
   "17": [
+   [
+    "A name on the ice",
+    "This slanted Myers script belongs to an Ottawa AAA program. Two players who reached it by different routes through Kanata were Oliver Bonk and Owen Allard.",
+    "can 601 602"
+   ],
    [
     "Eastern Ontario",
     "Hockey Eastern Ontario lists Ottawa Myers Automotive among its AAA associations, alongside the Eastern Ontario Wild.",
@@ -296,12 +361,17 @@ const {stories,sources,labels}={
   ],
   "18": [
    [
-    "Two names in one",
-    "The Mississippi Thunder Kings take their name from two local teams. Thunder comes from Almonte Pakenham and Kings from Carleton Place.",
+    "Inside the circle",
+    "The words Carleton Place wrap around the crown like a second rim. In the nearby Thunder Kings name, it’s the last word that came from this town.",
     "83"
    ]
   ],
   "19": [
+   [
+    "A crown for the Cup",
+    "The Carleton Place crown sits above a second title on this edition. Read past KINGS to find Bell Capital Cup and the year 2026 on the shield.",
+    ""
+   ],
    [
     "Two names in one",
     "The Mississippi Thunder Kings take their name from two local teams. Thunder comes from Almonte Pakenham and Kings from Carleton Place.",
@@ -316,6 +386,11 @@ const {stories,sources,labels}={
    ]
   ],
   "21": [
+   [
+    "A letter on a sweater",
+    "A small star sits against a lowercase d on the black Dynamo sweater. The white jersey in this series puts that same letter inside a shield.",
+    ""
+   ],
    [
     "Two New York rinks",
     "In 2025–26, NY Dynamo joined the USPHL with an NCDC team in Clifton Park and a Premier team in Plattsburgh.",
@@ -390,6 +465,11 @@ const {stories,sources,labels}={
   ],
   "30": [
    [
+    "The road sign to Ottawa",
+    "The big red E sits over a destination and a season. Put this Bell Cup design beside the Express to Ottawa bus and the dates carry the trip from 2023–24 to 2026–27.",
+    ""
+   ],
+   [
     "Before Westchester",
     "The team once went by the Snapple Express. When the program joined Brewster Ice Arena in New York, it became the Westchester Express.",
     "30"
@@ -397,6 +477,11 @@ const {stories,sources,labels}={
   ],
   "31": [
    [
+    "Home colours in miniature",
+    "Orange and blue stripes ring the sleeves of this tiny white Blazers jersey. Look at the chest and you can pick out the same K that fills the crossed-sticks pin.",
+    ""
+   ],
+   [
     "The orange K",
     "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
     "cup draft site"
@@ -405,40 +490,15 @@ const {stories,sources,labels}={
     "Two become one",
     "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
     "km"
-   ],
-   [
-    "Mark Borowiecki",
-    "The Bell Capital Cup lists the future NHL defenceman with the Blazers in 2002–03. In 2008, Ottawa hosted the NHL Draft.",
-    "cup site mark"
-   ],
-   [
-    "Hometown pick",
-    "With the 139th pick, the Senators chose Borowiecki. He went on to play 375 games for his hometown team.",
-    "draft mark"
-   ],
-   [
-    "Ryan Spooner",
-    "Spooner played for Kanata at the 2005 Bell Capital Cup. Eleven years later, he faced Carey Price in overtime in Montréal.",
-    "cup ryan"
-   ],
-   [
-    "Overtime winner",
-    "Price was deep in his net. Spooner faked a shot and beat him with 1:40 left in overtime. Boston won 2–1.",
-    "ryan"
-   ],
-   [
-    "Oliver Bonk",
-    "Bonk played U11 AA and U12 AA with Kanata before joining Ottawa Myers at U13 AAA. In his first NHL game, he scored a goal and added an assist for Philadelphia.",
-    "can 601"
-   ],
-   [
-    "Owen Allard",
-    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
-    "can 602"
    ]
   ],
   "32": [
    [
+    "From blade to boot",
+    "On the Kanata skate, the club name runs across the boot just above the blade. The orange K has to squeeze into the space between the heel and the laces.",
+    ""
+   ],
+   [
     "The orange K",
     "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
     "cup draft site"
@@ -447,57 +507,27 @@ const {stories,sources,labels}={
     "Two become one",
     "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
     "km"
-   ],
-   [
-    "Mark Borowiecki",
-    "The Bell Capital Cup lists the future NHL defenceman with the Blazers in 2002–03. In 2008, Ottawa hosted the NHL Draft.",
-    "cup site mark"
-   ],
-   [
-    "Hometown pick",
-    "With the 139th pick, the Senators chose Borowiecki. He went on to play 375 games for his hometown team.",
-    "draft mark"
-   ],
-   [
-    "Ryan Spooner",
-    "Spooner played for Kanata at the 2005 Bell Capital Cup. Eleven years later, he faced Carey Price in overtime in Montréal.",
-    "cup ryan"
-   ],
-   [
-    "Overtime winner",
-    "Price was deep in his net. Spooner faked a shot and beat him with 1:40 left in overtime. Boston won 2–1.",
-    "ryan"
-   ],
-   [
-    "Oliver Bonk",
-    "Bonk played U11 AA and U12 AA with Kanata before joining Ottawa Myers at U13 AAA. In his first NHL game, he scored a goal and added an assist for Philadelphia.",
-    "can 601"
-   ],
-   [
-    "Owen Allard",
-    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
-    "can 602"
    ]
   ],
   "33": [
    [
-    "New Year’s Eve",
-    "On December 31, 2026, Richmond and Metcalfe needed overtime at the Bell Capital Cup. The Royals edged the Jets 3–2.",
+    "One last goal in December",
+    "Richmond and Metcalfe were still level when regulation ended on the last day of 2026. The Royals scored in overtime to take the Bell Capital Cup game 3–2.",
     "442"
    ]
   ],
   "34": [
    [
-    "One association",
-    "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
+    "Who wears the crown?",
+    "A crown tops the Cumberland name above two crossed sticks. In this association, the players wearing the Dukes crest are the ones skating in house league.",
     "34 36"
    ]
   ],
   "35": [
    [
-    "Five communities",
-    "The Jets’ association brings together players from Metcalfe, Greely, Vernon, Kenmore and Edwards.",
-    "35"
+    "Five communities, one M",
+    "A large M fills the round Metcalfe crest. The Jets also bring players together from Greely, Vernon, Kenmore and Edwards, all behind that one initial.",
+    "35 442"
    ],
    [
     "New Year’s Eve",
@@ -507,12 +537,17 @@ const {stories,sources,labels}={
   ],
   "36": [
    [
-    "One association",
-    "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
+    "The other Cumberland crest",
+    "Start with the crossed sticks. The Dukes use them too, but the blue centre gives this one away. Cumberland’s competitive teams wear the Jr. Grads name.",
     "34 36"
    ]
   ],
   "37": [
+   [
+    "A second game in the lobby",
+    "A rink and a red maple leaf share the Bell Capital Cup badge. Away from the ice, players have another reason to meet their opponents. They can trade pins like this one.",
+    "234"
+   ],
    [
     "Off the ice",
     "Pin trading is a Bell Capital Cup tradition. The tournament also gives a Player of the Game trophy to each team after every game.",
@@ -533,6 +568,11 @@ const {stories,sources,labels}={
   ],
   "39": [
    [
+    "A division in small print",
+    "Between the Cup logo and the red Ottawa banner are four small characters, U13 A. They narrow this 2022 souvenir down to one division of the tournament.",
+    ""
+   ],
+   [
     "Off the ice",
     "Pin trading is a Bell Capital Cup tradition. The tournament also gives a Player of the Game trophy to each team after every game.",
     "234"
@@ -552,9 +592,9 @@ const {stories,sources,labels}={
   ],
   "41": [
    [
-    "Home ice",
-    "In 1969, former high school captain William Allyn offered to pay half the cost of a rink in Skaneateles. Allyn Arena was completed in 1971.",
-    "41.7"
+    "An anchor on the flag",
+    "The Lakers shield carries an anchor over the Stars and Stripes. The first step towards a home rink in Skaneateles came when William Allyn offered to cover half its cost in 1969.",
+    "41.7 443"
    ],
    [
     "At Walter Baker",
@@ -564,12 +604,22 @@ const {stories,sources,labels}={
   ],
   "42": [
    [
+    "A puck under the star",
+    "Two sticks meet behind a black puck on the Syracuse pin. The star cuts into the middle of the Nats lettering, a detail that survives on the net-shaped version, too.",
+    ""
+   ],
+   [
     "A one-goal finish",
     "At the 2024 Bell Capital Cup, Syracuse faced the Lehigh Valley Phantoms in U13 AAA. One goal separated them at the final buzzer, 3–2 for Lehigh Valley.",
     "342"
    ]
   ],
   "43": [
+   [
+    "Round the anchor",
+    "Trace the gold edge of this Lakers pin. The stripes bend into waves inside the circle, with the anchor holding the centre of the design still.",
+    ""
+   ],
    [
     "Home ice",
     "In 1969, former high school captain William Allyn offered to pay half the cost of a rink in Skaneateles. Allyn Arena was completed in 1971.",
@@ -609,6 +659,11 @@ const {stories,sources,labels}={
   ],
   "47": [
    [
+    "A silver border",
+    "The bright ring around the Greater Bay lion makes the words HONG KONG easy to spot. Compare it with the cutout head and see which parts of the mane become the edge.",
+    ""
+   ],
+   [
     "Hong Kong to Ottawa",
     "The Greater Bay Lions prepared two teams, the 2014 and 2015 age groups, to represent Hong Kong at the Bell Capital Cup.",
     "10"
@@ -628,14 +683,26 @@ const {stories,sources,labels}={
     "502 49"
    ]
   ],
+  "50": [
+   [
+    "A number on the schedule",
+    "Two digits fill this small shield. The Delhi Norwich 59ers appear on the 2026 Bell Capital Cup U12 A schedule opposite the GOB Blues at Nepean’s Yzerman Arena.",
+    "ref0"
+   ]
+  ],
   "51": [
    [
-    "A new storm",
-    "Bradford and Innisfil joined their minor hockey programs. Their mayors helped show off the new South Simcoe Storm jerseys.",
+    "A storm gathers",
+    "Two blue curves spiral towards the middle. South Simcoe’s hockey program also brought two sides together when Bradford and Innisfil joined forces.",
     "51.4"
    ]
   ],
   "52": [
+   [
+    "The storm gets a face",
+    "The South Simcoe swirl is small enough to fit on the mascot’s chest. Follow the stick from the furry player’s glove right down to the blade between the skates.",
+    ""
+   ],
    [
     "A new storm",
     "Bradford and Innisfil joined their minor hockey programs. Their mayors helped show off the new South Simcoe Storm jerseys.",
@@ -644,6 +711,11 @@ const {stories,sources,labels}={
   ],
   "53": [
    [
+    "The flag below the script",
+    "The Myers signature cuts across a two-tone circle. The small Canadian flag below it makes this version easy to pick out beside the red wordmark.",
+    ""
+   ],
+   [
     "Eastern Ontario",
     "Hockey Eastern Ontario lists Ottawa Myers Automotive among its AAA associations, alongside the Eastern Ontario Wild.",
     "58"
@@ -652,20 +724,15 @@ const {stories,sources,labels}={
     "A busy third period",
     "Boston and Myers were scoreless after one period at the 2025 Bell Capital Cup. Three goals came in the third as Myers won 3–1.",
     "392"
-   ],
-   [
-    "Oliver Bonk",
-    "Bonk played U11 AA and U12 AA with Kanata before joining Ottawa Myers at U13 AAA. In his first NHL game, he scored a goal and added an assist for Philadelphia.",
-    "can 601"
-   ],
-   [
-    "Owen Allard",
-    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
-    "can 602"
    ]
   ],
   "54": [
    [
+    "Reading the fine print",
+    "MYERS takes up almost the entire red crest. Look above and below the script for the two words that complete the name, Ottawa Automotive.",
+    ""
+   ],
+   [
     "Eastern Ontario",
     "Hockey Eastern Ontario lists Ottawa Myers Automotive among its AAA associations, alongside the Eastern Ontario Wild.",
     "58"
@@ -674,16 +741,6 @@ const {stories,sources,labels}={
     "A busy third period",
     "Boston and Myers were scoreless after one period at the 2025 Bell Capital Cup. Three goals came in the third as Myers won 3–1.",
     "392"
-   ],
-   [
-    "Oliver Bonk",
-    "Bonk played U11 AA and U12 AA with Kanata before joining Ottawa Myers at U13 AAA. In his first NHL game, he scored a goal and added an assist for Philadelphia.",
-    "can 601"
-   ],
-   [
-    "Owen Allard",
-    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
-    "can 602"
    ]
   ],
   "55": [
@@ -709,12 +766,17 @@ const {stories,sources,labels}={
   ],
   "58": [
    [
-    "Zone 5",
-    "Hockey Eastern Ontario’s zone map places the Eastern Ontario Wild in Zone 5, including the Lower St. Lawrence and Lower Ottawa Valley districts.",
+    "An age group in the leaves",
+    "The Wild tucked U13 into the lower edge of a red and green crest. Behind that age group is a much larger territory spanning two eastern Ontario hockey districts.",
     "224"
    ]
   ],
   "59": [
+   [
+    "A goalie’s view",
+    "The Wild logo sits in the mouth of the goal. A mask above the crossbar and a puck below the crest turn a team badge into a tiny goaltending scene.",
+    ""
+   ],
    [
     "Zone 5",
     "Hockey Eastern Ontario’s zone map places the Eastern Ontario Wild in Zone 5, including the Lower St. Lawrence and Lower Ottawa Valley districts.",
@@ -723,8 +785,8 @@ const {stories,sources,labels}={
   ],
   "60": [
    [
-    "At Walter Baker",
-    "Prince Edward County faced the Skaneateles Lakers at Walter Baker in the Bell Capital Cup’s U13 A division. The Lakers won with a shutout.",
+    "A crown above the water",
+    "Blue water spreads below the Prince Edward County crown. At Walter Baker, the Kings ran into another team with water in its name, the Skaneateles Lakers.",
     "443"
    ]
   ],
@@ -737,8 +799,8 @@ const {stories,sources,labels}={
   ],
   "62": [
    [
-    "Erik Gudbranson",
-    "The Bell Capital Cup lists future NHL defenceman Erik Gudbranson with the Gloucester Rangers in 2004 and 2005.",
+    "Two years in gold",
+    "A single stick crosses the gold disc. Look up Gloucester in two consecutive Bell Capital Cup years, 2004 and 2005, and you’ll find Erik Gudbranson in both.",
     "cup"
    ],
    [
@@ -749,13 +811,13 @@ const {stories,sources,labels}={
   ],
   "63": [
    [
-    "Erik Gudbranson",
-    "The Bell Capital Cup lists future NHL defenceman Erik Gudbranson with the Gloucester Rangers in 2004 and 2005.",
+    "Three trips back",
+    "A gold star sits behind the green Rangers name. One Gloucester player made three straight Cup appearances for the club. Will Bitten returned each year from 2009 through 2011.",
     "cup"
    ],
    [
-    "Three visits",
-    "Will Bitten returned to the Bell Capital Cup with the Rangers three years in a row, from 2009 through 2011.",
+    "Erik Gudbranson",
+    "The Bell Capital Cup lists future NHL defenceman Erik Gudbranson with the Gloucester Rangers in 2004 and 2005.",
     "cup"
    ]
   ],
@@ -769,6 +831,13 @@ const {stories,sources,labels}={
     "Jorian Donovan",
     "Donovan skated for West Carleton, the Silver Seven and the Ottawa Valley Titans before Ottawa picked him in the 2022 NHL Draft.",
     "can draft"
+   ]
+  ],
+  "65": [
+   [
+    "A year between two blades",
+    "The Avalanche name arches over a puck. Follow the crossed sticks down to the blades and you’ll find the year 2022 nestled between them.",
+    ""
    ]
   ],
   "66": [
@@ -787,6 +856,11 @@ const {stories,sources,labels}={
   ],
   "68": [
    [
+    "The Dukes in 2025",
+    "Split the two numbers at the top corners of the rink and you get 20 and 25. Put them back together and you have the year of this Cumberland Dukes design.",
+    ""
+   ],
+   [
     "One association",
     "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
     "34 36"
@@ -797,6 +871,11 @@ const {stories,sources,labels}={
     "The Rush crest",
     "The Orléans Rush crest brings hockey and Canada together with a stick, a puck and the outline of a maple leaf.",
     "69"
+   ],
+   [
+    "A new name in the east",
+    "For the 2025–26 season, Orléans and Gloucester-Centre merged. The Rush and Cougars families now share the Eastend Storm name.",
+    "ref8"
    ]
   ],
   "70": [
@@ -807,6 +886,11 @@ const {stories,sources,labels}={
    ]
   ],
   "71": [
+   [
+    "A town inside a leaf",
+    "The maple leaf frames the Metcalfe M with room for a skyline underneath. Compare that lower edge with the plain black circle on the round Jets badge.",
+    ""
+   ],
    [
     "Five communities",
     "The Jets’ association brings together players from Metcalfe, Greely, Vernon, Kenmore and Edwards.",
@@ -827,6 +911,11 @@ const {stories,sources,labels}={
   ],
   "73": [
    [
+    "Gold in flight",
+    "The wing on this Leitrim design cuts diagonally across a gold disc. Even with much of the bird hidden, the hooked beak still points the way.",
+    ""
+   ],
+   [
     "The Hawks",
     "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
     "1"
@@ -838,6 +927,11 @@ const {stories,sources,labels}={
    ]
   ],
   "74": [
+   [
+    "A season in the leaf",
+    "Read across the two sides of the gold maple leaf. The year and the U11 mark tie this Hawks design to one age group in 2026.",
+    ""
+   ],
    [
     "The Hawks",
     "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
@@ -858,14 +952,16 @@ const {stories,sources,labels}={
   ],
   "76": [
    [
-    "Paul Byron",
-    "Before playing for the Montréal Canadiens, Paul Byron skated for the Ottawa West Golden Knights at the 2001 Bell Capital Cup.",
-    "cup"
-   ],
+    "A second name",
+    "A tall plume gives this gold helmet its outline. Follow the curve down to the puck and you’ll find AAA beside a second name, the Cyclones.",
+    ""
+   ]
+  ],
+  "77": [
    [
-    "From his knees",
-    "Knocked down on a playoff breakaway against Toronto, Byron still lifted the puck past Jack Campbell. That goal won Game 1 for Montréal.",
-    "5"
+    "A face in the shadows",
+    "Start with the gold shield on the Crusaders pin. Follow its edge upwards and a dark visor emerges. The knight’s helmet is almost lost against the navy background.",
+    ""
    ]
   ],
   "78": [
@@ -877,6 +973,11 @@ const {stories,sources,labels}={
   ],
   "79": [
    [
+    "A season under the shield",
+    "The Romans laid out 2026–2027 in a strip beneath their soldier. That little strip is the quickest way to separate this season’s pin from the classic figure.",
+    ""
+   ],
+   [
     "A clean sheet",
     "The Osgoode Richmond Romans shut out the Peterborough Petes 4–0 in a U11 A game at the Bell Capital Cup.",
     "357"
@@ -884,12 +985,22 @@ const {stories,sources,labels}={
   ],
   "80": [
    [
+    "A leaf on the helmet",
+    "The classic Romans soldier grips his stick with both hands. Look at the blade rising beside his helmet and then find the little red maple leaf above his eyes.",
+    ""
+   ],
+   [
     "A clean sheet",
     "The Osgoode Richmond Romans shut out the Peterborough Petes 4–0 in a U11 A game at the Bell Capital Cup.",
     "357"
    ]
   ],
   "81": [
+   [
+    "One letter for Nepean",
+    "A red N rests between two sticks on a white disc. The helmet and maple leaf have disappeared, but the little RAIDERS line still gives the team away.",
+    ""
+   ],
    [
     "Six decades",
     "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
@@ -903,28 +1014,23 @@ const {stories,sources,labels}={
   ],
   "82": [
    [
-    "Six decades",
-    "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
-    "202.1"
-   ],
-   [
-    "A one-goal game",
-    "At the 2025 Bell Capital Cup, Nepean’s U13 AA Raiders kept the Carinthian Eagles off the scoresheet and won 1–0.",
-    "211.1"
+    "Counting to sixty",
+    "The red N sits across a ribbon, splitting the anniversary dates between its two ends. Trace the rim to find the milestone they mark, sixty years of Nepean hockey.",
+    ""
    ]
   ],
   "83": [
    [
-    "Two names in one",
-    "The Mississippi Thunder Kings take their name from two local teams. Thunder comes from Almonte Pakenham and Kings from Carleton Place.",
+    "A name in two halves",
+    "Split Thunder Kings down the middle. The first half points to Almonte Pakenham and the second to Carleton Place. Both fit on the blue Mississippi shield.",
     "83"
    ]
   ],
   "84": [
    [
-    "Two names in one",
-    "The Mississippi Thunder Kings take their name from two local teams. Thunder comes from Almonte Pakenham and Kings from Carleton Place.",
-    "83"
+    "Before the Kings",
+    "The lightning bolt cuts across the circular Almonte Pakenham badge. When its name travelled into a shared rep program, Thunder went with it and Carleton Place supplied Kings.",
+    "83 433"
    ],
    [
     "A close finish",
@@ -934,9 +1040,21 @@ const {stories,sources,labels}={
   ],
   "85": [
    [
+    "The P before the Islanders",
+    "The red P stands for Penetang. The Flames later joined Midland’s Centennials in a shared rep program with a new name, the Georgian Bay Islanders.",
+    "507"
+   ],
+   [
     "Islanders origins",
     "The Midland Centennials and Penetang Flames brought their rep programs together to form the Georgian Bay Islanders.",
     "507"
+   ]
+  ],
+  "86": [
+   [
+    "A sweater with two years",
+    "The black and red Rams sweater gives each stick blade a different year. Read from left to right across the Bell Capital Cup lettering to get the 2026–27 season.",
+    ""
    ]
   ],
   "87": [
@@ -970,6 +1088,11 @@ const {stories,sources,labels}={
   ],
   "89": [
    [
+    "The slant of the Grads",
+    "Read the blue GRADS letters from left to right. The type leans forward, with Cumberland just above it and Hockey tucked beneath the final letters.",
+    ""
+   ],
+   [
     "One association",
     "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
     "34 36"
@@ -982,21 +1105,50 @@ const {stories,sources,labels}={
     "90"
    ]
   ],
+  "91": [
+   [
+    "A storm in winter",
+    "Snow falls around two evergreens on this Hurricanes pin. In the middle, the storm spins around a puck, with the sponsor’s name across the front and 2026 below.",
+    ""
+   ]
+  ],
   "92": [
    [
-    "A busy third period",
-    "Boston and Myers were scoreless after one period at the 2025 Bell Capital Cup. Three goals came in the third as Myers won 3–1.",
-    "392"
+    "Two dates on a shield",
+    "The Boston Americans put 2014 at the top and 2025 at the bottom of a red and white striped shield. A pair of sticks frames the B between the two dates.",
+    ""
    ]
   ],
   "93": [
+   [
+    "Changing jerseys",
+    "Set the white Dynamo sweater beside the black one. Here the star and d sit on a dark shield, and narrow orange stripes run all the way around the sleeves.",
+    ""
+   ],
    [
     "Two New York rinks",
     "In 2025–26, NY Dynamo joined the USPHL with an NCDC team in Clifton Park and a Premier team in Plattsburgh.",
     "21"
    ]
   ],
+  "94": [
+   [
+    "A goalie’s trip to Ottawa",
+    "The goalie stretches across the crease while the puck below carries the season, 26/27. Up near the crossbar, the Ottawa and 9U AA markings finish the story of this trip.",
+    ""
+   ],
+   [
+    "On the Ottawa schedule",
+    "The 2026 U10 AA schedule pairs Adirondack Thunder with the Ottawa Sting. The shorter Thunder name on this pin alone cannot confirm which club made it.",
+    "ref1"
+   ]
+  ],
   "95": [
+   [
+    "A hometown on the boards",
+    "The rink is small enough to hold in your palm, but the designer still found room for a hometown. Look below the faceoff circles for Glens Falls, NY.",
+    ""
+   ],
    [
     "Five at the Sensplex",
     "Adirondack beat the Ottawa Valley Silver Seven 5–1 in U11 AA at the 2025 Bell Capital Cup. The teams played on the Mattamy Homes rink.",
@@ -1005,12 +1157,22 @@ const {stories,sources,labels}={
   ],
   "96": [
    [
+    "A beard like a bolt",
+    "The Viking’s red beard points down towards THUNDER. Read the two sides of his helmet together to find the year 2026 and the Bell Cup name.",
+    ""
+   ],
+   [
     "Five at the Sensplex",
     "Adirondack beat the Ottawa Valley Silver Seven 5–1 in U11 AA at the 2025 Bell Capital Cup. The teams played on the Mattamy Homes rink.",
     "561.1"
    ]
   ],
   "97": [
+   [
+    "Hanging in the rafters",
+    "A pair of crossed sticks holds up what looks like a Thunder sweater. The 12U AA mark narrows the design to one age and level of play.",
+    ""
+   ],
    [
     "Five at the Sensplex",
     "Adirondack beat the Ottawa Valley Silver Seven 5–1 in U11 AA at the 2025 Bell Capital Cup. The teams played on the Mattamy Homes rink.",
@@ -1019,12 +1181,22 @@ const {stories,sources,labels}={
   ],
   "98": [
    [
+    "Through the mesh",
+    "Behind the Syracuse star is a little goal net. The 2016 AAA mark sits beside a Bell Capital Cup badge bearing the number 25.",
+    ""
+   ],
+   [
     "A one-goal finish",
     "At the 2024 Bell Capital Cup, Syracuse faced the Lehigh Valley Phantoms in U13 AAA. One goal separated them at the final buzzer, 3–2 for Lehigh Valley.",
     "342"
    ]
   ],
   "99": [
+   [
+    "Two ends of a stick",
+    "Look at the blades below the Nats star. One carries American stripes and the other a Canadian maple leaf. The Bell Capital Cup name sits between them.",
+    ""
+   ],
    [
     "A one-goal finish",
     "At the 2024 Bell Capital Cup, Syracuse faced the Lehigh Valley Phantoms in U13 AAA. One goal separated them at the final buzzer, 3–2 for Lehigh Valley.",
@@ -1054,12 +1226,22 @@ const {stories,sources,labels}={
   ],
   "103": [
    [
+    "Skating out of the crest",
+    "The Korean skater leans forward so far that the helmet and gloves break the outline of the badge. GIHA stretches across the space left behind.",
+    ""
+   ],
+   [
     "Seven games",
     "GIHA Korea’s AA Blue team scored 28 goals in seven games at the 2025 Bell Capital Cup. That’s four goals per game.",
     "208.1"
    ]
   ],
   "104": [
+   [
+    "Centre ice in Korea",
+    "The faceoff circle on this miniature rink holds the red and blue centre of the Korean flag. Look at the corners for the bars that complete the design.",
+    ""
+   ],
    [
     "Seven games",
     "GIHA Korea’s AA Blue team scored 28 goals in seven games at the 2025 Bell Capital Cup. That’s four goals per game.",
@@ -1068,6 +1250,11 @@ const {stories,sources,labels}={
   ],
   "105": [
    [
+    "Beyond the circle",
+    "On the Greater Bay cutout, the mane itself forms the pin’s edge. A narrow strip of lettering along the neck takes the place of the wide circular border.",
+    ""
+   ],
+   [
     "Hong Kong to Ottawa",
     "The Greater Bay Lions prepared two teams, the 2014 and 2015 age groups, to represent Hong Kong at the Bell Capital Cup.",
     "10"
@@ -1075,8 +1262,8 @@ const {stories,sources,labels}={
   ],
   "106": [
    [
-    "The bauhinia",
-    "Hong Kong’s regional emblem features a bauhinia flower. Each of its five stamens ends in a star.",
+    "Count the stars",
+    "The white bauhinia curls around a red centre. Follow each of its five stamens to the tip and you’ll find a tiny star tucked into every petal.",
     "9"
    ]
   ],
@@ -1102,6 +1289,11 @@ const {stories,sources,labels}={
    ]
   ],
   "110": [
+   [
+    "An extra teammate",
+    "Three figures celebrate above the crossed sticks. A moose joins the party on the right, just above the banner marking the Express trip to Ottawa in 2025–26.",
+    ""
+   ],
    [
     "Before Westchester",
     "The team once went by the Snapple Express. When the program joined Brewster Ice Arena in New York, it became the Westchester Express.",
@@ -1136,6 +1328,11 @@ const {stories,sources,labels}={
   ],
   "114": [
    [
+    "A shield in three lines",
+    "Cumberland at the top, GRADS across the middle and a small point underneath. The Jr. Grads fit their identity into a shield barely wider than the name.",
+    ""
+   ],
+   [
     "One association",
     "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
     "34 36"
@@ -1162,9 +1359,9 @@ const {stories,sources,labels}={
   ],
   "117": [
    [
-    "From GO to GOB",
-    "The GO Blues started with Gloucester Centre and Orléans. Blackburn joined the partnership in 2015.",
-    "14 650"
+    "A familiar blue disc",
+    "Compare the faded blue centre with Pin 14. The same two words circle it in white and the tiny leaf sits in the same place. These may be two records of the same design.",
+    ""
    ]
   ],
   "118": [
@@ -1209,6 +1406,11 @@ const {stories,sources,labels}={
   ],
   "123": [
    [
+    "The season on the rim",
+    "Tiny lettering under the d reads EST. 2024. Above it, the rim carries a longer date, 2024–2025, for the season on this New York Dynamo shield.",
+    ""
+   ],
+   [
     "Two New York rinks",
     "In 2025–26, NY Dynamo joined the USPHL with an NCDC team in Clifton Park and a Premier team in Plattsburgh.",
     "21"
@@ -1240,7 +1442,19 @@ const {stories,sources,labels}={
     "563"
    ]
   ],
+  "127": [
+   [
+    "Three stars above the ice",
+    "Three stars sit above a familiar piece of hockey equipment. Follow the last letter in caps down to the line below it and the lettering turns into a stick.",
+    ""
+   ]
+  ],
   "128": [
+   [
+    "All aboard for Ottawa",
+    "A player stands between an American flag and the front of a train. Follow the curve along the bottom and the 2023–24 Express announces its destination, Ottawa.",
+    ""
+   ],
    [
     "Before Westchester",
     "The team once went by the Snapple Express. When the program joined Brewster Ice Arena in New York, it became the Westchester Express.",
@@ -1248,6 +1462,11 @@ const {stories,sources,labels}={
    ]
   ],
   "129": [
+   [
+    "Under the Dome",
+    "A small devil fills the middle of the round Ogdensburg pin. For local families, Sunday is usually the day to catch a home game at the Dome.",
+    "515"
+   ],
    [
     "Hockey Sundays",
     "In Ogdensburg, the minor hockey association usually schedules home games on Sundays at the Dome.",
@@ -1310,6 +1529,11 @@ const {stories,sources,labels}={
   ],
   "137": [
    [
+    "The anchor goes skating",
+    "The anchor drops to the bottom of this Lakers disc. A skater takes its place in front of the American flag, with the letters of Skaneateles curling over one shoulder.",
+    ""
+   ],
+   [
     "Home ice",
     "In 1969, former high school captain William Allyn offered to pay half the cost of a rink in Skaneateles. Allyn Arena was completed in 1971.",
     "41.7"
@@ -1362,14 +1586,33 @@ const {stories,sources,labels}={
   ],
   "143": [
    [
+    "An early start in Ottawa",
+    "The Perth Lanark sticks cross behind a blue crest. At the Nepean Sportsplex the Wings had an early appointment with the Syracuse Valley Eagles, an 8:15 a.m. faceoff on Rink 2.",
+    "443 450"
+   ],
+   [
     "Japan meets Ontario",
     "Chunichi and the Perth Lanark Wings met in the Bell Capital Cup’s U13 A division at the Nepean Sportsplex. Chunichi won 5–0.",
     "443"
+   ]
+  ],
+  "144": [
+   [
+    "The shot that stayed in the net",
+    "The Rockets stretched a red goal frame around the 2025 Bell Cup name. The rocket climbs out of the top corner, leaving a trail that becomes the first letter of the club’s name.",
+    ""
    ],
    [
-    "An early start",
-    "At 8:15 a.m. on Rink 2 at the Nepean Sportsplex, the Syracuse Valley Eagles faced Perth Lanark in U12 A. The Eagles won 3–0.",
-    "450"
+    "Home ice",
+    "The Atlantic Hockey Federation lists the Rockets Hockey Club at Bridgewater in New Jersey.",
+    "ref14"
+   ]
+  ],
+  "145": [
+   [
+    "A map with a clue",
+    "The outline gives you New York. The flags give you the border. Zoom in on the round badge above 2026 and the tiny lettering around the fleur-de-lis reads Saints Hockey Club.",
+    ""
    ]
   ],
   "146": [
@@ -1386,6 +1629,11 @@ const {stories,sources,labels}={
   ],
   "147": [
    [
+    "Ottawa in miniature",
+    "A red skyline rises above the ram. Look at the bottom edge for U13 T1 and a team number, details that narrow the 2026 Cup souvenir to a particular Rams squad.",
+    ""
+   ],
+   [
     "The Rams",
     "Stittsville’s house league teams play as the Rams in the Lanark Carleton Minor Hockey League.",
     "204"
@@ -1393,12 +1641,22 @@ const {stories,sources,labels}={
   ],
   "148": [
    [
+    "Four letters on a leaf",
+    "The blue leaf is filled with OMHA. The words wrapped around it locate these initials in Ogdensburg, across the border in New York.",
+    ""
+   ],
+   [
     "Hockey Sundays",
     "In Ogdensburg, the minor hockey association usually schedules home games on Sundays at the Dome.",
     "515"
    ]
   ],
   "149": [
+   [
+    "A cover you can trade",
+    "South Simcoe put a skater on a miniature NHL 27 cover. Look at the top corner for the Storm swirl that connects the game-style artwork to the club.",
+    ""
+   ],
    [
     "A new storm",
     "Bradford and Innisfil joined their minor hockey programs. Their mayors helped show off the new South Simcoe Storm jerseys.",
@@ -1417,7 +1675,19 @@ const {stories,sources,labels}={
     "450"
    ]
   ],
+  "151": [
+   [
+    "A roster around a helmet",
+    "Two rows of numbered pucks frame the Empire helmet. The 24–25 mark connects the design to a season when California’s Empire Hockey Club PWAA appeared in the Chicago World Invite field.",
+    "ref2"
+   ]
+  ],
   "10000": [
+   [
+    "Between two trips",
+    "Put the Express designs in order. This 2024–25 edition sits between the train bound for Ottawa in 2023–24 and the celebration with a moose in 2025–26.",
+    ""
+   ],
    [
     "Before Westchester",
     "The team once went by the Snapple Express. When the program joined Brewster Ice Arena in New York, it became the Westchester Express.",
@@ -1425,6 +1695,11 @@ const {stories,sources,labels}={
    ]
   ],
   "10001": [
+   [
+    "A bison at the rink",
+    "The gold rink carries a Bisons emblem alongside the tournament name. Read the two years together and you can place this souvenir at the turn from 2026 to 2027.",
+    ""
+   ],
    [
     "Off the ice",
     "Pin trading is a Bell Capital Cup tradition. The tournament also gives a Player of the Game trophy to each team after every game.",
@@ -1455,6 +1730,20 @@ const {stories,sources,labels}={
     "610"
    ]
   ],
+  "10004": [
+   [
+    "A date in the design",
+    "The date 2024 gives this hockey design a place on a collector’s timeline. Matching its equipment and crest to a second copy could help put a team name to the year.",
+    ""
+   ]
+  ],
+  "10005": [
+   [
+    "Three clues on a stick",
+    "Follow the shaft down the green S. First comes SHARK, then 77, then 1974. The two numbers share a design, but only the lower one is written as a four-digit year.",
+    ""
+   ]
+  ],
   "10006": [
    [
     "Northern Ontario",
@@ -1464,6 +1753,11 @@ const {stories,sources,labels}={
   ],
   "10007": [
    [
+    "A puck for the Blazers",
+    "Line up the Kanata pins and you can dress a player with the jersey and skate, then give them the crossed sticks. This round design supplies the last thing needed for a faceoff.",
+    ""
+   ],
+   [
     "The orange K",
     "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
     "cup draft site"
@@ -1472,36 +1766,104 @@ const {stories,sources,labels}={
     "Two become one",
     "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
     "km"
-   ],
+   ]
+  ],
+  "10008": [
    [
-    "Mark Borowiecki",
-    "The Bell Capital Cup lists the future NHL defenceman with the Blazers in 2002–03. In 2008, Ottawa hosted the NHL Draft.",
-    "cup site mark"
-   ],
+    "Before the Colonials",
+    "Follow the New Jersey name around this circular pin and rewind to 1971. The club began with about ten teams under a different name, the Morris County All-Stars.",
+    "ref6"
+   ]
+  ],
+  "10009": [
    [
-    "Hometown pick",
-    "With the 139th pick, the Senators chose Borowiecki. He went on to play 375 games for his hometown team.",
-    "draft mark"
-   ],
+    "A landmark on the sweater trail",
+    "The bridge gives this Petes design a local landmark. Peterborough also puts a landmark into its hockey calendar with the long-running Liftlock tournament for U11 players.",
+    "ref11"
+   ]
+  ],
+  "10010": [
    [
-    "Ryan Spooner",
-    "Spooner played for Kanata at the 2005 Bell Capital Cup. Eleven years later, he faced Carey Price in overtime in Montréal.",
-    "cup ryan"
-   ],
+    "One player, a whole region",
+    "The skater on this HEO pin represents a whole branch of hockey. Hockey Eastern Ontario is one of three Hockey Canada branches serving Ontario, alongside the OHF and Hockey Northwestern Ontario.",
+    "ref13"
+   ]
+  ],
+  "10011": [
    [
-    "Overtime winner",
-    "Price was deep in his net. Spooner faked a shot and beat him with 1:40 left in overtime. Boston won 2–1.",
-    "ryan"
-   ],
+    "Five letters, seven associations",
+    "LCMHL stands for Lanark Carleton Minor Hockey League. District 4 runs it for seven associations, so the single skater on this design can stand for players from several communities.",
+    "ref5"
+   ]
+  ],
+  "10012": [
    [
-    "Oliver Bonk",
-    "Bonk played U11 AA and U12 AA with Kanata before joining Ottawa Myers at U13 AAA. In his first NHL game, he scored a goal and added an assist for Philadelphia.",
-    "can 601"
-   ],
+    "Four chances to advance",
+    "The words around this round Blues pin lead to Ottawa’s Capital Blues Hockey Fest. The Richcraft Sensplex hosts the tournament, where teams get four round-robin games to earn a playoff place.",
+    "ref9"
+   ]
+  ],
+  "10013": [
    [
-    "Owen Allard",
-    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
-    "can 602"
+    "A February first",
+    "The maple leaf on this pin made its debut on Canada’s national flag on February 15, 1965. Three decades later, February 15 became an annual celebration of the flag.",
+    "ref10"
+   ]
+  ],
+  "10014": [
+   [
+    "Where the B came from",
+    "Gloucester Centre and Orléans gave the GO Blues their first two letters. Blackburn joined in 2015 and added the B to the name on this maple leaf design.",
+    "14 650"
+   ]
+  ],
+  "10015": [
+   [
+    "Two towns on one crest",
+    "Read the black and gold IceDogs name from one end to the other. Casselman and Embrun share this hockey identity, and the club points its families to the Ottawa B League.",
+    "ref4"
+   ]
+  ],
+  "10016": [
+   [
+    "A horseshoe for a hockey team",
+    "The horse and horseshoe offer a clue to the Colts name. Barrie’s AAA program covers a long stretch of a player’s development, from U10 through U18.",
+    "ref3"
+   ]
+  ],
+  "10017": [
+   [
+    "The first shift in Reston",
+    "The crossed sticks behind the blue R can belong to beginners, too. Reston’s Raiders welcome children aged five to eleven into Learn to Play before the choice of house or travel hockey.",
+    "ref7"
+   ]
+  ],
+  "10018": [
+   [
+    "A place in the Rams lineup",
+    "A1 separates this Stittsville design from the other Rams pins. The Rams are the house division of Stittsville Minor Hockey, playing in the Lanark Carleton league.",
+    "ref12"
+   ]
+  ],
+  "10019": [
+   [
+    "When two teams became a Storm",
+    "The maple leaf holds a new name for Ottawa’s east end. In 2025–26, families from the Gloucester-Centre Cougars and Orléans Rush came together as the Eastend Storm.",
+    "ref8"
+   ]
+  ],
+  "10020": [
+   [
+    "A wolf without a name",
+    "Try identifying the wolf by colour alone. Blue, black and gold outline the head. A matching crest with lettering could be the clue that finally gives this wolf a home.",
+    ""
+   ]
+  ],
+  "10021": [
+   [
+    "From the rink to a key ring",
+    "The Kazakhstan Select crest has travelled onto a rectangular keychain. The program brought two AA groups to the Bell Capital Cup, one for players born in 2013 and one for 2014.",
+    "563"
    ]
   ]
  },
@@ -1552,6 +1914,7 @@ const {stories,sources,labels}={
   "47": "Greater Bay Lions · Silver",
   "48": "Ottawa Jr. 67’s AAA",
   "49": "Highlanders AAA",
+  "50": "59ers Hockey",
   "51": "South Simcoe Storm",
   "52": "South Simcoe Storm · Mascot",
   "53": "Ottawa Myers · Canada",
@@ -1564,8 +1927,9 @@ const {stories,sources,labels}={
   "60": "Prince Edward County Kings",
   "61": "Sledge Hawks",
   "62": "Gloucester Rangers · Gold",
-  "63": "Gloucester Rangers · Sticks",
+  "63": "Gloucester Rangers · Star",
   "64": "Silver Seven",
+  "65": "Avalanche · 2022",
   "66": "Canada 150",
   "67": "Castor River Canucks",
   "68": "Cumberland Dukes · 2025",
@@ -1577,6 +1941,7 @@ const {stories,sources,labels}={
   "74": "Leitrim Hawks · U11 2026",
   "75": "Clarence-Rockland Crush",
   "76": "Ottawa West Golden Knights · Helmet",
+  "77": "Crusaders",
   "78": "Alliance Hockey",
   "79": "Romans · 2026–27",
   "80": "Romans · Classic",
@@ -1585,17 +1950,20 @@ const {stories,sources,labels}={
   "83": "Mississippi Thunder Kings",
   "84": "Almonte Pakenham Thunder",
   "85": "Penetang Minor Hockey",
+  "86": "Rams · Bell Capital Cup 2026–27",
   "87": "West Carleton Warriors",
   "88": "Quinte Red Devils U12 AAA",
   "89": "Cumberland Jr. Grads · Wordmark",
   "90": "Eastern Ontario Cobras",
+  "91": "Mastrovito Hyundai Hurricanes · 2026",
   "92": "Boston Americans · 2014",
   "93": "New York Dynamo · White",
+  "94": "Thunder · Ottawa 9U AA",
   "95": "Adirondack Thunder · Rink",
   "96": "Adirondack Thunder · Viking",
   "97": "Adirondack Thunder · 12U AA",
-  "98": "Syracuse Nationals · 25 Years",
-  "99": "Syracuse Nationals · 2016 AAA",
+  "98": "Syracuse Nationals · Net · 2016 AAA",
+  "99": "Syracuse Nationals · Crossed flags",
   "100": "Saint Clair Shores Saints",
   "101": "Camillus Cougars",
   "102": "Providence Capitals",
@@ -1623,6 +1991,7 @@ const {stories,sources,labels}={
   "124": "Chatham-Kent Cyclones AAA · 2024",
   "125": "Detroit Bulldogs · Detroit vs Everybody",
   "126": "Kazakhstan Select",
+  "127": "Caps Hockey Academy",
   "128": "Westchester Express · Express to Ottawa 2023–24",
   "129": "Ogdensburg Junior Devils",
   "130": "North Dundas District · ND",
@@ -1639,24 +2008,969 @@ const {stories,sources,labels}={
   "141": "Utica Jr. Comets",
   "142": "Fulton Riverhawks",
   "143": "Perth Lanark Wings · Crossed sticks",
+  "144": "Rockets Hockey Club · Bell Cup 2025",
+  "145": "Saints Hockey Club · New York Bell Capital Cup 2026",
   "146": "Mass Bay Chiefs",
   "147": "Stittsville Rams · Bell Capital Cup Shield",
   "148": "Ogdensburg Minor Hockey · Maple leaf",
   "149": "South Simcoe Storm · NHL 27",
   "150": "Valley Eagles · Syracuse",
+  "151": "Empire · PWAA",
   "10000": "Westchester Express · 2024–2025",
   "10001": "Bell Capital Cup · Gold hockey rink with Bisons logo · 2026-2027",
   "10002": "Flint Ice Raiders · Sticks",
   "10003": "SILVER STICK FINALS · Canada and United States flags with a green hockey rink · 1992-1993",
+  "10004": "Hockey pin · 2024",
+  "10005": "Shark 77 · Green S and stick · 1974",
   "10006": "Porcupine Gold Kings · Crown and shield with banner · 1988",
-  "10007": "Kanata Blazers · puck"
+  "10007": "Kanata Blazers · puck",
+  "10008": "New Jersey Colonials · Circular pin",
+  "10009": "Peterborough Petes · Bridge",
+  "10010": "HEO · Hockey player",
+  "10011": "LCMHL · Hockey player",
+  "10012": "Capital Blues Hockey Fest · Round pin",
+  "10013": "Canada flag",
+  "10014": "GOB Blues · Maple leaf with hockey player and stick",
+  "10015": "Casselman-Embrun IceDogs · Black and gold",
+  "10016": "Barrie Colts AAA",
+  "10017": "Reston Raiders · Blue R and crossed sticks",
+  "10018": "Stittsville Rams · A1",
+  "10019": "Eastend Storm · Maple leaf",
+  "10020": "Wolf head · Blue, black and gold",
+  "10021": "Kazakhstan Select · Rectangular keychain"
+ }
+};
+
+const {facts,tiers:estimates,prior}={
+ "facts": {
+  "3": {
+   "event": "Bell Capital Cup"
+  },
+  "19": {
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "20": {
+   "city": "Rochester, NY"
+  },
+  "22": {
+   "city": "Danbury, CT"
+  },
+  "23": {
+   "city": "Rochester, NY"
+  },
+  "26": {
+   "city": "Plattsburgh, NY",
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "27": {
+   "city": "Danbury, CT"
+  },
+  "28": {
+   "event": "Bell Capital Cup"
+  },
+  "29": {
+   "year": "2026"
+  },
+  "30": {
+   "city": "Brewster, NY",
+   "event": "Bell Capital Cup",
+   "year": "2026–27"
+  },
+  "37": {
+   "event": "Bell Capital Cup"
+  },
+  "39": {
+   "event": "Bell Capital Cup",
+   "year": "2022"
+  },
+  "41": {
+   "city": "Skaneateles, NY"
+  },
+  "42": {
+   "city": "Syracuse, NY"
+  },
+  "43": {
+   "city": "Skaneateles, NY"
+  },
+  "45": {
+   "city": "Buffalo, NY"
+  },
+  "46": {
+   "city": "Nagoya"
+  },
+  "50": {
+   "city": "Delhi / Norwich, ON"
+  },
+  "51": {
+   "city": "Bradford / Innisfil, ON"
+  },
+  "52": {
+   "city": "Bradford / Innisfil, ON"
+  },
+  "56": {
+   "city": "Mount Brydges, ON"
+  },
+  "57": {
+   "city": "Orillia, ON"
+  },
+  "61": {
+   "city": "Ottawa"
+  },
+  "63": {
+   "name": "Gloucester Rangers · Star"
+  },
+  "65": {
+   "year": "2022"
+  },
+  "68": {
+   "year": "2025"
+  },
+  "70": {
+   "city": "Kemptville, ON"
+  },
+  "74": {
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "75": {
+   "city": "Clarence-Rockland, ON"
+  },
+  "79": {
+   "city": "Ottawa",
+   "year": "2026–27"
+  },
+  "80": {
+   "city": "Ottawa"
+  },
+  "84": {
+   "city": "Almonte / Pakenham, ON"
+  },
+  "85": {
+   "city": "Penetanguishene, ON"
+  },
+  "86": {
+   "event": "Bell Capital Cup",
+   "year": "2026–27"
+  },
+  "91": {
+   "year": "2026"
+  },
+  "92": {
+   "year": "2025"
+  },
+  "94": {
+   "year": "2026–27"
+  },
+  "95": {
+   "city": "Glens Falls, NY"
+  },
+  "96": {
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "97": {
+   "year": "2026"
+  },
+  "98": {
+   "name": "Syracuse Nationals · Net · 2016 AAA",
+   "city": "Syracuse, NY",
+   "event": "Bell Capital Cup"
+  },
+  "99": {
+   "name": "Syracuse Nationals · Crossed flags",
+   "city": "Syracuse, NY",
+   "event": "Bell Capital Cup"
+  },
+  "100": {
+   "city": "St. Clair Shores, MI"
+  },
+  "101": {
+   "city": "Camillus, NY"
+  },
+  "107": {
+   "city": "Glens Falls, NY"
+  },
+  "108": {
+   "city": "Foxboro, MA"
+  },
+  "110": {
+   "city": "Brewster, NY",
+   "event": "Bell Capital Cup",
+   "year": "2025–26"
+  },
+  "112": {
+   "city": "West Orange, NJ"
+  },
+  "115": {
+   "city": "Timmins, ON"
+  },
+  "121": {
+   "city": "Beijing"
+  },
+  "122": {
+   "city": "Oswego, NY"
+  },
+  "123": {
+   "year": "2024–25"
+  },
+  "124": {
+   "year": "2024"
+  },
+  "128": {
+   "city": "Brewster, NY",
+   "event": "Bell Capital Cup",
+   "year": "2023–24"
+  },
+  "129": {
+   "city": "Ogdensburg, NY"
+  },
+  "134": {
+   "event": "Montréal Meltdown AAA"
+  },
+  "135": {
+   "year": "2026"
+  },
+  "137": {
+   "city": "Skaneateles, NY"
+  },
+  "140": {
+   "city": "Brewster, NY"
+  },
+  "141": {
+   "city": "Utica, NY"
+  },
+  "142": {
+   "city": "Fulton, NY"
+  },
+  "143": {
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "144": {
+   "event": "Bell Capital Cup",
+   "year": "2025"
+  },
+  "145": {
+   "name": "Saints Hockey Club · New York Bell Capital Cup 2026",
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "146": {
+   "city": "Peabody, MA"
+  },
+  "147": {
+   "event": "Bell Capital Cup",
+   "year": "2026"
+  },
+  "148": {
+   "city": "Ogdensburg, NY"
+  },
+  "149": {
+   "city": "Bradford / Innisfil, ON"
+  },
+  "150": {
+   "city": "Syracuse, NY"
+  },
+  "151": {
+   "year": "2024–25"
+  },
+  "10000": {
+   "city": "Brewster, NY",
+   "year": "2024–25"
+  },
+  "10001": {
+   "city": "Ottawa",
+   "event": "Bell Capital Cup",
+   "year": "2026–27"
+  },
+  "10003": {
+   "event": "International Silver Stick Finals",
+   "year": "1992–93"
+  },
+  "10004": {
+   "name": "Hockey pin · 2024",
+   "year": "2024"
+  },
+  "10005": {
+   "name": "Shark 77 · Green S and stick · 1974"
+  },
+  "10006": {
+   "year": "1988"
+  },
+  "10007": {
+   "city": "Ottawa"
+  },
+  "10009": {
+   "city": "Peterborough, ON"
+  },
+  "10010": {
+   "name": "HEO · Hockey player"
+  },
+  "10012": {
+   "name": "Capital Blues Hockey Fest · Round pin",
+   "city": "Ottawa",
+   "event": "Capital Blues Hockey Fest"
+  },
+  "10014": {
+   "city": "Ottawa"
+  },
+  "10015": {
+   "city": "Casselman / Embrun, ON"
+  },
+  "10016": {
+   "city": "Barrie, ON"
+  },
+  "10017": {
+   "city": "Reston, VA"
+  },
+  "10018": {
+   "city": "Ottawa"
+  },
+  "10019": {
+   "city": "Ottawa"
+  }
+ },
+ "tiers": {
+  "0": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "1": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "2": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "3": [
+   "Uncommon",
+   "The event or governing body narrows the trading circle to a regional hockey program."
+  ],
+  "4": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "5": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "13": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "15": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "16": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "17": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "18": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "19": [
+   "Uncommon",
+   "Local team or tournament design tied to a specific season. Later editions can carry different dates."
+  ],
+  "20": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "21": [
+   "Uncommon",
+   "Visiting club sweater design. A match depends on the jersey colour as well as the team."
+  ],
+  "22": [
+   "Rare",
+   "Earlier visual identity or program with a documented change. A current team crest may differ from this version."
+  ],
+  "23": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "24": [
+   "Epic",
+   "An overseas hockey program with limited opportunities for an in-person exchange in Ottawa. Travel access is the main constraint."
+  ],
+  "25": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "26": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "27": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "28": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "29": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "30": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "31": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "32": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "33": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "34": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "35": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "36": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "37": [
+   "Uncommon",
+   "The event or governing body narrows the trading circle to a regional hockey program."
+  ],
+  "38": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "39": [
+   "Rare",
+   "A past dated local edition. Finding the exact year depends on collectors who kept that version."
+  ],
+  "40": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "41": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "42": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "43": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "44": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "45": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "46": [
+   "Epic",
+   "An overseas hockey program with limited opportunities for an in-person exchange in Ottawa. Travel access is the main constraint."
+  ],
+  "48": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "49": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "50": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "51": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "52": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "53": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "54": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "55": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "56": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "57": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "58": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "59": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "60": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "61": [
+   "Uncommon",
+   "A distinct squad, program or crest variant within the local hockey community."
+  ],
+  "62": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "63": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "64": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "66": [
+   "Rare",
+   "Commemorative or earlier team edition. Matching a particular milestone or season narrows the search."
+  ],
+  "67": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "68": [
+   "Rare",
+   "A past dated local edition. Finding the exact year depends on collectors who kept that version."
+  ],
+  "69": [
+   "Rare",
+   "Earlier visual identity or program with a documented change. A current team crest may differ from this version."
+  ],
+  "70": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "71": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "72": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "73": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "74": [
+   "Uncommon",
+   "Local team or tournament design tied to a specific season. Later editions can carry different dates."
+  ],
+  "75": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "76": [
+   "Uncommon",
+   "A distinct squad, program or crest variant within the local hockey community."
+  ],
+  "78": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "79": [
+   "Uncommon",
+   "Local team or tournament design tied to a specific season. Later editions can carry different dates."
+  ],
+  "80": [
+   "Uncommon",
+   "A distinct squad, program or crest variant within the local hockey community."
+  ],
+  "81": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "82": [
+   "Rare",
+   "A past dated local edition. Finding the exact year depends on collectors who kept that version."
+  ],
+  "83": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "84": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "85": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "86": [
+   "Uncommon",
+   "Local team or tournament design tied to a specific season. Later editions can carry different dates."
+  ],
+  "87": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "88": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "89": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "90": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "91": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "92": [
+   "Rare",
+   "The 2014 team label and 2025 event inscription narrow the search to one squad and tournament."
+  ],
+  "93": [
+   "Uncommon",
+   "Visiting club sweater design. A match depends on the jersey colour as well as the team."
+  ],
+  "94": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "95": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "96": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "97": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "98": [
+   "Rare",
+   "Commemorative or earlier team edition. Matching a particular milestone or season narrows the search."
+  ],
+  "99": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "100": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "101": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "102": [
+   "Rare",
+   "Earlier visual identity or program with a documented change. A current team crest may differ from this version."
+  ],
+  "107": [
+   "Rare",
+   "Commemorative or earlier team edition. Matching a particular milestone or season narrows the search."
+  ],
+  "108": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "110": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "111": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "112": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "113": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "114": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "115": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "116": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "118": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "119": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "120": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "121": [
+   "Epic",
+   "An overseas hockey program with limited opportunities for an in-person exchange in Ottawa. Travel access is the main constraint."
+  ],
+  "122": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "123": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "124": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "125": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "128": [
+   "Rare",
+   "Commemorative or earlier team edition. Matching a particular milestone or season narrows the search."
+  ],
+  "129": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "130": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "131": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "132": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "133": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "134": [
+   "Epic",
+   "The Player of the Game inscription suggests an award design with a narrower audience than a general event souvenir."
+  ],
+  "135": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "136": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "137": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "138": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "139": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "140": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "141": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "142": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "143": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "144": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "145": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "146": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "147": [
+   "Uncommon",
+   "Local team or tournament design tied to a specific season. Later editions can carry different dates."
+  ],
+  "148": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "150": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "151": [
+   "Rare",
+   "Commemorative or earlier team edition. Matching a particular milestone or season narrows the search."
+  ],
+  "10000": [
+   "Rare",
+   "This design identifies a specific squad, season or travel event. Another pin from the club may not match this edition."
+  ],
+  "10001": [
+   "Uncommon",
+   "Local team or tournament design tied to a specific season. Later editions can carry different dates."
+  ],
+  "10003": [
+   "Epic",
+   "The 1992–93 Finals mark narrows the search to a specific historical tournament edition. Survival and reissues are unknown."
+  ],
+  "10007": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "10008": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "10009": [
+   "Uncommon",
+   "A local landmark distinguishes this Petes edition from the standard crest."
+  ],
+  "10010": [
+   "Uncommon",
+   "The event or governing body narrows the trading circle to a regional hockey program."
+  ],
+  "10011": [
+   "Uncommon",
+   "The event or governing body narrows the trading circle to a regional hockey program."
+  ],
+  "10012": [
+   "Uncommon",
+   "The event or governing body narrows the trading circle to a regional hockey program."
+  ],
+  "10013": [
+   "Common",
+   "General national flag motif with no visible team, tournament or season restriction."
+  ],
+  "10014": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "10015": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "10016": [
+   "Uncommon",
+   "Regional program outside the immediate local trading circle or a specialized hockey program. Club exchanges are the likely route."
+  ],
+  "10017": [
+   "Uncommon",
+   "Visiting club design without a clear event date. A club contact or travel tournament is a plausible source."
+  ],
+  "10018": [
+   "Uncommon",
+   "A distinct squad, program or crest variant within the local hockey community."
+  ],
+  "10019": [
+   "Common",
+   "Regional club crest with no visible season. Local league exchanges are a plausible route to another copy."
+  ],
+  "10021": [
+   "Epic",
+   "An overseas hockey program with limited opportunities for an in-person exchange in Ottawa. Travel access is the main constraint."
+  ]
+ },
+ "aliases": {
+  "63": "Gloucester Rangers · Star",
+  "98": "Syracuse Nationals · Net · 2016 AAA",
+  "99": "Syracuse Nationals · Crossed flags",
+  "145": "Saints Hockey Club · New York Bell Capital Cup 2026",
+  "10004": "Hockey pin · 2024",
+  "10005": "Shark 77 · Green S and stick · 1974",
+  "10010": "HEO · Hockey player",
+  "10012": "Capital Blues Hockey Fest · Round pin"
+ },
+ "prior": {
+  "63": "Gloucester Rangers · Sticks",
+  "98": "Syracuse Nationals · 25 Years",
+  "99": "Syracuse Nationals · 2016 AAA",
+  "145": "Rangers · New York Bell Capital Cup 2026",
+  "10004": "Toronto St. Michael's Majors · Toronto St. Michael's Majors crest with hockey equipment",
+  "10005": "SILVER STICK · Stick · 1974",
+  "10010": "Heo · Hockey player",
+  "10012": "Blues Capital Hockey Fest · Round pin"
+ }
+};
+const matched=(id,name)=>labels[id]===name||!!prior[id]&&prior[id]===name;
+const flagged=new Set([14,117,65,77,94,10004,10005,10020]);
+window.pinEstimate=(id,name)=>matched(id,name)?estimates[id]:undefined;
+// Apply versioned catalogue defaults without changing a saved revision or an admin rating.
+window.applyPinProfiles=(rows,info)=>{
+ for(const [id,f] of Object.entries(facts)){
+  if(!rows[id])continue;
+  const [n,c,country]=rows[id],v=info[id]||{};
+  if(!matched(id,v.name||n))continue;
+  const city=v.city||c||'';
+  const useCity=f.city&&(!city||city===country||['Ontario','Québec'].includes(city));
+  info[id]={...v,name:f.name||v.name||n,city:useCity?f.city:city,country:v.country||country,
+   year:v.year||f.year||'',event:v.event||f.event||'',builtin:!v.revision};
  }
 };
 // Compare the actual slide bodies. A different heading, source, or edition does not make a new story.
 const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,' ').trim();
 function catalogStory(id,name){
- const questionable=(+id===10004&&name.startsWith("Toronto St. Michael's Majors"))||(+id===10005&&name==='SILVER STICK · Stick · 1974');
- return {questionable,slides:!questionable&&labels[id]===name?stories[id]||[]:[]};
+ const ok=matched(id,name);
+ return {questionable:ok&&flagged.has(+id),slides:ok?stories[id]||[]:[]};
 }
 window.pinAudit=function(rows,metadata,ratings){
  const audit={},owners=new Map();
@@ -1669,10 +2983,10 @@ window.pinAudit=function(rows,metadata,ratings){
    owners.get(body).push(id);
   }
   const manual=['Common','Uncommon','Rare','Epic','Insane','Legendary','Mythic','Godly'].includes(ratings[id]);
-  const location=!country.trim(),unknown=location&&!manual;
+  const location=!country.trim(),estimate=!manual&&window.pinEstimate(id,name),unknown=!manual&&!estimate;
   audit[id]={location,city:!city.trim(),identity:questionable||!name.trim(),bodies,slides,
    source:!v.source&&!slides.some(s=>s[2]?.split(' ').some(k=>sources[k])),
-   unassigned:!manual,unknown,automatic:!manual&&!unknown,edited:!!metadata[id]};
+   unassigned:!manual,unknown,automatic:!!estimate,reason:estimate?.[1],estimate:estimate?.[0],edited:!!metadata[id]&&!v.builtin};
  }
  for(const [id,r] of Object.entries(audit)){
   r.none=!r.bodies.length;
@@ -1682,7 +2996,7 @@ window.pinAudit=function(rows,metadata,ratings){
   r.both=r.story&&r.unassigned;
   r.needs=r.location||r.identity||r.story||r.unassigned;
   r.storyLabel=r.none?'No story':r.shared?'Shared story':'Individual story';
-  r.rateLabel=r.unknown?'Unknown':r.automatic?'Automatic':ratings[id];
+  r.rateLabel=r.unknown?'Unknown':r.automatic?r.estimate+' (estimate)':ratings[id];
  }
  return audit;
 };
@@ -1757,13 +3071,13 @@ window.showPinStory=function(i){
  // Two submitted labels do not match the visible pin. Keep the original catalogue intact.
  const uncertain=(i===10004&&catalogName.startsWith("Toronto St. Michael's Majors"))||
   (i===10005&&catalogName==='SILVER STICK · Stick · 1974');
- const name=uncertain?(i===10004?'Hockey pin · 2024':'Shark 77 · 1974'):catalogName;
- const place=uncertain?'':[...new Set([city,country].filter(Boolean))].join(' / ');
+ const name=uncertain?labels[i]:catalogName;
+ const place=uncertain||[10004,10005].includes(+i)&&matched(i,catalogName)?'':[...new Set([city,country].filter(Boolean))].join(' / ');
  const info=typeof pinDetails!=="undefined"&&pinDetails[i];
  const existing=catalog[i]&&catalogStory(i,catalogName).slides;
  const original=existing?.length?existing:null;
  const edition=info&&[info.event,info.year].filter(Boolean).join(" · ");
- const cards=info&&(info.description||edition)?
+ const cards=info&&(info.description||(!original&&edition))?
   [[(info.description&&edition)||"About this pin",info.description||edition,info.source?"pinSource":""],...(original||[])]:original;
  const d=document.createElement('dialog');d.id='pqStory';d.setAttribute('aria-label',name);
  d.innerHTML=`<div class="wrap">

@@ -678,7 +678,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./series5.js?v=841afce3f"></script>
   <script src="./catalog-20270101-1.js"></script>
   <script src="./catalog-20270101-2.js?v=2"></script>
-  <script defer src="./discover-story.js?v=audit1"></script>
+  <script src="./discover-story.js?v=profiles2"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -848,7 +848,7 @@ body:has(#unlock[open]) {overflow:hidden}
       const coverage=page===1&&show&&!owner&&window.pinAudit?.(catalog,pinDetails,ratings);
       const summary=i=>{
         const a=coverage?.[i];if(!a)return "";
-        const rating=a.automatic?rarity(i)+" (automatic)":a.rateLabel;
+        const rating=a.rateLabel;
         return ' title="'+a.storyLabel+' · Rarity: '+rating+'"';
       };
       if (!list.length) return "<p>No missing designs here.</p>";
@@ -1017,6 +1017,12 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         modal.querySelector("h2").after(block);
       }
+      const estimate=ratingEstimate(i);
+      if(estimate||rarity(i)==="Unknown"){
+        const p=document.createElement("p");
+        p.textContent=estimate?"Estimated rarity · "+estimate[0]+" — "+estimate[1]+" No verified production count.":"Rarity unknown. More evidence is needed to identify this edition.";
+        modal.querySelector("h2").after(p);
+      }
       modal.scrollTop=0;
       if($("#collectorGallery"))loadCollectorGallery(i,$("#collectorGallery"));
     }
@@ -1172,12 +1178,8 @@ body:has(#unlock[open]) {overflow:hidden}
     const tiers=["Common","Uncommon","Rare","Epic","Insane","Legendary","Mythic","Godly"];
     const colors=["#cfdfef","#4ff3bc","#47caff","#c59aff","#bdff44","#ffcf55","#ff648b","#ffdf87"];
     let pinDetails={},ratings={},chimeContext,chime;
-    function defaultRarity(row) {
-      const country=(row?.[2]||"").trim().toLowerCase();
-      if (["thailand","th","tha","泰国"].includes(country)) return "Legendary";
-      return !country ? "Unknown" : ["canada","ca","can"].includes(country) ? "Common" : "Rare";
-    }
-    const rarity=i=>tiers.includes(ratings[i]) ? ratings[i] : defaultRarity(catalog[i]||pins()[i]);
+    const ratingEstimate=i=>!tiers.includes(ratings[i])&&window.pinEstimate?.(i,catalog[i]?.[0]);
+    const rarity=i=>tiers.includes(ratings[i]) ? ratings[i] : ratingEstimate(i)?.[0]||"Unknown";
     function primeChime(){
       try{
         chimeContext ??= new AudioContext();
@@ -1271,7 +1273,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if (sort === "name")
         l.sort((a, b) => pins()[a][0].localeCompare(pins()[b][0]));
       if (sort === "rare") l.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
-      $("#note").textContent="Canada starts at Common, Thailand at Legendary and other countries at Rare. Pin Lab can adjust individual ratings.";
+      $("#note").textContent="Estimated rarity reflects trading access in Ottawa and edition details. Open Pin details for the reason. Unknown means there is too little evidence.";
       $("#list").innerHTML = l.length
         ? grid(sort === "album" ? byTeam(l) : l, true)
         : "<p>No matches. Use Scan to add a design.</p>";
@@ -2403,6 +2405,7 @@ body:has(#unlock[open]) {overflow:hidden}
           if(!/^1\d{4}$/.test(id)||!Array.isArray(v)||v.length!==7)continue;
           if(!catalog[id]){catalog[id]=v;changed=true;}
         }
+        window.applyPinProfiles?.(catalog,pinDetails);
         for(const [id,v] of Object.entries(pinDetails)){
           const row=catalog[id];if(!row)continue;
           if(row[0]!==v.name||row[1]!==v.city||row[2]!==v.country){

@@ -46,7 +46,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <label>City / province<input id="city" maxlength="60" placeholder="Ottawa"></label>
 <label>Country<input id="country" maxlength="60" placeholder="Canada"></label>
 <label>Season or year<input id="year" maxlength="15" placeholder="2026–27"></label>
-<label>Rarity<select id="tier"><option value="Default">Automatic</option><option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Insane</option><option>Legendary</option><option>Mythic</option><option>Godly</option></select></label>
+<label>Rarity<select id="tier"><option value="Default">Use estimate if available</option><option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Insane</option><option>Legendary</option><option>Mythic</option><option>Godly</option></select></label>
 <label class="wide">Tournament / event<input id="event" maxlength="85"></label>
 <label class="wide">Public description / pin story<textarea id="description" rows="3" maxlength="420"></textarea></label>
 <label class="wide">Source link<input type="url" id="source" maxlength="600" placeholder="https://"></label></div>
@@ -62,7 +62,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/series5.js?v=841afce3f"></script>
   <script src="/pinquest/catalog-20270101-1.js"></script>
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
-<script src="/pinquest/discover-story.js?v=audit1"></script>
+<script src="/pinquest/discover-story.js?v=profiles2"></script>
 <script>
 const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source'];
 const labels=['Name','City','Country','Year','Event','Description','Source'];
@@ -80,7 +80,7 @@ async function post(action,args){
  const data=await res.json();if(!res.ok)throw Error(data.error||'Request failed');return data;
 }
 let audit={};
-const auditFilters={all:'All',needs:'Needs review',story:'No individual story',none:'No story',shared:'Shared only',unassigned:'No manual rarity',automatic:'Automatic only',unknown:'Unknown rarity',both:'Story + rarity missing',location:'Missing country',identity:'Check name',city:'Missing city',source:'Missing source',year:'Missing year',event:'Missing event',edited:'Edited'};
+const auditFilters={all:'All',needs:'Needs review',story:'No individual story',none:'No story',shared:'Shared only',unassigned:'No manual rarity',automatic:'Estimated rarity',unknown:'Unknown rarity',both:'Story + rarity missing',location:'Missing country',identity:'Check name',city:'Missing city',source:'Missing source',year:'Missing year',event:'Missing event',edited:'Edited'};
 function pinValues(id){
  const [name,city,country]=catalog[id];
  return {name,city,country,...([26,28,30,37,39].includes(+id)?{event:"Bell Capital Cup",year:({"30":"2026–27","39":"2022"})[id]||""}:{}),...info[id]};
@@ -97,7 +97,7 @@ function auditText(id){
 }
 function displayAudit(id){
  const a=audit[id],panel=el('pinAuditPanel');panel.hidden=false;
- el('auditLine').textContent=auditText(id);
+ el('auditLine').textContent=auditText(id)+(a.reason?' — '+a.reason+' Production count unverified.':'')+([14,117].includes(+id)&&a.identity?' Compare #14 and #117 for a possible duplicate.':'');
  el('related').textContent=a.shared?'Shared text with '+a.others.map(i=>'#'+i).join(', ')+'. Add a design-specific story below.':a.none?'Add a verified story below. The year and event alone do not count.':'';
  el('original').hidden=!a.slides.length;
  el('existing').replaceChildren();
@@ -375,6 +375,7 @@ el('edit').onsubmit=async e=>{
  try{
   const r=await fetch(api,{cache:'no-store'});if(!r.ok)throw Error();
   const data=await r.json();Object.assign(catalog,data.designs);info=data.info||{};ratings=data.rarities||{};
+  window.applyPinProfiles(catalog,info);
   for(const [id,v] of Object.entries(info))if(catalog[id])catalog[id].splice(0,3,v.name,v.city,v.country);
   auditCatalog();el('add').disabled=false;render();
  }catch{el('count').textContent='';el('error').textContent='Could not load the catalog. Reload to try again.'}
