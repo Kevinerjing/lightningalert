@@ -7,7 +7,7 @@ export async function onRequestGet({env,request}){
     const user=await auth(env.PINQUEST_DB,request,env);
     status=!user?401:user.admin?200:403;
   }catch{}
-  const message={401:"Sign in with the owner account to manage users.",403:"Only the PinQuest owner can manage users.",503:"User management is temporarily unavailable."};
+  const message={401:"Sign in to PinQuest with your admin account, then open Users.",403:"Full admin access is required to manage users.",503:"User management is temporarily unavailable."};
   return new Response(status===200?page:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>PinQuest</title><main style="font:18px system-ui;margin:12vh auto;padding:1rem;max-width:32rem"><h1>PinQuest</h1><p>'+message[status]+'</p><a href="/pinquest/">Back to PinQuest</a></main>',{status,headers});
 }
 
@@ -33,7 +33,7 @@ button:disabled{opacity:.6}
 ul{list-style:none;padding:0;margin:0}
 li b{overflow-wrap:anywhere}
 li div{min-width:0}
-li button{flex-shrink:0}
+li button{flex-shrink:0}.actions{display:grid;gap:6px;flex-shrink:0}
 small{display:block;color:#646766;margin-top:3px}
 .admin small{color:#a82b1a;font-weight:700}
 #count{font-size:14px;color:#656665;margin:18px 0 0}
@@ -47,20 +47,20 @@ h2{margin-top:0;overflow-wrap:anywhere}
 <header><a class="brand" href="/pinquest/"><img src="/pinquest/logo-pq.png" width="48" alt="">PinQuest</a><a href="/pinquest/training/">Pin Lab →</a></header>
 <main>
 <div class="line"><h1>Manage users</h1><button id="reload">Refresh</button></div>
-<p>Rarity admins can set pin rarities. Only the owner can review photos and manage access.</p>
+<p>Rarity admins can set pin rarities. Full admins can also review photos and manage rarity access. Only the owner can appoint full admins.</p>
 <form role="search" id="filters">
 <input type="search" placeholder="Search usernames" aria-label="Search usernames" id="query" autocomplete="off">
-<select aria-label="Filter by role" id="role"><option value="">All roles</option><option>Owner</option><option>Rarity admin</option><option>Player</option></select>
+<select aria-label="Filter by role" id="role"><option value="">All roles</option><option>Owner</option><option>Full admin</option><option>Rarity admin</option><option>Player</option></select>
 </form>
 <div id="status" role="status"></div><p id="count" aria-live="polite"></p>
 <ul id="rows"></ul></main>
 <dialog aria-labelledby="action"><h2 id="action"></h2><p id="detail"></p><nav><button id="cancel" autofocus>Cancel</button><button id="confirm"></button></nav></dialog>
 <script>
 const byId=id=>document.getElementById(id), modal=document.querySelector("dialog");
-let users=[],busy=false,selection=null;
+let users=[],canAppoint=false,busy=false,selection=null;
 async function api(action,params={}){
  const res=await fetch("/pinquest/club/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...params})});
- if(res.status===401||res.status===403)throw Error("Sign in as the owner to continue.");
+ if(res.status===401||res.status===403)throw Error("Sign in as an admin to continue.");
  if(!res.ok)throw Error("Could not verify access. Refresh to check the latest roles.");
  return res.json();
 }
@@ -73,18 +73,24 @@ function show(){
   const row=document.createElement("li"),details=document.createElement("div"),name=document.createElement("b"),label=document.createElement("small");
   name.textContent=u.username;label.textContent=u.role;details.append(name,label);row.append(details);
   if(u.role!=="Player")row.className="admin";
-  if(u.role!=="Owner"){
-   const grant=u.role==="Player",button=document.createElement("button");
-   button.textContent=grant?"Grant rarity access":"Revoke rarity access";
+  const actions=document.createElement("div");actions.className="actions";
+  function action(full,grant){
+   const button=document.createElement("button");
+   button.textContent=full?(grant?"Make full admin":"Remove full admin"):(grant?"Grant rarity access":"Revoke rarity access");
    button.setAttribute("aria-label",button.textContent+" · "+u.username);
    button.onclick=()=>{
     if(busy)return;
-    selection={username:u.username,grant};
-    byId("action").textContent=button.textContent+(grant?" to ":" from ")+u.username+"?";
-    byId("detail").textContent=grant?"This player will be able to change rarity for any pin.":"This player will keep their account and collection.";
+    selection={username:u.username,grant,full};
+    byId("action").textContent=full?(grant?"Make "+u.username+" a full admin?":"Remove full admin access for "+u.username+"?"):button.textContent+(grant?" to ":" from ")+u.username+"?";
+    byId("detail").textContent=full?(grant?"This person can manage rarity admins, change ratings, review private submissions and publish pins. Only the owner can appoint full admins.":"They will return to their previous player or rarity admin role."):grant?"This player will be able to change rarity for any pin.":"This player will keep their account and collection.";
     byId("confirm").textContent=grant?"Grant access":"Revoke access";modal.showModal();
    };
-   row.append(button);
+   actions.append(button);
+  }
+  if(u.role!=="Owner"){
+   if(u.role!=="Full admin")action(false,u.role==="Player");
+   if(canAppoint)action(true,u.role!=="Full admin");
+   if(actions.childElementCount)row.append(actions);
   }
   rows.append(row);
  }
@@ -95,8 +101,8 @@ async function refresh(change){
  busy=true;byId("reload").disabled=true;clearList();
  const status=byId("status");status.textContent=change?"Saving…":"Loading users…";
  try{
-  if(change)await api("ratingAdmin",change);
-  users=(await api("users")).users;show();
+  if(change)await api(change.full?"fullAdmin":"ratingAdmin",{username:change.username,grant:change.grant});
+  const data=await api("users");users=data.users;canAppoint=data.canAppoint;show();
   status.textContent=change?"Updated access for "+change.username+".":"";
  }catch(e){clearList();status.textContent=e.message}
  finally{busy=false;byId("reload").disabled=false}

@@ -23,7 +23,11 @@ export async function auth(db,request,env){
   await db.prepare("INSERT OR IGNORE INTO pq_reviewer VALUES(1,?)").bind(reviewers.length===1?reviewers[0][0]:"").run();
   reviewer=(await db.prepare("SELECT uid FROM pq_reviewer WHERE slot=1").first())?.uid;
  }
- return {players:state.players,owner:u.id,admin:!!reviewer&&reviewer===u.id&&reviewers.length===1&&reviewers[0][0]===reviewer};
+ const ownerId=reviewer&&reviewers.length===1&&reviewers[0][0]===reviewer?reviewer:null;
+ await db.prepare("CREATE TABLE IF NOT EXISTS pq_full_admin(uid TEXT PRIMARY KEY)").run();
+ const isOwner=!!ownerId&&ownerId===u.id;
+ const admin=isOwner||!!(ownerId&&u.simple&&u.login&&u.id===sess.id&&await db.prepare("SELECT uid FROM pq_full_admin WHERE uid=?").bind(u.id).first());
+ return {players:state.players,owner:u.id,ownerId,isOwner,admin};
 }
 function dimensions(photo){
  const bytes=atob(photo.slice(23));let p=2;
@@ -106,25 +110,33 @@ export async function onRequestPost(context){
   const who=await auth(db,request,env);if(!who)return reply({error:"Sign in again."},401);
   const b=await body(request);if(!b)return reply({error:"Invalid request."},400);
   const sql=(s,...a)=>db.prepare(s).bind(...a);
-  if(["access","list","rarity","ratingAdmin","users"].includes(b.action)){
+  if(["access","list","rarity","ratingAdmin","fullAdmin","users"].includes(b.action)){
    await db.prepare("CREATE TABLE IF NOT EXISTS pq_rating_admin(uid TEXT PRIMARY KEY)").run();
    const self=who.players[who.owner];
    const allowed=who.admin||!!(self.simple&&self.login&&await sql("SELECT uid FROM pq_rating_admin WHERE uid=?",who.owner).first());
    if(b.action==="access")return reply({canRate:allowed,canManageUsers:who.admin});
    if(b.action==="users"){
-    if(!who.admin)return reply({error:"Owner only."},403);
+    if(!who.admin)return reply({error:"Admin only."},403);
     const {results}=await sql("SELECT uid FROM pq_rating_admin").all();
+    const full=new Set((await sql("SELECT uid FROM pq_full_admin").all()).results.map(r=>r.uid));
     const raters=new Set(results.map(row=>row.uid));
     const users=Object.values(who.players).filter(p=>p.simple&&p.login).map(p=>({
-     username:p.name,role:p.id===who.owner?"Owner":raters.has(p.id)?"Rarity admin":"Player"
+     username:p.name,role:p.id===who.ownerId?"Owner":full.has(p.id)?"Full admin":raters.has(p.id)?"Rarity admin":"Player"
     })).sort((a,b)=>a.username.localeCompare(b.username,"en",{sensitivity:"base"}));
-    return reply({users});
+    return reply({users,canAppoint:who.isOwner});
    }
-   if(b.action==="ratingAdmin"){
-    if(!who.admin)return reply({error:"Owner only."},403);
+   if(b.action==="ratingAdmin"||b.action==="fullAdmin"){
+    if(!who.admin)return reply({error:"Admin only."},403);
     const name=typeof b.username==="string"?b.username.trim().toLowerCase():"";
     const player=Object.values(who.players).find(p=>p.simple&&p.login&&p.name.toLowerCase()===name);
     if(!player||player.id===who.owner||typeof b.grant!=="boolean")return reply({error:"Choose another registered player by exact username."},400);
+    if(player.id===who.ownerId)return reply({error:"Owner access is protected."},403);
+    if(b.action==="fullAdmin"){
+     if(!who.isOwner)return reply({error:"Owner only."},403);
+     await sql(b.grant?"INSERT OR IGNORE INTO pq_full_admin(uid) VALUES(?)":"DELETE FROM pq_full_admin WHERE uid=?",player.id).run();
+     return reply({ok:true});
+    }
+    if(await sql("SELECT uid FROM pq_full_admin WHERE uid=?",player.id).first())return reply({error:"Manage full admins from Users."},403);
     await sql(b.grant?"INSERT OR IGNORE INTO pq_rating_admin(uid) VALUES(?)":"DELETE FROM pq_rating_admin WHERE uid=?",player.id).run();
     return reply({ok:true});
    }
@@ -178,8 +190,8 @@ export async function onRequestPost(context){
     r.draft=r.draft?JSON.parse(r.draft):null;
     if(!r.status||(r.status==="pending"&&Date.now()-r.created>45000))r.status="manual";
    }
-   const roles=await db.prepare("SELECT uid FROM pq_rating_admin").all();
-   return reply({results,owner:true,admins:roles.results.map(r=>who.players[r.uid]?.name).filter(Boolean)});
+   const roles=await db.prepare("SELECT uid FROM pq_rating_admin WHERE uid NOT IN (SELECT uid FROM pq_full_admin)").all();
+   return reply({results,owner:who.isOwner,admin:true,admins:roles.results.map(r=>who.players[r.uid]?.name).filter(Boolean)});
   }
   if(b.action==="draft"){
    await initDrafts(db);

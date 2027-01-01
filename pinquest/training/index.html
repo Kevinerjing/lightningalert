@@ -20,7 +20,7 @@
 <div style="display:flex;gap:14px;align-items:center"><div id="art" style="width:32%"></div><div style="flex:1"><label>Rarity<select id="tier"></select></label><button class="primary" id="setTier" disabled>Save rarity</button></div></div>
 <p id="ratingStatus" role="status"></p></details>
 <details id="roles" hidden><summary><strong>Rarity admins</strong></summary>
-<p>These players can set rarity only. Private review photos and access settings stay with the owner.</p>
+<p>These players can set rarity only. Private review photos and access settings are restricted to full admins and the owner.</p>
 <form id="assign"><input id="playerName" required maxlength="20" autocomplete="off" aria-label="Exact username" placeholder="Exact username"><button>Grant access</button></form>
 <p id="roleMessage" role="status"></p><div id="roleList"></div></details>
 <div id="queue" hidden><div class="top"><p id="reviewStatus" role="status"></p><button id="refreshReviews">Refresh queue</button></div>
@@ -42,11 +42,11 @@ async function reviewApi(action,params={}){
 }
 async function reviewList(){
  try{
-  const {results,owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
+  const {results,owner,admin=owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
   await loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
-  el("usersLink").hidden=el("queue").hidden=el("roles").hidden=!owner;
+  el("usersLink").hidden=el("queue").hidden=el("roles").hidden=!admin;
   el("roleList").replaceChildren();el("reviewRows").replaceChildren();
-  if(!owner){el("ratings").open=true;return;}
+  if(!admin){el("ratings").open=true;return;}
   for(const username of admins||[]){
     const row=document.createElement("p");
     row.append(username+" ",button("Revoke",()=>changeRole(username,false)));
