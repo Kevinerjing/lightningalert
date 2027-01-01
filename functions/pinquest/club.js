@@ -1,3 +1,4 @@
+import { basePin, approvedIds } from "./club/catalog-data.js";
 // Private family pilot. One versioned record for atomic inventory and offer updates.
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
@@ -11,13 +12,6 @@ const hash = async (key) =>
 const check = (ok, msg = "This action is unavailable.") => {
   if (!ok) throw new Error(msg);
 };
-const valid = (i) =>
-  Number.isInteger(i) && i >= 0 && i < 119 && ![6, 7, 8, 12].includes(i);
-const list = (a, n = 115) =>
-  Array.isArray(a) &&
-  a.length <= n &&
-  new Set(a).size === a.length &&
-  a.every(valid);
 const phrases = [
   "Want to trade?",
   "Yes, please!",
@@ -127,7 +121,7 @@ export async function onRequestPost({ env, request }) {
     const priorPhotos=["correctPin","undoScan","profile","erase"].includes(b.action) ? {...s.players[photoOwner]?.sharedPhotos} : {};
     let response;
     try {
-      response = await act(s, b, auth, env.PINQUEST_PILOT);
+      response = await act(s, b, auth, env.PINQUEST_PILOT, await approvedIds(db));
     } catch (e) {
       return reply(
         {
@@ -152,6 +146,7 @@ export async function onRequestPost({ env, request }) {
           { error: "Another change arrived. Refresh before retrying." },
           409,
         );
+      if(b.action==="erase"&&photoOwner){try{await db.prepare("DELETE FROM pq_catalog_reviews WHERE owner=?").bind(photoOwner).run()}catch{}}
       // Deleting blobs is best effort; the committed album map is the authoritative access check.
       for(const [pin,token] of Object.entries(priorPhotos)){
         if(s.players[photoOwner]?.sharedPhotos?.[pin]!==token){
@@ -175,7 +170,9 @@ export async function onRequestPost({ env, request }) {
     return reply({ error: "Connection failed. Refresh your album." }, 500);
   }
 }
-async function act(s, b, auth, pilot) {
+async function act(s, b, auth, pilot, approved) {
+  const valid=i=>basePin(i)||approved.has(i);
+  const list=(a,n=500)=>Array.isArray(a)&&a.length<=n&&new Set(a).size===a.length&&a.every(valid);
   const a = b.action,
     P = s.players,
     t = now();
@@ -327,7 +324,7 @@ async function act(s, b, auth, pilot) {
     const pool = Object.values(P).filter((p) => p.share);
     const owners = {};
     if (pool.length >= 10)
-      for (let i = 0; i < 119; i++) {
+      for (const i of [...Array.from({length:119},(_,i)=>i).filter(basePin),...approved]) {
         const n = pool.filter((p) => p.bag[i] > 0).length;
         if (n >= 5 && pool.length - n >= 5) owners[i] = n;
       }
@@ -606,13 +603,13 @@ async function act(s, b, auth, pilot) {
       check(d && ["counter","confirm","cancel"].includes(b.step) && d.offers[0].id===b.offer,
         "Practice changed. Refresh first.");
     }
-    const result=trade(d,b,id,d.players,p=>p && isFriend(P[p.id]),t,b.step);
+    const result=trade(d,b,id,d.players,p=>p && isFriend(P[p.id]),t,b.step,list);
     d.offers=d.offers.slice(0,1);
     return result;
   }
-  return trade(s,b,id,P,isFriend,t,a);
+  return trade(s,b,id,P,isFriend,t,a,list);
 }
-function trade(s,b,id,P,isFriend,t,a){
+function trade(s,b,id,P,isFriend,t,a,list){
   const u=P[id], v=Object.hasOwn(P,b.peer)?P[b.peer]:undefined;
   const o = s.offers.find((x) => x.id === b.offer);
   if (a !== "offer")

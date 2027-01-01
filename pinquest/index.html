@@ -589,7 +589,11 @@
       state.version = 2;
     }
     for (const [i, v] of Object.entries(catalog)) teams[i] = v.slice(0, 3);
-    const pins = () => teams.concat(user().extra || []),
+    const pins = () => {
+        const all=teams.concat(user().extra||[]);
+        for(const [id,v] of Object.entries(catalog))if(+id>=10000)all[id]=v.slice(0,3);
+        return all;
+      },
       user = () => state.people[state.me],
       count = (i, u = user()) => u.bag[i]?.n || 0,
       ids = () =>
@@ -1000,6 +1004,54 @@
         if(!on){++ranking;pendingPin?.(null);cancelAuto();}
       }
     }
+    function reviewPermission(){
+      try{return localStorage.getItem("pq-review-"+user().account)}catch{return null}
+    }
+    function setReviewPermission(on){
+      try{localStorage.setItem("pq-review-"+user().account,on?"on":"off")}catch{}
+      if($("#reviewOpt"))$("#reviewOpt").checked=on;
+    }
+    async function reviewApi(action,params={}){
+      const r=await fetch("./club/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...params})});
+      const data=await r.json();if(!r.ok)throw Error(data.error||"Review unavailable.");return data;
+    }
+    function reviewPanel(panel,canvas,ticket){
+      const btn=document.createElement("button"),note=document.createElement("small");
+      btn.type="button";btn.className="full";btn.textContent="Send pin for review";panel.append(btn,note);
+      const owner=user().account;
+      const send=async()=>{
+        if(!linked()||user().account!==owner||!panel.isConnected||ticket!==ranking)return;
+        btn.disabled=true;note.textContent="Sending securely…";
+        try{
+          const c=document.createElement("canvas"),scale=Math.min(1,768/Math.max(canvas.width,canvas.height));
+          c.width=Math.round(canvas.width*scale);c.height=Math.round(canvas.height*scale);
+          c.getContext("2d").drawImage(canvas,0,0,c.width,c.height);
+          await reviewApi("submit",{consent:true,photo:c.toDataURL("image/jpeg",.90)});
+          if(panel.isConnected&&ticket===ranking){btn.hidden=true;note.textContent="Sent for private review. Check the catalog later.";}
+        }catch(e){btn.disabled=false;note.textContent=e.message+" Tap to retry.";}
+      };
+      btn.onclick=()=>{if(confirm("Share only this pin photo with the private reviewer? Keep people and personal details out."))send()};
+      let pref=reviewPermission();
+      if(pref===null){
+        const yes=confirm("Allow automatic private review of unrecognized pin photos? Only the cropped pin photo is shared; pending photos expire after 30 days. You can turn this off in Scan settings or remove submissions.");
+        setReviewPermission(yes);pref=yes?"on":"off";
+      }
+      if(pref==="on")send();
+    }
+    async function myReviews(){
+      modal.replaceChildren();
+      const heading=document.createElement("h2");heading.textContent="My pending pin reviews";modal.append(heading);
+      const close=document.createElement("button");close.textContent="Close";close.onclick=()=>modal.close();modal.append(close);
+      if(!modal.open)modal.showModal();
+      try{
+        const {results}=await reviewApi("mine");
+        if(!results.length)modal.append("Nothing pending.");
+        for(const r of results){
+          const box=document.createElement("div");box.className="box";box.textContent=new Date(r.created).toLocaleDateString()+" · Pending ";
+          const btn=document.createElement("button");btn.textContent="Remove";btn.onclick=async()=>{if(confirm("Remove this pending photo?")){await reviewApi("remove",{id:r.id});box.remove();}};box.append(btn);modal.append(box);
+        }
+      }catch(e){modal.append(e.message)}
+    }
     function scan(i) {
       autoVisionPhoto=undefined;cameraPhoto=false;
       if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
@@ -1016,7 +1068,9 @@
  <label><input id=fast type=checkbox ${scanPreference("auto")?"checked":""} onchange="setScanPreference('auto',this.checked);cancelAuto()"> Auto-unlock new pins</label>
  <p>AI compares your pin photo with catalog designs using OpenAI. Keep faces and personal details out. Turn AI off for local recognition only.</p>
  <p>Camera photos with a confident AI match auto-unlock new pins. Local-only scans, library photos, saved photos and extra copies require confirmation. You can cancel or undo an automatic unlock.</p>
- <p>Original collection photos stay on this device unless you choose to share a small pin photo. Unmatched local scans and “No match” reports may share a small thumbnail for private admin review and training. Unreviewed images expire after 30 days.</p>
+ <label><input id=reviewOpt type=checkbox ${reviewPermission()==="on"?"checked":""} onchange="if(this.checked&&!confirm('Allow cropped unknown pin photos to be sent privately for review?'))this.checked=false;setReviewPermission(this.checked)"> Auto-submit unknown pins for review</label>
+ <p>With your permission, unmatched photos are sent privately for review. Keep people and personal details out. Pending photos expire after 30 days. Only an approved isolated pin design becomes public.</p>
+ <button class=full onclick="myReviews()">My pending reviews</button>
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
  <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p></details></div>
@@ -1310,29 +1364,12 @@
     function noMatch(panel,canvas,ids,finalCheck=false){
       const btn=document.createElement("button");
       btn.type="button";btn.className="full";btn.textContent="No match";
-      const note=document.createElement("small");note.textContent="Send this thumbnail and suggestions for review.";
+      const note=document.createElement("small");note.textContent="Report the pin for review."
       panel.append(btn,note);
       btn.onclick=async()=>{
         const reviewTicket=++ranking;cancelAuto();
         $("#design").value="";delete $("#design").dataset.auto;updateMatch();
-        panel.replaceChildren(btn,note);btn.disabled=true;note.textContent="Sending…";
-        try{
-          const thumb=document.createElement('canvas');thumb.width=thumb.height=192;
-        const g=thumb.getContext('2d'),side=Math.min(canvas.width,canvas.height)*0.94;
-        g.drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,192,192);
-        const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
-        
-          const r=await fetch("/pinquest/club/samples?action=reject&guesses="+ids.join(","),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:rgb});
-          const result=await r.json();
-          if(!r.ok||!result.ok)throw Error();
-          const id=result.suggestion;
-          if(Number.isInteger(id)&&catalog[id]&&btn.parentNode===panel&&reviewTicket===ranking){
-            if($("#design").value||$("#lookup").value||$("#manualScan").open){note.textContent="Use manual search.";return}
-            panel.innerHTML='<small>Possible match from Pin Lab · tap to confirm</small><button type="button" class="card" onclick="choose('+id+')">'+badge(id)+'<span>'+titleOf(id)+'</span></button>';
-            return;
-          }
-          if(btn.parentNode===panel&&reviewTicket===ranking){panel.replaceChildren("Sent for review.");if(!finalCheck)secondLook(panel,canvas,ids,reviewTicket)}
-        }catch{btn.disabled=false;note.textContent="Not sent. Tap No match to retry."}
+        panel.textContent="No match.";reviewPanel(panel,canvas,reviewTicket);if(!finalCheck)secondLook(panel,canvas,ids,reviewTicket);return;
       };
     }
     let pinWorker, pendingPin, retryPinAt=0;
@@ -1394,10 +1431,15 @@
           const result=await response.json();
           if(!current())return false;
           if(!response.ok)throw Error(result.error||"AI unavailable.");
+          if(result.match!==null&&!catalog[result.match]){
+            await refreshCatalog(true);if(!current())return false;
+            if(catalog[result.match])design.innerHTML='<option value="">Select the matching pin…</option>'+options(ids())+'<option value=new>New design on this device</option>';
+          }
           if(result.match!==null && (!Number.isInteger(result.match)||!catalog[result.match]))throw Error("Invalid AI response.");
           if(result.match===null){
             design.value="";delete design.dataset.auto;updateMatch();
             panel.textContent="No confident catalog match. Try a clearer photo or search manually.";
+            reviewPanel(panel,canvas,currentTicket);
           }else{
             design.value=String(result.match);design.dataset.auto="1";updateMatch();
             const id=result.match;
@@ -1463,24 +1505,9 @@
       }
       if(best.score>-.60){
         panel.textContent="No clear match. Center one pin on a plain background and try again.";
-        const postMiss=(action,body)=>fetch('/pinquest/club/samples?action='+action,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
-        postMiss('miss').catch(()=>{});
-        if(!clearFrame(canvas))return;
-        const thumb=document.createElement('canvas');thumb.width=thumb.height=192;
-        const g=thumb.getContext('2d'),side=Math.min(canvas.width,canvas.height)*0.94;
-        g.drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,192,192);
-        const rgb=Uint8Array.from(g.getImageData(0,0,192,192).data.filter((_,i)=>i%4!==3));
-        try{
-          const r=await postMiss('unmatched',rgb);
-          const id=r.ok?(await r.json()).suggestion:null;
-          if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
-          if(Number.isInteger(id)&&pins()[id]){
-            panel.innerHTML='<small>Possible match from Pin Lab · tap to confirm</small><button class=card onclick="choose('+id+')">'+badge(id)+'<span>'+esc(pins()[id][0])+'</span></button>';noMatch(panel,canvas,[id]);
-            return;
-          }
-          if(ticket===ranking&&panel.isConnected)panel.append(r.ok?' Thumbnail shared.':' Thumbnail could not be shared.');
-        }catch{if(ticket===ranking&&panel.isConnected)panel.append(' Thumbnail could not be shared.')}
-        if(ticket===ranking&&panel.isConnected)secondLook(panel,canvas,[],ticket);
+        fetch('/pinquest/club/samples?action=miss',{method:'POST',headers:{'Content-Type':'application/octet-stream'}}).catch(()=>{});
+        reviewPanel(panel,canvas,ticket);
+        if(clearFrame(canvas))secondLook(panel,canvas,[],ticket);
         return;
       }
       if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent){
@@ -1699,7 +1726,7 @@
         if (!n || !a) return notify("Enter a name and region");
         if (pins().some((p) => p[0].toLowerCase() === n.toLowerCase()))
           return notify("Choose the existing design or add an edition name.");
-        i = pins().length;
+        i = teams.length+(user().extra||[]).length;
         (user().extra ??= []).push([
           n,
           /^canada$/i.test(a) ? c : "",
@@ -1783,6 +1810,23 @@
     const known = (i) => Object.hasOwn(catalog, i);
     const remoteIds = () => Object.keys(catalog).map(Number);
     const titleOf = (i) => esc(catalog[i][0]);
+    let lastCatalogLoad=0, catalogLoading=null;
+    async function refreshCatalog(force=false){
+      if(!force&&Date.now()-lastCatalogLoad<15000)return;
+      if(catalogLoading)return catalogLoading;
+      catalogLoading=(async()=>{
+        const r=await fetch("./club/catalog",{cache:"no-store"});
+        if(!r.ok)throw Error("Catalog update unavailable.");
+        const data=await r.json();let changed=false;
+        for(const [id,v] of Object.entries(data.designs||{})){
+          if(!/^1\d{4}$/.test(id)||!Array.isArray(v)||v.length!==7)continue;
+          if(!catalog[id]){catalog[id]=v;changed=true;}
+        }
+        if(changed)bank=null;
+        lastCatalogLoad=Date.now();
+      })().finally(()=>catalogLoading=null);
+      return catalogLoading;
+    }
     function welcome(title, message) {
       main.innerHTML = `<h1>${title}</h1><p>${message}</p>
         <button class="cta full" onclick="family()">Sign up</button>
@@ -1827,6 +1871,7 @@
         throw Error("Online service unavailable.");
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "Please retry.");
+      if(action==="view")await refreshCatalog().catch(()=>{});
       return data;
     }
     async function run(task) {
@@ -2357,7 +2402,7 @@
         .transaction("albums")
         .objectStore("albums")
         .get("current");
-      load.onsuccess = () => {
+      load.onsuccess = async () => {
         if (load.result) state = load.result;
         if (
           teams.length !== 119 ||
@@ -2383,6 +2428,7 @@
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
         }
         if(!linked()) guest();
+        await refreshCatalog(true).catch(()=>{});
         go(pendingInvite?3:0);
         if (linked()) sync(pendingInvite?3:0);
       };

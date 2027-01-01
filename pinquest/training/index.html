@@ -1,10 +1,11 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Pin Lab · Pin Quest</title>
 <style>
 body{font:16px/1.45 system-ui;color:#142e44;max-width:650px;margin:auto;padding:22px}a,small{color:#006f66;font-weight:bold}h1{font-size:38px;letter-spacing:-2px;margin:14px 0}h2{font-size:21px;margin:24px 0 10px}button,input{font:inherit}button,input[type=search]{padding:13px;border-radius:14px;border:1px solid #bccfcf;background:white;color:inherit}button{font-weight:650;cursor:pointer}button:disabled{opacity:.5}.green,[aria-pressed=true]{background:#006c62;color:white}#grid,#photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:300px;overflow:auto}#grid button,#photos button{font-size:13px;padding:7px;border:0}img,canvas{display:block;width:100%;height:82px;object-fit:contain;margin:auto}input[type=search],#send{width:100%;margin:10px 0}label{display:block;margin:16px 0}details{padding:14px;background:#eef6f5;border-radius:15px}summary{font-weight:bold}#status{font-weight:bold;color:#006c62}article{border-top:1px solid #ddd;padding:10px 0}article button{font-size:13px;padding:8px;margin:4px}fieldset{padding:0;border:0;min-width:0}section{position:sticky;bottom:0;background:white;padding:5px 0}
-.matches{max-height:220px;overflow:auto}.matches button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;margin:0;border:0;border-bottom:1px solid #ddd;border-radius:0;font-size:15px}.matches img{width:48px;height:44px;margin:0}article details{padding:6px;font-size:13px}article input{box-sizing:border-box}</style>
+.matches{max-height:220px;overflow:auto}.matches button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;margin:0;border:0;border-bottom:1px solid #ddd;border-radius:0;font-size:15px}.matches img{width:48px;height:44px;margin:0}article details{padding:6px;font-size:13px}article input{box-sizing:border-box}.reviewCanvas{width:100%;height:auto;max-height:none;object-fit:contain;touch-action:none;background:#eee;cursor:crosshair}.reviewResult{height:auto;max-height:300px}.reviewForm input{box-sizing:border-box;width:100%;padding:10px}.reviewForm label{margin:8px 0}.reviewForm input[type=checkbox]{width:auto}</style>
 <a href="../">← Pin Quest</a><h1>Pin Lab</h1><small>TRAINING PHOTOS</small>
 <p>Help Scan recognize your pins. Your collection stays the same.</p>
 <div id=login>Checking sign-in…</div>
+<div hidden id=reviewBox><h2>New design reviews</h2><p>Open a pending photo, trace only the pin, then publish the isolated design. Reject duplicates, blurred photos or photos containing personal details.</p><button id=refreshReviews>Refresh queue</button><p id=reviewStatus role=status></p><div id=reviewRows></div></div>
 <fieldset hidden id=form>
 <h2>1 · Pick a pin</h2><details open id=picker><summary id=name>Choose the matching design</summary>
 <input type=search placeholder="Try Hong Kong or Blazers" id=search><div id=grid></div></details>
@@ -15,7 +16,7 @@ body{font:16px/1.45 system-ui;color:#142e44;max-width:650px;margin:auto;padding:
 <small>Only resized pixels are sent. Pending photos expire after 30 days. You can remove submissions below.</small>
 <section><button disabled class=green id=send>Save samples</button><div id=status role=status></div></section>
 <h2>Unmatched scans & samples <span id=misses></span></h2><div id=history></div></fieldset>
-<script src="../catalog.js"></script><script src="../series2.js"></script><script src="../series3.js"></script><script src="../perth.js"></script>
+<script src="../catalog.js"></script><script src="../series2.js"></script><script src="../series3.js"></script><script src="../perth.js"></script><script src="../catalog-detail.js?v=silver-seven-3"></script>
 <script>
 const el=id=>document.getElementById(id),say=t=>el('status').textContent=t;
 let pin=null,queue=[],account,busy=false;
@@ -104,5 +105,62 @@ el('send').onclick=async()=>{
  say(n+' saved.')}catch(e){say(n+' sent. '+e.message)}
  finally{busy=false;el('form').disabled=false;draw();list().catch(e=>say(e.message))}
 };
+const reviewSay=t=>el("reviewStatus").textContent=t;
+async function reviewApi(action,params={}){
+ const r=await fetch("../club/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...params})});
+ const j=await r.json();if(!r.ok)throw Error(j.error||"Review unavailable.");return j;
+}
+async function loadApproved(){
+ const r=await fetch("../club/catalog",{cache:"no-store"});if(r.ok)Object.assign(catalog,(await r.json()).designs||{});
+}
+async function reviewList(){
+ try{
+  const {results}=await reviewApi("list");el("reviewBox").hidden=false;
+  el("reviewRows").replaceChildren();reviewSay(results.length+" pending");
+  for(const row of results){
+   const section=document.createElement("article"),date=document.createElement("small");
+   date.textContent=new Date(row.created).toLocaleString()+" · New design candidate";
+   const open=button("Review photo",async()=>{open.disabled=true;try{await openReview(section,row)}catch(e){reviewSay(e.message);open.disabled=false}});
+   const remove=button("Reject / delete",async()=>{if(confirm("Delete this pending photo?")){try{await reviewApi("remove",{id:row.id});await reviewList()}catch(e){reviewSay(e.message)}}});
+   section.append(date,open,remove);el("reviewRows").append(section);
+  }
+ }catch(e){if(!el("reviewBox").hidden)reviewSay(e.message);}
+}
+async function openReview(section,row){
+ const {photo}=await reviewApi("preview",{id:row.id});const im=new Image();im.src=photo;await im.decode();
+ const form=document.createElement("div");form.className="reviewForm";
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.className="reviewCanvas";canvas.width=im.width;canvas.height=im.height;
+ const pts=[];let prepared=null;
+ const preview=document.createElement("img");preview.className="reviewResult";preview.hidden=true;
+ const message=document.createElement("p");message.textContent="Tap points clockwise around the pin outline. Add at least 3 points; use more for curved edges.";
+ function drawOutline(){ctx.drawImage(im,0,0);if(!pts.length)return;ctx.fillStyle="rgba(255,255,255,.15)";ctx.strokeStyle="#00dd8e";ctx.lineWidth=3;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle="#00dd8e";ctx.fill()}}
+ const publish=button("Publish new design",async()=>{
+  if(!prepared||!privateCheck.checked||!name.value.trim()||!country.value.trim()){message.textContent="Trace and preview the pin, enter name/country and confirm privacy.";return;}
+  if(!confirm("Publish this isolated pin design to the shared catalog?"))return;
+  publish.disabled=true;try{const r=await reviewApi("approve",{id:row.id,name:name.value.trim(),city:city.value.trim(),country:country.value.trim(),photo:prepared.photo,points:prepared.points,confirmIsolated:true});
+   reviewSay("Published #"+r.id);await loadApproved();grid();await reviewList();
+  }catch(e){message.textContent=e.message;publish.disabled=false;}
+ });
+ publish.disabled=true;
+ function invalidate(){prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
+ canvas.addEventListener("pointerdown",e=>{if(pts.length>=150)return;const r=canvas.getBoundingClientRect();pts.push([Math.max(0,Math.min(im.width,Math.round((e.clientX-r.left)*im.width/r.width))),Math.max(0,Math.min(im.height,Math.round((e.clientY-r.top)*im.height/r.height)))]);invalidate()});
+ const undo=button("Undo point",()=>{pts.pop();invalidate()}),reset=button("Reset outline",()=>{pts.length=0;invalidate()});
+ const make=button("Preview isolated pin",()=>{
+  if(pts.length<3){message.textContent="Add at least three outline points.";return;}
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+  if(w<32||h<32){message.textContent="Outline is too small.";return;}
+  const c=document.createElement("canvas"),g=c.getContext("2d");c.width=w;c.height=h;g.fillStyle="#fff";g.fillRect(0,0,w,h);
+  g.save();g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a-x,b-y):g.moveTo(a-x,b-y));g.closePath();g.clip();g.drawImage(im,-x,-y);g.restore();
+  prepared={photo:c.toDataURL("image/jpeg",.92),points:pts.map(([a,b])=>(a-x)+","+(b-y)).join(" ")};
+  preview.src=prepared.photo;preview.hidden=false;privateCheck.checked=false;publish.disabled=true;message.textContent="Check the isolated preview. No face, name, address or other private detail may remain.";
+ });
+ function field(label,max,value=""){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.maxLength=max;i.value=value;l.append(i);form.append(l);return i}
+ const name=field("Team and design / edition",90),city=field("City (optional)",60),country=field("Country or region",60,"Canada");
+ const privacy=document.createElement("label"),privateCheck=document.createElement("input");privateCheck.type="checkbox";privateCheck.onchange=()=>publish.disabled=!privateCheck.checked||!prepared;
+ privacy.append(privateCheck," I checked the preview: only the pin, no personal details; this is a new distinct design.");
+ section.append(message,canvas,undo,reset,make,preview,form,privacy,publish);drawOutline();
+}
+el("refreshReviews").onclick=reviewList;
+loadApproved().catch(()=>{}).finally(grid);reviewList();
 grid();list().catch(e=>el('login').textContent=e.message);
 </script></html>

@@ -1,3 +1,4 @@
+import {basePin,approvedIds} from "./catalog-data.js";
 // Incremental 1-NN classifier. Keep descriptors and comparisons private.
 function describe(bytes){
  const rgb=new Uint8Array(bytes), v=[];
@@ -59,8 +60,9 @@ export async function onRequestPost({request:r,env}){
  await sql("INSERT INTO pq_misses VALUES(?,1) ON CONFLICT(day) DO UPDATE SET n=n+1",Math.floor(now/86400000)).run();
  return reply({ok:true});
  }}
+ const ids=await approvedIds(db),valid=i=>basePin(i)||ids.has(i);
  const rejected=action==="reject", guesses=q.get("guesses")||"";
- if(rejected&&(!/^\d{1,3}(,\d{1,3})?$/.test(guesses)||guesses.split(",").some(v=>+v>=119||[6,7,8,12].includes(+v))))return reply({},400);
+ if(rejected&&(!/^\d{1,5}(,\d{1,5})?$/.test(guesses)||guesses.split(",").some(v=>!valid(+v))))return reply({},400);
  if(!admin&&!rejected&&action!=="unmatched"&&action!=="remove")return reply({error:"Admin only"},403);
  if(action==="list"){
  const {results}=await sql("SELECT key,pin,approved,CASE WHEN key LIKE 'reject:%' THEN substr(key,8,instr(substr(key,8),':')-1) END AS rejected FROM pq_samples WHERE owner=? OR ?=1 ORDER BY approved,created DESC LIMIT 100",owner,+admin).all();
@@ -78,7 +80,7 @@ export async function onRequestPost({request:r,env}){
  }
  const unmatched=rejected||action==="unmatched";
  const pin=unmatched?-1:Number(q.get("pin"));
- if(!unmatched&&(!q.get("pin")||!Number.isInteger(pin)||pin<0||pin>=119||[6,7,8,12].includes(pin)))return reply({},400);
+ if(!unmatched&&(!q.get("pin")||!valid(pin)))return reply({},400);
  if(action==="label"){
  const row=await sql("SELECT rgb FROM pq_samples WHERE key=?",key).first();
  if(!row)return reply({},404);

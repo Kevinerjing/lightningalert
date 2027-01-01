@@ -1,3 +1,4 @@
+import { approvedCatalog } from "./catalog-data.js";
 // PinQuest paid vision verification. No account or scan data is stored here.
 const MODEL = "gpt-6-luna";
 // Fail closed instead of silently truncating a future oversized catalog.
@@ -46,7 +47,7 @@ export function parseCatalog(sources) {
   for(const [id,photo] of Object.entries(JSON.parse(detail))) if(out[id]) out[id].splice(3,4,...photo);
   return out;
 }
-async function catalog(env, url) {
+export async function staticCatalog(env, url) {
   const sources=await Promise.all(FILES.map(async f=>{
     const r=await env.ASSETS.fetch(new URL("/pinquest/"+f,url));
     if(!r.ok) throw Error("Catalog unavailable");
@@ -124,7 +125,7 @@ export async function onRequestPost({env,request}) {
     const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength}
     let b;try{b=JSON.parse(new TextDecoder().decode(bytes))}catch{return reply({error:"Invalid request."},400)}
     if(!b||!photoOK(b.photo))return reply({error:"Invalid photo."},400);
-    const refs=await catalog(env,request.url);
+    const refs=Object.assign(await staticCatalog(env,request.url),await approvedCatalog(env.PINQUEST_DB));
     const ids=Object.keys(refs).map(Number).sort((a,b)=>a-b);
     if(!ids.length||ids.length>MAX_CATALOG||ids.some(i=>!validId(i)||!refs[i]?.[6]))
       return reply({error:"Catalog unavailable. Try again later."},503);

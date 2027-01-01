@@ -17,7 +17,7 @@ const token=crypto.randomUUID();
 const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
 db.prepare("INSERT INTO pinquest_pilot VALUES(1,?)").run(JSON.stringify({players:{test:{id:"test"}},sessions:{[hash]:{id:"test",until:Date.now()+3600000}}}));
 const env={OPENAI_API_KEY:"fake-test-secret",PINQUEST_DB:{prepare(sql){
-  const st=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},run(){return {meta:st.run(...args)}},first(){return st.get(...args)}};
+  const st=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},run(){return {meta:st.run(...args)}},first(){return st.get(...args)},all(){return {results:st.all(...args)}}};
 }},ASSETS:{fetch(url){return new Response(sources[url.pathname.split("/").at(-1)])}}};
 const origFetch=globalThis.fetch,origNow=Date.now;
 const fixed=Date.now();Date.now=()=>fixed;

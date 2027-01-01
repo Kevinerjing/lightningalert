@@ -7,7 +7,7 @@ import { onRequestPost as photos, stripPhotoMetadata } from "../../functions/pin
 import { parseCatalog,photoOK } from "../../functions/pinquest/club/vision.js";
 const db=new DatabaseSync(":memory:");
 const env={PINQUEST_DB:{prepare(sql){const st=db.prepare(sql);let a=[];return {
- bind(...args){a=args;return this},run(){return {meta:st.run(...a)}},first(){return st.get(...a)}
+ bind(...args){a=args;return this},run(){return {meta:st.run(...a)}},first(){return st.get(...a)},all(){return {results:st.all(...a)}}
 }}}};
 const files=["catalog.js","series2.js","series3.js","perth.js","catalog-detail.js"];
 const refs=parseCatalog(files.map(f=>readFileSync(new URL("../"+f,import.meta.url),"utf8")));

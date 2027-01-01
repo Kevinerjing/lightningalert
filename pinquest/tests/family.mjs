@@ -17,8 +17,9 @@ const env = {
           return { meta: st.run(...args) };
         },
         first() {
-          return st.get();
+          return st.get(...args);
         },
+        all(){return {results:st.all(...args)}},
       };
     },
   },
@@ -238,3 +239,4 @@ assert.equal((await newcomer("view")).bag[31],1);
 await newcomer("undoScan",{file:"200-1"});
 assert.deepEqual((await newcomer("view")).bag,{});
 console.log("Automatic first copy, duplicate prevention and undo passed");
+

@@ -1,6 +1,6 @@
 // Optional per-pin sharing. Original collection photos remain on the collector's device.
 import { photoOK } from "./vision.js";
-const valid=i=>Number.isInteger(i)&&i>=0&&i<119&&![6,7,8,12].includes(i);
+import {basePin,approvedIds} from "./catalog-data.js";
 const MAX_BODY=100000, MAX_PHOTO=90000;
 const reply=(data,status=200)=>Response.json(data,{status,headers:{
   "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"
@@ -64,6 +64,7 @@ export async function onRequestPost({env,request}){
     if(!user||session.until<=Date.now())return reply({error:"Sign in again."},401);
     if(!user.simple)return reply({error:"Photo sharing is not available for this album."},403);
     const b=await readBody(request);
+    const ids=await approvedIds(db);const valid=i=>basePin(i)||ids.has(i);
     if(!b||!valid(b.pin)||!["get","put","delete"].includes(b.action))return reply({error:"Invalid photo request."},400);
     if(b.action==="get"){
       // The live album is the ACL. A stale photo row cannot bypass listing, ownership or blocking.
