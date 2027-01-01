@@ -15,13 +15,17 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182535;background:#f6f7f9;font:15px system-ui}header,nav,.row,.hero,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:14px max(4%,(100vw - 1150px)/2);border-bottom:1px solid #ddd;background:white}a{color:#9e311b;font-weight:650;text-underline-offset:3px;overflow-wrap:anywhere}header a{text-decoration:none}.brand{display:flex;align-items:center;font-size:20px;color:#17273a;gap:8px}main{max-width:1180px;padding:20px 16px;margin:auto}h1{margin:0 0 12px;font-size:30px}h2{margin:4px 0 8px;font-size:21px;overflow-wrap:anywhere}small,p,#count{color:#526177;font-size:14px;line-height:1.45}p{margin:7px 0}.layout{display:grid;grid-template-columns:minmax(290px,2fr) minmax(0,3fr);gap:20px;align-items:start}aside,form{padding:20px;background:white;border:1px solid #dde2e9;border-radius:18px}input,select,textarea,button{font:inherit;border-radius:10px;color:inherit;border:1px solid #c5cfda;background:white;padding:11px;max-width:100%;min-height:44px}input,textarea,select{width:100%;margin:5px 0 10px;font-size:16px}button{cursor:pointer;font-weight:650}button:disabled{opacity:.55;cursor:default}button:hover:enabled{background:#fbeee9}button.primary,button.primary:hover:enabled{background:#b8381b;color:white;border-color:#b8381b}.filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{font-size:13px;padding:7px 10px;min-height:36px;border-radius:20px}.filters [aria-pressed=true]{background:#182535;color:white}#list{overflow-y:auto;max-height:65vh}.item{display:flex;text-align:left;width:100%;gap:14px;align-items:center;padding:10px;border:1px solid transparent;border-bottom-color:#eef1f4;overflow-wrap:anywhere}.item[aria-current=true]{background:#fff5ef;border-color:#eea58d}.item small{display:block;font-weight:400}.item img{width:64px;height:62px;object-fit:contain;flex:none}.hero img{width:118px;height:112px;object-fit:contain}.hero div{flex:1;min-width:130px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}label{display:block;font-weight:600;font-size:14px}label input,textarea,select{font-weight:400}.wide{grid-column:1/-1}details{padding:14px;background:#eef5fb;border-radius:14px;margin:14px 0}summary{font-weight:700;cursor:pointer;color:#164877}.actions{position:sticky;bottom:0;background:white;border-top:1px solid #ddd;padding:12px 0}.actions span{flex:1;font-size:14px}#draft label{display:flex;gap:9px;align-items:flex-start;padding:8px 0;overflow-wrap:anywhere}input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;flex:none}#draft a{display:block;padding:5px 0}#msg{color:#08644d}#msg.error,#error{color:#a32a17}button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid #5299d8} [hidden]{display:none!important}
 @media(max-width:740px){.layout{display:block}#list{max-height:245px}form{margin-top:14px}header{padding:12px 16px}aside,form{padding:14px}.hero img{width:96px;height:94px}main{padding:16px 10px}.grid{gap:0 8px}.actions{padding-bottom:max(12px,env(safe-area-inset-bottom))}.actions span{flex-basis:100%}}
-</style>
+#pinAuditPanel{margin:12px 0;padding:12px 14px;background:#f1f5fa;border-radius:10px}#pinAuditPanel details{margin:0;padding:6px 0;background:transparent}#related:empty{display:none}.flag{font-size:12px;font-weight:600;color:#954620;margin-top:4px}.flag.done{color:#16644c}.filters{gap:5px}.filters button{padding:5px 9px;min-height:33px}.filters button[aria-pressed=true]:hover{background:#182535}#extra{margin:8px 0;background:#f6f7f9;padding:10px}#extra .filters{margin-top:8px}</style>
 <header><a class="brand" href="/pinquest/"><img alt="" src="/pinquest/logo-pq.png" width="38">PinQuest</a><nav><b>Pins</b><a href="./users">Users</a><a href="../training/">Pin Lab</a></nav></header>
 <main><div class="row" style="justify-content:space-between;margin-bottom:12px"><h1>Manage pins</h1><button class="primary" id="add" disabled>＋ Add pin</button></div><p id="error" role="alert"></p><div class="layout"><aside>
 <input type="search" id="search" placeholder="Search by ID, name, city or event" aria-label="Search pins">
-<div class="filters"><button data-mode="all" aria-pressed="true">All</button><button data-mode="location">Missing location</button><button data-mode="edited">Edited</button></div>
+<div class="filters"><button data-mode="all"></button><button data-mode="needs"></button><button data-mode="story"></button><button data-mode="unassigned"></button><button data-mode="both"></button></div>
+<details id="extra"><summary>More filters</summary><div class="filters"><button data-mode="none"></button><button data-mode="shared"></button><button data-mode="automatic"></button><button data-mode="unknown"></button><button data-mode="location"></button><button data-mode="identity"></button><button data-mode="city"></button><button data-mode="year"></button><button data-mode="event"></button><button data-mode="source"></button><button data-mode="edited"></button></div>
+<p>Needs review includes missing countries, flagged names, missing or shared stories, and rarity without a manual rating. City, source, year and event are separate checks.</p>
+<p>Story + rarity missing means no individual story and no manual rating. Counts follow your search.</p></details>
 <p id="count" role="status">Loading pins…</p><div id="list"></div></aside>
 <form id="edit" hidden><div class="hero"><img id="photo" alt=""><div><small id="number"></small><h2 id="title"></h2><small id="place"></small></div></div>
+<section id="pinAuditPanel" hidden><strong id="auditLine"></strong><p id="related"></p><details id="original"><summary>Read existing story</summary><div id="existing"></div></details></section>
 <section id="upload" hidden>
 <label>Upload image<input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
 <div id="tools" hidden>
@@ -44,7 +48,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <label>Season or year<input id="year" maxlength="15" placeholder="2026–27"></label>
 <label>Rarity<select id="tier"><option value="Default">Automatic</option><option>Common</option><option>Uncommon</option><option>Rare</option><option>Epic</option><option>Insane</option><option>Legendary</option><option>Mythic</option><option>Godly</option></select></label>
 <label class="wide">Tournament / event<input id="event" maxlength="85"></label>
-<label class="wide">Public description<textarea id="description" rows="3" maxlength="420"></textarea></label>
+<label class="wide">Public description / pin story<textarea id="description" rows="3" maxlength="420"></textarea></label>
 <label class="wide">Source link<input type="url" id="source" maxlength="600" placeholder="https://"></label></div>
 <p>Saved changes are public. The design ID, photo and collections stay the same.</p>
 <div class="actions"><span role="status" id="msg"></span><button type="button" id="reset">Discard</button><button class="primary" id="save">Save changes</button></div>
@@ -58,6 +62,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/series5.js?v=841afce3f"></script>
   <script src="/pinquest/catalog-20270101-1.js"></script>
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
+<script src="/pinquest/discover-story.js?v=audit1"></script>
 <script>
 const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source'];
 const labels=['Name','City','Country','Year','Event','Description','Source'];
@@ -74,12 +79,38 @@ async function post(action,args){
  const res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...args})});
  const data=await res.json();if(!res.ok)throw Error(data.error||'Request failed');return data;
 }
+let audit={};
+const auditFilters={all:'All',needs:'Needs review',story:'No individual story',none:'No story',shared:'Shared only',unassigned:'No manual rarity',automatic:'Automatic only',unknown:'Unknown rarity',both:'Story + rarity missing',location:'Missing country',identity:'Check name',city:'Missing city',source:'Missing source',year:'Missing year',event:'Missing event',edited:'Edited'};
+function pinValues(id){
+ const [name,city,country]=catalog[id];
+ return {name,city,country,...([26,28,30,37,39].includes(+id)?{event:"Bell Capital Cup",year:({"30":"2026–27","39":"2022"})[id]||""}:{}),...info[id]};
+}
+function auditCatalog(){
+ audit=window.pinAudit(catalog,info,ratings);
+ for(const [id,r] of Object.entries(audit)){
+  const v=pinValues(id);r.year=!v.year;r.event=!v.event;r.all=true;
+ }
+}
+function auditText(id){
+ const a=audit[id];
+ return [a.identity?'Check name':'',a.location?'No country':'',a.storyLabel,'Rarity: '+a.rateLabel].filter(Boolean).join(' · ');
+}
+function displayAudit(id){
+ const a=audit[id],panel=el('pinAuditPanel');panel.hidden=false;
+ el('auditLine').textContent=auditText(id);
+ el('related').textContent=a.shared?'Shared text with '+a.others.map(i=>'#'+i).join(', ')+'. Add a design-specific story below.':a.none?'Add a verified story below. The year and event alone do not count.':'';
+ el('original').hidden=!a.slides.length;
+ el('existing').replaceChildren();
+ for(const [heading,body] of a.slides){
+  const p=document.createElement('p');p.textContent=heading+' — '+body;el('existing').append(p);
+ }
+}
 function show(id){
  if(saving)return;
  ticket++;selected=id;loadToken++;compareToken++;original=null;prepared=null;
  el('photo').hidden=false;el('upload').hidden=true;el('save').textContent='Save changes';el('reset').textContent='Discard';
  const [name,city,country]=catalog[id];
- const v={name,city,country,...([26,28,30,37,39].includes(+id)?{event:"Bell Capital Cup",year:({"30":"2026–27","39":"2022"})[id]||""}:{}),...info[id]};
+ const v=pinValues(id);displayAudit(id);
  el('photo').src='data:image/jpeg;base64,'+catalog[id][6];el('photo').alt=name;
  el('number').textContent='PIN #'+id;el('title').textContent=name;
  el('place').textContent=[city,country].filter(Boolean).join(' · ')||'Location pending';
@@ -91,17 +122,25 @@ function show(id){
 }
 function render(){
  const q=el('search').value.trim().toLowerCase().replace(/^#/,'');
- const all=Object.keys(catalog),matches=all.filter(id=>{
-  const [n,c,t]=catalog[id],v=info[id]||{};
-  return (mode==='all'||(mode==='location'?!t:!!info[id]))&&[id,n,c,t,v.event,v.year,v.description].join(' ').toLowerCase().includes(q);
- }).sort((a,b)=>Number(b===q)-Number(a===q)||catalog[a][0].localeCompare(catalog[b][0]));
- el('count').textContent=matches.length+' of '+all.length+' designs';
+ const all=Object.keys(catalog),pool=all.filter(id=>{
+  const [n,c,t]=catalog[id],v=pinValues(id);
+  return [id,n,c,t,v.event,v.year,v.description].join(' ').toLowerCase().includes(q);
+ });
+ for(const btn of document.querySelectorAll('[data-mode]')){
+  const key=btn.dataset.mode;
+  btn.textContent=auditFilters[key]+' ('+pool.filter(id=>audit[id][key]).length+')';
+  btn.setAttribute('aria-pressed',String(mode===key));
+ }
+ const matches=pool.filter(id=>audit[id][mode]
+ ).sort((a,b)=>Number(b===q)-Number(a===q)||catalog[a][0].localeCompare(catalog[b][0]));
+ el('count').textContent=auditFilters[mode]+' · '+matches.length+' of '+all.length+' designs';
  const list=el('list');list.replaceChildren();
  for(const id of matches){
   const [n,c,t]=catalog[id],button=document.createElement('button'),img=document.createElement('img'),text=document.createElement('span'),small=document.createElement('small');
   button.type='button';button.className='item';button.dataset.id=id;button.setAttribute('aria-current',String(selected===id));
   img.loading='lazy';img.alt='';img.src='data:image/jpeg;base64,'+catalog[id][6];
-  text.textContent=n;small.textContent='#'+id+' · '+([c,t].filter(Boolean).join(', ')||'Location pending');text.append(small);button.append(img,text);
+  text.textContent=n;small.textContent='#'+id+' · '+([c,t].filter(Boolean).join(', ')||'Location pending');text.append(small);
+  const tag=document.createElement('small');tag.className=audit[id].needs?'flag':'flag done';tag.textContent=auditText(id);text.append(tag);button.append(img,text);
   button.onclick=()=>{
    if(saving)return;
    if(selected!==id){if(dirty()&&!confirm('Discard unsaved changes?'))return;show(id)}
@@ -179,7 +218,7 @@ function clearPreview(){
 }
 function startAdd(){
  if(saving||dirty()&&!confirm('Discard unsaved changes?'))return;
- selected='new';loadToken++;original=null;outline=[];
+ el('pinAuditPanel').hidden=true;selected='new';loadToken++;original=null;outline=[];
  el('edit').hidden=false;el('upload').hidden=false;el('tools').hidden=true;el('hint').value='';el('file').value='';
  el('number').textContent='NEW DESIGN';el('title').textContent='Add a pin';el('place').textContent='One collectible per photo';
  el('save').textContent='Publish pin';el('reset').textContent='Cancel';el('research').open=false;el('cropNote').textContent='';
@@ -327,7 +366,7 @@ el('edit').onsubmit=async e=>{
    for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   }
   info[id]=saved.info;ratings[id]=tier;catalog[id].splice(0,3,saved.info.name,saved.info.city,saved.info.country);
-  saving=false;show(id);render();status('Published #'+id);
+  saving=false;auditCatalog();show(id);render();status('Published #'+id);
   el('count').textContent+=' · Saved #'+id;
  }catch(err){status(err.message,true)}
  finally{saving=false;for(const control of el('edit').elements)control.disabled=false;el('reset').disabled=el('save').disabled=!dirty()}
@@ -337,7 +376,7 @@ el('edit').onsubmit=async e=>{
   const r=await fetch(api,{cache:'no-store'});if(!r.ok)throw Error();
   const data=await r.json();Object.assign(catalog,data.designs);info=data.info||{};ratings=data.rarities||{};
   for(const [id,v] of Object.entries(info))if(catalog[id])catalog[id].splice(0,3,v.name,v.city,v.country);
-  el('add').disabled=false;render();
+  auditCatalog();el('add').disabled=false;render();
  }catch{el('count').textContent='';el('error').textContent='Could not load the catalog. Reload to try again.'}
 })();
 </script></html>`;

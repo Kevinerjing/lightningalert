@@ -665,7 +665,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./series5.js?v=841afce3f"></script>
   <script src="./catalog-20270101-1.js"></script>
   <script src="./catalog-20270101-2.js?v=2"></script>
-  <script defer src="./discover-story.js?v=pin-info-1"></script>
+  <script defer src="./discover-story.js?v=audit1"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -832,13 +832,19 @@ body:has(#unlock[open]) {overflow:hidden}
       return [...list].sort((a,b) => key(a).localeCompare(key(b), "en", {sensitivity:"base"}) || a-b);
     }
     function grid(list, show = false, owner = null) {
+      const coverage=page===1&&show&&!owner&&window.pinAudit?.(catalog,pinDetails,ratings);
+      const summary=i=>{
+        const a=coverage?.[i];if(!a)return "";
+        const rating=a.automatic?rarity(i)+" (automatic)":a.rateLabel;
+        return ' title="'+a.storyLabel+' · Rarity: '+rating+'"';
+      };
       if (!list.length) return "<p>No missing designs here.</p>";
       return (
         "<div class=grid>" +
         list
           .map(
             (i) =>
-              `<button data-pin="${i}" class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="${page===1&&show&&!owner ? '(window.showPinStory||detail)' : 'detail'}(${i})">${badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${owner ? "×" + owner.bag[i] : count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
+              `<button data-pin="${i}"${summary(i)} class="card ${show || user().bag[i] ? "" : "locked"}" ${!show && !user().bag[i] ? "disabled" : ""} onclick="${page===1&&show&&!owner ? '(window.showPinStory||detail)' : 'detail'}(${i})">${badge(i)}<em>${user().w.includes(i) ? "♥ " : ""}${owner ? "×" + owner.bag[i] : count(i) > 1 ? "×" + count(i) : ""}</em><span>${esc(pins()[i][0])}</span></button>`,
           )
           .join("") +
         "</div>"
