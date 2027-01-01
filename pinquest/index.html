@@ -1370,24 +1370,14 @@
         }catch{fail()}
       });
     }
-    // Interleave two independent local rankings to retain visually similar variants.
-    function visionCandidates(matches, deep) {
-      const ids=[],seen=new Set();
-      const add=r=>{const id=Number(r?.id);if(Number.isInteger(id)&&catalog[id]&&!seen.has(id)&&ids.length<50){seen.add(id);ids.push(id)}};
-      for(let i=0;i<Math.max(matches.length,deep?.length||0)&&ids.length<50;i++){
-        for(let j=0;j<4;j++)add(deep?.[i*4+j]);add(matches[i]);
-      }
-      return ids;
-    }
     let autoVisionPhoto,cameraPhoto=false;
-    function visionUI(canvas,matches,deep,ticket) {
-      let ids=visionCandidates(matches,deep);
+    function visionUI(canvas,ticket) {
       const box=$("#aiCheck");
-      if(!box||!ids.length)return null;
+      if(!box)return null;
       box.replaceChildren();
       const button=document.createElement("button"),note=document.createElement("small");
       button.type="button";button.className="full";button.textContent="Verify with AI";
-      note.textContent="Compare this pin with the catalog using AI.";
+      note.textContent="Compare this pin with the entire catalog using AI.";
       box.append(button,note);
       const runVision=async(currentTicket,automatic=false)=>{
         const panel=$("#suggest"),design=$("#design");
@@ -1400,11 +1390,11 @@
           thumb.width=Math.max(1,Math.round(canvas.width*scale));thumb.height=Math.max(1,Math.round(canvas.height*scale));
           thumb.getContext("2d").drawImage(canvas,0,0,thumb.width,thumb.height);
           const response=await fetch("./club/vision",{method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({photo:thumb.toDataURL("image/jpeg",.84),ids}),signal:AbortSignal.timeout(45000)});
+            body:JSON.stringify({photo:thumb.toDataURL("image/jpeg",.84)}),signal:AbortSignal.timeout(45000)});
           const result=await response.json();
           if(!current())return false;
           if(!response.ok)throw Error(result.error||"AI unavailable.");
-          if(result.match!==null && (!Number.isInteger(result.match)||!ids.includes(result.match)))throw Error("Invalid AI response.");
+          if(result.match!==null && (!Number.isInteger(result.match)||!catalog[result.match]))throw Error("Invalid AI response.");
           if(result.match===null){
             design.value="";delete design.dataset.auto;updateMatch();
             panel.textContent="No confident catalog match. Try a clearer photo or search manually.";
@@ -1424,14 +1414,6 @@
       };
       button.onclick=async()=>{if(!confirm("Send this cropped pin photo to OpenAI for identification?"))return;
         const next=++ranking;pendingPin?.(null);cancelAuto();
-        const before=$("#design").value;
-        if(!deep){
-          button.disabled=true;note.textContent="Finding local candidates…";
-          deep=await deepScan(canvas,next);
-          if(next!==ranking||!box.isConnected)return;
-          if($("#design").value!==before){button.disabled=false;note.textContent="Selection changed. Tap Verify with AI again if needed.";return;}
-          ids=visionCandidates(matches,deep);button.disabled=false;
-        }
         runVision(next)};
       return ()=>runVision(ticket,true);
     }
@@ -1453,21 +1435,22 @@
         ticket = ++ranking;
       $("#aiCheck")?.replaceChildren();
       panel.textContent="Matching your pin…";
+      const checkVision=visionUI(canvas,ticket);
+      // Full catalog AI goes first; no browser model download or local rank needed.
+      if(checkVision&&$("#aiOpt").checked&&autoVisionPhoto!==fingerprint){
+        autoVisionPhoto=fingerprint;
+        if(await checkVision())return;
+        if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
+      }
       const matches = await rank(canvas);
       if(ticket!==ranking || !panel.isConnected) return;
       if($("#design").value || $("#lookup").value || $("#manualScan").open){panel.textContent="";return;}
       const best=matches[0],gap=matches[1].score-best.score;
       let rows=null;
-      if($("#aiOpt").checked || (clearFrame(canvas) && (best.score>-.72 || gap<.09))){
+      if(clearFrame(canvas) && (best.score>-.72 || gap<.09)){
         panel.textContent="Checking pin details… First use may download about 35 MB.";
         const skip=document.createElement("button");skip.type="button";skip.textContent="Skip";skip.onclick=()=>{if(ticket===ranking)pendingPin?.(null)};panel.append(skip);
         rows=await deepScan(canvas,ticket);
-        if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
-      }
-      const checkVision=visionUI(canvas,matches,rows,ticket);
-      if(checkVision&&$("#aiOpt").checked&&autoVisionPhoto!==fingerprint){
-        autoVisionPhoto=fingerprint;
-        if(await checkVision())return;
         if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
       }
       if(rows?.length>1){

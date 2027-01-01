@@ -10,7 +10,7 @@ const refs=parseCatalog(files.map(f=>sources[f]));
 assert.equal(Object.keys(refs).length,115);
 const photo="data:image/jpeg;base64,"+refs[1][6];
 assert(photoOK(photo));assert(!photoOK("data:image/jpeg;base64,AAAA"));
-const ids=Object.keys(refs).slice(0,50).map(Number);
+const ids=Object.keys(refs).map(Number).sort((a,b)=>a-b);
 const db=new DatabaseSync(":memory:");
 db.exec("CREATE TABLE pinquest_pilot(id INTEGER PRIMARY KEY,data TEXT)");
 const token=crypto.randomUUID();
@@ -26,9 +26,11 @@ globalThis.fetch=async(url,init)=>{
   assert.equal(url,"https://api.openai.com/v1/responses");assert.equal(init.headers.Authorization,"Bearer fake-test-secret");
   const b=JSON.parse(init.body);
   assert.equal(b.store,false);assert.equal(b.model,"gpt-6-luna");
-  assert.equal(b.input[0].content.filter(x=>x.type==="input_image").length,51);
-  assert.equal(b.input[0].content[1].image_url,photo);
-  assert.equal(b.input[0].content[3].image_url,"data:image/jpeg;base64,"+refs[ids[0]][6]);
+  assert.equal(b.input[0].content.filter(x=>x.type==="input_image").length,116);
+  assert.equal(b.input[0].content.at(-1).image_url,photo);
+  assert.equal(b.input[0].content[2].image_url,"data:image/jpeg;base64,"+refs[ids[0]][6]);
+  assert.deepEqual(b.text.format.schema.properties.id.anyOf[0].enum,ids);
+  assert.equal(b.input[0].content.filter(x=>x.type==="input_text"&&x.text.startsWith("Candidate ID ")).length,115);
   calls++;
   if(mode==="provider")return Response.json({error:{code:"invalid_api_key",message:"do not expose"}},{status:401});
   return Response.json({status:"completed",output:[{content:[{type:"output_text",text:JSON.stringify({id:mode==="match"?1:null,confidence:mode==="match"?"high":"uncertain"})}]}],
@@ -47,15 +49,15 @@ try{
   assert.equal((await ask({photo,ids:[999]})).status,400);
   assert.equal((await ask({photo:"invalid",ids})).status,400);
   assert.equal(calls,0);
-  let r=await ask({photo,ids});assert.equal(r.status,200);
-  let result=await r.json();assert.equal(result.match,1);assert.equal(result.candidates,50);
+  let r=await ask({photo});assert.equal(r.status,200);
+  let result=await r.json();assert.equal(result.match,1);assert.equal(result.candidates,115);
   assert.equal(result.usage.estimatedUSD,.001016);
-  mode="none";r=await ask({photo,ids});assert.equal((await r.json()).match,null);
+  mode="none";r=await ask({photo,ids:[9]});assert.equal((await r.json()).match,null);
   mode="provider";r=await ask({photo,ids});assert.equal(r.status,424);
   result=await r.json();assert.equal(result.providerStatus,401);assert.equal(result.providerCode,"invalid_api_key");
   assert(!JSON.stringify(result).includes("do not expose"));
   assert.equal((await ask({photo,ids})).status,429);assert.equal(calls,3);
   assert.throws(()=>parseResult({status:"completed",output:[{content:[{type:"output_text",text:'{"id":999,"confidence":"high"}'}]}]},ids));
   assert.equal(usageOf({}),null);
-  console.log("Vision tests passed: auth, origin, JPEG, 50+1, no match, token cost, provider failure and rate limit.");
+  console.log("Vision tests passed: auth, origin, JPEG, 115+1 (including legacy subset ignored), no match, token cost, provider failure and rate limit.");
 } finally { globalThis.fetch=origFetch;Date.now=origNow;db.close(); }
