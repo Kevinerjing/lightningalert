@@ -251,16 +251,10 @@ async function cutout(db,env,b){
  if(row.result&&(!b.regenerate||b.version!==row.version))return reply({...JSON.parse(row.result),version:row.version,cached:true});
  if(b.version!==row.version||row.version>=3)return reply({error:"Reopen the review or use the manual outline. Three attempts per pin."},409);
  if(!env.OPENAI_API_KEY)return reply({error:"AI editing unavailable."},503);
- const now=Date.now(),day=Math.floor(now/86400000);
- await db.prepare("CREATE TABLE IF NOT EXISTS pq_catalog_limits(k TEXT PRIMARY KEY, day INTEGER,hits INTEGER)").run();
+ const now=Date.now();
  const claim=await sql("UPDATE pq_review_edits SET lease=?,version=version+1 WHERE id=? AND version=? AND lease<=?",now+110000,b.id,b.version,now).run();
  if(!claim.meta.changes)return reply({error:"Review changed. Reopen it."},409);
  try{
-  const quota=await sql("INSERT INTO pq_catalog_limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET hits=hits+1 WHERE hits<10 RETURNING hits","cutouts:"+day,day).first();
-  if(!quota){
-   await sql("UPDATE pq_review_edits SET version=version-1,lease=0 WHERE id=? AND version=?",b.id,b.version+1).run();
-   return reply({error:"Daily cutout limit reached. Use the manual outline."},429);
-  }
   const result=await editPin(env.OPENAI_API_KEY,row.photo);
   if(!result.image)throw Error();
   const saved=await sql("UPDATE pq_review_edits SET result=?,lease=0 WHERE id=? AND version=?",JSON.stringify(result),b.id,b.version+1).run();
