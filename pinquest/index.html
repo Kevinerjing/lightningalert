@@ -2037,12 +2037,14 @@ body:has(#unlock[open]) {overflow:hidden}
         document.body.inert = false;
       }
     }
-    const loginFields = () => `<label>Username<input id=uname autocomplete=username autocapitalize=none maxlength=20 placeholder="e.g. BluePuck27"></label>
-      <label>Password<input type=password id=pwd autocomplete=current-password maxlength=128 placeholder="At least 12 characters"></label>`;
-    async function credentials() {
+    const loginFields = (creating=false) => `<label>Username<input id=uname autocomplete=username autocapitalize=none maxlength=20 placeholder="e.g. BluePuck27"></label>
+      <label>Password<input type=password id=pwd autocomplete="${creating?"new-password":"current-password"}" placeholder="${creating?"3–20 characters":"Your password"}"></label>`;
+    async function credentials(creating=false) {
       const username = $("#uname").value.trim(), pass = $("#pwd").value;
-      if (!/^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(username)) throw Error("Start with a letter. Use 3–20 letters, numbers or underscores.");
-      if (pass.length<12 || pass.length>128) throw Error("Use a password with 12–128 characters.");
+      if (!/^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(username)) throw Error("Username must start with a letter. Use 3–20 letters, numbers or underscores.");
+      const length=Array.from(pass).length;
+      if (length<3 || (creating ? length>20 : pass.length>128))
+        throw Error(creating ? "Password must be 3–20 characters." : "Check your password and try again.");
       const enc = new TextEncoder();
       const key = await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveBits"]);
       const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode("PinQuest-v1:"+username.toLowerCase()),iterations:600000,hash:"SHA-256"},key,256);
@@ -2075,7 +2077,7 @@ body:has(#unlock[open]) {overflow:hidden}
         <button class="full cta" onclick="saveProfile()">Save profile</button>
  <details><summary>My account settings</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>
         ${!$("#adminNav").hidden?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
-        ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields()}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
+        ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields(true)}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
       });
     }
     function saveProfile(){
@@ -2086,7 +2088,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function claimLogin(){
       run(async()=>{
-        await api("claim",await credentials());
+        await api("claim",await credentials(true));
         applyView(await api("view"));modal.close();go(3);notify("Username saved");
       });
     }
@@ -2142,7 +2144,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if (linked()) return sync(3);
       openPanel(register?"Sign up":"Log in",`
         <p>${register?"Start with an empty collection. Choose a username without your real name or school.":"Welcome back. Enter your username and password."}</p>
-        ${loginFields()}
+        ${loginFields(register)}
         ${register?`<label><input type=checkbox id=newDiscover checked> Let players find my username</label>
         <label><input type=checkbox id=newListed checked> Share my pins, extras and wishlist with players</label>
         <label>Public city (optional)<select id=newCity><option value="">No city shown</option></select></label>
@@ -2153,7 +2155,6 @@ body:has(#unlock[open]) {overflow:hidden}
         <details><summary>Recover account</summary><input id=code autocomplete=off placeholder="Recovery key">
         <button onclick="connectClub('recover')">Restore account</button></details>`}`);
       if(register) {
-        $("#pwd").autocomplete="new-password";
         const city=$("#newCity");
         config().then(d=>{if(city.isConnected) city.innerHTML=optionsFor(d.cities,"","No city shown");})
           .catch(()=>{if(city.isConnected) $("#feedback").textContent="Check your connection and try again.";});
@@ -2161,7 +2162,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function connectClub(action) {
       run(async () => {
-        const params = action==="recover" ? {code:$("#code").value.trim()} : await credentials();
+        const params = action==="recover" ? {code:$("#code").value.trim()} : await credentials(action==="register");
         if(action==="register"){
           params.discover = $("#newDiscover").checked;
           params.listed = $("#newListed").checked;
