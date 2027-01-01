@@ -1051,13 +1051,94 @@
       }
       return clipped<125 && black<450;
     }
-    function noMatch(panel,canvas,ids){
+        let visionReady,ocrReady;
+    const vectors=new Map();
+    function loadVision(){
+      const url="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304";
+      return visionReady??=import(url+"/vision_bundle.mjs").then(async m=>{
+        const files=await m.FilesetResolver.forVisionTasks(url+"/wasm");
+        return m.ImageEmbedder.createFromOptions(files,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite"},l2Normalize:true});
+      }).catch(e=>{visionReady=null;throw e});
+    }
+    function readLettering(frames){
+      ocrReady??=new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js";
+        script.onerror=reject;
+        script.onload=()=>resolve(window.Tesseract.createWorker("eng"));
+        document.head.append(script);
+      }).catch(e=>{ocrReady=null;throw e});
+      return ocrReady.then(async worker=>{
+        const words=[];
+        await worker.setParameters({tessedit_pageseg_mode:"6"});
+        for(const frame of frames){
+          const {data}=await worker.recognize(frame);
+          words.push(...data.text.toUpperCase().match(/[A-Z]{4,}/g)||[]);
+        }
+        return new Set(words);
+      });
+    }
+    function pinCrop(source,angle,scale,height=1){
+      const c=document.createElement("canvas");c.width=520;c.height=Math.round(520*height);
+      const g=c.getContext("2d"),k=520/(scale*Math.min(source.width,source.height));
+      g.translate(260,c.height/2);g.rotate(angle*Math.PI/180);g.scale(k,k);
+      g.drawImage(source,-source.width/2,-source.height/2);
+      return c;
+    }
+    async function comparePins(canvas,excluded,current){
+      const frames=[0,-30,30].map(a=>pinCrop(canvas,a,.52));
+      const words=readLettering([pinCrop(canvas,0,.75),...frames.map(f=>pinCrop(f,0,.84,.52))]).catch(()=>new Set());
+      const model=await loadVision();
+      const embed=im=>Float32Array.from(model.embed(im).embeddings[0].floatEmbedding);
+      const scans=[...frames,pinCrop(canvas,0,.92)].map(embed),scores=[];
+      for(const [id,v] of Object.entries(catalog)){
+        if(!current())return null;
+        if(excluded.includes(+id))continue;
+        if(!vectors.has(id)){
+          const im=new Image();im.src="data:image/jpeg;base64,"+v[6];await im.decode();
+          vectors.set(id,embed(im));
+          if(vectors.size%5===0)await new Promise(r=>setTimeout(r,0));
+        }
+        const ref=vectors.get(id);
+        const score=Math.max(...scans.map(x=>x.reduce((s,n,i)=>s+n*ref[i],0)));
+        scores.push({id:+id,score});
+      }
+      const seen=await words;
+      const names=scores.map(x=>catalog[x.id][0].toUpperCase().match(/[A-Z]{4,}/g)||[]);
+      for(const [i,row] of scores.entries()){
+        row.hit=names[i].some(w=>seen.has(w)&&!["HOCKEY","CLUB","CAPITAL","OTTAWA","CANADA"].includes(w)&&names.filter(n=>n.includes(w)).length===1);
+      }
+      return scores.sort((a,b)=>b.score-a.score);
+    }
+    function pickReview(rows){
+      if(!rows?.length)return null;
+      const [a,b]=rows,hits=rows.filter(x=>x.hit);
+      if(hits.length)return hits.length===1&&hits[0].score>=.45&&hits[0].score>=a.score-.1?hits[0].id:null;
+      return a.score>=.78&&a.score-(b?.score||0)>=.08?a.id:null;
+    }
+    async function secondLook(panel,canvas,ids,ticket){
+      const note=document.createElement("div");
+      panel.append(note);note.textContent="Checking other designs on this device…";
+      const current=()=>ticket===ranking&&note.isConnected&&!$("#design").value&&!$("#lookup").value&&!$("#manualScan").open;
+      let timer,active=true;
+      try{
+        const rows=await Promise.race([comparePins(canvas,ids.map(Number),()=>active&&current()),new Promise(r=>timer=setTimeout(()=>r(null),60000))]);
+        if(!current())return;
+        const id=pickReview(rows);
+        if(id==null){note.textContent="No confident alternative. Try another photo or search manually.";return}
+        note.innerHTML='<small>Another possibility · tap to select</small><button type="button" class="card">'+badge(id)+'<span>'+titleOf(id)+'</span></button>';
+        note.querySelector("button").onclick=()=>{if(current())choose(id)};
+        noMatch(note,canvas,[id],true);
+      }catch{if(current())note.textContent="Extra check unavailable. Try another photo or search manually."}
+      finally{active=false;clearTimeout(timer)}
+    }
+    function noMatch(panel,canvas,ids,finalCheck=false){
       const btn=document.createElement("button");
       btn.type="button";btn.className="full";btn.textContent="No match";
       const note=document.createElement("small");note.textContent="Send this thumbnail and suggestions for review.";
       panel.append(btn,note);
       btn.onclick=async()=>{
-        ++ranking;cancelAuto();
+        const reviewTicket=++ranking;cancelAuto();
         $("#design").value="";delete $("#design").dataset.auto;updateMatch();
         panel.replaceChildren(btn,note);btn.disabled=true;note.textContent="Sending…";
         try{
@@ -1068,7 +1149,7 @@
         
           const r=await fetch("/pinquest/club/samples?action=reject&guesses="+ids.join(","),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:rgb});
           if(!r.ok||!(await r.json()).ok)throw Error();
-          if(btn.parentNode===panel)panel.replaceChildren("Sent for review. Try another photo or search manually.");
+          if(btn.parentNode===panel&&reviewTicket===ranking){panel.replaceChildren("Sent for review.");if(!finalCheck)secondLook(panel,canvas,ids,reviewTicket)}
         }catch{btn.disabled=false;note.textContent="Not sent. Tap No match to retry."}
       };
     }
@@ -1099,6 +1180,7 @@
           }
           if(ticket===ranking&&panel.isConnected)panel.append(r.ok?' Thumbnail shared.':' Thumbnail could not be shared.');
         }catch{if(ticket===ranking&&panel.isConnected)panel.append(' Thumbnail could not be shared.')}
+        if(ticket===ranking&&panel.isConnected)secondLook(panel,canvas,[],ticket);
         return;
       }
       if(best.score<=-.72 && gap>=.09 && !$("#lighting").textContent && !($("#fast").checked && earlier)){
