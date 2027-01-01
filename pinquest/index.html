@@ -487,7 +487,7 @@
         grid-template-columns: repeat(4, 1fr);
       }
     }
-    input[type="checkbox"] {
+    input[type="checkbox"], #bundle input[type="radio"] {
       width: 20px;
       height: 20px;
       vertical-align: middle;
@@ -1987,7 +1987,7 @@
         const d=await config();
         openPanel(byPin?titleOf(pin):"Find friends",byPin?
           `<label>Filter by city<select id=place>${optionsFor(d.cities,"","All cities")}</select></label>
-          <label><input type=checkbox id=spares> Has extras to trade</label>
+          <label><input type=checkbox id=spares> Only show players with duplicates</label>
           <button class=full onclick="searchPlayers()">Update results</button><div id=people></div>`:
           `<label>Exact username<input id=searchName autocapitalize=none maxlength=20></label><button class="cta full" onclick="searchPlayers()">Search</button><div id=people></div>`);
         if(byPin) await loadPlayers();
@@ -1999,10 +1999,10 @@
       const result=await api("find",byPin?{pin:searchPin,city:$("#place").value,spare:$("#spares").checked}:{query:$("#searchName").value.trim()});
       directory=result.results;
       $("#feedback").textContent="";
-      $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${x.icon} ${x.name}${x.city?" · "+x.city:""}${byPin?" · "+x.extras+" spare":""}${x.match?" · ♥ Match":""}</summary>
+      $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${x.icon} ${x.name}${x.city?" · "+x.city:""}${byPin?" · "+(x.extras+1)+" owned":""}${x.match?" · ♥ Match":""}</summary>
         ${byPin&&x.photoShared?`<div class=collectorPhotos data-photo-owner="${j}"></div>`:""}
         ${x.friend?`<button class=cta onclick="planSwap(${j})">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false)">Add friend</button>
-        ${x.extras?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
+        ${byPin&&x.extras>=0?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
         ${x.pins?`<p>Collection · ${x.pins.length}</p><p>${x.pins.map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
         <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></details>`).join("") || "<p>No matching shared profiles. Try a friend code instead.</p>";
       if(byPin)for(const holder of $("#people").querySelectorAll("[data-photo-owner]")){
@@ -2182,7 +2182,7 @@
       return remoteIds().filter((i) => p.bag[i] && !count(i));
     }
     const mutual = (p) =>
-      p.w.some((i) => count(i) > 1) && user().w.some((i) => p.bag[i] > 1);
+      p.w.some((i) => count(i) > 0) && user().w.some((i) => p.bag[i] > 0);
     function network(trades = false) {
       main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Online album · ${club?.simple ? "Checks for updates when idle." : "Refresh to see changes."}</p>`;
       if (!club) {
@@ -2192,7 +2192,7 @@
       }
       if (trades) {
         main.innerHTML +=
-          '<p>Exchange in person with an adult, then both confirm. Only spare pins move.</p><button onclick="go(3)">Plan a trade</button>';
+          '<p>Send an offer. When your friend accepts, both collections update. Swap the actual pins with a grown-up present.</p><button onclick="go(3)">Plan a trade</button>';
         for (const o of club.practice||[]) {
           const side=o.pair.indexOf(club.id), peer=o.pair[1-side];
           const button=(step,label,give=[],get=[])=>`<button class="full ${step==="confirm"?"cta":""}" onclick="send('practice',{step:'${step}',peer:'${peer}',offer:'${o.id}',give:[${give}],get:[${get}]},4)">${label}</button>`;
@@ -2205,7 +2205,17 @@
         }
         for (const o of club.offers) {
           const k = o.pair.indexOf(club.id);
-          main.innerHTML += `<div class=box><small>${o.status} · ${o.yes.length}/2 confirmed</small><h2>${o.names[1 - k]}</h2><p>You give · ${o.items[k].map(titleOf).join(", ")}</p><p>You receive · ${o.items[1 - k].map(titleOf).join(", ")}</p>${o.status === "Pending" ? `<button onclick="send('cancel',{offer:'${o.id}'})">Cancel</button> <button onclick="counter('${o.id}')">Counteroffer</button>${o.yes.includes(club.id) ? "<p>Waiting for your friend</p>" : `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`}` : ""}</div>`;
+          const waiting = o.yes.includes(club.id);
+          const last = o.items[k].filter(i=>count(i)===1);
+          const action = waiting ? "<p>Waiting for your friend</p>" :
+            o.acceptOnSend ? `<button class="full cta" onclick="send('confirm',{offer:'${o.id}'})">Accept trade</button>` :
+            `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`;
+          main.innerHTML += `<div class=box><small>${o.status}</small><h2>${o.names[1-k]}</h2>
+            <p>You give · ${o.items[k].map(titleOf).join(", ")}</p>
+            <p>You receive · ${o.items[1-k].map(titleOf).join(", ")}</p>
+            ${o.status==="Pending" ? `${last.length ? "<p>Trading your only copy of " + last.map(titleOf).join(", ") + ".</p>" : ""}
+              ${action}<button onclick="send('cancel',{offer:'${o.id}'})">${k===0?"Cancel":"Decline"}</button>
+              <button onclick="counter('${o.id}')">Counteroffer</button>` : ""}</div>`;
         }
         if (!club.offers.length && !club.practice?.length)
           main.innerHTML += "<p class=box>No trades yet.</p>";
@@ -2276,7 +2286,7 @@
    true,
  )}</section>`);
       bundle(p);
-      if(club.simple && (!remoteIds().some(i=>count(i)>1) || !remoteIds().some(i=>p.bag[i]>1)))
+      if(club.simple && (!remoteIds().some(i=>count(i)>0) || !remoteIds().some(i=>p.bag[i]>0)))
         $("#bundle").insertAdjacentHTML("afterend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
     }
     function counter(id) {
@@ -2293,15 +2303,15 @@
       const side = o?.pair.indexOf(club.id);
       const choices = (give) =>
         remoteIds()
-          .filter((i) => (give ? count(i) : p.bag[i]) > 1)
+          .filter((i) => (give ? count(i) : p.bag[i]) > 0)
           .map(
             (i) =>
-              `<label><input type=checkbox name=${give ? "give" : "get"} value=${i} ${o?.items[give ? side : 1 - side].includes(i) ? "checked" : ""}>${titleOf(i)} · ×${(give ? count(i) : p.bag[i]) - 1} spare ${(give ? p.w : user().w).includes(i) ? "♥" : ""}</label>`,
+              `<label><input type=${give ? "radio" : "checkbox"} name=${give ? "give" : "get"} value=${i} ${o && (give ? o.items[side].length===1 && o.items[side][0]===i : o.items[1-side].includes(i)) ? "checked" : ""}>${titleOf(i)} · ${(give ? count(i) : p.bag[i])===1 ? "Only copy" : (give ? count(i) : p.bag[i])+" owned"} ${(give ? p.w : user().w).includes(i) ? "♥" : ""}</label>`,
           )
-          .join("") || "<p>No spares yet</p>";
+          .join("") || "<p>No pins yet</p>";
       $("#bundle").toggleAttribute("data-counter", !!o);
       $("#bundle").innerHTML =
-        `<section class=box><h2>${o ? "Counteroffer" : "Swap extras"}</h2><p>Up to six designs each · ♥ Wishlist</p><b>You give</b>${choices(true)}<b>You receive</b>${choices(false)}<button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Propose trade"}</button></section>`;
+        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>♥ Wishlist · You can trade your only copy. It leaves your collection when your friend accepts.</p><b>You give · Pick one</b>${choices(true)}<b>You receive · Pick 1–6</b>${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
     }
     function submitBundle(offer) {
       const values = (name) =>
@@ -2309,9 +2319,12 @@
           document.querySelectorAll("#bundle input[name=" + name + "]:checked"),
           (el) => +el.value,
         );
+      const give = values("give"), get = values("get");
+      if (give.length !== 1 || !get.length || get.length > 6) return notify("Pick one pin to give and 1–6 to receive.");
+      if (get.includes(give[0])) return notify("Choose different pins on each side.");
       send(
         offer ? "counter" : "offer",
-        { peer: selectedPeer, offer, give: values("give"), get: values("get") },
+        { peer: selectedPeer, offer, give, get, acceptOnSend:true },
         4,
       );
     }
@@ -2321,7 +2334,7 @@
       }
       if (!club || !known(i)) return "";
       const owners = club.friends.filter((p) => p.bag[i]);
-      return `${club.simple?`<button class="full cta" onclick="findPlayers(${i})">Who has this pin?</button>`:""}<h2>Friends</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i] - 1} spare ${p.region}</button>`).join("")}`;
+      return `${club.simple?`<button class="full cta" onclick="findPlayers(${i})">Who has this pin?</button>`:""}<h2>Friends</h2><p>${club.owners[i] ? `${club.owners[i]} of ${club.sample} participating albums own this pin` : "Owner totals hidden for small groups"}</p>${owners.map((p) => `<button class=full onclick="modal.close();selectedPeer='${p.id}';go(3)">${p.name} · ${p.bag[i]} owned ${p.region}</button>`).join("")}`;
     }
 
     function profiles() {
@@ -2346,7 +2359,7 @@
     }
     function trading() {
       if (linked()) return network(true);
-      welcome("Trading","Trade extra pins with friends.");
+      welcome("Trading","Trade pins with friends.");
     }
     const paths = [
       "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",

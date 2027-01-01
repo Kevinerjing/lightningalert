@@ -119,6 +119,16 @@ export async function onRequestPost({ env, request }) {
     s.messages ??= [];
     const photoOwner=s.sessions[auth]?.id;
     const priorPhotos=["correctPin","undoScan","profile","erase"].includes(b.action) ? {...s.players[photoOwner]?.sharedPhotos} : {};
+    const photosToCheck = [];
+    if (b.action === "confirm") {
+      const offer = s.offers.find(o => o.id === b.offer && o.status === "Pending" && o.pair.includes(photoOwner));
+      offer?.pair.forEach((owner,j) => {
+        for (const pin of offer.items[j]) {
+          const token = s.players[owner]?.sharedPhotos?.[pin];
+          if (token) photosToCheck.push({owner,pin,token});
+        }
+      });
+    }
     let response;
     try {
       response = await act(s, b, auth, env.PINQUEST_PILOT, await approvedIds(db));
@@ -148,9 +158,10 @@ export async function onRequestPost({ env, request }) {
         );
       if(b.action==="erase"&&photoOwner){try{await db.prepare("DELETE FROM pq_catalog_reviews WHERE owner=?").bind(photoOwner).run()}catch{}}
       // Deleting blobs is best effort; the committed album map is the authoritative access check.
-      for(const [pin,token] of Object.entries(priorPhotos)){
-        if(s.players[photoOwner]?.sharedPhotos?.[pin]!==token){
-          try{await db.prepare("DELETE FROM pq_shared_photos WHERE token=? AND owner=?").bind(token,photoOwner).run()}catch{}
+      for(const [pin,token] of Object.entries(priorPhotos)) photosToCheck.push({owner:photoOwner,pin,token});
+      for(const {owner,pin,token} of photosToCheck){
+        if(s.players[owner]?.sharedPhotos?.[pin]!==token){
+          try{await db.prepare("DELETE FROM pq_shared_photos WHERE token=? AND owner=?").bind(token,owner).run()}catch{}
         }
       }
     }
@@ -297,7 +308,7 @@ async function act(s, b, auth, pilot, approved) {
         wishes:p.listed ? p.w : null,
         extras:pinSearch ? p.bag[b.pin]-1 : undefined,
         photoShared:!!(pinSearch&&p.sharedPhotos?.[b.pin]),
-        match:!!(p.listed && p.w.some(i=>u.bag[i]>1) && u.w.some(i=>p.bag[i]>1))}))
+        match:!!(p.listed && p.w.some(i=>u.bag[i]>0) && u.w.some(i=>p.bag[i]>0))}))
       .sort((x,y)=>Number(!!u.city && y.city===u.city)-Number(!!u.city && x.city===u.city) || Number(y.match)-Number(x.match) || (y.extras||0)-(x.extras||0));
     return {results};
   }
@@ -307,7 +318,7 @@ async function act(s, b, auth, pilot, approved) {
     check(!u.lastRequest || t-u.lastRequest>3000,"Please wait a moment.");
     check((v.cooldowns?.[id]||0)<t && v.requests.length<20,"Request unavailable.");
     if(b.trade) {
-      check(valid(b.pin) && v.listed && v.bag[b.pin]>1);
+      check(valid(b.pin) && v.listed && v.bag[b.pin]>0);
       (v.interest ??= {})[id]=b.pin;
     }
     v.requests.push(id);
@@ -395,7 +406,7 @@ async function act(s, b, auth, pilot, approved) {
     if(b.total) u.bag[b.pin]=b.total; else delete u.bag[b.pin];
     if(u.lastScan?.pin===b.pin) delete u.lastScan;
     for(const offer of s.offers)
-      if(offer.status==="Pending" && offer.pair.includes(id) && offer.items[offer.pair.indexOf(id)].includes(b.pin) && b.total<2)
+      if(offer.status==="Pending" && offer.pair.includes(id) && offer.items[offer.pair.indexOf(id)].includes(b.pin) && b.total<1)
         offer.status="Expired";
     return {};
   }
@@ -430,7 +441,7 @@ async function act(s, b, auth, pilot, approved) {
     delete u.lastScan;
     for (const offer of s.offers)
       if (offer.status === "Pending" && offer.pair.includes(id) &&
-          offer.items[offer.pair.indexOf(id)].includes(last.pin) && last.count < 2)
+          offer.items[offer.pair.indexOf(id)].includes(last.pin) && last.count < 1)
         offer.status = "Expired";
     return {};
   }
@@ -619,19 +630,21 @@ function trade(s,b,id,P,isFriend,t,a,list){
         o.pair.every((k) => k === id || isFriend(P[k])),
       "This trade has changed.",
     );
-  const stocked = (p, items) => items.every((i) => p.bag[i] >= 2);
+  const stocked = (p, items) => items.every((i) => p.bag[i] >= 1);
   if (a === "offer" || a === "counter") {
     check(
       isFriend(v) &&
-        list(b.give, 6) &&
+        list(b.give, 1) &&
         list(b.get, 6) &&
         b.give.length &&
         b.get.length &&
         !b.give.some((x) => b.get.includes(x)) &&
         stocked(u, b.give) &&
         stocked(v, b.get),
-      "Choose available extras on both sides.",
+      "Choose one pin to give and one to six different pins to receive.",
     );
+    // Older clients promise a second confirmation, so require the new UI for real offers.
+    if (b.action !== "practice") check(b.acceptOnSend === true, "Reload PinQuest to use the new trading rules.");
     if (a === "counter") {
       check(o.pair.includes(v.id));
       o.status = "Replaced";
@@ -646,7 +659,8 @@ function trade(s,b,id,P,isFriend,t,a,list){
       pair: [id, v.id],
       names: [u.name, v.name],
       items: [b.give, b.get],
-      yes: [],
+      yes: [id],
+      acceptOnSend: true,
       status: "Pending",
       at: t,
     });
@@ -666,7 +680,10 @@ function trade(s,b,id,P,isFriend,t,a,list){
     o.pair.forEach((k, j) => {
       delete P[k].lastScan;
       for (const i of o.items[j]) {
-        P[k].bag[i]--;
+        if (--P[k].bag[i] === 0) {
+          delete P[k].bag[i];
+          if (P[k].sharedPhotos) delete P[k].sharedPhotos[i];
+        }
         const recipient = P[o.pair[1 - j]];
         recipient.bag[i] = (recipient.bag[i] || 0) + 1;
       }
