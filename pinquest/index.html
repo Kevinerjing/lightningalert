@@ -684,8 +684,18 @@
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${count(i)>0?`<form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
+    }
+    function editTotal(i,previous,total){
+      if(!Number.isSafeInteger(total)||total<1||total>previous+1500||!previous||previous!==count(i))return detail(i);
+      if(total===previous)return;
+      if(linked()&&known(i))return run(async()=>{
+        await api("quantity",{pin:i,previous,total});
+        applyView(await api("view"));
+        undo=null;refresh();detail(i);
+      });
+      undo=null;change(i,total-previous);detail(i);
     }
     function wish(i) {
       if(!linked()) return family();
@@ -1205,7 +1215,7 @@
           finish(null);
         };
         try{
-          pinWorker??=new Worker("./pin-worker.js?v=1",{type:"module"});
+          pinWorker??=new Worker("./pin-worker.js?v=2",{type:"module"});
           pinWorker.onerror=fail;
           pinWorker.onmessage=({data})=>{
             if(data.ticket===ticket)data.error?fail():finish(data.rows);
