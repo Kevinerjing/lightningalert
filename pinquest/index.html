@@ -684,8 +684,36 @@
       const [name, city, country] = pins()[i],
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${count(i)>0?`<form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
+    }
+    function pickCorrection(i){
+      const team=j=>pins()[j][0].split(" · ")[0];
+      const choices=byTeam(remoteIds().filter(j=>j!==i)).sort((a,b)=>Number(team(b)===team(i))-Number(team(a)===team(i)));
+      modal.innerHTML='<button onclick="detail('+i+')">Cancel</button><h2>Move one pin</h2><div class="grid">'+choices.map(j=>`<button class="card" onclick="correctPin(${i},${count(i)},${j})">${badge(j)}<span>${esc(pins()[j][0])}</span></button>`).join("")+'</div>';
+      modal.scrollTop=0;
+    }
+    function correctPin(i,previous,to){
+      if(!previous||previous!==count(i)||to===i)return detail(i);
+      const name=pins()[i][0];
+      if(!confirm((to===null?'Reset '+name+' to zero? This removes all '+previous+' copies and the saved photo for this design.':'Move one pin from '+name+' to '+pins()[to][0]+'?')+' Pending offers may expire.'))return;
+      const bag=user().bag,photo=bag[i]?.photo;
+      function finish(online){
+        if(to!==null){
+          const n=count(to)+(online?0:1);
+          if(n)bag[to]={...bag[to],n,photo:bag[to]?.photo||photo||""};
+        }
+        if(!online)bag[i].n=to===null?0:previous-1;
+        if(!count(i))delete bag[i];
+        undo=null;save();modal.close();refresh();
+        if(to!==null)detail(to);
+        notify(to===null?"Pin reset":"Design changed");
+      }
+      if(linked()&&known(i))return run(async()=>{
+        await api("correctPin",{pin:i,previous,to});
+        applyView(await api("view"));finish(true);
+      });
+      finish(false);
     }
     function editTotal(i,previous,total){
       if(!Number.isSafeInteger(total)||total<1||total>previous+1500||!previous||previous!==count(i))return detail(i);
@@ -1809,7 +1837,7 @@
       user().avatar=data.icon||"🏒";
       user().w = [...user().w.filter((i) => !known(i)), ...data.w];
       for (const i of remoteIds())
-        if (data.bag[i] || user().bag[i])
+        if (!data.bag[i]) delete user().bag[i]; else
           user().bag[i] = { ...user().bag[i], n: data.bag[i] || 0 };
       save();
       revision++;
