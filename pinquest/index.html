@@ -486,6 +486,7 @@
   <dialog></dialog>
   <div id="toast" hidden role="status"></div>
   <script src="./catalog.js?v=a101c78"></script>
+  <script src="./series2.js?v=b01550d7"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -516,8 +517,8 @@
     const legacy = JSON.parse(localStorage.getItem("pq-v1"));
     let state = JSON.parse(localStorage.getItem(key)) ||
       legacy || { people: [blank("Collector")], me: 0, extra: [], offers: [] };
-    if (!state.version) {
-      const map = (i) => (+i >= 13 ? +i + 18 : +i);
+    function moveCustom(start, end) {
+      const map = (i) => (+i >= start ? +i + end - start : +i);
       for (const u of state.people) {
         u.bag = Object.fromEntries(
           Object.entries(u.bag).map(([i, v]) => [map(i), v]),
@@ -525,6 +526,9 @@
         u.w = u.w.map(map);
       }
       for (const o of state.offers) o.items = o.items.map(map);
+    }
+    if (!state.version) {
+      moveCustom(13, 31);
       state.version = 2;
     }
     for (const [i, v] of Object.entries(catalog)) teams[i] = v.slice(0, 3);
@@ -693,10 +697,28 @@
  <button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
  <div id=preview></div><div id=step hidden>
  <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
- <div id=suggest></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label>
+ <div id=suggest></div><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label>
  <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
  <button id=add class="cta full" onclick="add()">Save to collection</button></div>`;
       if (i != null) $("#design").value = i;
+    }
+    function findDesign(value) {
+      const q = value.trim().toLowerCase();
+      const list = ids().filter((i) =>
+        pins()[i].slice(0, 3).join(" ").toLowerCase().includes(q),
+      );
+      $("#results").innerHTML = !q
+        ? ""
+        : list.length
+          ? "<div class=grid>" +
+            list
+              .map(
+                (i) =>
+                  `<button class=card onclick="choose(${i})">${badge(i)}<span>${esc(pins()[i][0])}</span></button>`,
+              )
+              .join("") +
+            "</div>"
+          : "<p>No matches. Choose New design below to save it locally.</p>";
     }
     function updateMatch() {
       let id = $("#design").value;
@@ -705,11 +727,14 @@
       $("#add").disabled = !id;
     }
     // Compare color and structure at several scales. Suggest candidates only.
-    function features(im, scale = 1) {
+    function features(im, scale = 1, angle = 0) {
       const c = document.createElement("canvas");
       c.width = c.height = 12;
       const ctx = c.getContext("2d");
       const d = (1 - scale) / 2;
+      ctx.translate(6, 6);
+      ctx.rotate((angle * Math.PI) / 180);
+      ctx.translate(-6, -6);
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(
         im,
@@ -734,11 +759,13 @@
       const avg =
         (vec.reduce((s, n, k) => s + (k % 3 === 2 ? n : 0), 0) * 3) /
         vec.length;
-      return vec.map((n, k) => (k % 3 === 2 ? n - avg : n));
+      const centered = vec.map((n, k) => (k % 3 === 2 ? n - avg : n));
+      const norm = Math.hypot(...centered) || 1;
+      centered.norm = norm;
+      return centered;
     }
     let bank;
-    async function suggest(canvas) {
-      const panel = $("#suggest");
+    async function rank(canvas) {
       bank ??= Promise.all(
         Object.entries(catalog).map(async ([id, v]) => {
           const im = new Image();
@@ -747,18 +774,33 @@
           return { id, vector: features(im) };
         }),
       );
-      const samples = [1, 0.85, 0.7, 0.55].map((s) => features(canvas, s));
+      const samples = [1, 0.85, 0.7, 0.55, 0.4].flatMap((s) =>
+        [0, -12, 12, -24, 24, -36, 36].map((a) => features(canvas, s, a)),
+      );
       const matches = (await bank)
         .map(({ id, vector }) => ({
           id,
           score: Math.min(
             ...samples.map((sample) =>
-              vector.reduce((sum, x, k) => sum + Math.abs(x - sample[k]), 0),
+              vector.reduce(
+                (sum, x, k) =>
+                  sum +
+                  Math.abs(x - sample[k]) / 7000 -
+                  (x * sample[k]) / (vector.norm * sample.norm),
+                0,
+              ),
             ),
           ),
         }))
         .sort((a, b) => a.score - b.score);
-      if (panel.isConnected)
+      return matches;
+    }
+    let ranking = 0;
+    async function suggest(canvas) {
+      const panel = $("#suggest"),
+        ticket = ++ranking;
+      const matches = await rank(canvas);
+      if (ticket === ranking && panel.isConnected)
         panel.innerHTML =
           "<small>Possible matches · Check the design</small><div class=grid>" +
           matches
@@ -771,6 +813,8 @@
           "</div>";
     }
     function choose(id) {
+      $("#lookup").value = "";
+      findDesign("");
       $("#design").value = id;
       updateMatch();
       $("#add").scrollIntoView({ block: "nearest" });
@@ -1061,6 +1105,18 @@
         .get("current");
       load.onsuccess = () => {
         if (load.result) state = load.result;
+        if (
+          teams.length !== 48 ||
+          Object.keys(catalog).length !== 44 ||
+          state.version > 3
+        ) {
+          main.textContent = "Reload PinQuest to finish updating your album.";
+          return;
+        }
+        if (state.version === 2) {
+          moveCustom(31, 48);
+          state.version = 3;
+        }
         go(0);
       };
       load.onerror = () =>
