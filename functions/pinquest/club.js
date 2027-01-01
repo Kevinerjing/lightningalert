@@ -139,7 +139,7 @@ export async function onRequestPost({ env, request }) {
     }
     let response;
     try {
-      response = await act(s, b, auth, env.PINQUEST_PILOT, await approvedIds(db));
+      response = await act(s, b, auth, env.PINQUEST_PILOT, b.action==="inbox" ? new Set() : await approvedIds(db));
     } catch (e) {
       return reply(
         {
@@ -149,7 +149,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (!["view","find","thread"].includes(b.action)) {
+    if (!["view","find","thread","inbox"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Storage capacity reached. Please contact support." }, 409);
@@ -354,6 +354,15 @@ async function act(s, b, auth, pilot, approved) {
       x[k] = x[k].filter((i) => i !== y.id);
   };
   const publicInfo = ({ id, name }) => ({ id, name });
+  if (a === "inbox") {
+    const latest = new Map();
+    if (u.chat) for (const m of s.messages) {
+      if (m.to === id && m.from !== id && m.at > t - 7 * 86400000)
+        latest.set(m.from, m);
+    }
+    const friends = contacts.filter(p => p.chat && latest.has(p.id));
+    return {id, friends: friends.map(publicInfo), messages: friends.map(p => latest.get(p.id))};
+  }
   if (a === "view") {
     const pool = Object.values(P).filter((p) => p.share && !hiddenPlayer(p));
     const owners = {};

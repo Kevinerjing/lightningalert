@@ -273,6 +273,13 @@
     label {
       display: block;
     }
+    #chatAlert {
+      position:fixed; inset: max(12px, env(safe-area-inset-top)) 0 auto;
+      margin:0 auto; width:max-content; max-width:min(90vw,420px);
+      padding:14px 18px; background:#171819; color:white; border:0;
+      border-left:5px solid #d43822; border-radius:14px; overflow-wrap:anywhere;
+      box-shadow:0 5px 22px #0003; z-index:9999; pointer-events:none;
+    }
     #toast {
       position: fixed;
       bottom: 118px;
@@ -621,6 +628,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <nav></nav>
   <dialog></dialog>
   <dialog id="unlock" aria-labelledby="unlockedName" closedby="none"></dialog>
+  <div id="chatAlert" popover="manual" role="status" hidden></div>
   <div id="toast" hidden role="status"></div>
   <script src="./catalog.js?v=f0944e9af"></script>
   <script src="./series2.js?v=e3cd9c588"></script>
@@ -2045,6 +2053,7 @@ body:has(#unlock[open]) {overflow:hidden}
       let i = state.people.findIndex(p=>p.guest);
       if(i<0) i=state.people.push({...blank(""),guest:true})-1;
       state.me=i;
+      resetInbox();
       club=null;
       directory=[];
       selectedPeer="";
@@ -2292,6 +2301,10 @@ body:has(#unlock[open]) {overflow:hidden}
     function applyView(data) {
       if (data.id !== user().account)
         throw Error("Online account changed. Reconnect.");
+      if (club?.id !== data.id) {
+        resetInbox();
+        checkMessages(data, true);
+      } else if (!document.hidden) checkMessages(data);
       club = data;
       if (data.id!==roleAccount || Date.now()-roleChecked>60000) {
         roleAccount=data.id; roleChecked=Date.now();
@@ -2353,18 +2366,32 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     // Friend conversation stays separate from the trade form.
     const chatRead = new Map();
-    function chatPreview(before, next) {
-      const seen = new Map();
-      for (const m of before.messages) {
-        if (m.to === next.id) seen.set(m.from, m.at);
-      }
-      for (let i = next.messages.length - 1; i >= 0; i--) {
-        const m = next.messages[i];
-        if (m.to !== next.id || m.from === next.id ||
-            m.at <= (seen.get(m.from) || 0) ||
-            m.at <= (chatRead.get(next.id + ":" + m.from) || 0)) continue;
+    let inboxPending = false, alertTimer, inboxSession = 0;
+    function hideChatAlert() {
+      const banner = $("#chatAlert");
+      clearTimeout(alertTimer);
+      if (banner.hidePopover && !banner.hidden) banner.hidePopover();
+      banner.hidden = true;
+      banner.textContent = "";
+    }
+    function resetInbox() {
+      inboxSession++;
+      chatRead.clear();
+      hideChatAlert();
+    }
+    function checkMessages(next, initial = false) {
+      let latest;
+      for (const m of next.messages) {
+        const key = next.id + ":" + m.from;
+        if (m.to !== next.id || m.from === next.id || m.at <= (chatRead.get(key) || 0)) continue;
         const sender = next.friends.find(f => f.id === m.from);
         if (!sender) continue;
+        chatRead.set(key, m.at);
+        if (initial || (modal.open && $("#thread") && selectedPeer === m.from)) continue;
+        if (!latest || latest.m.at < m.at) latest = {sender, m};
+      }
+      if (latest) {
+        const {sender, m} = latest;
         const body = typeof m.text === "string" ? m.text : phrases[m.text];
         const words = body.trim().split(/\s+/);
         const snippet = words.slice(0, 6).join(" ");
@@ -2372,9 +2399,33 @@ body:has(#unlock[open]) {overflow:hidden}
           ? Array.from(new Intl.Segmenter().segment(snippet), part => part.segment)
           : Array.from(snippet);
         const more = words.length > 6 || chars.length > 40;
-        return sender.name + " · " + chars.slice(0, 40).join("") + (more ? "…" : "");
+        const banner = $("#chatAlert");
+        hideChatAlert();
+        banner.hidden = false;
+        banner.showPopover?.();
+        banner.textContent = sender.name + " · " + chars.slice(0, 40).join("") + (more ? "…" : "");
+        alertTimer = setTimeout(hideChatAlert, 6000);
       }
     }
+    // Check incoming messages independently of navigation, drafts and trade refreshes.
+    async function pollInbox() {
+      if (inboxPending || document.hidden || !club?.chat || club.id !== user().account) return;
+      inboxPending = true;
+      const session = inboxSession;
+      try {
+        const next = await api("inbox");
+        if (session === inboxSession && !document.hidden && club?.chat &&
+            club.id === next.id && user().account === next.id) checkMessages(next);
+      } catch {
+        // Leave the read positions intact for the next successful check.
+      } finally { inboxPending = false; }
+    }
+    setInterval(pollInbox, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) hideChatAlert();
+      else pollInbox();
+    });
+    window.addEventListener("pageshow", pollInbox);
     function openFriendChat(){
       const peer=selectedPeer,friend=club?.friends.find(p=>p.id===peer);
       if(!friend?.freeChat)return;
@@ -2815,9 +2866,7 @@ body:has(#unlock[open]) {overflow:hidden}
           $("#phrase").selectedIndex = phrase;
         }
         scrollTo(0,y);
-        const preview = chatPreview(before, next);
-        if (preview) notify(preview, 4500);
-        else if (next.requests.length > before.requests.length) notify("New friend request");
+        if (next.requests.length > before.requests.length) notify("New friend request");
         else if (next.friends.length > before.friends.length) notify("New friend connected");
         else if (next.offers[0]?.id && next.offers[0].id !== before.offers[0]?.id) notify("New trade offer");
       } catch {
