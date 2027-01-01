@@ -893,12 +893,15 @@
       });
     }
     function scan(i) {
+      autoVisionPhoto=undefined;
       if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
       photo = "";
       imageSource = null;
       main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><div id=scanIntro>
  <p>Center one pin. Keep faces and personal details out.</p>
  <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
+ <label><input id=aiOpt type=checkbox> Verify scans with AI (sends the cropped pin to OpenAI)</label>
+ <small>Keep people and personal details out of the photo. You can also choose AI verification after a scan.</small>
  <details id=scanHelp><summary>Photo tips &amp; privacy</summary>
  <p>Fill the frame with one pin. Use even light and hold still to avoid blur and glare.</p>
  <p>With auto-unlock on, two strong matches start a 3-second preview. Library photos and extra copies always need confirmation.</p>
@@ -917,7 +920,7 @@
  <label>Left to right<input type=range id=cropX min=0 max=100 value=50 onchange="renderPhoto()"></label>
  <label>Top to bottom<input type=range id=cropY min=0 max=100 value=50 onchange="renderPhoto()"></label>
  <button onclick="resetCrop();renderPhoto()">Reset crop</button></details>
- <p role=status id=lighting></p><div id=suggest></div><details id=manualScan ontoggle="if(this.open)cancelAuto()"><summary>Search manually or add a new design</summary><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label></details>
+ <p role=status id=lighting></p><div id=suggest></div><div id=aiCheck role=status></div><details id=manualScan ontoggle="if(this.open)cancelAuto()"><summary>Search manually or add a new design</summary><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label></details>
  <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
  <div hidden id=qtyBox><label>Total copies you own (including those already saved)<input type=number required step=1 inputmode=numeric id=qty onfocus="cancelAuto()" oninput="cancelAuto();previewQty()"></label><p role=status id=qtyHint></p></div>
  <button id=add class="cta full" onclick="add()">Save to collection</button><button class=full onclick="queuePhoto()">Save privately for later</button></div>
@@ -1243,7 +1246,7 @@
           finish(null);
         };
         try{
-          pinWorker??=new Worker("./pin-worker.js?v=3",{type:"module"});
+          pinWorker??=new Worker("./pin-worker.js?v=4",{type:"module"});
           pinWorker.onerror=fail;
           pinWorker.onmessage=({data})=>{
             if(data.ticket===ticket)data.error?fail():finish(data.rows);
@@ -1260,20 +1263,80 @@
         }catch{fail()}
       });
     }
+    // Interleave two independent local rankings to retain visually similar variants.
+    function visionCandidates(matches, deep) {
+      const ids=[],seen=new Set();
+      const add=r=>{const id=Number(r?.id);if(Number.isInteger(id)&&catalog[id]&&!seen.has(id)&&ids.length<50){seen.add(id);ids.push(id)}};
+      for(let i=0;i<Math.max(matches.length,deep?.length||0)&&ids.length<50;i++){add(deep?.[i]);add(matches[i]);}
+      return ids;
+    }
+    let autoVisionPhoto;
+    function visionUI(canvas,ids,ticket) {
+      const box=$("#aiCheck");
+      if(!box||!ids.length)return null;
+      box.replaceChildren();
+      const button=document.createElement("button"),note=document.createElement("small");
+      button.type="button";button.className="full";button.textContent="Verify with AI";
+      note.textContent="Sends the cropped pin to OpenAI for comparison. No automatic collection save.";
+      box.append(button,note);
+      const runVision=async(currentTicket)=>{
+        const panel=$("#suggest"),design=$("#design");
+        const initial=design.value;
+        const current=()=>ranking===currentTicket&&box.isConnected&&!document.hidden&&design.value===initial&&!$("#lookup").value&&!$("#manualScan").open;
+        if(!current())return false;
+        cancelAuto();button.disabled=true;note.textContent="Checking up to "+ids.length+" pin designs with AI…";
+        try{
+          const thumb=document.createElement("canvas"),scale=Math.min(1,768/Math.max(canvas.width,canvas.height));
+          thumb.width=Math.max(1,Math.round(canvas.width*scale));thumb.height=Math.max(1,Math.round(canvas.height*scale));
+          thumb.getContext("2d").drawImage(canvas,0,0,thumb.width,thumb.height);
+          const response=await fetch("./club/vision",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({photo:thumb.toDataURL("image/jpeg",.84),ids}),signal:AbortSignal.timeout(45000)});
+          const result=await response.json();
+          if(!current())return false;
+          if(!response.ok)throw Error(result.error||"AI unavailable.");
+          if(result.match!==null && (!Number.isInteger(result.match)||!ids.includes(result.match)))throw Error("Invalid AI response.");
+          if(result.match===null){
+            design.value="";delete design.dataset.auto;updateMatch();
+            panel.textContent="No confident catalog match. Try a clearer photo or search manually.";
+          }else{
+            design.value=String(result.match);design.dataset.auto="1";updateMatch();
+            panel.innerHTML='<small>AI match · review before saving</small><div class=card>'+badge(result.match)+'<span>'+titleOf(result.match)+'</span></div>';
+            noMatch(panel,canvas,[result.match],true);
+          }
+          note.textContent="AI checked "+result.candidates+" designs in "+(result.elapsedMs/1000).toFixed(1)+" s.";
+          button.hidden=true;
+          return true;
+        }catch(error){if(current())note.textContent=(error.message||"AI unavailable.")+" Local matching is still available.";return false}
+        finally{button.disabled=false}
+      };
+      button.onclick=()=>{if(!confirm("Send this cropped pin photo to OpenAI for identification?"))return;
+        const next=++ranking;pendingPin?.(null);runVision(next)};
+      return ()=>runVision(ticket);
+    }
     async function suggest(canvas, earlier) {
       const panel = $("#suggest"),
         ticket = ++ranking;
+      $("#aiCheck")?.replaceChildren();
       panel.textContent="Matching your pin…";
       const matches = await rank(canvas);
       if(ticket!==ranking || !panel.isConnected) return;
       if($("#design").value || $("#lookup").value || $("#manualScan").open){panel.textContent="";return;}
       const best=matches[0],gap=matches[1].score-best.score;
+      let rows=null;
       if(clearFrame(canvas) && (best.score>-.72 || gap<.09)){
         panel.textContent="Checking pin details… First use may download about 35 MB.";
         const skip=document.createElement("button");skip.type="button";skip.textContent="Skip";skip.onclick=()=>{if(ticket===ranking)pendingPin?.(null)};panel.append(skip);
-        const rows=await deepScan(canvas,ticket);
+        rows=await deepScan(canvas,ticket);
         if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
-        const top=rows?.[0];
+      }
+      const checkVision=visionUI(canvas,visionCandidates(matches,rows),ticket);
+      if(checkVision&&$("#aiOpt").checked&&clearFrame(canvas)&&autoVisionPhoto!==fingerprint){
+        autoVisionPhoto=fingerprint;
+        if(await checkVision())return;
+        if(ticket!==ranking||!panel.isConnected||$("#design").value||$("#lookup").value||$("#manualScan").open)return;
+      }
+      if(rows?.length>1){
+        const top=rows[0];
         if(top && catalog[top.id] && top.score>=.60 && top.score-rows[1].score>=.075){
           panel.innerHTML='<small>Possible match · tap to confirm</small><button type="button" class="card" onclick="choose('+top.id+')">'+badge(top.id)+'<span>'+titleOf(top.id)+'</span></button>';
           noMatch(panel,canvas,[top.id]);
@@ -1312,7 +1375,7 @@
       panel.innerHTML="<small>Tap your pin if it matches</small><div class=grid>"+picks.map(({id})=>
         `<button class=card onclick="choose(${id})">${badge(id)}<span>${esc(pins()[id][0])}</span></button>`).join("")+"</div>";
       noMatch(panel,canvas,picks.map(p=>p.id));
-      if(!earlier || !$("#fast").checked || $("#lighting").textContent ||
+      if($("#aiOpt").checked || !earlier || !$("#fast").checked || $("#lighting").textContent ||
           !clearFrame(canvas) || !clearFrame(earlier)) return;
       const first=await rank(earlier);
       const id=matches[0].id, file=fingerprint;
@@ -1479,6 +1542,7 @@
         const bytes = new Uint8Array(await f.arrayBuffer());
         if (!el.isConnected || ticket !== epoch) return;
         fingerprint = fingerprintOf(bytes);
+        autoVisionPhoto=undefined;
         if (user().used?.includes(fingerprint)) {
           $("#preview").textContent =
             "You already used this photo. Take a new one for another copy.";
@@ -2227,3 +2291,4 @@
     };
   </script>
 </html>
+
