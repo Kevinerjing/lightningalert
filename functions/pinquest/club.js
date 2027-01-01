@@ -173,7 +173,7 @@ async function act(s, b, auth, pilot) {
     t = now();
   for (const group of [s.codes, s.sessions])
     for (const [k, v] of Object.entries(group))
-      if (v.until <= t) delete group[k];
+      if (!(group === s.codes && v.type === "invite" && v.until === null) && v.until <= t) delete group[k];
   const login = async (id, adult) => {
     delete s.sessions[auth];
     const sessions = Object.entries(s.sessions).filter(([,x])=>x.id===id && x.adult===adult);
@@ -453,7 +453,7 @@ async function act(s, b, auth, pilot) {
     for (const [k, c] of Object.entries(s.codes))
       if (c.id === id && c.type === a) delete s.codes[k];
     const code = uid().replaceAll("-", "").slice(0, 16);
-    s.codes[await hash(code)] = { id, type: a, until: t + 600000 };
+    s.codes[await hash(code)] = { id, type: a, until: a === "invite" ? null : t + 600000 };
     return { code };
   }
   if (a === "join") {
