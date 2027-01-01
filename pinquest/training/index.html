@@ -58,7 +58,7 @@ async function list(){
  if(!j.admin)throw Error('Admin only');el('misses').textContent=' · '+j.misses+' failed scans';account=j.account;el('login').hidden=true;el('form').hidden=false;el('history').replaceChildren();
  for(const row of j.results){
  const a=document.createElement('article'),p={key:row.key};
- a.textContent=(catalog[row.pin]?.[0]||'Unmatched')+(row.approved?' · Approved ':' · Pending ');
+ a.textContent=(row.rejected?'No match · Rejected '+row.rejected.split(',').map(id=>catalog[id]?.[0]||id).join(' / ')+' · ':'')+(catalog[row.pin]?.[0]||'Unmatched')+(row.approved?' · Approved ':' · Pending ');
  if(j.admin){
  const c=canvas(),g=c.getContext('2d'),d=g.createImageData(192,192),rgb=await api('preview',p);
  for(let i=0,k=0;i<d.data.length;i++)d.data[i]=i%4===3?255:rgb[k++];
