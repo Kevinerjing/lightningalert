@@ -383,6 +383,7 @@ async function act(s, b, auth, pilot) {
       "Already scanned. Refresh your online album.",
     );
     {
+      check(!b.automatic || !u.bag[b.pin], "Already collected. Confirm extra copies manually.");
       check(u.seen.length < 1500, "Album full.");
       u.lastScan = { file:b.file, pin:b.pin, until:t+30000, count:u.bag[b.pin] || 0 };
       u.seen.push(b.file);

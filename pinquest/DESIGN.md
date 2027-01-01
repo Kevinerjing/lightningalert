@@ -4,7 +4,7 @@
 
 The static entry point at /pinquest/ loads catalog.js and series2.js. The 44 catalog entries contain individual designs. Keep the guide, source photos and collector scans private. Local artwork uses SVG clipping, with a grayscale filter until acquisition. IndexedDB stores personal images and counts in a versioned album. Moving custom IDs requires migrating inventory, wishes and all pending trade references. Clearing browser storage removes the local data.
 
-The scanner compares normalized color and structure at five crop sizes and seven angles. A second photograph of each of 15 pins gave nine first choices and 12 matches among the first three during tuning. These were manually cropped examples and informed the algorithm. They cannot establish general camera accuracy. Confirm every save. Unknown photos can wait in a private review list. A duplicate file check only discourages exact repeat uploads. All inventories and exchanges are self-reported.
+The scanner compares normalized color and structure at five crop sizes and seven angles. A second photograph of each of 15 pins gave nine first choices and 12 matches among the first three during tuning. These were manually cropped examples and informed the algorithm. They cannot establish general camera accuracy. Manual confirmation is the default. An opt-in live camera beta checks two frames, rejects ambiguous matches and allows three seconds to cancel a first unlock. Scores are heuristic, not calibrated probabilities. Validate against unseen physical pins before enabling by default. Unknown photos can wait in a private review list. A duplicate file check only discourages exact repeat uploads. All inventories and exchanges are self-reported.
 
 ## Accounts and discovery
 

@@ -231,3 +231,10 @@ assert.equal(end.practice[0].inventory[15],1);
 assert.equal(end.practice[0].status,"Completed");
 assert.deepEqual((await newcomer("view")).bag,{});
 console.log("Practice counteroffer, confirmation and real inventory isolation passed");
+
+await newcomer("scan",{pin:31,file:"200-1",automatic:true});
+await newcomer("scan",{pin:31,file:"200-2",automatic:true},400);
+assert.equal((await newcomer("view")).bag[31],1);
+await newcomer("undoScan",{file:"200-1"});
+assert.deepEqual((await newcomer("view")).bag,{});
+console.log("Automatic first copy, duplicate prevention and undo passed");

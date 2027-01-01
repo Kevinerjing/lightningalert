@@ -845,12 +845,14 @@
       photo = "";
       imageSource = null;
       main.innerHTML = `<small>Pin camera</small><h1>Collect a pin</h1><p>Fill the frame with one pin. Use even light to avoid glare. Photos stay on this device.</p>
+ <label><input id=fast type=checkbox onchange="cancelAuto()"> Auto-unlock new pins · Beta</label>
+ <p>Center one pin and hold still when you tap Capture. Two strong matches start a 3-second preview. Photos from your library and extra copies always need confirmation.</p>
  <button class="cta full" onclick="startCamera()">Take photo</button><button id=fallback hidden onclick="$('#camera').click()">Use phone camera</button><div id=live hidden><video muted autoplay playsinline style="width:100%;max-height:42vh"></video><button class="full cta" onclick="snap()">Capture</button><button onclick="stopCamera()">Cancel</button></div><input hidden id=camera type=file capture=environment accept="image/*" onchange="readPhoto(this)">
  <button class=full onclick="$('#library').click()">Choose from photos</button><input hidden id=library aria-label="Photo" type=file accept="image/*" onchange="readPhoto(this)">
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
  <p id=batchStatus role=status>Up to 25 photos for private review. Import only photos you have permission to use.</p>
- <div id=preview></div><div id=step hidden>
+ <div id=autoNotice role=status></div><div id=preview></div><div id=step hidden>
  <button class=full onclick="turns=(turns+1)%4;renderPhoto()">↻ Rotate 90°</button>
  <details><summary>Crop around one pin</summary>
  <label>Zoom<input type=range id=zoom min=1 max=5 step=0.1 value=1 onchange="renderPhoto()"></label>
@@ -873,6 +875,7 @@
       if (i != null) $("#design").value = i;
     }
     function findDesign(value) {
+      cancelAuto();
       const q = value.trim().toLowerCase();
       const list = ids().filter((i) => searchable(i).includes(q));
       $("#results").innerHTML = !q
@@ -889,12 +892,13 @@
           : "<p>No matches. Choose New design below to save it locally.</p>";
     }
     function updateMatch() {
+      cancelAuto();
       let id = $("#design").value;
       $("#fields").hidden = id !== "new";
       $("#match").innerHTML = id && id !== "new" ? badge(+id) : "";
       $("#add").disabled = !id;
     }
-    // Compare color and structure at several scales. Suggest candidates only.
+    // Compare color and structure at several scales.
     function features(im, scale = 1, angle = 0) {
       const c = document.createElement("canvas");
       c.width = c.height = 12;
@@ -964,10 +968,36 @@
       return matches;
     }
     let ranking = 0;
-    async function suggest(canvas) {
+    function strongPair(first, second) {
+      const strong = m => m?.length >= 2 && Number.isFinite(m[0].score) &&
+        m[0].score <= -0.45 && m[1].score - m[0].score >= 0.22;
+      return strong(first) && strong(second) && first[0].id === second[0].id;
+    }
+    let autoTimer;
+    function cancelAuto(){
+      clearTimeout(autoTimer);
+      const box=$("#autoNotice");
+      if(box) box.textContent="";
+    }
+    function clearFrame(canvas) {
+      const c=document.createElement("canvas");
+      c.width=c.height=32;
+      const ctx=c.getContext("2d");
+      ctx.drawImage(canvas,0,0,32,32);
+      const pix=ctx.getImageData(0,0,32,32).data;
+      let clipped=0,black=0;
+      for(let i=0;i<pix.length;i+=4){
+        const l=pix[i]+pix[i+1]+pix[i+2];
+        if(l>747) clipped++;
+        if(l<63) black++;
+      }
+      return clipped<125 && black<450;
+    }
+    async function suggest(canvas, earlier) {
       const panel = $("#suggest"),
         ticket = ++ranking;
       const matches = await rank(canvas);
+      if(ticket!==ranking || !panel.isConnected) return;
       if (ticket === ranking && panel.isConnected)
         panel.innerHTML =
           (matches[1]?.score - matches[0]?.score < 0.04
@@ -981,6 +1011,23 @@
             )
             .join("") +
           "</div>";
+      if(!earlier || !$("#fast").checked || $("#lighting").textContent ||
+          !clearFrame(canvas) || !clearFrame(earlier)) return;
+      const first=await rank(earlier);
+      const id=matches[0].id, file=fingerprint;
+      if(ticket!==ranking || !panel.isConnected || !$("#fast").checked || document.hidden ||
+         $("#design").value || $("#lookup").value || user().bag[id] || !strongPair(first,matches)) return;
+      $("#design").value=id;
+      updateMatch();
+      const notice=$("#autoNotice");
+      notice.innerHTML=`<section class=box><b>Unlocking ${titleOf(id)} in 3 seconds</b>
+        <button class=full onclick="cancelAuto()">Cancel automatic save</button></section>`;
+      notice.scrollIntoView({block:"nearest"});
+      autoTimer=setTimeout(()=>{
+        if(ticket===ranking && panel.isConnected && !document.hidden && !busy && !modal.open &&
+          fingerprint===file && photo && $("#fast").checked && $("#design").value===id && !user().bag[id]) add(true);
+        cancelAuto();
+      },3000);
     }
     function choose(id) {
       $("#lookup").value = "";
@@ -997,9 +1044,10 @@
     }
     window.addEventListener("pagehide", stopCamera);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopCamera();
+      if (document.hidden) { ++ranking; cancelAuto(); stopCamera(); }
     });
     async function startCamera() {
+      ++ranking; cancelAuto();
       const box = $("#live");
       if (!navigator.mediaDevices?.getUserMedia) return $("#camera").click();
       stopCamera();
@@ -1028,9 +1076,20 @@
         }
       }
     }
-    function snap() {
+    async function snap() {
       const v = $("video");
       if (!v.videoWidth) return;
+      let earlier;
+      const active=stream, seq=++epoch;
+      if($("#fast").checked && !$("#design").value){
+        const time=v.currentTime;
+        const frame=document.createElement("canvas");
+        frame.width=v.videoWidth; frame.height=v.videoHeight;
+        frame.getContext("2d").drawImage(v,0,0);
+        await new Promise(done=>setTimeout(done,270));
+        if(!v.isConnected || !stream || stream!==active || seq!==epoch || document.hidden) return;
+        if(v.currentTime>time && v.videoWidth===frame.width && v.videoHeight===frame.height) earlier=frame;
+      }
       const c = document.createElement("canvas");
       c.width = v.videoWidth;
       c.height = v.videoHeight;
@@ -1039,7 +1098,7 @@
       const el = $("#camera");
       c.toBlob(
         (blob) => {
-          if (blob && el.isConnected) readPhoto(el, blob);
+          if (blob && el.isConnected && seq===epoch) readPhoto(el, blob, earlier);
         },
         "image/jpeg",
         0.93,
@@ -1050,7 +1109,8 @@
       $("#zoom").value=1;
       $("#cropX").value=$("#cropY").value=50;
     }
-    function renderPhoto() {
+    function renderPhoto(earlier) {
+      cancelAuto();
       const im = imageSource,
         c = document.createElement("canvas"),
         s = Math.min(1, 850 / Math.max(im.width, im.height)),
@@ -1084,13 +1144,14 @@
           : dark > 370
             ? "Try a brighter spot with indirect light."
             : "";
-      suggest(c).catch(() => {});
+      suggest(c,earlier).catch(() => {});
       photo = c.toDataURL("image/jpeg", 0.87);
       $("#preview").innerHTML =
         '<img alt="Photo confirmation" src="' + photo + '">';
     }
     let epoch = 0;
-    async function readPhoto(el, blob) {
+    async function readPhoto(el, blob, earlier) {
+      ++ranking; cancelAuto();
       stopCamera();
       const f = blob || el.files[0];
       if (!f) return;
@@ -1115,7 +1176,7 @@
         imageSource = im;
         turns = 0;
         resetCrop();
-        renderPhoto();
+        renderPhoto(earlier);
         $("#step").hidden = false;
         updateMatch();
       } catch {
@@ -1152,7 +1213,8 @@
       go(0);
       notify("Scan undone");
     }
-    function add() {
+    function add(automatic=false) {
+      ++ranking; cancelAuto();
       if (!photo) return;
       let i = $("#design").value;
       if (!i) return notify("Choose a design first");
@@ -1177,7 +1239,7 @@
         return run(async () => {
           const prior = user().bag[i] && {...user().bag[i]};
           const pending = user().pending?.find(x => x.file === fingerprint);
-          await api("scan", { pin: i, file: fingerprint });
+          await api("scan", { pin: i, file: fingerprint, automatic });
           const data = await api("view");
           clearPending(fingerprint);
           (user().used ??= []).push(fingerprint);
@@ -1681,6 +1743,7 @@
       "M3 7h18l-5-5M21 17H3l5 5",
     ];
     function go(n, i) {
+      ++ranking; cancelAuto();
       if (n !== 0 && undo) {
         undo = null;
         $("#toast").hidden = true;
