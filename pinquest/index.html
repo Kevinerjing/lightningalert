@@ -959,14 +959,14 @@ body:has(#unlock[open]) {overflow:hidden}
         source.connect(chimeContext.destination);source.start();
       }catch{}
     }
-    function revealPin(i){
+    function revealPin(i,previous=0,added=1){
       const dialog=$("#unlock"),tier=rarity(i),level=tiers.indexOf(tier);
       if(dialog.open)return;
       dialog.style.setProperty("--glow",colors[level]||"#e3ebf6");
       const sparks=Array.from({length:Math.max(0,level+1)*8},(_,j)=>
         `<i class=spark style="--a:${j*137.5}deg;--r:${85+j%6*16}px;animation-delay:${.15+j%5*.06}s"></i>`).join("");
       dialog.innerHTML=`<button class=dismiss aria-label="Close unlock" onclick="closeUnlock()">×</button>
-        <div class=kicker>NEW PIN UNLOCKED</div>
+        <div class=kicker>${previous ? "COLLECTED AGAIN" : "NEW PIN UNLOCKED"}</div>
         <div class=stage aria-hidden=true><div class=orbit></div>
         ${level>=1?'<div class=arc></div>':""}${level>=2?'<div class=flare></div>':""}
         ${level>=3?'<div class=arc style="inset:1%;animation-direction:reverse;border-style:dotted"></div>':""}
@@ -974,6 +974,7 @@ body:has(#unlock[open]) {overflow:hidden}
         ${level===5?'<div class=flare style="rotate:6deg;animation-delay:.35s"></div>':""}
         ${sparks}<div class=heroPin>${badge(i)}</div></div>
         <div class=tier>${level<0?"Unlocked":tier}</div><h2 id=unlockedName>${esc(pins()[i][0])}</h2>
+        ${previous ? `<div style="margin:-8px 0 16px;color:var(--glow);font-weight:700">+${added} · ${count(i)} owned</div>` : ""}
         <button class=ok autofocus onclick="closeUnlock()">OK</button>`;
       dialog.oncancel=e=>e.preventDefault();
       dialog.showModal();
@@ -1873,7 +1874,7 @@ body:has(#unlock[open]) {overflow:hidden}
           go(0);
           undo = {u:user(), i, prior, pending, file:fingerprint, online:true, rev:state.rev};
           notify((automatic?"Unlocked ":"Collected ") + pins()[i][0]);
-          if(!previous && count(i)>0) revealPin(i); else showUndo();
+          if(count(i)>previous) revealPin(i,previous,total-previous); else showUndo();
         });
       clearPending(fingerprint);
       (user().used ??= []).push(fingerprint);
@@ -1889,8 +1890,7 @@ body:has(#unlock[open]) {overflow:hidden}
       photo = "";
       imageSource = null;
       go(0);
-      if (!previous) revealPin(i);
-      else {notify("Added another "+pins()[i][0]);showUndo();}
+      revealPin(i,previous,total-previous);
     }
     function showUndo() {
       $("#toast").insertAdjacentHTML(
