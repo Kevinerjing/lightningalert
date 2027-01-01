@@ -6,6 +6,8 @@
 #ratings input,#ratings select{font:inherit;width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;background:white;color:#222;margin:6px 0}#ratings summary{cursor:pointer}#art svg{width:100%;max-height:128px}
 .reviewHead{display:grid;grid-template-columns:82px 1fr;gap:14px;align-items:center;overflow-wrap:anywhere}.reviewHead img{width:82px;height:82px;object-fit:contain;border-radius:12px;background:#f6f6f4}.reviewHead button{font-size:14px;padding:10px}.similar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;overflow-wrap:anywhere;margin-bottom:18px}.similar img{display:block;width:100%;height:84px;object-fit:contain;margin-bottom:6px}summary{cursor:pointer;color:#ac2418;font-weight:650;padding:12px 0}article details button{margin:4px}.reviewForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reviewForm label{margin:0;min-width:0}.reviewForm label:first-child,.reviewForm label:last-child{grid-column:1/-1}.reviewResult{max-height:210px}article input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#bd291b}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-weight:600;font-size:14px}.compare figure{margin:0}.compare img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#f4f4f2;margin:0 0 6px;border-radius:10px;max-height:none}.compare figure+figure img{background:conic-gradient(#f1f1ef 25%,white 0 50%,#f1f1ef 0 75%,white 0) 0 0/18px 18px}article{overflow-wrap:anywhere}
+.similar>div{display:flex;flex-direction:column;gap:6px;min-width:0}.similar button{margin-top:auto;width:100%;background:#12624c;color:white;white-space:normal;padding:10px 4px}
+@media(max-width:540px){article .similar{grid-template-columns:1fr}article .similar>div{display:grid;grid-template-columns:76px 1fr;align-items:center}article .similar img{grid-row:span 2}}
 </style>
 <a href="../">← PinQuest</a>
 <a id="usersLink" href="/pinquest/club/users" hidden style="float:right;font-weight:700">Manage users →</a>
@@ -40,6 +42,7 @@ async function reviewApi(action,params={}){
  if(r.status===403)throw Error("Admin access only.");
  const j=await r.json();if(!r.ok)throw Object.assign(Error(j.error||"Review unavailable."),{version:j.version});return j;
 }
+let hints=new Map();
 async function reviewList(){
  try{
   const {results,owner,admin=owner,admins}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
@@ -47,6 +50,10 @@ async function reviewList(){
   el("usersLink").hidden=el("queue").hidden=el("roles").hidden=!admin;
   el("roleList").replaceChildren();el("reviewRows").replaceChildren();
   if(!admin){el("ratings").open=true;return;}
+  hints=new Map();
+  if(results.length)try{
+   for(const {pin,colors} of (await reviewApi("matchHints")).results)hints.set(String(pin),colors.match(/../g).map(x=>parseInt(x,16)));
+  }catch{} // Catalog matching also works without prior examples.
   for(const username of admins||[]){
     const row=document.createElement("p");
     row.append(username+" ",button("Revoke",()=>changeRole(username,false)));
@@ -148,13 +155,15 @@ function signature(im){
  g.imageSmoothingQuality="high";g.drawImage(im,0,0,12,12);
  return g.getImageData(0,0,12,12).data;
 }
-async function candidates(photo){
+async function candidates(photo,raw){
  const sample=signature(await decodePhoto(photo)),scores=[];
  for(const [id,v] of Object.entries(catalog)){
   try{
    if(!fingerprints.has(id))fingerprints.set(id,signature(await decodePhoto("data:image/jpeg;base64,"+v[6])));
    const a=fingerprints.get(id);let sum=0;
    for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-sample[i]);
+   const saved=hints.get(id);
+   if(saved)sum=Math.min(sum,saved.reduce((d,n,i)=>d+Math.abs(n-raw[i]),0));
    scores.push({id,name:v[0],jpeg:v[6],distance:sum/432});
   }catch{}
  }
@@ -163,6 +172,7 @@ async function candidates(photo){
 
 async function openReview(section,row,rows){
  const {photo}=await reviewApi("preview",{id:row.id});const im=new Image();im.src=photo;await im.decode();
+ const raw=Array.from(signature(im)).filter((_,i)=>i%4!==3);
  const form=document.createElement("div");form.className="reviewForm";
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");canvas.className="reviewCanvas";canvas.width=im.width;canvas.height=im.height;
  const pts=[];let prepared=null;
@@ -177,7 +187,7 @@ async function openReview(section,row,rows){
   }catch(e){message.textContent=e.message;busy=false;check();}
  });
  publish.className="primary";publish.disabled=true;
- function invalidate(){label.textContent='Outline preview';cycle++;scores=[];similar.replaceChildren();caption.textContent='';prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline()}
+ function invalidate(){label.textContent='Outline preview';cycle++;scores=[];similar.replaceChildren();caption.textContent='';prepared=null;preview.hidden=true;privateCheck.checked=false;publish.disabled=true;drawOutline();check()}
  canvas.addEventListener("pointerdown",e=>{if(pts.length>=150)return;const r=canvas.getBoundingClientRect();pts.push([Math.max(0,Math.min(im.width,Math.round((e.clientX-r.left)*im.width/r.width))),Math.max(0,Math.min(im.height,Math.round((e.clientY-r.top)*im.height/r.height)))]);invalidate()});
  const undo=button("Undo point",()=>{pts.pop();invalidate()}),reset=button("Reset outline",()=>{pts.length=0;invalidate()});
  const make=button("Preview isolated pin",()=>{
@@ -188,7 +198,7 @@ async function openReview(section,row,rows){
   g.save();g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a-x,b-y):g.moveTo(a-x,b-y));g.closePath();g.clip();g.drawImage(im,-x,-y);g.restore();
   prepared={photo:c.toDataURL("image/jpeg",.92),points:pts.map(([a,b])=>(a-x)+","+(b-y)).join(" ")};
   const ticket=++cycle;
-  scores=[];candidates(prepared.photo).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
+  scores=[];candidates(prepared.photo,raw).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
   label.textContent='Outline preview';preview.src=prepared.photo;preview.hidden=false;privateCheck.checked=false;publish.disabled=true;message.textContent="Check the isolated preview. No face, name, address or other private detail may remain.";
  });
  function field(label,max,value=""){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.maxLength=max;i.value=value;l.append(i);form.append(l);return i}
@@ -201,18 +211,32 @@ async function openReview(section,row,rows){
  const fullName=()=>labelFor({team:team.value.trim(),design:design.value.trim(),year:year.value.trim()});
  const place=()=>[city.value.trim(),province.value.trim()].filter(Boolean).join(", ");
  const similar=document.createElement("div"),caption=document.createElement("p");
- let scores=[],cycle=0,busy=false;
+ let scores=[],cycle=0,busy=false,originalScores=[];
+ const lookup=document.createElement("input");lookup.type="search";lookup.placeholder="Find existing pin by name or #ID";lookup.oninput=check;
+ async function matchExisting(x){
+  if(busy||working||!confirm("Match #"+x.id+" "+x.name+"? Add it to the submitter’s collection if missing and close this review. Existing quantities stay unchanged."))return;
+  busy=true;check();
+  try{
+   await reviewApi("match",{id:row.id,pin:Number(x.id),colors:raw.map(n=>n.toString(16).padStart(2,"0")).join("")});
+   hints.set(x.id,raw);section.remove();
+   reviewSay("Matched #"+x.id+" · "+el("reviewRows").childElementCount+" pending");
+  }catch(e){busy=false;check();caption.textContent=e.message}
+ }
  function check(){
   const name=fullName();
   rarity.options[0].text="Default · "+defaultRarity(["","",country.value]);
-  const matches=scores.map(x=>({...x,relation:related(name,x.name)})).sort((a,b)=>(a.distance-a.relation*45)-(b.distance-b.relation*45));
+  const q=lookup.value.trim().toLowerCase().replace(/^#/,"");
+  const pool=q?Object.entries(catalog).filter(([id,v])=>id===q||v[0].toLowerCase().includes(q)).map(([id,v])=>({id,name:v[0],jpeg:v[6],distance:id===q?-100:0})):(scores.length?scores:originalScores);
+  const matches=pool.map(x=>({...x,relation:related(name,x.name)})).sort((a,b)=>(a.distance-a.relation*45)-(b.distance-b.relation*45));
   const exact=Object.values(catalog).some(v=>v[0].toLowerCase()===name.toLowerCase());
   const pending=team.value.trim()&&rows.some(r=>r!==row&&related(name,labelFor(r.draft))>=.8);
   similar.replaceChildren();
   caption.textContent=exact?"This name is already in the catalog. Check the edition.":pending?"Similar pending submission. Check both photos.":matches.some(x=>x.distance<19||x.relation>=.75)?"Possible duplicate · compare the designs":matches.length?"Closest designs · check for duplicates":"";
-  for(const x of matches.slice(0,3)){
+  if(q)caption.textContent=matches.length?"Compare the design and season before matching.":"No matching pins.";
+  for(const x of matches.slice(0,q?12:3)){
    const item=document.createElement("div"),img=new Image();img.src="data:image/jpeg;base64,"+x.jpeg;img.alt=x.name;
-   item.append(img,"#"+x.id+" "+x.name);similar.append(item);
+   const match=button("Match Existing Pin",()=>matchExisting(x));match.disabled=busy||working;
+   item.append(img,"#"+x.id+" "+x.name,match);similar.append(item);
   }
   publish.disabled=busy||working||!prepared||!privateCheck.checked||!team.value.trim()||!country.value.trim()||name.length>90||place().length>60;
   if(name.length>90||place().length>60)caption.textContent="Shorten the name to 90 characters or the location to 60.";
@@ -245,7 +269,7 @@ async function openReview(section,row,rows){
   info.textContent="Creating a transparent cutout… You can edit the details while you wait.";
   try{
    const r=await reviewApi("cutout",{id:row.id,version,regenerate});
-   version=r.version;
+   version=r.version;generate.textContent="Regenerate";generate.onclick=()=>{if(confirm("Create another paid cutout from the original photo?"))renderAI(true)};
    const ai=await decodePhoto(r.image),mask=traceLocal(ai,true);
    if(mask.length<3)throw Error("No usable transparent edge. Try again or trace manually.");
    const c=document.createElement("canvas");c.width=c.height=768;
@@ -255,7 +279,7 @@ async function openReview(section,row,rows){
    if(photo.length>640000)throw Error("Image too large. Use the manual outline.");
    const points=mask.map(([x,y])=>Math.round(x*768/ai.width)+","+Math.round(y*768/ai.height)).join(" ");
    prepared={photo,points};const ticket=++cycle;scores=[];
-   candidates(photo).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
+   candidates(photo,raw).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
    preview.src=r.image;preview.hidden=false;edits.open=false;
    label.textContent="AI cutout";message.textContent="Compare every letter, year and edge with the original before publishing.";
    info.textContent=(r.cached?"Saved cutout":"Generated")+" · "+(r.ms/1000).toFixed(1)+" s"+(r.usage?.total_tokens?" · "+r.usage.total_tokens+" tokens":"");
@@ -266,10 +290,12 @@ async function openReview(section,row,rows){
    working=false;privateCheck.disabled=false;manual.disabled=false;edits.hidden=false;generate.disabled=version>=3;check();
   }
  }
- section.append(message,info,pair,controls,edits,form,caption,similar,privacy,publish);
+ section.append(message,info,pair,controls,edits,form,lookup,caption,similar,privacy,publish);
  drawOutline();if(auto.length)original.click();
  edits.open=!prepared;check();
- if(Number.isInteger(version)&&(!version||row.hasEdit))renderAI(false);
+ candidates(photo,raw).then(list=>{originalScores=list;check()}).catch(()=>{});
+ if(version===0&&!row.hasEdit){generate.textContent="Generate AI cutout";generate.onclick=()=>{if(confirm("Create a paid cutout for a new design?"))renderAI(false)}}
+ else if(Number.isInteger(version)&&row.hasEdit)renderAI(false);
  else if(Number.isInteger(version)){info.textContent="Previous edit unavailable. Regenerate or use the outline.";generate.disabled=version>=3}
 
 }

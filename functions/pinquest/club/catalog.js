@@ -182,6 +182,28 @@ export async function onRequestPost(context){
    else await sql("INSERT INTO pq_pin_rarity(pin,tier) VALUES(?,?) ON CONFLICT(pin) DO UPDATE SET tier=excluded.tier",b.pin,b.tier).run();
    return reply({ok:true});
   }
+  if(b.action==="match"||b.action==="matchHints"){
+   // One coarse color signature per design, visible only to reviewers. No source photo.
+   await db.prepare("CREATE TABLE IF NOT EXISTS pq_match_hints(pin INTEGER PRIMARY KEY, colors TEXT NOT NULL)").run();
+   if(b.action==="matchHints")return reply({results:(await sql("SELECT pin,colors FROM pq_match_hints").all()).results});
+   if(typeof b.id!=="string"||!Number.isSafeInteger(b.pin)||(!basePin(b.pin)&&!await sql("SELECT id FROM pq_catalog_designs WHERE id=?",b.pin).first()))
+    return reply({error:"Select an existing pin."},400);
+   const source=await sql("SELECT owner FROM pq_catalog_reviews WHERE id=?",b.id).first();
+   if(!source)return reply({error:"Already reviewed or removed. Refresh the queue."},409);
+   const owner=source.owner;
+   if(!/^[a-zA-Z0-9_-]+$/.test(owner)||who.players[owner]?.id!==owner)return reply({error:"Submitter unavailable."},409);
+   const bag='$."players"."'+owner+'".bag', path=bag+'."'+b.pin+'"';
+   // Read the live count inside the transaction. Never add a spare or overwrite concurrent trades.
+   const live="SELECT 1 FROM pinquest_pilot WHERE id=1 AND json_type(data,?)='object'";
+   const [updated]=await db.batch([
+    sql("UPDATE pinquest_pilot SET data=json_set(data,?,max(1,coalesce(json_extract(data,?),0))),rev=rev+1 WHERE id=1 AND json_type(data,?)='object' AND EXISTS(SELECT 1 FROM pq_catalog_reviews WHERE id=? AND owner=?)",path,path,bag,b.id,owner),
+    ...(typeof b.colors==="string"&&/^[0-9a-f]{864}$/.test(b.colors)?[
+     sql("INSERT OR REPLACE INTO pq_match_hints SELECT ?,? FROM pq_catalog_reviews WHERE id=? AND owner=? AND EXISTS("+live+")",b.pin,b.colors,b.id,owner,bag)
+    ]:[]),
+    sql("DELETE FROM pq_catalog_reviews WHERE id=? AND owner=? AND EXISTS("+live+")",b.id,owner,bag)
+   ]);
+   return updated.meta.changes?reply({ok:true,id:b.pin}):reply({error:"Review or collection changed. Refresh and retry."},409);
+  }
   if(b.action==="cutout")return await cutout(db,env,b);
   if(b.action==="list"){
    await initDrafts(db);await initEdits(db);
