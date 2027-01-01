@@ -1,5 +1,5 @@
 // Public approved cutouts; private submitted scans; authorized moderation only.
-import {approvedCatalog,initCatalog,initReviews,normalized,MAX_CATALOG,BASE_COUNT,FIRST_NEW} from "./catalog-data.js";
+import {basePin,approvedCatalog,initCatalog,initReviews,normalized,MAX_CATALOG,BASE_COUNT,FIRST_NEW} from "./catalog-data.js";
 import {photoOK,staticCatalog} from "./vision.js";
 import {stripPhotoMetadata} from "./photos.js";
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-PinQuest-Catalog":"1"}});
@@ -51,9 +51,18 @@ async function reserve(db,owner){
   if(!row)return false;
  }return true;
 }
+const tiers=["Common","Uncommon","Rare","Epic","Legendary","Mythic"];
+async function initRarity(db){
+ await db.prepare("CREATE TABLE IF NOT EXISTS pq_pin_rarity(pin INTEGER PRIMARY KEY, tier TEXT NOT NULL)").run();
+}
+async function ratings(db){
+ await initRarity(db);
+ const {results}=await db.prepare("SELECT pin,tier FROM pq_pin_rarity").all();
+ return Object.fromEntries(results.map(r=>[r.pin,r.tier]));
+}
 export async function onRequestGet({env}){
  if(!env.PINQUEST_DB)return reply({error:"Catalog unavailable."},503);
- try{return reply({designs:await approvedCatalog(env.PINQUEST_DB)})}catch{return reply({error:"Catalog unavailable."},503)}
+ try{return reply({designs:await approvedCatalog(env.PINQUEST_DB),rarities:await ratings(env.PINQUEST_DB)})}catch{return reply({error:"Catalog unavailable."},503)}
 }
 export async function onRequestPost({env,request}){
  const db=env.PINQUEST_DB;if(!db)return reply({error:"Review unavailable."},503);
@@ -82,6 +91,14 @@ export async function onRequestPost({env,request}){
    return r.meta.changes?reply({ok:true}):reply({error:"Submission not found."},404);
   }
   if(!who.admin)return reply({error:"Admin only."},403);
+  if(b.action==="rarity"){
+   if(!Number.isSafeInteger(b.pin) || (!basePin(b.pin) && !await sql("SELECT id FROM pq_catalog_designs WHERE id=?",b.pin).first()) ||
+      !(tiers.includes(b.tier)||b.tier==="Unknown"))return reply({error:"Invalid pin or rarity."},400);
+   await initRarity(db);
+   if(b.tier==="Unknown")await sql("DELETE FROM pq_pin_rarity WHERE pin=?",b.pin).run();
+   else await sql("INSERT INTO pq_pin_rarity(pin,tier) VALUES(?,?) ON CONFLICT(pin) DO UPDATE SET tier=excluded.tier",b.pin,b.tier).run();
+   return reply({ok:true});
+  }
   if(b.action==="list"){
    const {results}=await sql("SELECT id,created FROM pq_catalog_reviews ORDER BY created DESC LIMIT 500").all();return reply({results});
   }

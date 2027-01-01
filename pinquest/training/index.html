@@ -3,16 +3,24 @@
 <title>Pin Lab · PinQuest</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{font:16px/1.5 system-ui,-apple-system,sans-serif;color:#191b1c;background:white;max-width:680px;margin:auto;padding:24px 20px 40px}a{color:#b92b1b;font-weight:650;text-decoration:none}h1{font-size:38px;letter-spacing:-1.6px;margin:20px 0 2px}p{margin:8px 0 16px;color:#626467}small{color:#626467;display:block}button,input{font:inherit;color:inherit}button{padding:11px 14px;border-radius:10px;border:1px solid #d9d9d6;background:white;cursor:pointer;font-weight:650}button:disabled{opacity:.45;cursor:default}button.primary{display:block;background:#c63120;color:white;border-color:#c63120;width:100%;margin-top:14px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}.top p{font-weight:700;margin:0;color:#191b1c}.empty{padding:28px 16px;text-align:center;background:#f6f6f4;border-radius:12px;margin-top:16px}article{border-top:1px solid #e4e4e0;margin-top:18px;padding:16px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.actions button:first-child{color:#b92b1b}.reviewCanvas{display:block;width:100%;height:auto;touch-action:none;background:#eee;cursor:crosshair;border-radius:8px;margin:8px 0}.reviewResult{display:block;max-width:100%;max-height:300px;margin:14px auto;object-fit:contain}.reviewForm input{width:100%;padding:11px;border:1px solid #d9d9d6;border-radius:8px;display:block;margin-top:5px}.reviewForm label{display:block;margin:12px 0}.reviewForm input[type=checkbox]{width:auto}article>button{margin:5px 6px 5px 0}#published{color:#167044;font-weight:600}#login{color:#626467;margin:18px 0}
+#ratings input,#ratings select{font:inherit;width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;background:white;color:#222;margin:6px 0}#ratings summary{cursor:pointer}#art svg{width:100%;max-height:128px}
 </style>
 <a href="../">← PinQuest</a>
 <h1>Pin Lab</h1>
-<p>Review unknown pins and publish new designs to the catalog.</p>
+<p>Set pin rarity and review new designs.</p>
 <div id="login" role="status">Checking admin access…</div>
 <div id="reviewBox" hidden>
+<details open id="ratings"><summary><strong>Pin rarity</strong></summary>
+<p>Rate the real pin, regardless of how many players own it. Choose Unknown to clear a rating.</p>
+<input id="findPin" type="search" placeholder="Find a team, design or #ID" aria-label="Find a pin">
+<select id="ratingPin" aria-label="Pin design"></select>
+<div style="display:flex;gap:14px;align-items:center"><div id="art" style="width:32%"></div><div style="flex:1"><label>Rarity<select id="tier"></select></label><button class="primary" id="setTier" disabled>Save rarity</button></div></div>
+<p id="ratingStatus" role="status"></p></details>
 <div class="top"><p id="reviewStatus" role="status"></p><button id="refreshReviews">Refresh queue</button></div>
 <p id="published" role="status"></p>
 <div id="reviewRows"></div>
 </div>
+<script src="../catalog.js"></script><script src="../series2.js"></script><script src="../series3.js"></script><script src="../perth.js"></script><script src="../catalog-detail.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 function button(t,fn){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=fn;return b}
@@ -26,6 +34,7 @@ async function reviewApi(action,params={}){
 async function reviewList(){
  try{
   const {results}=await reviewApi("list");el("login").hidden=true;el("reviewBox").hidden=false;
+  loadRatings().catch(e=>el("ratingStatus").textContent=e.message);
   el("reviewRows").replaceChildren();reviewSay(results.length+" pending");
   if(!results.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No pins waiting for review.";el("reviewRows").append(empty);}
   for(const row of results){
@@ -71,6 +80,41 @@ async function openReview(section,row){
  privacy.append(privateCheck," I checked the preview: only the pin, no personal details; this is a new distinct design.");
  section.append(message,canvas,undo,reset,make,preview,form,privacy,publish);drawOutline();
 }
+let levels={};
+const choice=el("ratingPin"), tier=el("tier"), statusLine=el("ratingStatus"),saveTier=el("setTier");
+for(const label of ["Unknown","Common","Uncommon","Rare","Epic","Legendary","Mythic"])tier.add(new Option(label,label));
+function showPin(){
+ const row=catalog[choice.value];saveTier.disabled=!row;tier.disabled=!row;
+ tier.value=levels[choice.value]||"Unknown";el("art").replaceChildren();
+ statusLine.textContent=row?"Current rating · "+tier.value:"No matching pins.";
+ if(!row)return;
+ const [,,,w,h,points,jpeg]=row;
+ const img=new Image();img.style.width="100%";img.alt=row[0];img.src="data:image/jpeg;base64,"+jpeg;
+ img.style.clipPath=points?"polygon("+points.trim().split(/\\s+/).map(pair=>{const [x,y]=pair.split(",");return 100*x/w+"% "+100*y/h+"%"}).join(",")+")":"ellipse(50% 50%)";
+ el("art").append(img);
+}
+function searchPins(){
+ const query=el("findPin").value.trim().toLowerCase(),prev=choice.value;
+ choice.replaceChildren();
+ for(const id of Object.keys(catalog).sort((a,b)=>catalog[a][0].localeCompare(catalog[b][0]))){
+  const label=catalog[id][0]+" #"+id;
+  if(label.toLowerCase().includes(query))choice.add(new Option(label,id));
+ }
+ if([...choice.options].some(x=>x.value===prev))choice.value=prev;
+ showPin();
+}
+async function loadRatings(){
+ const r=await fetch("../club/catalog",{cache:"no-store"});if(!r.ok)throw Error("Unable to load ratings.");
+ const data=await r.json();Object.assign(catalog,data.designs);levels=data.rarities||{};searchPins();
+}
+el("findPin").oninput=searchPins;choice.onchange=showPin;
+saveTier.onclick=async()=>{
+ const pin=Number(choice.value),value=tier.value;
+ saveTier.disabled=choice.disabled=tier.disabled=el("findPin").disabled=true;
+ try{await reviewApi("rarity",{pin,tier:value});levels[pin]=value;statusLine.textContent="Saved · "+catalog[pin][0]+" · "+value;}
+ catch(e){statusLine.textContent=e.message;}
+ finally{saveTier.disabled=choice.disabled=tier.disabled=el("findPin").disabled=false;}
+};
 el("refreshReviews").onclick=reviewList;
 reviewList();
 </script></html>
