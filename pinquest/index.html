@@ -1356,14 +1356,27 @@
         go(target);
       });
     }
+    async function copyInvitation(button) {
+      const input = button.previousElementSibling;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        button.textContent = "Copied";
+      } catch {
+        input.focus();
+        input.select();
+        button.textContent = "Select Copy on your device";
+      }
+    }
     function send(action, params = {}, target = page) {
       run(async () => {
         const data = await api(action, params);
         applyView(await api("view"));
         go(target);
+        if (action === "message" && $("#phrase")) $("#phrase").closest("details").open = true;
+        if (action === "report") notify("Blocked. Report saved.");
         if (action === "join") notify("Request sent. Refresh after your friend accepts.");
         if (data.code) {
-          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · 10 minutes. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="modal.close()">Close</button>`;
+          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · 10 minutes. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="copyInvitation(this)">Copy code</button> <button onclick="modal.close()">Close</button>`;
           modal.showModal();
         }
       });
@@ -1406,7 +1419,7 @@
     const mutual = (p) =>
       p.w.some((i) => count(i) > 1) && user().w.some((i) => p.bag[i] > 1);
     function network(trades = false) {
-      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Online album · Refresh to see changes.</p>`;
+      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Online album · ${club?.simple ? "Checks for updates when idle." : "Refresh to see changes."}</p>`;
       if (!club) {
         main.innerHTML +=
           '<button onclick="sync()">Connect again</button> <button onclick="leave()">Disconnect</button>';
@@ -1453,7 +1466,7 @@
       main.innerHTML += `<select id=peer onchange="selectedPeer=this.value;network()">${club.friends.map((v) => `<option value="${v.id}" ${p === v ? "selected" : ""}>${v.name}${mutual(v) ? " · Wishlist match" : ""}</option>`).join("")}</select>
  <details class=box><summary>${p.name}’s collection · ${remoteIds().filter(i=>p.bag[i]).length} designs</summary>${grid(remoteIds().filter(i=>p.bag[i]), true, p)}</details>
  <p>${p.region || ""}</p><div id=bundle></div>
- <details class=box><summary>Messages</summary>${
+ <details class="box chat"><summary>Messages</summary>${
    p.chat
      ? club.messages
          .filter((m) => [m.from, m.to].includes(p.id))
@@ -1468,7 +1481,7 @@
  }</details>
  <button onclick="if(confirm('Remove friend and cancel open trades?'))send('remove',{peer:selectedPeer})">Remove friend</button>
  <button onclick="if(confirm('Block this friend and cancel open trades?'))send('block',{peer:selectedPeer})">Block</button>
- ${club.simple ? "" : `<button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>`}
+ ${club.simple ? `<button onclick="if(confirm('Block and save the last five received messages for review by the site operator?'))send('report',{peer:selectedPeer})">Report and block</button>` : `<button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>`}
  <h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
    remoteIds().filter((i) => count(i) && !p.bag[i]),
    true,
@@ -1495,6 +1508,7 @@
               `<label><input type=checkbox name=${give ? "give" : "get"} value=${i} ${o?.items[give ? side : 1 - side].includes(i) ? "checked" : ""}>${titleOf(i)} · ×${(give ? count(i) : p.bag[i]) - 1} spare ${(give ? p.w : user().w).includes(i) ? "♥" : ""}</label>`,
           )
           .join("") || "<p>No spares yet</p>";
+      $("#bundle").toggleAttribute("data-counter", !!o);
       $("#bundle").innerHTML =
         `<section class=box><h2>${o ? "Counteroffer" : "Swap extras"}</h2><p>Up to six designs each · ♥ Wishlist</p><b>You give</b>${choices(true)}<b>You receive</b>${choices(false)}<button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Propose trade"}</button></section>`;
     }
@@ -1713,6 +1727,41 @@
       }
       scrollTo(0, 0);
     }
+    // Never replace edits, a counteroffer or an open dialog during refresh.
+    let polling = false;
+    function canPoll() {
+      return club?.simple && !busy && !document.hidden && !modal.open &&
+        (page === 3 || page === 4) && !$("#join")?.value &&
+        !main.querySelector("input:focus, select:focus, #bundle input:checked, #bundle[data-counter]");
+    }
+    async function pollFriends() {
+      if (polling || !canPoll()) return;
+      polling = true;
+      const before = club, tab = page;
+      try {
+        const next = await api("view");
+        if (!canPoll() || before !== club || page !== tab || next.id !== before.id ||
+            JSON.stringify(before) === JSON.stringify(next)) return;
+        const messagesOpen = $("#phrase")?.closest("details").open;
+        const phrase = $("#phrase")?.selectedIndex;
+        const peer = selectedPeer, y = scrollY;
+        if (main.querySelector("details[open]:not(.chat)")) return;
+        applyView(next);
+        go(tab);
+        if (messagesOpen && peer === selectedPeer && $("#phrase")) {
+          $("#phrase").closest("details").open = true;
+          $("#phrase").selectedIndex = phrase;
+        }
+        scrollTo(0,y);
+        if (next.requests.length > before.requests.length) notify("New friend request");
+        else if (next.friends.length > before.friends.length) notify("New friend connected");
+        else if (next.messages.at(-1)?.at > (before.messages.at(-1)?.at || 0)) notify("New message");
+        else if (next.offers[0]?.id && next.offers[0].id !== before.offers[0]?.id) notify("New trade offer");
+      } catch {
+        // Keep the last snapshot and the manual refresh control when offline.
+      } finally { polling = false; }
+    }
+    setInterval(pollFriends, 15000);
     const request = indexedDB.open(key, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("albums");
     request.onerror = () =>
