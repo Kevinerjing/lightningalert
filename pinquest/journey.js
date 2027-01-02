@@ -194,10 +194,10 @@ const Journey=(()=>{
             finally{URL.revokeObjectURL(url)}
           }
           if(file.files[0]!==f){pic.close?.();return}
-          const c=document.createElement("canvas"),s=Math.min(1,768/Math.max(pic.width,pic.height));
+          const c=document.createElement("canvas"),s=Math.min(1,1536/Math.max(pic.width,pic.height));
           c.width=Math.round(pic.width*s);c.height=Math.round(pic.height*s);
           const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(pic,0,0,c.width,c.height);pic.close?.();
-          for(const quality of [.9,.8,.65,.5]){source=c.toDataURL("image/jpeg",quality);if(source.length<620000)break}
+          for(const quality of [.95,.9,.84,.78,.7,.6,.5]){source=c.toDataURL("image/jpeg",quality);if(source.length<620000)break}
           if(source.length>=620000||Math.min(c.width,c.height)<32)throw Error();
           img.src=source;img.hidden=false;img.style.display="block";check.onchange();
         }catch{source=null;status.textContent="Choose a clear JPG or PNG photo."}

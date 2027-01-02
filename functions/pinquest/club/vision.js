@@ -52,7 +52,7 @@ export async function staticCatalog(env,url){
   return rows;
 }
 // Browser canvas encodes JPEG. Bound encoded bytes AND dimensions before paid inference.
-export function photoOK(photo) {
+export function photoOK(photo,maxSide=768) {
   if(typeof photo!=="string"||photo.length>MAX_BODY-1000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo))return false;
   try {
     const bytes=atob(photo.slice(23));
@@ -67,7 +67,7 @@ export function photoOK(photo) {
       if(len<2||p+len>bytes.length)return false;
       if([192,193,194].includes(m)) {
         const h=bytes.charCodeAt(p+3)*256+bytes.charCodeAt(p+4),w=bytes.charCodeAt(p+5)*256+bytes.charCodeAt(p+6);
-        return w>=32&&h>=32&&w<=768&&h<=768;
+        return w>=32&&h>=32&&w<=maxSide&&h<=maxSide;
       }
       p+=len;
     }

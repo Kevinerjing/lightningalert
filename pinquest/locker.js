@@ -9,8 +9,12 @@ const Locker = (() => {
   style.textContent = `
     dialog:has(.locker){width:min(96vw,540px);padding:14px;background:#fff;color:#11253b}
     .locker {text-align:left}
-    .locker .stage{position:relative;isolation:isolate;margin:10px 0;border-radius:16px;overflow:hidden;background:#112439}
-    .locker .stage>svg{width:100%;max-width:none;height:auto;display:block}
+    .locker .stage{position:relative;aspect-ratio:480/322;margin:10px 0;border-radius:16px;overflow:hidden;background:#112439}
+    .locker .stage>svg,.locker .stage>img.roomPrint{display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;filter:none}
+    .locker .stage svg,.locker .stage .slot{filter:none!important}
+    .locker .stage>img.roomPrint{pointer-events:none}
+    .locker .stage.printed .slot svg{visibility:hidden}
+    .locker .stage.printed button.slot:focus-visible{outline:2px solid white}
     .locker button.slot{position:absolute;width:15%;height:21%;min-height:0;padding:2px;border:0;background:none;box-shadow:none;filter:drop-shadow(0 3px 2px #0009)}
     .locker .slot svg,.locker .pick svg{display:block;width:100%;height:100%}
     .locker .slot:is(:hover,:focus-visible){transform:scale(1.1)}
@@ -99,6 +103,7 @@ const Locker = (() => {
         ${Passport.preview(null,room.own?null:room)}
       `}</div>`);
     modal.scrollTop=0;
+    printScene(modal.querySelector(".locker .stage"));
     if(editing)schedulePinImages();
     else Journey.mount(modal.querySelector(".journeyRoom"),room,()=>show(room));
     const map=modal.querySelector(".ppPreview");
@@ -111,7 +116,52 @@ const Locker = (() => {
     draft={...room,featured:room.featured.filter(known)};
     draw();
   }
-  function preview(){modal.querySelector(".stage").innerHTML=scene();$("#feedback").textContent=""}
+  // Keep the live SVG until the complete high-DPI preview is decoded. The
+  // slot buttons stay in the DOM so taps and keyboard focus still work.
+  async function printScene(stage){
+    const live=stage?.querySelector(":scope > svg");
+    if(!live)return;
+    try{
+      const svg=live.cloneNode(true);
+      const scale=Math.min(3,Math.max(1,Math.ceil(window.devicePixelRatio||1)));
+      svg.setAttribute("width",480*scale);svg.setAttribute("height",322*scale);
+      for(const slot of stage.querySelectorAll("button.slot")){
+        const pin=slot.querySelector("svg")?.cloneNode(true);
+        if(!pin)return;
+        pin.setAttribute("x",parseFloat(slot.style.left)*4.8+3);
+        pin.setAttribute("y",parseFloat(slot.style.top)*3.22+3);
+        pin.setAttribute("width","66");pin.setAttribute("height","61.62");
+        svg.append(pin);
+      }
+      for(const node of svg.querySelectorAll("svg"))node.style.filter="none";
+      const urls=new Map();
+      await Promise.all(Array.from(svg.querySelectorAll("image"),async node=>{
+        const href=node.getAttribute("href")||"";
+        if(href.startsWith("data:image/"))return;
+        if(!/^\/pinquest\/club\/catalog\?image=\d+$/.test(href))throw Error();
+        if(!urls.has(href))urls.set(href,fetch(href).then(r=>{
+          if(!r.ok)throw Error();return r.blob()
+        }).then(blob=>new Promise((resolve,reject)=>{
+          const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);
+        })));
+        node.setAttribute("href",await urls.get(href));
+      }));
+      if(!live.isConnected)return;
+      const image=new Image();
+      image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await image.decode();
+      if(!live.isConnected)return;
+      const canvas=document.createElement("canvas");
+      canvas.width=480*scale;canvas.height=322*scale;
+      const ctx=canvas.getContext("2d");
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      if(!ctx.getImageData(canvas.width/2,20*scale,1,1).data[3])return;
+      const print=new Image();print.className="roomPrint";print.alt="";
+      print.src=canvas.toDataURL("image/png");await print.decode();
+      if(live.isConnected){live.replaceWith(print);stage.classList.add("printed")}
+    }catch{ /* Keep the unfiltered vector scene on browsers without image decoding. */ }
+  }
+  function preview(){const stage=modal.querySelector(".locker .stage");stage.classList.remove("printed");stage.innerHTML=scene();printScene(stage);$("#feedback").textContent=""}
   return {
     open(peer){run(async()=>{const data=await api("locker",{peer});show(data)})},
     studio(){
