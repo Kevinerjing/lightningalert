@@ -1,0 +1,20 @@
+name: PinQuest page and scan checks
+on:
+  push:
+    branches: [qa/pinquest-mobile-d298f1]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run isolated mobile sessions
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          cp "$GITHUB_WORKSPACE/tests/pq-social.cjs" .
+          node pq-social.cjs
