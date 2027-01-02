@@ -23,6 +23,64 @@ const Tournaments=(()=>{
   }
   return e.teams.map(([division,name,override])=>({division,name,pins:override?.filter(i=>catalog[i])??index.get(key(name))??[]}));
  }
+ // Rasterize once per pin so scrolling never depends on SVG clip IDs or filtered inline spans.
+ const thumbs=new Map();
+ async function thumbnail(id,gray){
+  const [, , ,w,h,points,jpeg]=catalog[id],art=window.pinRestorations?.[id];
+  const restored=art&&jpeg?.length===art[3];
+  const src=restored?"data:image/webp;base64,"+art[2]:photoURL(id,jpeg);
+  const img=new Image();
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    await new Promise((resolve,reject)=>{
+     img.onload=resolve;img.onerror=reject;
+     img.src=attempt&&!src.startsWith("data:")?src+"&retry=1":src;
+    });
+    break;
+   }catch(err){if(attempt)throw err}
+  }
+  const c=document.createElement("canvas");c.width=c.height=144;
+  const ctx=c.getContext("2d"),width=restored?img.naturalWidth:w,height=restored?img.naturalHeight:h;
+  const scale=140/Math.max(width,height);
+  ctx.translate((144-width*scale)/2,(144-height*scale)/2);
+  ctx.scale(scale,scale);
+  if(!restored){
+   const xy=points?.trim?.().split(/[ ,]+/).map(Number);
+   if(xy?.length>=6&&xy.length%2===0&&xy.every(Number.isFinite)){
+    ctx.moveTo(xy[0],xy[1]);
+    for(let j=2;j<xy.length;j+=2)ctx.lineTo(xy[j],xy[j+1]);
+    ctx.closePath();
+   }else ctx.ellipse(width/2,height/2,width/2,height/2,0,0,Math.PI*2);
+   ctx.clip();
+  }
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(img,0,0,width,height);
+  if(gray){
+   const data=ctx.getImageData(0,0,144,144),p=data.data;
+   for(let j=0;j<p.length;j+=4){
+    p[j]=p[j+1]=p[j+2]=.299*p[j]+.587*p[j+1]+.114*p[j+2];
+    p[j+3]*=.72;
+   }
+   ctx.putImageData(data,0,0);
+  }
+  return c.toDataURL();
+ }
+ function fillThumb(slot){
+  const id=+slot.parentNode.dataset.pin,gray=linked()&&!have(id),k=id+":"+gray;
+  if(!thumbs.has(k)){
+   if(thumbs.size>=300)thumbs.delete(thumbs.keys().next().value);
+   thumbs.set(k,thumbnail(id,gray).catch(err=>{thumbs.delete(k);throw err}));
+  }
+  thumbs.get(k).then(url=>{
+   if(!slot.isConnected)return;
+   const pic=new Image();pic.alt="";pic.src=url;slot.replaceChildren(pic);
+  }).catch(()=>{slot.textContent="◇";slot.title="Open pin details"});
+ }
+ const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting&&entry.target.isConnected){
+   observer.unobserve(entry.target);fillThumb(entry.target);
+  }
+ },{rootMargin:"600px"}):null;
  const styles=document.createElement("style");
  styles.textContent=`
  #tour{--ink:#153653;--paper:#edf5fa;--blue:#155ba5;line-height:1.4;padding-bottom:44px}
@@ -42,10 +100,11 @@ const Tournaments=(()=>{
  #tour .filters input{grid-column:1/-1}
  #tour .entry{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 2px;border-bottom:1px solid #8299ad55;color:var(--ink);overflow-wrap:anywhere}
  #tour .entry small{display:block;color:var(--blue)}
- #tour .art{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:54%;flex-shrink:0}
- #tour .art button{width:57px;padding:3px;background:transparent!important;border:none;margin:0}
- #tour .art svg,#tour .art img{display:block;height:48px;width:49px;object-fit:contain;margin:auto}
- #tour .missing{filter:grayscale(1);opacity:.53}
+ #tour .art{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:58%;flex-shrink:0;row-gap:6px}
+ #tour .art button{width:46px;padding:1px;flex:0 0 46px;background:transparent!important;border:none;margin:0}
+ #tour .thumb{display:grid;place-items:center;height:46px;width:44px;overflow:hidden;color:var(--blue)}
+ #tour .thumb img{display:block;width:44px;height:44px;object-fit:contain;margin:0;filter:none;border-radius:0}
+ #tour .art small{font-size:10px;letter-spacing:0;white-space:nowrap}
  #tour .summary{padding:12px;background:var(--paper);color:var(--ink);border-radius:14px;margin:10px 0}
  #tour #preview,#tour #directory{max-height:220px;overflow:auto;white-space:pre-line;font-size:14px} #tour label{display:block;margin:10px 0;font-weight:650}
  #tour form :is(input:not([type=checkbox]),textarea,select){width:100%;display:block;font-weight:400}
@@ -115,8 +174,9 @@ const Tournaments=(()=>{
    const q=clean(search.value);
    const show=rows.filter(t=>(!division.value||division.value===t.division)&&clean(t.name).includes(q)&&[true,t.pins.length,!t.pins.length,t.pins.some(have),t.pins.some(i=>!have(i)),t.pins.some(i=>count(i)>1)][status.selectedIndex]);
    el("[role=status]").textContent=qty(show.length,"team")+" · "+qty(unique(show).length,"distinct pin");
-   el("#teamsList").innerHTML=show.map(t=>`<div class=entry><div><b>${esc(t.name)}</b><small>${esc(t.division)}${t.pins.length?"":" · No match yet"}</small></div><div class=art>${t.pins.map(i=>`<button data-pin="${i}" aria-label="Pin ${i}"><span class="${have(i)||!linked()?"":"missing"}">${badge(i,true)}</span><small>${have(i)?"✓ "+count(i):"#"+i}</small></button>`).join("")}</div></div>`).join("")||"<p>No teams match these filters.</p>";
-   schedulePinImages();
+   el("#teamsList").innerHTML=show.map(t=>`<div class=entry><div><b>${esc(t.name)}</b><small>${esc(t.division)}${t.pins.length?"":" · No match yet"}</small></div><div class=art>${t.pins.map(i=>`<button data-pin="${i}" aria-label="Pin ${i}"><span class=thumb aria-hidden=true>·</span><small>${have(i)?"✓ "+count(i):"#"+i}</small></button>`).join("")}</div></div>`).join("")||"<p>No teams match these filters.</p>";
+   observer?.disconnect();
+   for(const slot of el("#teamsList").querySelectorAll(".thumb"))observer?observer.observe(slot):fillThumb(slot);
   }
   search.oninput=division.onchange=status.onchange=render;
   el("#teamsList").onclick=ev=>{const b=ev.target.closest("[data-pin]");if(b){detail(+b.dataset.pin);modal.addEventListener("close",()=>{if(body.isConnected&&page===5){const y=scrollY;passport(e);const controls=root.querySelectorAll("input,select");controls[0].value=search.value;controls[1].value=division.value;controls[2].selectedIndex=status.selectedIndex;controls[0].oninput();scrollTo(0,y)}},{once:true})}};
