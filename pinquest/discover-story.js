@@ -2650,8 +2650,8 @@ const {facts,tiers:estimates,prior}={
  }
 };
 const imageNotes={
- 10022:"Image restored with AI from a collector’s photo.",
- 10023:"Image reconstructed with AI from two photos."
+ 10022:"Source: Collector’s photo.",
+ 10023:"Source: Two reference photos."
 };
 const matched=(id,name)=>labels[id]===name||!!prior[id]&&prior[id]===name;
 const flagged=new Set([14,65,77,91,94,10004,10005,10020]);

@@ -125,8 +125,8 @@ const Journey=(()=>{
         <label>Choose or take a photo<input type="file" accept="image/*"></label>
         <img class="jrBig" alt="Your photo" hidden>
         <label><input type="checkbox"> I earned this award and agree to AI processing.</label>
-        <p>The photo stays private in My Awards. Review the restored image before sharing.</p>
-        <button class="full cta jrSend" disabled>Restore with AI</button><div class="jrBusy" hidden></div>`,library);
+        <p>The photo stays private in My Awards. Review the preview before sharing.</p>
+        <button class="full cta jrSend" disabled>Prepare award</button><div class="jrBusy" hidden></div>`,library);
       const file=el.querySelector('[type=file]'),check=el.querySelector('[type=checkbox]'),send=el.querySelector('.jrSend'),img=el.querySelector("img"),status=el.querySelector("[role=status]");
       let source;
       img.style.display="none";
@@ -155,7 +155,7 @@ const Journey=(()=>{
         if(!check.checked||!source||!alive(el))return;
         file.disabled=check.disabled=true;
         el.querySelector(".jrBusy").hidden=false;
-        status.textContent="Reading the award and restoring its edges… This can take a minute.";
+        status.textContent="Preparing your award… This can take a minute.";
         try{
           const r=await req("upload",{photo:source,consent:true});
           await refresh();if(!alive(el))return;
@@ -173,7 +173,7 @@ const Journey=(()=>{
     }
     function detail(a,returnTo=back){
       const el=page("Award details",`
-        <small>Photo submitted · AI restored</small><img class="jrBig" alt="Restored award">
+        <small>Photo submitted</small><img class="jrBig" alt="Award">
         <h2>${safe(a.info.title)}</h2><p>${[a.info.event,a.info.team,a.info.season].filter(Boolean).map(safe).join(" · ")}</p>
         <p>${safe(a.info.story)}</p>
         ${own?`<p>${a.place?"Displayed · ♥ "+a.likes:"Private"}</p>
@@ -212,7 +212,7 @@ const Journey=(()=>{
       const idx=items.filter(x=>x.place).length;
       const target=a.place?{...a.place}:{size:24,x:5+33*(idx%3),y:10+48*(Math.floor(idx/3)%2)};
       const el=page(placing?"Place your award":"Review your award",`
-        ${placing?'<div class="jrShelf"></div><label>Drag to move · Size<input type="range" min="10" max="36" value="'+target.size+'"></label>':'<img class="jrBig" alt="AI restoration"><p>Saved privately. Check the lettering and correct any details before displaying.</p>'}
+        ${placing?'<div class="jrShelf"></div><label>Drag to move · Size<input type="range" min="10" max="36" value="'+target.size+'"></label>':'<img class="jrBig" alt="Award preview"><p>Saved privately. Check the lettering and correct any details before displaying.</p>'}
         <details><summary>Compare private original</summary><img class="jrBig" alt="Private original"></details>
         ${Object.entries(fieldNames).map(([k,label])=>'<label>'+label+(k==="story"?'<textarea maxlength="300" rows="2" name="story">'+safe(a.info.story)+'</textarea>':'<input name="'+k+'" maxlength="80" value="'+safe(a.info[k])+'">')+'</label>').join("")}
         ${placing?'<label><input type="checkbox"> The award and details are accurate and safe to share with locker visitors. No names or personal information.</label>':''}
