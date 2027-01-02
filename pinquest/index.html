@@ -972,7 +972,7 @@ body:has(#unlock[open]) {overflow:hidden}
             return `<section id=a${j}><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(byTeam(l))}</section>`;
           })
           .join("") +
-        `<p>${linked() ? "Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin." : "Sign in to save your collection."}</p>`;
+        (linked() ? "" : "<p>Sign in to save your collection.</p>");
     }
     function collectionStory(i){
       if(!window.showPinStory)return detail(i);
@@ -3147,7 +3147,7 @@ body:has(#unlock[open]) {overflow:hidden}
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<div class=row><h2>${esc(user().name)}</h2>${closeIcon}</div>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button>`;
+      modal.innerHTML = `<div class=row><h2>${esc(user().name)}</h2>${closeIcon}</div>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}${cleanupButton()} <button onclick="leave()">Log out</button>`;
       modal.showModal();
     }
     function missing(p) {
