@@ -13,6 +13,23 @@ const check = (ok, msg = "This action is unavailable.") => {
   if (!ok) throw new Error(msg);
 };
 const hiddenPlayer=p=>p?.name?.toLowerCase()==="pinquestqa_47";
+function privacyOf(p){
+  if(p.privacy==="private")return "private";
+  if(p.listed && p.discover)return "public";
+  return p.listed || p.discover ? "custom" : "friends";
+}
+function setVisibility(p,b){
+  if(b.privacy===undefined){
+    // Preserve choices submitted by older clients.
+    p.listed=b.listed===true;
+    p.discover=b.discover===true && b.action!=="signup";
+    if(p.listed || p.discover)delete p.privacy;
+    return;
+  }
+  check(["public","friends","private"].includes(b.privacy),"Choose a privacy setting.");
+  p.privacy=b.privacy;
+  p.listed=p.discover=b.privacy==="public";
+}
 function chatText(text){
   check(typeof text==="string","Type a message.");
   const value=text.trim().normalize("NFKC");
@@ -251,8 +268,8 @@ async function act(s, b, auth, pilot, approved) {
     if (simple) {
       check(cities.includes(b.city ?? ""), "Choose a city from the list.");
       P[id].city = b.city ?? "";
-      P[id].listed = b.listed === true;
-      P[id].discover = b.discover === true && a === "register";
+      setVisibility(P[id],b);
+      P[id].joinedAt=t;
     }
     if (a==="register") await setLogin(P[id],b);
     if (simple && inviter) {
@@ -299,7 +316,11 @@ async function act(s, b, auth, pilot, approved) {
   }
   if(a==="profile"){
     check(u.simple && cities.includes(b.city) && icons.includes(b.icon));
-    u.city=b.city; u.icon=b.icon; u.listed=b.listed===true; u.discover=b.discover===true;
+    u.city=b.city; u.icon=b.icon; setVisibility(u,b);
+    if(u.privacy==="private"){
+      for(const o of s.offers)
+        if(o.status==="Pending" && o.pair.includes(id))o.status="Cancelled";
+    }
     if(!u.listed)delete u.sharedPhotos;
     return {};
   }
@@ -310,14 +331,18 @@ async function act(s, b, auth, pilot, approved) {
     const offset=b.offset??0;
     check(!browse || (Number.isSafeInteger(offset)&&offset>=0));
     check(browse || pinSearch || (typeof b.query==="string" && /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(b.query)));
-    const results = Object.values(P).filter(p=>visible(p) && (pinSearch
+    const players=Object.values(P);
+    // Older records lack timestamps. Their UUID keys retain insertion order.
+    const order=new Map(players.map((p,i)=>[p.id,i]));
+    const results = players.filter(p=>visible(p) && (pinSearch
       ? p.listed && p.bag[b.pin] && (!b.city || p.city===b.city) && (!b.spare || p.bag[b.pin]>1)
       : p.discover && (browse ? p.listed && p.login : p.name.toLowerCase()===b.query.toLowerCase())))
-      .map(p=>({id:p.id,name:p.name,icon:p.icon||icons[0],city:p.city||"",friend:isFriend(p),
+      .map(p=>({id:p.id,name:p.name,icon:p.icon||icons[0],city:p.listed?p.city||"":"",friend:isFriend(p),
         pending:p.requests.includes(id),incoming:u.requests.includes(p.id),
         total:!pinSearch&&p.listed ? Object.entries(p.bag).reduce((sum,[i,n])=>valid(Number(i))&&Number.isSafeInteger(n)&&n>0?sum+n:sum,0) : undefined,
         pins:p.listed ? Object.keys(p.bag).filter(i=>p.bag[i]>0).map(Number) : null,
         wishes:p.listed ? p.w : null,
+        spares:browse?Object.keys(p.bag).filter(i=>valid(+i)&&p.bag[i]>1).map(Number):undefined,
         extras:pinSearch ? p.bag[b.pin]-1 : undefined,
         photoShared:!!(pinSearch&&p.sharedPhotos?.[b.pin]),
         match:!!(p.listed && p.w.some(i=>u.bag[i]>0) && u.w.some(i=>p.bag[i]>0))}))
@@ -329,8 +354,16 @@ async function act(s, b, auth, pilot, approved) {
       const ranks=new Map();
       groups.forEach((group,index)=>group.forEach(pin=>ranks.set(pin,index+1)));
       const rank=p=>p.pins.reduce((best,pin)=>Math.max(best,ranks.get(pin)||0),0);
-      const scored=results.map(p=>({p,rank:rank(p)})).filter(x=>!groups.length||x.rank);
-      scored.sort((x,y)=>y.rank-x.rank||y.p.total-x.p.total||x.p.name.localeCompare(y.p.name,"en",{sensitivity:"base"}));
+      const scored=results.map(p=>({p,rank:rank(p)})).filter(({p,rank})=>{
+        if(b.mode==="trade")return p.spares.length>0;
+        if(b.mode==="match")return p.match;
+        return !groups.length || rank>0;
+      });
+      scored.sort((x,y)=>{
+        if(b.mode==="new")return (P[y.p.id].joinedAt||0)-(P[x.p.id].joinedAt||0)||order.get(y.p.id)-order.get(x.p.id);
+        if(b.mode==="trade" && x.p.spares.length!==y.p.spares.length)return y.p.spares.length-x.p.spares.length;
+        return y.rank-x.rank||y.p.total-x.p.total||x.p.name.localeCompare(y.p.name,"en",{sensitivity:"base"});
+      });
       return {results:scored.slice(offset,offset+20).map(x=>x.p),more:offset+20<scored.length};
     }
     return {results};
@@ -375,7 +408,7 @@ async function act(s, b, auth, pilot, approved) {
       adult,
       simple: !!u.simple,
       hasLogin:!!u.login, city:u.city||"", icon:u.icon||icons[0],
-      listed:!!u.listed, discover:!!u.discover, sharedPhotos:Object.keys(u.sharedPhotos||{}).map(Number),
+      privacy:privacyOf(u), listed:!!u.listed, discover:!!u.discover, sharedPhotos:Object.keys(u.sharedPhotos||{}).map(Number),
       id,
       name: u.name,
       chat: u.chat,
@@ -392,9 +425,8 @@ async function act(s, b, auth, pilot, approved) {
       requests: adult || u.simple ? u.requests.filter(k=>P[k]&&!hiddenPlayer(P[k])).map((k) => ({...publicInfo(P[k]), interest:u.interest?.[k]})) : [],
       friends: contacts.map((p) => ({
         ...publicInfo(p),
-        bag: p.bag,
-        w: p.w,
-        region: p.city || p.region,
+        ...(p.privacy==="private" ? {private:true,bag:{},w:[],region:""} :
+          {bag:p.bag,w:p.w,region:p.city || p.region}),
         icon:p.icon||icons[0],
         chat: p.chat && u.chat,
         freeChat:!!(p.chat&&u.chat&&p.simple&&u.simple&&p.login&&u.login),
@@ -651,6 +683,8 @@ async function act(s, b, auth, pilot, approved) {
     d.offers=d.offers.slice(0,1);
     return result;
   }
+  if(a==="offer" || a==="counter")
+    check(u.privacy!=="private" && v?.privacy!=="private","Both collections must be visible to friends to trade.");
   return trade(s,b,id,P,isFriend,t,a,list);
 }
 // Each quantity array follows its own item list. Missing quantities mean one copy.
