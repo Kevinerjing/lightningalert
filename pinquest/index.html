@@ -754,7 +754,7 @@ body:has(#unlock[open]) {overflow:hidden}
       </button><span id="noticeBadge" aria-hidden="true" hidden></span></span><button id="account" onclick="profiles()" disabled></button>
   </header>
   <script>setPinTheme(document.documentElement.classList.contains("night"));</script>
-  <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="eventsNav" href="#tournaments" onclick="go(5,'admin');return false" hidden style="color:#a32a17;font-weight:750;margin-right:14px">Tournaments</a><a id="pinsNav" href="/pinquest/club/pins" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Pins</a><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
+
   <style>
 :root{--pq:#bb301e;--surface:#fff;--wash:#f3f4f5;--line:#e6e7e9}
 html.night{--pq:#ff8977;--surface:#000;--wash:#232323;--line:#393939}
@@ -802,6 +802,46 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
 #list .card span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:360px){.pqTabs button,.pqModes button,.pqHeading button{font-size:11px}.pqHeading{flex-wrap:wrap}.pqTabs svg{width:15px}}
 @media(prefers-reduced-motion:no-preference){.pqStars button:active svg{filter:brightness(1.2)}}
+main:has(#roster,.swapTabs){padding-top:4px}
+.socialTools,.swapActions,.swapSides{display:flex;gap:8px;align-items:stretch}
+.socialTools button,.swapActions button{flex:1;min-width:0;padding:8px 4px;font-size:14px;min-height:44px;margin:0}
+#roster h2,#bundle h2,.swapItem h2{font-size:18px;letter-spacing:-.4px;margin:12px 0 8px;overflow-wrap:anywhere}
+#roster input[type=search],dialog:has(.friendRow) input[type=search]{width:100%;font-size:16px;margin:4px 0 8px}
+.friendRow[hidden],#friendInfo[hidden],[data-group][hidden],#bundle[hidden]{display:none!important}
+.friendRow>span:nth-child(2){flex:1;overflow-wrap:anywhere}
+.friendRow>span:nth-child(2) small{display:block;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500;margin-top:3px;font-size:12px}
+.friendRow>span:first-child{font-size:21px}
+#friendInfo{padding:5px 4px 16px;border-bottom:1px solid var(--line)}
+#friendInfo summary,.inviteCode summary{min-height:44px;line-height:24px;padding:10px 0;font-weight:650;cursor:pointer}
+.inviteCode{font-size:14px;color:var(--muted)}
+#friendInfo .socialTools{margin:0 0 10px}
+#friendInfo .pqCase{margin-top:12px}
+#friendInfo .box,.swapItem,#roster .request{padding:12px;border:1px solid var(--line);border-radius:16px;margin:10px 0;overflow-wrap:anywhere}
+#friendInfo .tradePicker output{color:var(--muted)!important}
+.swapTabs{position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:1}
+.swapItem .row h2{margin:4px 0}
+.swapItem .row small{font-size:11px;letter-spacing:.4px}
+.swapSides{margin:12px 0}
+.swapSides>div{flex:1;min-width:0;padding:10px 6px;background:var(--wash);border-radius:12px;text-align:center;font-size:13px}
+.swapSides b{display:block;color:inherit;font-size:12px;margin-bottom:7px}
+.swapSides .tradeMini{display:flex;flex-direction:column;font-size:12px;margin:6px 0;gap:4px}
+.swapSides .tradeMini svg{width:66px;height:58px;margin:0}
+.swapItem .swapActions{margin-top:6px}
+.swapHint,#emptyTrades{font-size:13px;color:var(--muted);line-height:1.45;margin:10px 0}
+#bundle{scroll-margin-top:8px}
+#bundle .tradePicker{margin:12px 0}
+#bundle .tradePicker:not(.open) .pickFilters{display:none}
+.pickFilters{margin:8px 0}
+.pickFilters button{padding:5px;font-size:12px}
+#bundle .tradePin .stock{color:var(--muted)}
+#roster .request p{font-size:14px;margin:0 0 8px}
+#roster .request strong{font:700 16px system-ui;letter-spacing:0}
+#roster .request small{letter-spacing:0;text-transform:none}
+#adminNav{margin:14px 0;padding:10px 0 16px;border-block:1px solid var(--line)}
+#adminNav h3{font-size:15px;margin:0 0 10px}
+#adminNav div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#adminNav a{display:grid;place-items:center;min-height:46px;color:var(--pq);background:var(--wash);border-radius:12px;font-size:14px;font-weight:700;text-decoration:none}
+#adminNav a:only-child{grid-column:1/-1}
 </style>
 <main></main>
   <nav></nav>
@@ -820,7 +860,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
   <script src="./catalog-20270101-2.js?v=2"></script>
   <link rel="stylesheet" href="./passport.css?v=svg1">
   <script src="./restored-32-v1.js"></script>
-  <script src="./tournaments.js?v=3"></script><script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=album1"></script><script src="./cloth.js?v=3"></script><script src="./jersey.js?v=3"></script><script src="./journey.js?v=8"></script><script src="./locker.js?v=showcase1"></script>
+  <script src="./tournaments.js?v=3"></script><script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=album1"></script><script src="./cloth.js?v=3"></script><script src="./jersey.js?v=3"></script><script src="./journey.js?v=8"></script><script src="./locker.js?v=trade2"></script>
   <script src="./discover-story.js?v=stories20270101b"></script>
   <script>
     const $ = (s) => document.querySelector(s),
@@ -2834,7 +2874,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
         ${visibilityField("visibility",club.privacy||(club.listed&&club.discover?"public":club.listed||club.discover?"custom":"friends"))}
         <button class="full cta" onclick="saveProfile()">Save profile</button>
  <details><summary>My account settings</summary><label><input type=checkbox ${club.share?"checked":""} onchange="send('statistics',{share:this.checked})"> Include my collection in anonymous owner counts</label><p>Counts are hidden for small groups and never determine rarity.</p><button onclick="leave()">Log out</button><button onclick="leave(true)">Delete online album</button></details>
-        ${!$("#adminNav").hidden?'<a href="/pinquest/training/">Open Pin Lab</a>':""}
+
         ${club.hasLogin?"":`<details><summary>Add a username and password</summary>${loginFields(true)}<button onclick="claimLogin()">Keep my current album</button></details>`}`);
       });
     }
@@ -2943,10 +2983,10 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       run(async()=>{
         selectedPeer=directory[j].id;
         applyView(await api("view"));modal.close();go(3);
-        if(selectedPeer===directory[j].id && known(target)){
+        if(selectedPeer===directory[j].id){
+          showBundle();if(!known(target))return;
           const extra=main.querySelector('input[name=get][value="'+target+'"]');
           if(extra) { extra.checked=true; extra.dispatchEvent(new Event("change")); }
-          $("#bundle")?.scrollIntoView();
         }
       });
     }
@@ -3010,10 +3050,10 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       if (data.id!==roleAccount || Date.now()-roleChecked>60000) {
         roleAccount=data.id; roleChecked=Date.now();
         const generation=++roleGeneration;
-        $("#adminNav").hidden=true;
+        updateAdmin(null);
         reviewApi("access").then(r=>{
-          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) { $("#eventsNav").hidden=$("#pinsNav").hidden=$("#usersNav").hidden=!r.canManageUsers; $("#adminNav").hidden=!r.canRate; }
-        }).catch(()=>{if(generation!==roleGeneration)return;roleChecked=0;$("#adminNav").hidden=true;});
+          if(generation===roleGeneration && roleAccount===data.id && club?.id===data.id && user().account===data.id && renderedAccount===data.id) { updateAdmin(r); }
+        }).catch(()=>{if(generation!==roleGeneration)return;roleChecked=0;updateAdmin(null);});
       }
       user().name=data.name;
       user().avatar=data.icon||"🏒";
@@ -3184,6 +3224,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
         go(kind==="trade"?4:3);
         const target=kind==="chat"?$(".chat"):document.getElementById("notice-"+id);
         if(!target)return notify("Already handled.");
+        if(target.dataset.group)selectTrades(target.dataset.group);
         const details=target.closest("details");
         if(details)details.open=true;
         target.scrollIntoView({block:"center"});
@@ -3350,6 +3391,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       run(async () => {
         const data = await api(action, params);
         if(action==="join")pendingInvite="";
+        if(target===4)tradeMode=["offer","counter"].includes(action)?"Waiting":"";
         applyView(await api("view"));
         go(target);
         if (action === "message" && $("#phrase")) $("#phrase").closest("details").open = true;
@@ -3389,8 +3431,21 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
         go(0);
       });
     }
+    let adminAccess=null;
+    function updateAdmin(access){
+      adminAccess=access;
+      const box=$("#adminNav");
+      if(!box)return;
+      box.hidden=!(access?.canRate && linked() && roleAccount===user().account && club?.id===roleAccount);
+      box.innerHTML=box.hidden?"":`<h3>Admin</h3><div>${access.canManageUsers?`
+        <a href="#tournaments" onclick="modal.close();go(5,'admin');return false">Tournaments</a>
+        <a href="/pinquest/club/pins">Pins</a>
+        <a href="/pinquest/club/users">Users</a>`:""}
+        <a href="/pinquest/training/">Pin Lab</a></div>`;
+    }
     function familyPanel() {
-      modal.innerHTML = `<div class=row><h2>${esc(user().name)}</h2>${closeIcon}</div>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}${cleanupButton()} <button onclick="leave()">Log out</button>`;
+      modal.innerHTML = `<div class=row><h2>${esc(user().name)}</h2>${closeIcon}</div>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<section id=adminNav hidden></section>${cleanupButton()} <button onclick="leave()">Log out</button>`;
+      updateAdmin(adminAccess);
       modal.showModal();
     }
     function missing(p) {
@@ -3398,21 +3453,68 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
     }
     const mutual = (p) =>
       p.w.some((i) => count(i) > 0) && user().w.some((i) => p.bag[i] > 0);
+    let socialOwner,friendTerm="",tradeMode="";
+    const tradeGroup=o=>o.status!=="Pending"?"History":o.yes.includes(club.id)?"Waiting":"Your turn";
+    function filterFriends(term){
+      friendTerm=term;
+      const q=placeKey(term);
+      let n=0;
+      main.querySelectorAll(".friendRow").forEach((row,j)=>{
+        const hide=!placeKey(club.friends[j].name).includes(q);
+        row.hidden=hide;
+        if(!hide)n++;
+        if(row.nextElementSibling?.id==="friendInfo")row.nextElementSibling.hidden=hide;
+      });
+      if($("#friendNone"))$("#friendNone").hidden=!!n;
+    }
+    function choosePartner(){
+      if(club.privacy==="private")return notify("Trading requires a collection visible to friends.");
+      const choices=club.friends.map((p,j)=>p.private?"":`<button class="full friendRow" onclick="startSwap(${j})"><span>${p.icon||"🏒"}</span><span>${esc(p.name)}<small>${friendPinCount(p)}${mutual(p)?" · Wishlist match":""}</small></span><span>→</span></button>`).join("");
+      openPanel("New trade",choices?`<input type=search aria-label="Filter friends" placeholder="Search friends" oninput="for(const b of modal.querySelectorAll('.friendRow'))b.hidden=!placeKey(b.textContent).includes(placeKey(this.value))">${choices}`:'<p>No friends with visible collections yet.</p><button class="cta full" onclick="modal.close();go(3)">Find friends</button>');
+    }
+    function startSwap(j){
+      selectedPeer=club.friends[j].id;
+      modal.close();go(3);showBundle();
+    }
+    function showBundle(){
+      const box=$("#bundle");if(!box)return;
+      const p=club.friends.find(v=>v.id===selectedPeer);
+      if(!p||p.private||club.privacy==="private")return;
+      if(!box.dataset.peer)prepareSwap(p);
+      box.hidden=false;
+      box.scrollIntoView({block:"start"});
+    }
+    function selectTrades(mode){
+      tradeMode=mode;
+      for(const b of main.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===mode);
+      let n=0;
+      for(const card of main.querySelectorAll("[data-group]")){
+        card.hidden=card.dataset.group!==mode;
+        if(!card.hidden)n++;
+      }
+      $("#emptyTrades").hidden=!!n;
+      $("#emptyTrades").textContent=({"Your turn":"No offers need your reply.",Waiting:"No offers waiting for a reply.",History:"No past trades yet."})[mode];
+    }
     function network(trades = false) {
-      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div>${club?.simple ? "" : "<p>Online album · Refresh to see changes.</p>"}`;
+      if(socialOwner!==user().account){socialOwner=user().account;tradeMode="";friendTerm=""}
+      main.innerHTML = `<div class="row pqHeading"><h1>${trades?"Trading":"Friends"}</h1><button onclick="sync()">↻ Refresh</button>${club?.simple&&!trades?'<button onclick="editProfile()">My profile</button>':""}</div>`;
       if (!club) {
         main.innerHTML +=
           '<button onclick="sync()">Connect again</button> <button onclick="leave()">Log out</button>';
         return;
       }
       if (trades) {
-        main.innerHTML +=
-          '<p>Send an offer. When your friend accepts, both collections update. Swap the actual pins with a grown-up present.</p><button onclick="go(3)">Plan a trade</button>';
+        const list=[...(club.practice||[]),...club.offers];
+        const groups=["Your turn","Waiting","History"];
+        const totals=groups.map(g=>list.filter(o=>tradeGroup(o)===g).length);
+        main.innerHTML+=`<button class="cta full" onclick="choosePartner()">+ New trade</button>
+          <div class=swapTabs><div class=pqModes>${groups.map((g,j)=>`<button data-mode="${g}" onclick="selectTrades(this.dataset.mode)">${g} · ${totals[j]}</button>`).join("")}</div></div>
+          <p id=emptyTrades role=status></p>`;
         for (const o of club.practice||[]) {
           const side=o.pair.indexOf(club.id), peer=o.pair[1-side];
           const button=(step,label,give=[],get=[])=>`<button class="full ${step==="confirm"?"cta":""}" onclick="send('practice',{step:'${step}',peer:'${peer}',offer:'${o.id}',give:[${give}],get:[${get}]},4)">${label}</button>`;
           const alt=[31,0].includes(o.items[1-side][0]) ? (o.items[1-side][0]===31?0:31) : (o.items[1-side][0]===15?1:15);
-          main.innerHTML+=`<section class=box style="border:2px solid #00776b"><small>Practice · ${o.status} · ${o.yes.length}/2 confirmed</small>
+          main.innerHTML+=`<section class=box data-group="${tradeGroup(o)}" id="notice-${o.id}" style="border:2px solid #00776b"><small>Practice · ${o.status} · ${o.yes.length}/2 confirmed</small>
           <h2>${o.names[1-side]}</h2><p>Sample pins only. Your collection stays unchanged. Expires after one hour.</p>
           <div style="display:flex;gap:12px">${[side,1-side].map((j,i)=>`<div style="flex:1;min-width:0"><b>${i?"You receive":"You give"}</b><div style="max-width:92px;margin:auto">${badge(o.items[j][0])}</div>${titleOf(o.items[j][0])}</div>`).join("")}</div>
           ${o.status==="Pending" ? (o.yes.includes(club.id)?"<p>Waiting for your friend</p>":button("confirm","Confirm practice swap"))+button("counter","Counteroffer · Get "+titleOf(alt),o.items[side],[alt])+button("cancel","Cancel practice") : ""}
@@ -3428,35 +3530,29 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
           const action = waiting ? "<p>Waiting for your friend</p>" :
             o.acceptOnSend ? `<button class="full cta" onclick="acceptTrade('${o.id}')">Accept trade</button>` :
             `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`;
-          main.innerHTML += `<div class=box id="notice-${o.id}"><small>${o.status}</small><h2>${o.names[1-k]}</h2>
-            <p>You give · ${describe(k)}</p>
-            <p>You receive · ${describe(1-k)}</p>
-            ${o.status==="Pending" ? `
-              ${action}<button onclick="send('cancel',{offer:'${o.id}'})">${k===0?"Cancel":"Decline"}</button>
-              <button onclick="counter('${o.id}')">Counteroffer</button>` : ""}</div>`;
+          main.innerHTML+=`<article class=swapItem data-group="${tradeGroup(o)}" id="notice-${o.id}">
+            <div class=row><h2>${esc(o.names[1-k])}</h2><small>${esc(o.status)}</small></div>
+            <div class=swapSides><div><b>You give</b>${describe(k)}</div><div><b>You receive</b>${describe(1-k)}</div></div>
+            ${o.status==="Pending"?`${waiting?"":action}
+            <div class=swapActions><button onclick="counter('${o.id}')">Counteroffer</button>
+            <button onclick="send('cancel',{offer:'${o.id}'})">${k===0?"Cancel":"Decline"}</button></div>`:""}</article>`;
         }
-        if (!club.offers.length && !club.practice?.length)
-          main.innerHTML += "<p class=box>No trades yet.</p>";
+        main.innerHTML+='<p class=swapHint>Accepting an offer updates both collections. Swap the real pins with a grown-up present.</p>';
+        selectTrades(tradeMode||groups[totals.findIndex(n=>n)]||groups[0]);
         return;
       }
       const roster = `<section id="roster">
       ${club.simple && club.requests.length ? `<h2>Friend requests (${club.requests.length})</h2>
- ${club.requests.map((p) => `<p id="notice-${p.id}">${p.name} wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
+ ${club.requests.map((p) => `<div class=request id="notice-${p.id}"><p><strong>${esc(p.name)}</strong> wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><div class=socialTools><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button></div></div>`).join("")}
       ` : ""}
-      <h2>My friends (${club.friends.length})</h2>
+      <h2>My friends · ${club.friends.length}</h2>
+      ${club.friends.length?'<input id=friendSearch type=search placeholder="Search friends" aria-label="Search friends" oninput="filterFriends(this.value)"><p id=friendNone hidden>No matching friends.</p>':""}
       ${club.friends.map((v,j)=>`<button class="full friendRow" aria-expanded="${v.id===selectedPeer}" onclick="toggleFriend(this,${j})">
-      <span aria-hidden="true">${v.icon||"🏒"}</span><span style="flex:1;overflow-wrap:anywhere">${v.name}<small style="display:block;font-weight:400;text-transform:none;letter-spacing:normal">${friendPinCount(v)}${mutual(v)?" · Wishlist match":""}</small></span><span>${v.id===selectedPeer?"Hide ↑":"View ↓"}</span></button>`).join("")||"<p>No friends yet. Accepted friends will appear here.</p>"}</section>`;
-      if(club.simple) main.innerHTML+=` <button class="cta full" onclick="copyFriendLink(this)">Copy invite link</button>`;
+      <span aria-hidden="true">${v.icon||"🏒"}</span><span style="flex:1;overflow-wrap:anywhere">${esc(v.name)}<small>${friendPinCount(v)}${mutual(v)?" · Wishlist match":""}</small></span><span>${notices?.chats?.find(c=>c.id===v.id)?.unread||""} ${v.id===selectedPeer?"▴":"▾"}</span></button>`).join("")||"<p>No friends yet. Accepted friends will appear here.</p>"}</section>`;
       if(!pendingInvite && !club.simple) main.innerHTML+=roster;
-      if (club.simple)
-        main.innerHTML += `<div class=box><p>${club.icon} <b>${club.name}</b> · ${club.city||"City hidden"}</p>
- <button onclick="editProfile()">My profile</button> <button class=cta onclick="findPlayers()">Discover Collectors</button>
- <p>Open a pin in Discover to find players who own it.</p>
-
- <details ${pendingInvite?"open":""}><summary>Invite with a code</summary><button class=cta onclick="send('invite')">Get friend code</button>
- <input id=join value="${pendingInvite}" placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>
-
-</div>`;
+      if(club.simple)main.innerHTML+=`<div class=socialTools><button class=cta onclick="findPlayers()">Discover Collectors</button><button onclick="copyFriendLink(this)">Copy invite link</button></div>
+ <details class=inviteCode ${pendingInvite?"open":""}><summary>Use a friend code</summary><button onclick="send('invite')">Get friend code</button>
+ <input id=join value="${pendingInvite}" placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>`;
       if (club.adult)
         main.innerHTML += `<details class=box><summary>Parent controls · ${counted(club.requests.length,"request")}</summary>
  <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
@@ -3471,18 +3567,23 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
  <h2>Reports</h2>${club.reports.map((r) => `<p>${r.names.join(" · ")} · ${new Date(r.at).toLocaleDateString()}<br>${r.last.map(esc).join(" / ")}</p>`).join("") || "<p>No reports</p>"}
  <button onclick="leave(true)">Delete family account</button></details>`;
       if(pendingInvite || club.simple) main.innerHTML+=roster;
+      if($("#friendSearch")){$("#friendSearch").value=friendTerm;filterFriends(friendTerm)}
       const p =
         club.friends.find((p) => p.id === selectedPeer) || club.friends[0];
       if (!p) {
         main.innerHTML +=
-          club.simple ? "<p>Browse shared collections, search by username or share a friend code privately.</p>" : "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
+          club.simple ? "" : "<p class=box>A parent can invite a friend. Both families must agree before sharing.</p>";
         return;
       }
       if(p.id!==selectedPeer)return;
       const pins=remoteIds().filter(i=>p.bag[i]);
-      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>${showcase(p.showcase)}${p.private?"":'<button class="full cta" onclick="Locker.open(selectedPeer)">Visit Locker</button>'}${p.private?"":Passport.preview(null,p)}
-      ${pins.length?`<details><summary>View collection (${pins.length})</summary>${grid(pins,true,p)}</details>`:p.private?"<p>Private collection</p>":"<p>No pins yet.</p>"}
- <p>${p.region || ""}</p>${p.freeChat?`<button class="cta full" onclick="openFriendChat()">Chat with ${esc(p.name)}</button>`:""}<div id=bundle></div>
+      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>
+      <div class=socialTools>
+        ${p.freeChat?'<button class=cta onclick="openFriendChat()">Chat</button>':""}
+        ${p.private?"":'<button onclick="Locker.open(selectedPeer)">Locker</button>'}
+        ${p.private||club.privacy==="private"?"":'<button onclick="showBundle()">Trade</button>'}
+      </div>
+      <div id=bundle hidden></div>
  <details class="box chat" ${p.freeChat?"hidden":""}><summary>Messages</summary>${
    p.chat
      ? club.messages
@@ -3496,9 +3597,15 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
        `<select id=phrase>${phrases.map((t) => "<option>" + t + "</option>").join("")}</select><button onclick="send('message',{peer:selectedPeer,text:$('#phrase').selectedIndex})">Send message</button>`
      : "Both parents must enable messages."
  }</details>
+ ${showcase(p.showcase)}
+ ${p.private?"<p>Private collection</p>":`<details><summary>View collection · ${pins.length}</summary>${pins.length?grid(pins,true,p):"<p>No pins yet.</p>"}</details>`}
+ ${p.private?"":Passport.preview(null,p)}
+ ${p.region?"<p>"+esc(p.region)+"</p>":""}
+ <details><summary>Manage friendship</summary>
  <button onclick="if(confirm('Remove friend and cancel open trades?'))send('remove',{peer:selectedPeer})">Remove friend</button>
  <button onclick="if(confirm('Block this friend and cancel open trades?'))send('block',{peer:selectedPeer})">Block</button>
  ${club.simple ? `<button onclick="if(confirm('Block and save the last five received messages for review by the site operator?'))send('report',{peer:selectedPeer})">Report and block</button>` : `<button onclick="if(confirm('Block and share recent messages with both parents?'))send('report',{peer:selectedPeer})">Report and block</button>`}
+ </details>
  ${p.private?"":`<details><summary>Compare collections</summary><h2>They have · You need</h2>${grid(missing(p), true)}<h2>You have · They need</h2>${grid(
    remoteIds().filter((i) => count(i) && !p.bag[i]),
    true,
@@ -3507,10 +3614,12 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       if(!p.freeChat && p.chat && presetChat) presetChat.ontoggle=()=>{
         if(presetChat.open && presetChat.isConnected)markConversation(p.id,club.messages);
       };
-      if(p.private||club.privacy==="private"){ $("#bundle").textContent="Trading requires both collections to be visible to friends.";return; }
+      if(p.private||club.privacy==="private"){ $("#bundle").hidden=false;$("#bundle").textContent="Trading requires both collections to be visible to friends.";return; }
+    }
+    function prepareSwap(p){
       bundle(p);
       if(club.simple && (!remoteIds().some(i=>count(i)>0) || !remoteIds().some(i=>p.bag[i]>0)))
-        $("#bundle").insertAdjacentHTML("afterend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
+        $("#bundle").insertAdjacentHTML("beforeend",`<section class=box><h2>Practice with ${p.name}</h2><p>Sample copies only. Give ${titleOf(31)} for ${titleOf(15)}.</p><button class=full onclick="send('practice',{step:'offer',peer:selectedPeer,give:[31],get:[15]},4)">Send practice offer</button></section>`);
     }
     function acceptTrade(id) {
       const o = club.offers.find(x=>x.id===id);
@@ -3525,13 +3634,15 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
         club.friends.find((p) => p.id === selectedPeer),
         o,
       );
-      $("#bundle").scrollIntoView();
+      showBundle();
     }
     function filterPicker(box) {
       const term = placeKey(box.querySelector(".pinSearch").value);
       let hits=0;
       for (const tile of box.querySelectorAll(".tradePin")) {
-        tile.hidden = !placeKey(tile.textContent).includes(term);
+        tile.hidden = !placeKey(tile.textContent).includes(term) ||
+          (box.dataset.show==="Extras"&&tile.dataset.extra!=="true") ||
+          (box.dataset.show==="Wishlist"&&tile.dataset.wish!=="true");
         if (!tile.hidden) hits++;
       }
       box.querySelector(".noHits").hidden = hits>0;
@@ -3543,6 +3654,11 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       button.setAttribute("aria-expanded",String(open));
       button.textContent = open ? "Done" : "Choose pins";
       box.querySelector(".pinSearch").value="";
+      chooseSubset(box,"All");
+    }
+    function chooseSubset(box,show){
+      box.dataset.show=show;
+      for(const button of box.querySelectorAll(".pickFilters button"))button.setAttribute("aria-pressed",button.textContent===show);
       filterPicker(box);
     }
     function updatePinTotal(box) {
@@ -3573,7 +3689,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
             const selected = index>=0;
             const qty = selected ? ((originalSide===0 ? o.giveQty : o.getQty)?.[index] ?? 1) : 1;
             const multiple = owned>1;
-            return `<div class="tradePin"><label><input type="checkbox" name=${give?"give":"get"} value=${i} ${selected?"checked":""}
+            return `<div class="tradePin" data-extra="${owned>1}" data-wish="${(give?p.w:user().w).includes(i)}"><label><input type="checkbox" name=${give?"give":"get"} value=${i} ${selected?"checked":""}
               onchange="pickTradePin(this)">${badge(i)}${titleOf(i)}${(give?p.w:user().w).includes(i)?" ♥":""}<span class="stock">${owned} owned</span></label>
               ${multiple?`<input class="qty" oninput="updatePinTotal(this.closest('.tradePicker'))" id="${give?"give":"get"}Qty${i}" type="number" inputmode="numeric" min="1" max="${owned}" step="1" value="${qty}" aria-label="Quantity to ${give?"give":"receive"} of ${titleOf(i)}" ${selected?"":"hidden"}>`:""}</div>`;
           })
@@ -3581,14 +3697,18 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
         return `<div class="tradePicker ${open?"open":""}" id="${give?"give":"get"}Picker">
           <div class=row><b>${heading}<output style="display:block;font-weight:500;font-size:12px;letter-spacing:0;text-transform:none;color:#565656">${n}/6</output></b><button aria-expanded="${open}" onclick="togglePicker(this.closest('.tradePicker'))">${open?"Done":"Choose pins"}</button></div>
           <input type=search class=pinSearch placeholder="Search pins" aria-label="Search pins to ${give?"give":"receive"}" ${list.length<=6?"hidden":""} oninput="filterPicker(this.closest('.tradePicker'))">
+          <div class="pqModes pickFilters" aria-label="${give?"Their wishlist":"Your wishlist"}">${["All","Extras","Wishlist"].map(t=>`<button aria-pressed="${t==="All"}" onclick="chooseSubset(this.closest('.tradePicker'),this.textContent)">${t}</button>`).join("")}</div>
           <div class=pinGrid>${tiles}</div><p class=noHits hidden>No matching pins.</p></div>`;
       };
+      if(o)$("#bundle").hidden=false;
       $("#bundle").toggleAttribute("data-counter", !!o);
+      $("#bundle").dataset.peer=p.id;
       $("#bundle").innerHTML =
-        `<section class=box><h2>${o ? "Counteroffer" : "Make a trade"}</h2><p>Pick a pin, then enter how many to trade.</p>${choices(true)}${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
+        `<section class=box><h2>${o ? "Counteroffer" : "Trade"} with ${esc(p.name)}</h2>${choices(true)}${choices(false)}<p>Sending means you agree to this trade.</p><button class="full cta" onclick="submitBundle('${o?.id || ""}')">${o ? "Replace offer" : "Send offer"}</button></section>`;
       $("#bundle").querySelectorAll(".tradePicker").forEach(updatePinTotal);
     }
     function submitBundle(offer) {
+      if($("#bundle").dataset.peer!==selectedPeer)return notify("Reopen this trade to check the recipient.");
       const values = (name) =>
         Array.from(
           document.querySelectorAll("#bundle input[name=" + name + "]:checked"),
@@ -3604,7 +3724,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
           const input = $("#"+key+i);
           if (input && (!input.value || !input.checkValidity())) {
             const box=input.closest(".tradePicker");
-            if(input.closest(".tradePin").hidden) {box.querySelector(".pinSearch").value="";filterPicker(box);}
+            if(input.closest(".tradePin").hidden) {box.querySelector(".pinSearch").value="";chooseSubset(box,"All");}
             input.focus();
             return notify("Choose a whole number from 1 to "+input.max+".");
           }
@@ -3640,7 +3760,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       const y=button.getBoundingClientRect().top,id=club.friends[j].id;
       selectedPeer=selectedPeer===id?"":id;
       network();
-      const row=document.querySelectorAll(".friendRow")[j];
+      const row=main.querySelectorAll(".friendRow")[j];
       row.focus({preventScroll:true});
       scrollBy(0,row.getBoundingClientRect().top-y);
     }
@@ -3660,6 +3780,8 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       "M3 7h18l-5-5M21 17H3l5 5",
     ];
     function go(n, i) {
+      if(n===3)friendTerm="";
+      if(n===4&&page!==4)tradeMode="";
       if(i!=="passport")Passport.reset();
       if(n===0&&page===2)setupAlbum(true);
       stopRecognition();
@@ -3674,7 +3796,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
       }
       stopCamera();
       if (!linked() || roleAccount!==user().account || club?.id!==roleAccount) {
-        $("#adminNav").hidden=true; roleAccount=null; ++roleGeneration;
+        updateAdmin(null); roleAccount=null; ++roleGeneration;
       }
       renderedAccount=linked()?user().account:null;
       refreshBell();
@@ -3711,7 +3833,7 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
     function canPoll() {
       return club?.simple && !busy && !document.hidden && !modal.open &&
         (page === 3 || page === 4) && !$("#join")?.value &&
-        !main.querySelector("input:focus, select:focus, .tradePicker.open .pinSearch:not([hidden]), #bundle input:checked, #bundle[data-counter]");
+        !main.querySelector("input:focus, select:focus, #bundle:not([hidden])[data-peer], .tradePicker.open .pinSearch:not([hidden]), #bundle input:checked, #bundle[data-counter]");
     }
     async function pollFriends() {
       if (polling || !canPoll()) return;
@@ -3723,10 +3845,11 @@ nav .pqDot{position:absolute;top:-4px;left:54%}
             JSON.stringify(before) === JSON.stringify(next)) return;
         const messagesOpen = $("#phrase")?.closest("details").open;
         const phrase = $("#phrase")?.selectedIndex;
-        const peer = selectedPeer, y = scrollY;
+        const peer = selectedPeer, y = scrollY, search=friendTerm;
         if (main.querySelector("details[open]:not(.chat)")) return;
         applyView(next);
         go(tab);
+        if(tab===3&&search&&$("#friendSearch")){$("#friendSearch").value=search;filterFriends(search)}
         if (messagesOpen && peer === selectedPeer && $("#phrase")) {
           $("#phrase").closest("details").open = true;
           $("#phrase").selectedIndex = phrase;

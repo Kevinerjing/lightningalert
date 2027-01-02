@@ -197,7 +197,7 @@ const Locker = (() => {
         const next=await api("view");
         if(next.privacy==="private")throw Error("Your collection must be visible to friends to trade.");
         if(!next.friends.some(p=>p.id===room.id&&p.bag[i]>1))throw Error("This spare is no longer available.");
-        applyView(next);selectedPeer=room.id;modal.close();go(3);
+        applyView(next);selectedPeer=room.id;modal.close();go(3);showBundle();
         const input=main.querySelector('input[name=get][value="'+i+'"]');
         if(input){input.checked=true;input.dispatchEvent(new Event("change"))}
         $("#bundle")?.scrollIntoView();
