@@ -1656,22 +1656,35 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       go(2);
       notify("Saved on this device");
     }
+    function resetPhotoSelection(fromCamera){
+      stopRecognition();
+      ++ranking;cancelAuto();stopCamera();
+      cameraPhoto=fromCamera;
+      autoVisionPhoto=undefined;
+      imageSource=null;photo="";fingerprint=undefined;
+      $("#step").hidden=true;
+      $("#design").value="";delete $("#design").dataset.auto;
+      $("#manualScan").open=false;
+      for(const key of ["lookup","pin","country","city"])$("#"+key).value="";
+      for(const key of ["results","suggest","aiCheck","lighting"])$("#"+key).replaceChildren();
+      updateMatch();
+      $("#preview").textContent="Reading photo…";
+      return ++epoch;
+    }
     function revisit(index) {
-      const entry = user().pending[index],
-        im = new Image();
-      im.src = entry.photo;
-      im.onload = () => {
-        if (page !== 2 || user().pending?.[index] !== entry) return;
-        cameraPhoto=false;
-        imageSource = im;
-        turns = 0;
-        resetCrop();
-        fingerprint = entry.file;
+      const entry=user().pending?.[index];
+      if(!entry)return;
+      const preview=$("#preview"),ticket=resetPhotoSelection(false),im=new Image();
+      const current=()=>preview.isConnected && ticket===epoch && user().pending?.[index]===entry;
+      im.onload=()=>{
+        if(!current())return;
+        imageSource=im;turns=0;resetCrop();fingerprint=entry.file;
         renderPhoto();
-        $("#step").hidden = false;
-        updateMatch();
-        $("#preview").scrollIntoView();
+        $("#step").hidden=false;
+        preview.scrollIntoView({block:"center"});
       };
+      im.onerror=()=>{if(current())preview.textContent="Cannot open this saved photo. Choose another photo."};
+      im.src=entry.photo;
     }
     function clearPending(file) {
       user().pending = user().pending?.filter((x) => x.file !== file);
@@ -2510,6 +2523,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
           });
         if (!box.isConnected || ticket !== epoch || document.hidden) {
           media.getTracks().forEach((t) => t.stop());
+          if(box.isConnected && ticket===epoch)stopCamera();
           return;
         }
         stream = media;
@@ -2606,18 +2620,10 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
     }
     let epoch = 0;
     async function readPhoto(el, blob, earlier, issue) {
-      ++ranking; cancelAuto();
-      stopCamera();
-      const f = blob || el.files[0];
-      if (!f) return;
-      const ticket = ++epoch;
-      el.value = "";
-      $("#step").hidden = true;
-      cameraPhoto=el.id==="camera";
-      $("#design").value="";delete $("#design").dataset.auto;
-      $("#lookup").value="";$("#manualScan").open=false;$("#results").replaceChildren();
-      photo = "";
-      $("#preview").textContent = "Reading photo…";
+      const f=blob||el.files[0];
+      if(!f)return;
+      const ticket=resetPhotoSelection(el.id==="camera");
+      el.value="";
       const url = URL.createObjectURL(f);
       try {
         const im = new Image();
