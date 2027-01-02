@@ -160,7 +160,7 @@ export async function onRequestPost({ env, request }) {
     }
     let response;
     try {
-      response = await act(s, b, auth, env.PINQUEST_PILOT, b.action==="inbox" ? new Set() : await approvedIds(db));
+      response = await act(s, b, auth, env.PINQUEST_PILOT, ["inbox","readChat"].includes(b.action) ? new Set() : await approvedIds(db));
     } catch (e) {
       return reply(
         {
@@ -446,19 +446,42 @@ async function act(s, b, auth, pilot, approved) {
   }
   const remove = (x, y) => {
     if(x.likedLockers) x.likedLockers=x.likedLockers.filter(k=>k!==y.id);
+    if(x.readChat) delete x.readChat[y.id];
     if(x.interest) delete x.interest[y.id];
     for (const k of ["requests", "friends"])
       x[k] = x[k].filter((i) => i !== y.id);
   };
   const publicInfo = ({ id, name }) => ({ id, name });
-  if (a === "inbox") {
-    const latest = new Map();
+  if (a === "readChat") {
+    check(isFriend(v) && u.chat && v.chat, "Chat is unavailable.");
+    check(s.messages.some(m => m.from === v.id && m.to === id && m.at === b.at &&
+      m.at > t - 7 * 86400000), "Refresh this conversation.");
+    u.readChat ??= {};
+    u.readChat[v.id] = Math.max(u.readChat[v.id] || 0, b.at);
+    return {};
+  }
+  function notifications() {
+    const chats = new Map();
+    const peers = new Map(contacts.filter(p => p.chat).map(p => [p.id,p]));
     if (u.chat) for (const m of s.messages) {
-      if (m.to === id && m.from !== id && m.at > t - 7 * 86400000)
-        latest.set(m.from, m);
+      if (m.to !== id || !peers.has(m.from) || m.at <= t - 7 * 86400000) continue;
+      const row = chats.get(m.from) || {...publicInfo(peers.get(m.from)), unread:0};
+      if (m.at > (u.readChat?.[m.from] || 0)) row.unread++;
+      row.last = m;
+      chats.set(m.from,row);
     }
-    const friends = contacts.filter(p => p.chat && latest.has(p.id));
-    return {id, friends: friends.map(publicInfo), messages: friends.map(p => latest.get(p.id))};
+    const requests = adult || u.simple ? u.requests.filter(k => P[k] && !hiddenPlayer(P[k])).map(k => publicInfo(P[k])) : [];
+    const trades = [];
+    for (const o of s.offers) {
+      if (o.status !== "Pending" || !o.pair.includes(id) || o.yes.includes(id)) continue;
+      const peer = P[o.pair.find(k => k !== id)];
+      if (isFriend(peer)) trades.push({id:o.id,name:peer.name,at:o.at});
+    }
+    return {chats:[...chats.values()].sort((a,b)=>b.last.at-a.last.at),requests,trades};
+  }
+  if (a === "inbox") {
+    const alerts = notifications();
+    return {id, alerts, friends:alerts.chats.map(publicInfo), messages:alerts.chats.map(c=>c.last)};
   }
   if (a === "view") {
     const pool = Object.values(P).filter((p) => p.share && !hiddenPlayer(p));
@@ -470,6 +493,7 @@ async function act(s, b, auth, pilot, approved) {
       }
     return {
       adult,
+      alerts: notifications(),
       simple: !!u.simple,
       hasLogin:!!u.login, city:u.city||"", icon:u.icon||icons[0],
       privacy:privacyOf(u), listed:!!u.listed, discover:!!u.discover, sharedPhotos:Object.keys(u.sharedPhotos||{}).map(Number),

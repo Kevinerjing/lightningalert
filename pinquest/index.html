@@ -669,9 +669,24 @@ body:has(#unlock[open]) {overflow:hidden}
     #live .scanActions .cta{flex:2}
     #live .scanHint{margin:0;text-align:center}
 </style>
+  <style>
+    #noticeBell{position:relative;margin-left:auto;flex:none;width:44px;height:44px;padding:10px;background:#f0f3f5;color:#171819}
+    #noticeBell svg{display:block;width:24px;height:24px}
+    #noticeBadge,.noticeRow small{position:absolute;background:#c53023;color:white;border-radius:18px;min-width:20px;padding:0 5px;font:bold 12px/20px system-ui;text-align:center}
+    #noticeBadge{top:-4px;right:-4px;box-shadow:0 0 0 2px white}
+    #noticeList{display:grid;gap:8px;padding:8px 0}
+    .noticeRow{position:relative;text-align:left;min-width:0;background:#f3f6f8;color:#171819;padding:13px 48px 13px 14px;border:0;border-radius:14px;text-transform:none;letter-spacing:normal}
+    .noticeRow span,.noticeRow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .noticeRow span{font:14px/1.6 system-ui;color:#465461}
+    .noticeRow small{right:12px;top:calc(50% - 10px)}
+    header #account{min-width:0}
+    @media(max-width:380px){header{padding-inline:10px;gap:5px}header .brandLockup img{width:32px}header .brandLockup{font-size:20px}}
+  </style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
-    ><button id="account" onclick="profiles()" disabled></button>
+    ><button hidden id="noticeBell" onclick="showNotices()" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/></svg>
+      <span id="noticeBadge" hidden></span></button><button id="account" onclick="profiles()" disabled></button>
   </header>
   <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="pinsNav" href="/pinquest/club/pins" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Pins</a><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
   <main></main>
@@ -2799,6 +2814,7 @@ body:has(#unlock[open]) {overflow:hidden}
         checkMessages(data, true);
       } else if (!document.hidden) checkMessages(data);
       club = data;
+      refreshBell();
       if (data.id!==roleAccount || Date.now()-roleChecked>60000) {
         roleAccount=data.id; roleChecked=Date.now();
         const generation=++roleGeneration;
@@ -2861,6 +2877,99 @@ body:has(#unlock[open]) {overflow:hidden}
       }
     }
     // Friend conversation stays separate from the trade form.
+    let notices, noticeVersion=0;
+    const readThrough=new Map(), savingReads=new Set();
+    function refreshBell(){
+      const bell=$("#noticeBell"),badge=$("#noticeBadge");
+      bell.hidden=!linked() || club?.id!==user().account;
+      const count=notices ? notices.requests.length+notices.trades.length+
+        notices.chats.reduce((sum,c)=>sum+c.unread,0) : 0;
+      badge.hidden=!count;
+      badge.textContent=count>99?"99+":String(count);
+      bell.setAttribute("aria-label","Notifications, "+count+" unread or pending");
+      const list=$("#noticeList");
+      if(!list || !modal.open || !notices)return;
+      const focus=document.activeElement?.dataset.notice;
+      const rows=[];
+      function row(kind,item,description,n){
+        const button=document.createElement("button");
+        button.type="button";
+        button.dataset.notice=kind+item.id;
+        button.className="noticeRow";
+        const name=document.createElement("b"),preview=document.createElement("span");
+        name.textContent=item.name;
+        preview.textContent=description;
+        button.append(name,preview);
+        if(n){
+          const dot=document.createElement("small");
+          dot.textContent=n;
+          button.append(dot);
+        }
+        button.onclick=()=>openNotice(kind,item.id);
+        rows.push(button);
+      }
+      for(const c of notices.chats){
+        const m=c.last;
+        row("chat",c,typeof m.text==="string"?m.text:phrases[m.text],c.unread);
+      }
+      for(const p of notices.requests)row("request",p,"Friend request",1);
+      for(const o of notices.trades)row("trade",o,"Trade offer · Review",1);
+      if(!rows.length)list.textContent="No messages or reminders yet.";
+      else {
+        list.replaceChildren(...rows);
+        if(focus)rows.find(b=>b.dataset.notice===focus)?.focus({preventScroll:true});
+      }
+    }
+    function showNotices(){
+      hideChatAlert();
+      openPanel("Notifications","<div id=noticeList></div>");
+      refreshBell();
+      pollInbox();
+    }
+    function openNotice(kind,id){
+      run(async()=>{
+        const session=inboxSession, data=await api("view");
+        if(session!==inboxSession)return;
+        applyView(data);
+        if(kind==="chat"){
+          const friend=club.friends.find(p=>p.id===id);
+          if(!friend?.chat)throw Error("Chat is unavailable.");
+          selectedPeer=id;
+          if(friend.freeChat)return openFriendChat();
+        }
+        modal.close();
+        go(kind==="trade"?4:3);
+        const target=kind==="chat"?$(".chat"):document.getElementById("notice-"+id);
+        if(!target)return notify("Already handled.");
+        const details=target.closest("details");
+        if(details)details.open=true;
+        target.scrollIntoView({block:"center"});
+      });
+    }
+    async function markConversation(peer,messages){
+      const m=messages.findLast(m=>m.from===peer && m.to===club.id);
+      if(!m || document.hidden || savingReads.has(peer) ||
+        m.at<=(readThrough.get(peer)||0))return;
+      const row=notices?.chats.find(c=>c.id===peer);
+      if(row && !row.unread && row.last.at>=m.at)return;
+      const session=inboxSession;
+      savingReads.add(peer);
+      try{
+        await api("readChat",{peer,at:m.at});
+        if(session!==inboxSession)return;
+        readThrough.set(peer,m.at);
+        noticeVersion++;
+        const current=notices?.chats.find(c=>c.id===peer);
+        if(current && current.last.at<=m.at)current.unread=0;
+        refreshBell();
+        pollInbox();
+      }catch{
+        if(session===inboxSession && $("#thread") && modal.open)
+          $("#feedback").textContent="Couldn’t save read status. Retrying…";
+      }finally{
+        if(session===inboxSession)savingReads.delete(peer);
+      }
+    }
     const chatRead = new Map();
     let inboxPending = false, alertTimer, inboxSession = 0;
     function hideChatAlert() {
@@ -2872,10 +2981,18 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function resetInbox() {
       inboxSession++;
+      notices=null;readThrough.clear();savingReads.clear();
+      $("#noticeBell").hidden=true;
       chatRead.clear();
       hideChatAlert();
     }
     function checkMessages(next, initial = false) {
+      if(next.alerts){
+        notices=next.alerts;
+        noticeVersion++;
+        for(const c of notices.chats)if(c.last.at<=(readThrough.get(c.id)||0))c.unread=0;
+        refreshBell();
+      }
       let latest;
       for (const m of next.messages) {
         const key = next.id + ":" + m.from;
@@ -2905,12 +3022,12 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     // Check incoming messages independently of navigation, drafts and trade refreshes.
     async function pollInbox() {
-      if (inboxPending || document.hidden || !club?.chat || club.id !== user().account) return;
+      if (inboxPending || document.hidden || !club || club.id !== user().account) return;
       inboxPending = true;
-      const session = inboxSession;
+      const session = inboxSession, version=noticeVersion;
       try {
         const next = await api("inbox");
-        if (session === inboxSession && !document.hidden && club?.chat &&
+        if (session === inboxSession && version===noticeVersion && !document.hidden && club &&
             club.id === next.id && user().account === next.id) checkMessages(next);
       } catch {
         // Leave the read positions intact for the next successful check.
@@ -2937,6 +3054,7 @@ body:has(#unlock[open]) {overflow:hidden}
       const active=()=>modal.open&&log.isConnected&&selectedPeer===peer;
       let serial=0,sending=false,last="",reading=false;
       function render(messages){
+        markConversation(peer,messages);
         const key=JSON.stringify(messages);
         if(last===key)return;
         const bottom=!last||log.scrollHeight-log.scrollTop-log.clientHeight<36;
@@ -3067,7 +3185,7 @@ body:has(#unlock[open]) {overflow:hidden}
           const action = waiting ? "<p>Waiting for your friend</p>" :
             o.acceptOnSend ? `<button class="full cta" onclick="acceptTrade('${o.id}')">Accept trade</button>` :
             `<button class="full cta" onclick="if(confirm('Did you exchange all pins in person?'))send('confirm',{offer:'${o.id}'})">Confirm handoff</button>`;
-          main.innerHTML += `<div class=box><small>${o.status}</small><h2>${o.names[1-k]}</h2>
+          main.innerHTML += `<div class=box id="notice-${o.id}"><small>${o.status}</small><h2>${o.names[1-k]}</h2>
             <p>You give · ${describe(k)}</p>
             <p>You receive · ${describe(1-k)}</p>
             ${o.status==="Pending" ? `
@@ -3080,7 +3198,7 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       const roster = `<section id="roster">
       ${club.simple && club.requests.length ? `<h2>Friend requests (${club.requests.length})</h2>
- ${club.requests.map((p) => `<p>${p.name} wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
+ ${club.requests.map((p) => `<p id="notice-${p.id}">${p.name} wants to be friends.${known(p.interest)?" Interested in "+titleOf(p.interest)+".":""} Only accept if you know them.</p><button class=cta onclick="send('approve',{peer:'${p.id}'})">Accept</button> <button onclick="send('decline',{peer:'${p.id}'})">Decline</button>`).join("")}
       ` : ""}
       <h2>My friends (${club.friends.length})</h2>
       ${club.friends.map((v,j)=>`<button class="full friendRow" aria-expanded="${v.id===selectedPeer}" onclick="toggleFriend(this,${j})">
@@ -3102,7 +3220,7 @@ body:has(#unlock[open]) {overflow:hidden}
  <p>Share an invitation with a parent you know. Check both animal names together before approving.</p>
  <button onclick="send('invite')">Invite friend</button>
  <input id=join value="${pendingInvite}" placeholder="Friend invitation code"><button onclick="send('join',{code:$('#join').value.trim()})">Request friendship</button>
- ${club.requests.map((p) => `<p>${p.name} <button onclick="send('approve',{peer:'${p.id}'})">Approve</button><button onclick="send('decline',{peer:'${p.id}'})">Decline</button></p>`).join("")}
+ ${club.requests.map((p) => `<p id="notice-${p.id}">${p.name} <button onclick="send('approve',{peer:'${p.id}'})">Approve</button><button onclick="send('decline',{peer:'${p.id}'})">Decline</button></p>`).join("")}
  <label><input type=checkbox id=chat ${club.chat ? "checked" : ""}> Allow preset messages</label>
  <label><input type=checkbox id=share ${club.share ? "checked" : ""}> Include counts in anonymous statistics</label>
  <label>Region visible to friends<select id=region>${["", "Ontario", "Quebec", "Other Canada", "United States", "International"].map((r) => `<option value="${r}" ${r === club.region ? "selected" : ""}>${r || "Hidden"}</option>`).join("")}</select></label>
@@ -3142,6 +3260,10 @@ body:has(#unlock[open]) {overflow:hidden}
    remoteIds().filter((i) => count(i) && !p.bag[i]),
    true,
  )}</details>`}</section>`);
+      const presetChat=$("#friendInfo .chat");
+      if(!p.freeChat && p.chat && presetChat) presetChat.ontoggle=()=>{
+        if(presetChat.open && presetChat.isConnected)markConversation(p.id,club.messages);
+      };
       if(p.private||club.privacy==="private"){ $("#bundle").textContent="Trading requires both collections to be visible to friends.";return; }
       bundle(p);
       if(club.simple && (!remoteIds().some(i=>count(i)>0) || !remoteIds().some(i=>p.bag[i]>0)))
@@ -3311,6 +3433,7 @@ body:has(#unlock[open]) {overflow:hidden}
         $("#adminNav").hidden=true; roleAccount=null; ++roleGeneration;
       }
       renderedAccount=linked()?user().account:null;
+      refreshBell();
       $("#account").disabled = false;
       page = n;
       $("#account").textContent = linked() ? user().avatar + " " + user().name + " ▾" : "Log in";
