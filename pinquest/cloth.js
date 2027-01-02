@@ -19,20 +19,27 @@ window.JerseyCloth=(()=>{
     if(!side){
      const w=99-10*Math.sin(t*Math.PI);
      x=w*h;
-     const top=24+22*Math.pow(Math.abs(h),2)+(f?4:38)*Math.max(0,1-Math.abs(h)*2);
+     // Round the shoulder line toward the top seam, leaving only the neck open.
+     const shoulder=Math.abs(h),neck=clamp(1-shoulder/.46,0,1);
+     const top=24+18*shoulder*shoulder+(f?4:38)*neck;
      y=top+(338-10*h*h-top)*t;
      z=sign*arc*(35+9*Math.sin(t*4)+t*6*Math.sin(q*14+t*3)+3*Math.sin(q*24+t));
+     z*=Math.sqrt(1-Math.pow(1-clamp(r/4+Math.min(1,neck*3),0,1),2));
      tx=200+(w-3)*h;ty=y-1;
     }else{
      const a=h*side;
-     x=side*(94+61*t)+h*(28+6*t);
-     y=54+217*t-11*a*t+(1-t)*(16*a+6*a*a);
-     z=sign*arc*(29-8*t+3*Math.sin(13*t+q*4));
-     tx=200+side*(96+60*t)+h*(24+5*t);
-     ty=Math.max(y-5*t,49+14*a+10*a*a);
+     const roll=1-Math.pow(1-Math.min(1,r/3),2);
+     x=side*(94+61*t)+h*(24+4*roll+6*t);
+     const crown=42+9*a+5*a*a;
+     y=crown*(1-t)+(271-11*a)*t;
+     z=sign*arc*(30-9*t+1.6*Math.sin(13*t+q*4))*Math.sqrt(roll);
+     // Angular UVs preserve the badge's width across the outer meridian.
+     const u=.5+(f?-1:1)*(q-side)*.25;
+     tx=(side>0?200:0)+1+u*198;
+     ty=361+358*t;
     }
     const i=weight.length;
-    xyz.push(x,y-180,z);uv.push((f*400+(f?400-tx:tx))/800,ty/360);
+    xyz.push(x,y-180,z);uv.push((side?tx:f?800-tx:tx)/800,ty/720);
     weight.push(r===0?0:1);
     if(c)edge(i,i-1,.98);
     if(r)edge(i,i-row,.99);
@@ -40,6 +47,10 @@ window.JerseyCloth=(()=>{
      edge(i,i-row-1,.53);edge(i-1,i-row,.53);
      if((f+c+r)%2)faces.push(i-row-1,i-1,i,i-row-1,i,i-row);
      else faces.push(i-row-1,i-1,i-row,i-row,i-1,i);
+     // Match winding across the two sides before smoothing normals.
+     if(f)for(let h=faces.length-6;h<faces.length;h+=3){
+      const v=faces[h];faces[h]=faces[h+1];faces[h+1]=v;
+     }
     }
     if(c>=2)edge(i,i-2,.31);
     if(r>=2)edge(i,i-row*2,.32);
@@ -49,13 +60,13 @@ window.JerseyCloth=(()=>{
     }
    }
   }
-  tube(0,20,24);tube(-1,10,16);tube(1,10,16);
+  tube(0,20,24);tube(-1,16,20);tube(1,16,20);
   // Stitch the sleeve caps to the torso along the upper armhole.
   for(let k=1;k<=2;k++){
    const s=parts[k],b=parts[0];
    for(let f=0;f<2;f++)for(let r=0;r<=7;r++){
-    const a=s.offset+s.stride*f+r*11+(k===1?8:2);
-    const i=b.stride*f+(r+2)*21+(k===1?4:16);
+    const a=s.offset+s.stride*f+r*17+(k===1?13:3);
+    const i=b.stride*f+(r+1)*21+(k===1?4:16);
     edge(a,i,.8);edge(a,i+21,.55);
    }
   }
@@ -113,6 +124,14 @@ window.JerseyCloth=(()=>{
      p[i]+=dx*k;p[i+1]+=dy*k;
     }
    }
+   // Weld the panel boundaries after all bending and drag corrections.
+   // The two copies retain separate texture coordinates at the underarm.
+   for(const {offset,n,m,stride} of parts){
+    for(let r=1;r<=m;r++)for(const c of [0,n]){
+     const a=3*(offset+r*(n+1)+c),b=a+3*stride;
+     for(let axis=0;axis<3;axis++)p[a+axis]=p[b+axis]=(p[a+axis]+p[b+axis])*.5;
+    }
+   }
   }
   function normals(){
    norm.fill(0);
@@ -122,6 +141,13 @@ window.JerseyCloth=(()=>{
     const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
     for(let l=k;l<k+3;l++){
      const i=triangles[l]*3;norm[i]+=nx;norm[i+1]+=ny;norm[i+2]+=nz;
+    }
+   }
+   // The two copies of the outer edge have distinct UVs but a common normal.
+   for(const {offset,n,m,stride} of parts){
+    for(let r=1;r<=m;r++)for(const c of [0,n]){
+     const a=(offset+r*(n+1)+c)*3,b=a+stride*3;
+     for(let d=0;d<3;d++)norm[a+d]=norm[b+d]=norm[a+d]+norm[b+d];
     }
    }
    return norm;
@@ -228,6 +254,7 @@ window.JerseyCloth=(()=>{
   async function raster(svg){
    // SVG image documents cannot load remote pin photos. Embed approved catalogue pixels.
    const copy=svg.cloneNode(true);
+   copy.querySelectorAll("[data-flat-shoulders]").forEach(el=>el.remove());
    copy.setAttribute("width","800");copy.setAttribute("height","720");
    await Promise.all([...copy.querySelectorAll("image")].map(async img=>{
     const url=img.getAttribute("href");
@@ -244,16 +271,19 @@ window.JerseyCloth=(()=>{
    pic.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(copy));
    await pic.decode();return pic;
   }
-  function paint(base){
+  function paint(base,sleeves){
    if(!alive)return;
    const ticket=++version;clearTimeout(timer);
    timer=setTimeout(async()=>{
     try{
-     const pics=await Promise.all([...spin.children].map(raster));
+     const strip=document.createElementNS("http://www.w3.org/2000/svg","svg");
+     strip.setAttribute("viewBox","0 0 400 360");
+     strip.innerHTML=sleeves;
+     const pics=await Promise.all([...spin.children,strip].map(raster));
      if(!alive||ticket!==version||!dialog.open)return;
-     const atlas=document.createElement("canvas");atlas.width=1600;atlas.height=720;
-     const ctx=atlas.getContext("2d");ctx.fillStyle=base;ctx.fillRect(0,0,1600,720);
-     pics.forEach((pic,i)=>ctx.drawImage(pic,i*800,0,800,720));
+     const atlas=document.createElement("canvas");atlas.width=1600;atlas.height=1440;
+     const ctx=atlas.getContext("2d");ctx.fillStyle=base;ctx.fillRect(0,0,1600,1440);
+     pics.forEach((pic,i)=>ctx.drawImage(pic,(i%2)*800,i===2?720:0,800,720));
      gpu.update(atlas);ready=true;stage.append(canvas);
      spin.style.visibility="hidden";stage.dataset.cloth="3d";wake();
     }catch(e){if(ticket===version)dispose()}

@@ -13,7 +13,7 @@ const Jersey = (() => {
  ];
  const positions=["Chest","Left shoulder","Right shoulder"];
  let uid=0;
- function art(d,back,team){
+ function art(d,back,team,unwrap=false){
   const j=d.jersey||{skin:0,patches:[]},k=j.skin;
   const [,base,yoke,trim]=kits[k],body=k?base:team;
   const ink=k===8?"#583411":k===2?"#0e4164":k===5||k===4?trim:"#fff";
@@ -60,6 +60,23 @@ const Jersey = (() => {
     <rect width="150" height="320" fill="${ref("sleeveShade")}"/>
     <rect width="150" height="320" fill="${ref("mesh")}"/>
    </g></g>`;
+  // The flat preview uses front/back artwork. For the simulated jersey each
+  // sleeve gets its own continuous print, with its seam on the inside of the arm.
+  if(unwrap)return [-1,1].map((side,index)=>`<g transform="translate(${index*200} 0)">
+   <defs><pattern id="${id}knit${index}" width="4" height="6" patternUnits="userSpaceOnUse"><path d="M0 1L1 0M2 4L3 3" stroke="white" opacity=".14"/><circle cx="1" cy="2" r=".72" opacity=".24"/><circle cx="3" cy="5" r=".72" opacity=".24"/></pattern></defs>
+   <rect width="200" height="360" fill="${body}"/>
+   <rect width="200" height="115" fill="${yoke}"/>
+   <rect y="109" width="200" height="7" fill="${trim}"/>
+   <rect y="204" width="200" height="72" fill="${yoke}"/>
+   ${Array.from({length:lines},(_,i)=>`<rect y="${204+i*54/Math.max(1,lines-1)}" width="200" height="18" fill="${trim}"/>`).join("")}
+   <rect y="321" width="200" height="39" fill="${yoke}"/>
+   <path d="M0 104H200M0 326H200M0 351H200" ${stitch}/>
+   <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="47" stroke-width="4" stroke="${yoke}" fill="${ink}" paint-order="stroke">
+    <text x="51" y="178">${num}</text><text x="149" y="178">${num}</text>
+   </g>
+   <rect width="200" height="360" fill="url(#${id}knit${index})"/>
+   ${patch(side>0?1:2,100-side*17,65,52)}
+   </g>`).join("");
   return `<defs>
     <path id="${id}s" d="${sleeve}"/><path id="${id}t" d="${torso}"/>
     <clipPath id="${id}arm"><use href="#${id}s"/></clipPath>
@@ -100,7 +117,7 @@ const Jersey = (() => {
     <text transform="translate(74 159) rotate(19)" font-size="30" stroke-width="3">${num}</text>
     <text transform="translate(326 159) rotate(-19)" font-size="30" stroke-width="3">${num}</text>
    </g>
-   ${patch(back?1:2,88,84,46,18)}${patch(back?2:1,312,84,46,-18)}`;
+   <g data-flat-shoulders="">${patch(back?1:2,88,84,46,18)}${patch(back?2:1,312,84,46,-18)}</g>`;
  }
  const css=document.createElement("style");
  css.textContent=`
@@ -186,7 +203,7 @@ const Jersey = (() => {
   }
   function paint(){
    spin.innerHTML=[false,true].map(back=>`<svg viewBox="0 0 400 360" aria-hidden="true">${art(d,back,colors[d.color])}</svg>`).join("");
-   sim?.paint(j.skin?kits[j.skin][1]:colors[d.color]);
+   sim?.paint(j.skin?kits[j.skin][1]:colors[d.color],art(d,false,colors[d.color],true));
    if(own){
     mark(".jsKits",j.skin);mark(".palette",d.color);
     one(".palette").style.display=j.skin?"none":"flex";
