@@ -2676,6 +2676,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       else delete user().bag[i];
       user().used = user().used.filter((x) => x !== file);
       if (entry.custom) user().extra.pop();
+      if (entry.pending) (user().pending ??= []).splice(entry.pendingIndex,0,entry.pending);
       undo = null;
       save();
       go(0);
@@ -2726,9 +2727,12 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
           notify((automatic?"Unlocked ":"Collected ") + pinAt(i)[0]);
           if(count(i)>previous) revealPin(i,previous,total-previous); else showUndo();
         });
+      const pendingIndex=user().pending?.findIndex(x=>x.file===fingerprint) ?? -1;
+      const pending=user().pending?.[pendingIndex];
       clearPending(fingerprint);
       (user().used ??= []).push(fingerprint);
       undo = {
+        pending,pendingIndex,
         u: user(),
         i,
         prior: user().bag[i],
