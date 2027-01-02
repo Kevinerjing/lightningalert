@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs');
 const base='https://www.myhockeyapps.com/pinquest/';
-const report=t=>fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'- '+t+'\n');
+const report=t=>{console.log("PQ_RUN "+t);fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'- '+t+'\n')};
 let stage='start',active=[],errors=[];
 const step=t=>{stage=t;report('Testing '+t)};
 const call=async(p,action,params={})=>{
@@ -91,7 +91,7 @@ try{
  await z.fill('#giveQty15','1');await click(z,'#bundle button:text-is("Replace offer")');
  await z.locator('article[data-group="Waiting"]:visible').waitFor();
  step('accept and reconcile both albums');
- await refresh(a);await click(a,'button[data-mode="Your turn"]');
+ await refresh(a);assert.equal(await a.locator('button[data-mode="Your turn"]').getAttribute('aria-pressed'),'true');
  await click(a,'article:visible button:text-is("Accept trade")');await refresh(z);
  for(const [j,p] of pair.entries()){
    await click(p,'button[data-mode=History]');
@@ -99,6 +99,25 @@ try{
    const v=await call(p,'view');
    assert.deepEqual(v.bag,j?{1:1,15:2,31:2}:{0:1,15:1,31:1});
    await nav(p,1);assert.equal(await p.locator('#list .card').count(),3);
+ }
+ step('decline then cancel without changing inventory');
+ for(const decline of [true,false]){
+   await nav(a,5);await click(a,'main button:has-text("New trade")');
+   await click(a,'dialog[open] .friendRow:has-text("'+active[1].name+'")');
+   await a.check('#bundle input[name=give][value="0"]');await a.check('#bundle input[name=get][value="1"]');
+   await click(a,'#bundle button:text-is("Send offer")');
+   await a.locator('article[data-group="Waiting"]:visible').waitFor();
+   await nav(z,5);await refresh(z);await click(z,'button[data-mode="Your turn"]');
+   await z.locator('article[data-group="Your turn"]:visible').waitFor();
+   if(decline)await click(z,'article:visible button:text-is("Decline")');
+   else await click(a,'article:visible button:text-is("Cancel")');
+   for(const [j,p] of pair.entries()){
+     await refresh(p);
+     assert.equal(await p.locator('[data-mode=History]').getAttribute('aria-pressed'),'true');
+     const v=await call(p,'view');
+     assert.equal(v.offers[0].status,'Cancelled');
+     assert.deepEqual(v.bag,j?{1:1,15:2,31:2}:{0:1,15:1,31:1});
+   }
  }
  assert.equal(errors.length,0);report('PASS all steps and inventory checks');
 }catch(e){
@@ -111,6 +130,7 @@ try{
    const v=await call(p,'view');if(v.id!==id||v.name!==name)break;
    await call(p,'erase',{account:id});done=true;
   }catch{}
+  if(done){const check=await p.request.post(base+'club',{headers:{Origin:new URL(base).origin},data:{action:'view',account:id}});done=!check.ok()}
   report(done?'Removed temporary test album':'CLEANUP FAILED');if(!done)process.exitCode=1
  }
  await b.close();
