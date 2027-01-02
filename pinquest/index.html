@@ -1291,7 +1291,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function discover() {
       main.innerHTML =
-        '<h1>Discover</h1><input type=search id=q placeholder="Search by team, region, event or year" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><select id=order aria-label="Sort designs" onchange="results()"><option value=album>Catalog order</option><option value=name>Team A–Z</option><option value=rare>Rarest first</option></select><p id=note></p><div id=list></div>';
+        '<h1>Discover</h1><input type=search id=q placeholder="Search by team, region, event or year" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><select id=order aria-label="Sort designs" onchange="results()"><option value=album>Catalog order</option><option value=name>Team A–Z</option><option value=rare>Rarest first</option></select><div id=list></div>';
       $("select").selectedIndex = filter;
       results();
     }
@@ -1309,7 +1309,6 @@ body:has(#unlock[open]) {overflow:hidden}
       if (sort === "name")
         l.sort((a, b) => pinAt(a)[0].localeCompare(pinAt(b)[0]));
       if (sort === "rare") l.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
-      $("#note").textContent="Estimated rarity reflects trading access in Ottawa and edition details. Open Pin details for the reason. Unknown means there is too little evidence.";
       $("#list").innerHTML = l.length
         ? grid(sort === "album" ? byTeam(l) : l, true)
         : "<p>No matches. Use Scan to add a design.</p>";
