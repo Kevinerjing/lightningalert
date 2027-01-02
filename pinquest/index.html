@@ -891,6 +891,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
   <dialog id="unlock" aria-labelledby="unlockedName" closedby="none"></dialog>
   <div id="chatAlert" popover="manual" role="status" hidden></div>
   <div id="toast" hidden role="status"></div>
+  <script src="./qr.js?v=1"></script>
   <script src="./catalog.js?v=f0944e9af"></script>
   <script src="./series2.js?v=e3cd9c588"></script>
   <script src="./series3.js?v=13fe508f6"></script>
@@ -1792,11 +1793,16 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       }catch(e){modal.append(e.message)}
     }
     function scan(i) {
+      FriendQR.load().catch(()=>{});
       autoVisionPhoto=undefined;cameraPhoto=false;
-      if(!linked()) return welcome("Scan","Sign up or log in to save your pins.");
+      if(!linked() && i!=="friend"){
+        welcome("Scan","Sign up or log in to save your pins.");
+        main.insertAdjacentHTML("afterbegin",'<button class="full cta" onclick="FriendQR.scanFriend()">Scan Friend</button>');
+        return;
+      }
       photo = "";
       imageSource = null;
-      main.innerHTML = `<h1>Collect a pin</h1><div id=scanIntro>
+      main.innerHTML = `<div id=qrModes class=socialTools><button class=cta onclick="go(2)">Scan Pin</button><button onclick="FriendQR.scanFriend()">Scan Friend</button></div><h1>Collect a pin</h1><div id=scanIntro>
  <p class="scanHint">Center one pin. Keep people out of the photo.</p>
  <p class="scanHint" id=aiPrivacy>${scanPreference("ai")?"OpenAI checks your pin and can cut out the background for private review.":"Local recognition only."}</p>
  </div>
@@ -2468,7 +2474,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       function tick(){
         if(meter!==m)return;
         if(!video.isConnected||document.hidden){stopCamera();return}
-        try{sampleCamera(m)}catch{
+        try{if(FriendQR.tick(m))return;sampleCamera(m)}catch{
           m.best=null;
           $("#live").dataset.quality="warn";
           $("#qualityStatus").textContent="Check focus before capturing";
@@ -2631,6 +2637,11 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         await im.decode();
         const bytes = new Uint8Array(await f.arrayBuffer());
         if (!el.isConnected || ticket !== epoch) return;
+        await FriendQR.load().catch(()=>{});
+        if (!el.isConnected || ticket !== epoch) return;
+        const qrHash=FriendQR.detect(im);
+        if(qrHash)return FriendQR.found(qrHash);
+        if($("#scanIntro")?.dataset.friend)return openPanel("Scan Friend","No PinQuest code found. Try another photo.");
         fingerprint = fingerprintOf(bytes);
         autoVisionPhoto=undefined;
         if (user().used?.includes(fingerprint)) {
@@ -3078,7 +3089,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         ${loginFields(register)}
         ${register?`${visibilityField("newPrivacy")}
         <label>City (optional)<select id=newCity><option value="">No city shown</option></select></label>
-        <button class="cta full" onclick="connectClub('register')">Create account</button>
+        <button class="cta full" onclick="connectClub('register')">${FriendQR.pending?'Create account &amp; send request to '+esc(FriendQR.pending.name):'Create account'}</button>
         <button class=full onclick="family(false)">Already registered? Log in</button>`:
         `<button class="cta full" onclick="connectClub('signin')">Log in</button>
         <button class=full onclick="family()">Create a new account</button>
@@ -3094,6 +3105,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       run(async () => {
         const params = action==="recover" ? {code:$("#code").value.trim()} : await credentials(action==="register");
         if(action==="register"){
+          if(FriendQR.pending)params.qr=FriendQR.pending.qr;
           params.privacy=$("#newPrivacy").value;
           params.discover=params.listed=params.privacy==="public";
           params.city = $("#newCity").value;
@@ -3113,9 +3125,12 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
           index = state.people.push(p) - 1;
         }
         state.me = index;
+        const pending=FriendQR.pending;
         modal.close();
         applyView(result);
-        go(pendingInvite?3:0);
+        go(pendingInvite||pending?3:0);
+        if(data.requested){FriendQR.clear();notify("Friend request sent")}
+        else if(pending)await FriendQR.open(pending.hash,true);
       });
     }
     let roleAccount=null,roleChecked=0,roleGeneration=0,renderedAccount=null;
@@ -3520,6 +3535,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       box.hidden=!(access?.canRate && linked() && roleAccount===user().account && club?.id===roleAccount);
       box.innerHTML=box.hidden?"":`<h3>Admin</h3><div>${access.canManageUsers?`
         <a href="#tournaments" onclick="modal.close();go(5,'admin');return false">Tournaments</a>
+        <a href="#growth" onclick="FriendQR.growth();return false">Invite growth</a>
         <a href="/pinquest/club/pins">Pins</a>
         <a href="/pinquest/club/users">Users</a>`:""}
         <a href="/pinquest/training/">Pin Lab</a></div>`;
@@ -3632,8 +3648,9 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       ${club.friends.map((v,j)=>`<button class="full friendRow" aria-expanded="${v.id===selectedPeer}" onclick="toggleFriend(this,${j})">
       <span aria-hidden="true">${v.icon||"🏒"}</span><span style="flex:1;overflow-wrap:anywhere">${esc(v.name)}<small>${friendPinCount(v)}${mutual(v)?" · Wishlist match":""}</small></span><span>${notices?.chats?.find(c=>c.id===v.id)?.unread||""} ${v.id===selectedPeer?"▴":"▾"}</span></button>`).join("")||"<p>No friends yet. Accepted friends will appear here.</p>"}</section>`;
       if(!pendingInvite && !club.simple) main.innerHTML+=roster;
-      if(club.simple)main.innerHTML+=`<div class=socialTools><button class=cta onclick="findPlayers()">Discover Collectors</button><button onclick="copyFriendLink(this)">Copy invite link</button></div>
- <details class=inviteCode ${pendingInvite?"open":""}><summary>Use a friend code</summary><button onclick="send('invite')">Get friend code</button>
+      if(club.simple)main.innerHTML+=`<div class=socialTools><button class=cta onclick="FriendQR.scanFriend()">Scan QR Code</button><button onclick="FriendQR.mine()">My QR Code</button></div>
+ <button class=full onclick="findPlayers()">Discover Collectors</button>
+ <details class=inviteCode ${pendingInvite?"open":""}><summary>Use a friend code</summary><button onclick="copyFriendLink(this)">Copy single-use link</button><button onclick="send('invite')">Get friend code</button>
  <input id=join value="${pendingInvite}" placeholder="Friend code" autocapitalize=none autocomplete=off><button onclick="send('join',{code:$('#join').value.trim()})">Add friend</button></details>`;
       if (club.adult)
         main.innerHTML += `<details class=box><summary>Parent controls · ${counted(club.requests.length,"request")}</summary>
@@ -3991,7 +4008,12 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         await refreshCatalog(true).catch(()=>{});
         const firstPage=pendingInvite?3:location.hash==="#tournaments"?5:0;
         go(firstPage);
-        if (linked()) sync(firstPage);
+        if (linked()) {
+          await run(async()=>{applyView(await api("view"));go(firstPage)});
+        }
+        modal.addEventListener("close",()=>{if(!modal.open)FriendQR.clear()});
+        window.addEventListener("hashchange",()=>FriendQR.resume());
+        await FriendQR.resume();
     }
     startAlbum();
   </script>

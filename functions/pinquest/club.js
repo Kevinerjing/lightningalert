@@ -89,7 +89,7 @@ async function limit(db,request,action) {
   await db.prepare("CREATE TABLE IF NOT EXISTS pq_limits (k TEXT PRIMARY KEY, bucket INTEGER, hits INTEGER)").run();
   await db.prepare("DELETE FROM pq_limits WHERE bucket < ?").bind(bucket-1).run();
   const row = await db.prepare("INSERT INTO pq_limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET hits=hits+1 RETURNING hits").bind(k,bucket).first();
-  return row.hits <= (action==="register" ? 8 : 30);
+  return row.hits <= (action==="register" ? 8 : action==="qrOpen" ? 180 : 30);
 }
 async function initialize(db) {
   try {
@@ -131,7 +131,7 @@ export async function onRequestPost({ env, request }) {
           .get("cookie")
           ?.match(/(?:^|; *)pq_session=([a-f0-9-]+)/)?.[1] || "",
       );
-    if (["register","signin","claim","recover"].includes(b.action) && !await limit(db,request,b.action))
+    if (["qrOpen","register","signin","claim","recover"].includes(b.action) && !await limit(db,request,b.action))
       return reply({error:"Too many attempts. Try again in ten minutes."},429);
     if (["create", "signup","register","signin"].includes(b.action)) await initialize(db);
     const { data, rev } = await db
@@ -171,7 +171,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (merged || changes.visit || !["view","find","thread","inbox","locker"].includes(b.action)) {
+    if (merged || changes.visit || !["qrMine","qrPreview","view","find","thread","inbox","locker"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Storage capacity reached. Please contact support." }, 409);
@@ -236,6 +236,36 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
     s.sessions[await hash(token)] = { id, adult, until: t + 90 * 86400000 };
     return { token };
   };
+  const qrPlayer=()=>{
+    const p=typeof b.qr==="string" && /^[a-f0-9]{32}$/.test(b.qr) &&
+      Object.values(P).find(x=>x.qr===b.qr);
+    check(p?.simple && p.login && !hiddenPlayer(p),"Invitation unavailable. Ask for a new QR code.");
+    return p;
+  };
+  const card=p=>{
+    const shared=privacyOf(p)==="public";
+    const pins=shared?Object.keys(p.bag).map(Number).filter(i=>valid(i)&&p.bag[i]>0):[];
+    return {name:p.name,shared,pins,stars:shared&&p.qrStars?(p.showcase||[]).filter(i=>pins.includes(i)).slice(0,3):[]};
+  };
+  function queue(p,from,signup=false){
+    check(from.simple && !hiddenPlayer(from) && from!==p && !p.blocked.includes(from.id) && !from.blocked.includes(p.id),"Invitation unavailable.");
+    check(!p.friends.includes(from.id)&&!from.requests.includes(p.id)&&!p.requests.includes(from.id),"Already friends or awaiting approval.");
+    check((p.cooldowns?.[from.id]||0)<t && p.requests.length<20 && (!from.lastRequest||t-from.lastRequest>3000),"Request unavailable. Try again later.");
+    p.requests.push(from.id);
+    (p.qrPending??={})[from.id]=true;
+    from.lastRequest=t;
+    if(signup)p.qrSignups=(p.qrSignups||0)+1;
+  }
+  if(a==="qrOpen" || a==="qrPreview"){
+    const p=qrPlayer(), viewer=P[s.sessions[auth]?.id];
+    check(!viewer||(!viewer.blocked.includes(p.id)&&!p.blocked.includes(viewer.id)),"Invitation unavailable.");
+    const status=viewer===p?"You":viewer?.friends.includes(p.id)?"Friends":p.requests.includes(viewer?.id)?"Request sent":viewer?.requests.includes(p.id)?"Incoming request":"";
+    if(a==="qrOpen" && viewer!==p){
+      const field=b.channel==="qr"?"qrScans":"qrLinks";
+      p[field]=(p[field]||0)+1;
+    }
+    return {...card(p),status};
+  }
   if (["register","signin","claim"].includes(a)) {
     check(typeof b.username==="string" && /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(b.username), "Use 3–20 letters, digits or underscores. Start with a letter.");
     const found=Object.values(P).find(p=>p.login && p.name.toLowerCase()===b.username.toLowerCase());
@@ -284,14 +314,17 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
       setVisibility(P[id],b);
       P[id].joinedAt=t;
     }
-    if (a==="register") await setLogin(P[id],b);
+    if (a==="register") {
+      await setLogin(P[id],b);
+      if(b.qr)queue(qrPlayer(),P[id],true);
+    }
     if (simple && inviter) {
       delete s.codes[key];
       inviter.requests.push(id);
     }
     const recovery = uid();
     P[id].recovery = await hash(recovery);
-    return { ...(await login(id, !simple)), recovery, requested: !!inviter };
+    return { ...(await login(id, !simple)), recovery, requested: !!inviter || (a==="register" && !!b.qr) };
   }
   if (a === "recover") {
     const secret = await hash(b.code),
@@ -324,6 +357,20 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
   const visible = p => u.simple && p?.simple && !hiddenPlayer(p) && !hiddenPlayer(u) && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
   const recentLocker = e => e.at > t - 7 * 86400000;
   const showcaseOf = p => (p.showcase || []).filter(i=>valid(i) && p.bag[i]>0).slice(0,3);
+  if(a==="qrMine" || a==="qrSet"){
+    check(u.simple && u.login && !hiddenPlayer(u),"A username and password are required.");
+    if(a==="qrSet"){
+      check(["enable","rotate","disable","stars"].includes(b.mode));
+      if(b.mode==="disable"){delete u.qr;delete u.qrStars}
+      else if(b.mode==="stars"){check(u.qr);u.qrStars=b.stars===true}
+      else if(!u.qr||b.mode==="rotate")u.qr=uid().replaceAll("-","");
+    }
+    return {...card(u),qr:u.qr||"",showStars:!!u.qrStars};
+  }
+  if(a==="qrJoin"){
+    queue(qrPlayer(),u);
+    return {};
+  }
   if (a === "showcase") {
     check(list(b.pins,3) && b.pins.every(i=>Number.isSafeInteger(i) && u.bag[i]>0),
       "Choose up to three different pins you currently own.");
@@ -475,6 +522,7 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
     return {};
   }
   const remove = (x, y) => {
+    if(x.qrPending)delete x.qrPending[y.id];
     if(x.lockerEvents) x.lockerEvents=x.lockerEvents.filter(e=>e.from!==y.id);
     if(x.likedLockers) x.likedLockers=x.likedLockers.filter(k=>k!==y.id);
     if(x.readChat) delete x.readChat[y.id];
@@ -708,6 +756,7 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
   }
   if (a === "approve" || a === "decline") {
     check(v && u.requests.includes(v.id));
+    if(a==="approve" && u.qrPending?.[v.id])u.qrConnections=(u.qrConnections||0)+1;
     if(a==="decline") (u.cooldowns ??= {})[v.id]=t+86400000;
     remove(u, v);
     remove(v, u);
