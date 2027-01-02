@@ -111,6 +111,10 @@ const Jersey = (() => {
  .jersey .jsSpin>svg{position:absolute;inset:0;width:100%;max-width:none;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(1px 9px 7px #0008)}
  .jersey .jsSpin>svg+svg{transform:rotateY(180deg)}
  .jsStage small{position:absolute;bottom:9px;left:12px;letter-spacing:1px;font-size:10px;color:#d9eeff}
+ .jersey .jsOrbit{display:none}
+ .jersey .jsStage[data-cloth]+.jsOrbit{display:flex;align-items:center;white-space:nowrap;gap:12px;color:#304964;font-size:12px;padding:4px 0}
+ .jersey .jsOrbit input{flex:1;width:auto;accent-color:#122a43;min-height:24px;padding:0;margin:0}
+ .jsStage[data-cloth]::after{content:"3D · Drag the fabric";position:absolute;bottom:8px;right:10px;color:white;background:#0c213bd9;border-radius:8px;font-size:11px;padding:3px 7px;pointer-events:none}
  .jersey .jsBar{display:flex;gap:6px;margin:8px 0;align-items:stretch}
  .jersey .jsBar button,.jersey .jsKits button{flex:1;min-width:0;font-size:13px;padding:7px 3px;line-height:1.15;min-height:40px;overflow-wrap:normal}
  .jersey button[aria-pressed=true]{background:#132f49;color:white;border-color:#132f49}
@@ -140,6 +144,7 @@ const Jersey = (() => {
   const own=room.own;
   openPanel(own?"Jersey Studio":esc(room.name)+"’s Jersey",`<div class="locker jersey">
     <div class="jsStage"><div class="jsSpin"></div><small></small></div>
+    <label class="jsOrbit">360° <input type="range" min="0" max="360" step="1" aria-label="Rotate jersey"></label>
     <div class="jsBar"><div class="jsBar jsSides" style="flex:2;margin:0"><button>Front</button><button>Back</button></div>${own?'<button id="jsJump">Add pins ↓</button>':""}</div>
     ${own?`<div class="jsKits">${kits.map(([name,b,y,t])=>`<button><i style="background:linear-gradient(115deg,${y} 0 28%,${t} 28% 41%,${b} 41% 100%)"></i>${name}</button>`).join("")}</div>
       <div class="palette">${colors.map((c,i)=>`<button aria-label="${["Teal","Red","Blue","Purple","Orange","Black"][i]}" style="background:${c}"></button>`).join("")}</div>
@@ -156,18 +161,32 @@ const Jersey = (() => {
   modal.scrollTop=0;
   const root=modal.querySelector(".jersey"), one=s=>root.querySelector(s);
   const stage=one(".jsStage"),spin=one(".jsSpin");
+  let sim;
+  try{sim=window.JerseyCloth?.mount(stage,spin,angle*Math.PI/180)}catch{}
   const buttons=s=>Array.from(one(s).querySelectorAll("button"));
   const mark=(s,i)=>buttons(s).forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
   const bind=(s,fn)=>buttons(s).forEach((b,k)=>b.onclick=()=>fn(k));
+  const orbit=one(".jsOrbit input");
+  orbit.oninput=()=>{
+   const deg=orbit.valueAsNumber;
+   angle=deg+360*Math.round((angle-deg)/360);
+   rotate(deg>90&&deg<270,0);
+  };
   function rotate(back,dir=1){
-   if(back!==j.back)angle+=dir*180;
+   if(dir){
+    const desired=back?180:0;
+    angle=desired+360*Math.round((angle-desired)/360);
+    orbit.value=desired;
+   }
    j.back=back;
    spin.style.transform="rotateY("+angle+"deg)";
+   sim?.rotate(angle*Math.PI/180);
    mark(".jsSides",+back);
-   one(".jsStage small").textContent=back?"BACK":"FRONT";
+   one(".jsStage small").textContent=angle%180?orbit.value+"°":back?"BACK":"FRONT";
   }
   function paint(){
    spin.innerHTML=[false,true].map(back=>`<svg viewBox="0 0 400 360" aria-hidden="true">${art(d,back,colors[d.color])}</svg>`).join("");
+   sim?.paint(j.skin?kits[j.skin][1]:colors[d.color]);
    if(own){
     mark(".jsKits",j.skin);mark(".palette",d.color);
     one(".palette").style.display=j.skin?"none":"flex";
