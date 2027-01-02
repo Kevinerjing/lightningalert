@@ -1,6 +1,6 @@
 // Optional per-pin sharing. Original collection photos remain on the collector's device.
 import { photoOK } from "./vision.js";
-import {allowMinute,basePin,approvedIds} from "./catalog-data.js";
+import {mergeBlues,allowMinute,basePin,approvedIds} from "./catalog-data.js";
 const MAX_BODY=100000, MAX_PHOTO=90000;
 const reply=(data,status=200)=>Response.json(data,{status,headers:{
   "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"
@@ -53,6 +53,7 @@ export async function onRequestPost({env,request}){
     const session=state.sessions?.[await hash(token)],user=state.players?.[session?.id];
     if(!user||session.until<=Date.now())return reply({error:"Sign in again."},401);
     if(!user.simple)return reply({error:"Photo sharing is not available for this album."},403);
+    mergeBlues(state);
     const b=await readBody(request);
     const ids=await approvedIds(db);const valid=i=>basePin(i)||ids.has(i);
     if(!b||!valid(b.pin)||!["get","put","delete"].includes(b.action))return reply({error:"Invalid photo request."},400);
@@ -62,8 +63,8 @@ export async function onRequestPost({env,request}){
       if(!owner?.simple||!owner.listed||!owner.bag[b.pin]||!owner.sharedPhotos?.[b.pin]||
           owner.blocked?.includes(user.id)||user.blocked?.includes(owner.id))return reply({error:"No shared photo."},404);
       await init(db);
-      const result=await db.prepare("SELECT photo FROM pq_shared_photos WHERE token=? AND owner=? AND pin=?")
-        .bind(owner.sharedPhotos[b.pin],owner.id,b.pin).first();
+      const result=await db.prepare("SELECT photo FROM pq_shared_photos WHERE token=? AND owner=? AND (pin=? OR (pin=117 AND ?=14))")
+        .bind(owner.sharedPhotos[b.pin],owner.id,b.pin,b.pin).first();
       return result?.photo?reply({photo:result.photo}):reply({error:"No shared photo."},404);
     }
     const old=user.sharedPhotos?.[b.pin];

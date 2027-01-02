@@ -32,6 +32,7 @@ export function parseCatalog(sources) {
     const photos = JSON.parse(source.slice(source.indexOf("{"), source.indexOf("}))")+1));
     for (const [id, photo] of Object.entries(photos)) if (out[id]) out[id].splice(3,4,...photo);
   }
+  delete out[117];
   return out;
 }
 // Cache only public immutable deployment assets, never request promises or user data.

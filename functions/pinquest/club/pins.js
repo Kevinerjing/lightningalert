@@ -68,6 +68,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
 <script src="/pinquest/locations.js"></script><script src="/pinquest/discover-story.js?v=profiles3"></script>
 <script>
+delete catalog[117];
 function photoURL(id,jpeg){return jpeg?'data:image/jpeg;base64,'+jpeg:'/pinquest/club/catalog?image='+Number(id)}
 const el=id=>document.getElementById(id), api='/pinquest/club/catalog',fields=['name','city','country','year','event','description','source','region','lat','lng'];
 const labels=['Name','City','Country','Year','Event','Description','Source','Region','Latitude','Longitude'];
@@ -102,7 +103,7 @@ function auditText(id){
 }
 function displayAudit(id){
  const a=audit[id],panel=el('pinAuditPanel');panel.hidden=false;
- el('auditLine').textContent=auditText(id)+(a.reason?' — '+a.reason+' Production count unverified.':'')+([14,117].includes(+id)&&a.identity?' Compare #14 and #117 for a possible duplicate.':'');
+ el('auditLine').textContent=auditText(id)+(a.reason?' — '+a.reason+' Production count unverified.':'');
  el('related').textContent=a.shared?'Shared text with '+a.others.map(i=>'#'+i).join(', ')+'. Add a design-specific story below.':a.none?'Add a verified story below. The year and event alone do not count.':'';
  el('original').hidden=!a.slides.length;
  el('existing').replaceChildren();

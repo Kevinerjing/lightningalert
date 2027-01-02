@@ -702,6 +702,7 @@ body:has(#unlock[open]) {overflow:hidden}
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;");
+    delete catalog[117];
     const teams = [
       ["Kanata Blazers", "Ottawa", "Canada", "K", "ec4528"],
       ["Leitrim Hawks", "Ottawa", "Canada", "LH", "009479"],
@@ -969,12 +970,35 @@ body:has(#unlock[open]) {overflow:hidden}
       button.onclick=()=>{story.querySelector(".exit").click();editJourney(i)};
       tools.after(button);
     }
+    function mergeLocalBlues(p){
+      const old=p.bag[117], current=p.bag[14];
+      const journal=old?.journal||p.journals?.[117];
+      if(!old&&!journal&&!p.w.includes(117))return false;
+      if(old){
+        const item=p.bag[14]={...old,...current,n:(old.n||0)+(current?.n||0)};
+        item.photo=current?.photo||old.photo;
+        if(current?.photo&&old.photo&&old.photo!==current.photo)item.secondPhoto=old.photo;
+        delete p.bag[117];
+      }
+      const first=current?.journal||p.journals?.[14];
+      if(journal||first){
+        const mainStory=first||journal;
+        if(p.bag[14])p.bag[14].journal=mainStory;
+        else (p.journals??={})[14]=mainStory;
+        if(first&&journal&&JSON.stringify(first)!==JSON.stringify(journal))p.secondBluesStory=journal;
+      }
+      if(p.journals)delete p.journals[117];
+      p.w=[...new Set(p.w.map(i=>i===117?14:i))];
+      return true;
+    }
     function journalCard(i){
       const item=user().bag[i], j=item.journal||{};
       const meta=[j.date,j.place,j.source].filter(Boolean);
       return `<section class="journalCard"><strong>My Story</strong> · Private
         ${item.scannedAt?`<div>Added here · ${new Date(item.scannedAt).toLocaleDateString()}</div>`:""}
         <div>${meta.map(esc).join(" · ")}</div><div style="white-space:pre-wrap">${esc(j.note||"")}</div>
+        ${+i===14&&user().secondBluesStory?`<details><summary>Other Blues story</summary>${Object.values(user().secondBluesStory).map(esc).join("<br>")}</details>`:""}
+        ${item.secondPhoto?`<details><summary>Other photo</summary><img src="${esc(item.secondPhoto)}" alt="Other Blues pin"></details>`:""}
         <button onclick="editJourney(${i})">${item.journal?"Edit":"Add"} My Story</button></section>`;
     }
     function editJourney(i){
@@ -1154,6 +1178,7 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         if(!online)bag[i].n=to===null?0:previous-1;
         if(!count(i)){
+          if(+i===14&&to===null)delete user().secondBluesStory;
           if(to!==null && journal && bag[to] && !bag[to].journal)bag[to].journal=journal;
           if(user().journals && (to===null||bag[to]?.journal===journal))delete user().journals[i];
           delete bag[i];
@@ -2992,7 +3017,7 @@ body:has(#unlock[open]) {overflow:hidden}
           )
             throw e;
         }
-        if(erase){for(const item of Object.values(user().bag))delete item.journal; delete user().journals; delete user().account;}
+        if(erase){for(const item of Object.values(user().bag))delete item.journal; delete user().journals; delete user().secondBluesStory; delete user().account;}
         guest();
         save();
         modal.close();
@@ -3355,7 +3380,7 @@ body:has(#unlock[open]) {overflow:hidden}
         if(saved) state=saved;
         if (
           teams.length !== 152 ||
-          Object.keys(catalog).length !== 148 ||
+          Object.keys(catalog).length !== 147 || !catalog[14] ||
           state.version > 7
         ) {
           main.textContent = "Reload PinQuest to finish updating your album.";
@@ -3381,9 +3406,12 @@ body:has(#unlock[open]) {overflow:hidden}
           moveCustom(122, teams.length);
           state.version = 7;
         }
+        let merged=false;
         for (const p of state.people) {
+          if(mergeLocalBlues(p))merged=true;
           if(p.account && !p.extra) p.extra=structuredClone(state.extra||[]);
         }
+        if(merged)save();
         if(!linked()) guest();
         await refreshCatalog(true).catch(()=>{});
         go(pendingInvite?3:0);

@@ -1,4 +1,4 @@
-import { MAX_CATALOG, basePin, approvedIds } from "./club/catalog-data.js";
+import { mergeBlues, MAX_CATALOG, basePin, approvedIds } from "./club/catalog-data.js";
 // Private family pilot. One versioned record for atomic inventory and offer updates.
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
@@ -145,6 +145,7 @@ export async function onRequestPost({ env, request }) {
     s.practice = (s.practice || []).filter(d=>d.until>Date.now());
     s.reports ??= [];
     s.messages ??= [];
+    const merged=mergeBlues(s);
     const photoOwner=s.sessions[auth]?.id;
     const priorPhotos=["correctPin","undoScan","profile","erase"].includes(b.action) ? {...s.players[photoOwner]?.sharedPhotos} : {};
     const photosToCheck = [];
@@ -169,7 +170,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (!["view","find","thread","inbox"].includes(b.action)) {
+    if (merged || !["view","find","thread","inbox"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Storage capacity reached. Please contact support." }, 409);

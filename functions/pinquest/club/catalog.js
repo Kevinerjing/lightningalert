@@ -53,7 +53,7 @@ async function initRarity(db){
 }
 async function ratings(db){
  await initRarity(db);
- const {results}=await db.prepare("SELECT pin,tier FROM pq_pin_rarity").all();
+ const {results}=await db.prepare("SELECT pin,tier FROM pq_pin_rarity WHERE pin<>117").all();
  return Object.fromEntries(results.map(r=>[r.pin,r.tier]));
 }
 export async function onRequestGet({env,request}){
@@ -67,7 +67,8 @@ export async function onRequestGet({env,request}){
    if(!row)return reply({error:"Design not found."},404);
    return new Response(Uint8Array.from(atob(row.jpeg),c=>c.charCodeAt(0)),{headers:{"Content-Type":"image/jpeg","Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
   }
-  return reply({locations,designs:await approvedCatalog(env.PINQUEST_DB,params.get("compact")==="1"),rarities:await ratings(env.PINQUEST_DB),info:await pinInfo(env.PINQUEST_DB)})}catch{return reply({error:"Catalog unavailable."},503)}
+  const activeLocations={...locations};delete activeLocations[117];
+  return reply({locations:activeLocations,designs:await approvedCatalog(env.PINQUEST_DB,params.get("compact")==="1"),rarities:await ratings(env.PINQUEST_DB),info:await pinInfo(env.PINQUEST_DB)})}catch{return reply({error:"Catalog unavailable."},503)}
 }
 // Private suggestions follow the review's lifetime, including withdrawal and expiry.
 async function initDrafts(db){
@@ -189,7 +190,7 @@ export async function onRequestPost(context){
   if(b.action==="match"||b.action==="matchHints"){
    // One coarse color signature per design, visible only to reviewers. No source photo.
    await db.prepare("CREATE TABLE IF NOT EXISTS pq_match_hints(pin INTEGER PRIMARY KEY, colors TEXT NOT NULL)").run();
-   if(b.action==="matchHints")return reply({results:(await sql("SELECT pin,colors FROM pq_match_hints").all()).results});
+   if(b.action==="matchHints")return reply({results:(await sql("SELECT CASE WHEN pin=117 THEN 14 ELSE pin END AS pin,colors FROM pq_match_hints ORDER BY pq_match_hints.pin DESC").all()).results});
    if(typeof b.id!=="string"||!Number.isSafeInteger(b.pin)||(!basePin(b.pin)&&!await sql("SELECT id FROM pq_catalog_designs WHERE id=?",b.pin).first()))
     return reply({error:"Select an existing pin."},400);
    const source=await sql("SELECT owner FROM pq_catalog_reviews WHERE id=?",b.id).first();
