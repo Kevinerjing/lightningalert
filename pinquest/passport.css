@@ -48,3 +48,16 @@ button.ppPreview{display:flex;align-items:center;text-align:left;gap:12px;margin
 .ppMark.gold{animation:ppGold 2s infinite alternate}
 @keyframes ppGold{to{box-shadow:0 0 0 2px #ffc24b,0 0 4px #ffac12}}
 @media(prefers-reduced-motion:reduce){.ppMark.gold{animation:none}}
+
+#ppMap:not(.expanded){height:clamp(340px,78vw,438px)}
+#ppTools{top:auto;bottom:9px;grid-auto-flow:column;gap:6px}
+#ppMap.expanded #ppTools{bottom:max(10px,env(safe-area-inset-bottom))}
+#ppMap img.ppFlag,#ppCountries img.ppFlag,.ppPreview img.ppFlag,#unlock img.ppFlag{
+  width:20px;height:15px;max-width:none;max-height:none;display:inline-block;vertical-align:middle;
+  border-radius:2px;filter:none;box-shadow:0 0 0 1px #0002;margin:0;object-fit:contain
+}
+#ppMarks .ppNation{display:flex;align-items:center;justify-content:center;gap:4px;
+  min-width:46px;padding:0 5px;line-height:1;font:700 13px/1 system-ui;letter-spacing:0}
+#ppMarks .ppLeaders{position:absolute;inset:0;width:100%;height:100%;max-width:none;
+  max-height:none;filter:none;pointer-events:none;stroke:#375d79;stroke-width:1.15;fill:none}
+.ppLeaders circle{fill:#285670;stroke:white;stroke-width:1}

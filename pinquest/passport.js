@@ -8,7 +8,7 @@ const Passport=(()=>{
  'Hong Kong':['HK',114.17,22.32,'Asia'],Thailand:['TH',101,15,'Asia'],Japan:['JP',138,37,'Asia'],'South Korea':['KR',128,36,'Asia']
  };
  const distinct=(a,k)=>[...new Set(a.map(v=>v[k]).filter(Boolean))];
- const flag=k=>String.fromCodePoint(...[...k].map(l=>127397+l.charCodeAt(0)));
+ const flag=k=>`<img class="ppFlag" src="./flags/${k.toLowerCase()}.svg" width="20" height="15" alt="${k}" draggable="false">`;
  let active=false,all=false,peer=null,focus=null,timer,observer,view=null,account;
  const reset=()=>{active=all=false;peer=focus=view=null;observer?.disconnect()};
  function records(){
@@ -86,7 +86,7 @@ const Passport=(()=>{
    const box=$('#ppMap'),svg=$('#ppWorld'),marks=$('#ppMarks'),panel=$('#ppList');
    let selectedCode='';
    const v=view??={x:0,y:16,z:1};
-   const scale=()=>box.clientWidth/365*v.z;
+   const scale=()=>Math.min(box.clientWidth/365,box.clientHeight/194)*v.z;
    function select(group,title){
      panel.innerHTML=`<h2>${esc(title)} · ${group.length}</h2>`;
      const towns=[...new Set(group.map(r=>r.city).filter(Boolean))].sort();
@@ -116,8 +116,65 @@ const Passport=(()=>{
      }
    };
    for(const code of codes){
-     const a=list.filter(r=>r.code===code),b=document.createElement('button');b.textContent=flag(code)+' '+a[0].country+' · '+a.length;
+     const a=list.filter(r=>r.code===code),b=document.createElement('button');b.innerHTML=flag(code);b.append(' '+a[0].country+' · '+a.length);
      b.onclick=()=>choose(code);$('#ppCountries').append(b);
+   }
+   // Reserve a lane for the controls. Assign each country its own measured slot.
+   function spread(items,w,h){
+     if(!items.length || !w || !h)return;
+     const mapRect=box.getBoundingClientRect();
+     const bottom=$('#ppTools').getBoundingClientRect().top-mapRect.top-6;
+     const cellW=Math.max(...items.map(m=>m.button.offsetWidth))+8;
+     const cellH=Math.max(...items.map(m=>m.button.offsetHeight))+8;
+     const cols=Math.max(1,Math.floor((w-4)/cellW));
+     const required=Math.ceil(items.length/cols);
+     if(!box.classList.contains('expanded') && required*cellH+4>bottom){
+       box.style.minHeight=Math.ceil(required*cellH+4+h-bottom+2)+'px';
+       return;
+     }
+     const rows=Math.max(required,Math.floor((bottom-4)/cellH));
+     const dx=(w-4)/cols,dy=(bottom-4)/rows;
+     const slots=Array.from({length:rows*cols},(_,i)=>({
+       x:2+(i%cols+.5)*dx,y:2+(Math.floor(i/cols)+.5)*dy
+     }));
+     // Keep geographic anchors visible even when neighbouring labels are large.
+     for(const q of slots){
+       q.cover=items.reduce((n,m)=>n+(Math.abs(q.x-m.l)<cellW/2 && Math.abs(q.y-m.t)<cellH/2 ? 5500 : 0),0);
+     }
+     const cost=(m,q)=>(q.x-m.l)**2+(q.y-m.t)**2+q.cover;
+     // Give the least flexible anchors first choice, then swap to shorten leaders.
+     const order=items.slice().sort((a,b)=>b.l-a.l);
+     for(const m of order){
+       const best=slots.reduce((a,b)=>cost(m,a)<cost(m,b)?a:b);
+       m.slot=best;slots.splice(slots.indexOf(best),1);
+     }
+     for(let pass=0;pass<items.length;pass++){
+       let changed=false;
+       for(const a of order){
+         if(!a.slot)continue;
+         for(let j=0;j<slots.length;j++){
+           if(cost(a,slots[j])+.1<cost(a,a.slot)){
+             [a.slot,slots[j]]=[slots[j],a.slot];changed=true;
+           }
+         }
+       }
+       for(const a of order)for(const b of order){
+         if(a.slot && b.slot && cost(a,b.slot)+cost(b,a.slot)+.1<cost(a,a.slot)+cost(b,b.slot)){
+           [a.slot,b.slot]=[b.slot,a.slot];changed=true;
+         }
+       }
+       if(!changed)break;
+     }
+     const lines=[];
+     for(const m of items){
+       if(!m.slot)continue;
+       const {x,y}=m.slot;
+       m.button.style.left=x+'px';m.button.style.top=y+'px';
+       if(Math.abs(x-m.l)>m.button.offsetWidth/2 || Math.abs(y-m.t)>m.button.offsetHeight/2){
+         lines.push(`<path d="M${m.l} ${m.t}L${x} ${y}"/><circle cx="${m.l}" cy="${m.t}" r="2.6"/>`);
+       }
+     }
+     marks.insertAdjacentHTML('afterbegin',`<svg class="ppLeaders" aria-hidden="true">${lines.join('')}</svg>`);
    }
    function draw(){
      v.x=Math.max(-180,Math.min(180,v.x));v.y=Math.max(-82,Math.min(82,v.y));
@@ -129,13 +186,14 @@ const Passport=(()=>{
        if(selectedCode&&v.z>=3&&r.code!==selectedCode)continue;
        const n=nations[r.country],center=pqAtlas.centers[r.region];
        const [x,y]=v.z<3?n.slice(1,3):v.z<9&&center?center.slice(1):[r.x,r.y];
-       const l=(x-v.x)*s+w/2+(v.z>=3&&v.z<9&&r.region==='CA-QC'?10:0),t=(v.y-y)*s+h/2+(v.z<3?(r.code==='CA'?-20:r.code==='US'?18:0):0);
+       const l=(x-v.x)*s+w/2+(v.z>=3&&v.z<9&&r.region==='CA-QC'?10:0),t=(v.y-y)*s+h/2;
        if(l<-20||t<-20||l>w+20||t>h+20)continue;
-       const hit=clusters.find(a=>Math.hypot(l-a.l,t-a.t)<(v.z<3?51:39));
+       const hit=clusters.find(a=>v.z<3?a.rows[0].code===r.code:Math.hypot(l-a.l,t-a.t)<39);
        if(hit)hit.rows.push(r);else clusters.push({l,t,rows:[r]});
      }
      marks.replaceChildren();
-     for(const {l,t,rows:a} of clusters){
+     for(const cluster of clusters){
+       const {l,t,rows:a}=cluster;
        const r=a[0],b=document.createElement('button'),one=a.length===1,city=v.z>=9&&r.city&&a.every(u=>u.key===r.key),same=a.every(u=>u.code===r.code);
        const name=city?r.city:!same?'Multiple countries':v.z>=3&&r.area&&a.every(u=>u.area===r.area)?r.area:r.country;
        b.className='ppMark'+(a.some(u=>u.own)?'':' cold')+(a.some(u=>user().w.includes(u.i))?' wished':'')+(a.some(u=>u.own&&/Legendary|Mythic|Godly/.test(rarity(u.i)))?' gold':'');
@@ -151,8 +209,11 @@ const Passport=(()=>{
             if(cities.length){v.x=cities.reduce((s,u)=>s+u.x,0)/cities.length;v.y=cities.reduce((s,u)=>s+u.y,0)/cities.length;draw()}
          }else jump(a,name,city?Math.max(32,v.z):undefined);
          if(city||!a.some(u=>u.city)){box.classList.remove('expanded');full.textContent='⛶';panel.scrollIntoView({block:'start'})}};
+       if(v.z<3){cluster.button=b;b.classList.add("ppNation")}
        marks.append(b);
      }
+     if(v.z<3)spread(clusters,w,h);
+     else box.style.minHeight="";
    }
    function zoom(z,dx=0,dy=0){
      const before=scale();v.z=Math.max(1,Math.min(240,z));v.x+=dx*(1/before-1/scale());v.y-=dy*(1/before-1/scale());draw();
@@ -160,7 +221,7 @@ const Passport=(()=>{
    const [plus,minus,home,full]=$('#ppTools').children;
    plus.onclick=()=>zoom(v.z*2);minus.onclick=()=>zoom(v.z/2);
    home.onclick=()=>{selectedCode="";Object.assign(v,{x:0,y:16,z:1});panel.replaceChildren();draw()};
-   full.onclick=()=>{box.classList.toggle('expanded');full.textContent=box.classList.contains('expanded')?'×':'⛶'};
+   full.onclick=()=>{box.style.minHeight="";box.classList.toggle('expanded');full.textContent=box.classList.contains('expanded')?'×':'⛶'};
    box.onwheel=e=>{e.preventDefault();const rect=box.getBoundingClientRect();zoom(v.z*Math.exp(-e.deltaY*.002),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)};
    const pts=new Map(),span=()=>{const [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)||1};
    box.onpointerdown=e=>{if(e.target.closest('button'))return;box.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
