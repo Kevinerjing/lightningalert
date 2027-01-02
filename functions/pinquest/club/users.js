@@ -8,12 +8,12 @@ export async function onRequestGet({env,request}){
     status=!user?401:user.admin?200:403;
   }catch{}
   const message={401:"Sign in to PinQuest with your admin account, then open Users.",403:"Full admin access is required to manage users.",503:"User management is temporarily unavailable."};
-  return new Response(status===200?page:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>PinQuest</title><main style="font:18px system-ui;margin:12vh auto;padding:1rem;max-width:32rem"><h1>PinQuest</h1><p>'+message[status]+'</p><a href="/pinquest/">Back to PinQuest</a></main>',{status,headers});
+  return new Response(status===200?page:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>PinQuest</title><link rel="stylesheet" href="/pinquest/admin-theme.css?v=1"><script src="/pinquest/admin-theme.js?v=1"></script><main style="font:18px system-ui;margin:12vh auto;padding:1rem;max-width:32rem"><h1>PinQuest</h1><p>'+message[status]+'</p><a href="/pinquest/">Back to PinQuest</a></main>',{status,headers});
 }
 
 const page=`<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Manage users · PinQuest</title>
+<title>Manage users · PinQuest</title><link rel="stylesheet" href="/pinquest/admin-theme.css?v=1"><script src="/pinquest/admin-theme.js?v=1"></script>
 <style>
 *{box-sizing:border-box}
 body{font:16px/1.4 system-ui,sans-serif;margin:auto;max-width:810px;padding:20px;color:#17191b}
