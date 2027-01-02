@@ -335,10 +335,22 @@ async function act(s, b, auth, pilot, approved) {
       check(Number.isInteger(light) && light >= 0 && light < 4 && (!light || n >= 25));
       check(typeof label === "string" && /^[A-Z0-9_ -]{0,12}$/.test(label) &&
         typeof number === "string" && /^\d{0,2}$/.test(number) &&
-        (n >= 10 || (!label && !number)), "Check your jersey name and number.");
+        (n >= 6 || (!label && !number)), "Check your jersey name and number.");
       check(list(featured, n >= 25 ? 6 : 3) && featured.every(i=>designs.includes(i)),
         "Choose pins from your current collection.");
-      u.locker = {color, label, number, light, featured};
+      // Older clients save the locker without sending jersey settings.
+      let jersey = u.locker?.jersey;
+      if (b.jersey !== undefined) {
+        check(n >= 6, "Collect 6 different pins to unlock Jersey Studio.");
+        const {skin, patches, back} = b.jersey || {};
+        check(Number.isInteger(skin) && skin >= 0 && skin < 9 && typeof back === "boolean",
+          "Choose a jersey style and side.");
+        check(Array.isArray(patches) && patches.length === 3 &&
+          patches.every(i=>i===null || designs.includes(i)),
+          "Choose chest and shoulder pins from your current collection.");
+        jersey = {skin, patches, back};
+      }
+      u.locker = {color, label, number, light, featured, jersey};
     }
     if (a === "lockerLike") {
       check(owner !== u && typeof b.like === "boolean");
@@ -351,8 +363,10 @@ async function act(s, b, auth, pilot, approved) {
     return {
       id:owner.id, name:owner.name, own:owner===u, private:owner.privacy==="private",
       bag:Object.fromEntries(designs.map(i=>[i,owner.bag[i]])),
-      color:style.color || 0, label:n>=10 ? style.label || "" : "",
-      number:n>=10 ? style.number || "" : "", light:n>=25 ? style.light || 0 : 0,
+      jersey:n>=6 && style.jersey ? {...style.jersey,
+        patches:style.jersey.patches.map(i=>designs.includes(i)?i:null)} : null,
+      color:style.color || 0, label:n>=6 ? style.label || "" : "",
+      number:n>=6 ? style.number || "" : "", light:n>=25 ? style.light || 0 : 0,
       featured:(style.featured || []).filter(i=>designs.includes(i)).slice(0,n>=25?6:3),
       liked:!!u.likedLockers?.includes(owner.id),
       likes:owner.friends.filter(k=>P[k]?.likedLockers?.includes(owner.id)).length

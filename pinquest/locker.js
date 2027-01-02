@@ -1,5 +1,5 @@
 const Locker = (() => {
-  const milestones = [[0,"Rookie Locker"],[10,"Custom jersey"],[25,"LED lights & six slots"],
+  const milestones = [[0,"Rookie Locker"],[6,"Jersey Studio"],[25,"LED lights & six slots"],
     [50,"Glass showcase"],[100,"Pro Locker Room"],[150,"Gold cup"],
     [250,"All-Star Locker Room"],[500,"Hall of Fame"]];
   const colors = ["#087e83","#bf223d","#2257bc","#7743bc","#cb510c","#263240"];
@@ -36,16 +36,14 @@ const Locker = (() => {
   function scene(){
     const color=colors[draft.color], glow=lights[draft.light];
     const title=milestones.filter(([m])=>m<=n && [0,100,250,500].includes(m)).at(-1)[1];
-    const name=esc(draft.label || room.name.slice(0,12).toUpperCase());
-    const frame=n>=500?"#efbf61":n>=250?"#9ecaff":n>=100?"#688696":"#985938";
+
+    const frame=n>=500?"#efbf61":n>=250?"#9ecaff":n>=60?"#688696":"#985938";
     const shown=[...draft.featured,...ids.filter(i=>!draft.featured.includes(i))].slice(0,limit);
     return `<svg viewBox="0 0 480 322" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="lrWood" x2="0" y2="1"><stop stop-color="${frame}"/><stop offset="1" stop-color="#321f20"/></linearGradient>
-        <linearGradient id="lrCloth"><stop stop-color="#0006"/><stop offset=".44" stop-color="#fff2"/><stop offset=".73" stop-color="#0001"/><stop offset="1" stop-color="#0006"/></linearGradient>
         <radialGradient id="lrLamp" cx=".5" cy="0" r=".84"><stop stop-color="${glow}" stop-opacity=".58"/><stop offset="1" stop-color="#06121f" stop-opacity=".3"/></radialGradient>
         <pattern id="lrSlats" width="24" height="240" patternUnits="userSpaceOnUse"><path stroke="#140b0c" opacity=".45" stroke-width="2" d="M1 0V240"/></pattern>
-        <path id="lrShirt" d="M74 94L107 80Q130 92 153 80L186 94L211 180L178 192L168 159L171 232Q130 242 89 232L92 159L82 192L49 180Z"/>
       </defs>
       <rect width="480" height="322" fill="#101c29"/>
       <rect x="8" y="9" width="464" height="287" rx="8" fill="url(#lrWood)"/>
@@ -57,14 +55,9 @@ const Locker = (() => {
       <rect x="230" y="44" width="230" height="216" fill="url(#lrLamp)"/>
       <path stroke="${glow}" stroke-width="${n>=25?6:2}" d="M25 45H213M235 45H455"/>
       <path d="M33 82L47 240H84" stroke="#101a2d" stroke-width="11" stroke-linejoin="round" fill="none"/>
-      <path d="M33 80L36 111M58 240H83" stroke="${n>=100?'#ffca56':'white'}" stroke-width="11"/>
-      <use href="#lrShirt" fill="${color}" stroke="#0005" stroke-width="3"/>
-      <path d="M57 151L88 162M172 162L203 151M90 210Q130 219 170 210" stroke="white" stroke-width="12" fill="none"/>
-      <path d="M55 161L85 172M175 172L205 161M90 221Q130 230 170 221" stroke="#102138" stroke-width="6" fill="none"/>
-      <use href="#lrShirt" fill="url(#lrCloth)"/>
+      <path d="M33 80L36 111M58 240H83" stroke="${n>=60?'#ffca56':'white'}" stroke-width="11"/>
+      <g transform="translate(35 74) scale(.47)">${Jersey.art(draft,draft.jersey?.back??true,color)}</g>
       <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" fill="white">
-        <text x="130" y="118" font-size="${name.length>8?11:15}">${name}</text>
-        <text x="130" y="187" font-size="64" stroke="#142234" stroke-width="1">${draft.number||"00"}</text>
         <text x="120" y="31" font-size="14" letter-spacing="1">${title.toUpperCase()}</text>
         <text x="345" y="31" font-size="14" letter-spacing="2">${n>=50?"SHOWCASE":"PIN WALL"}</text>
         ${n>=50?'<path fill="#ffffff14" stroke="#baeaff" stroke-width="3" d="M232 48H458V258H232Z"/><path fill="#ffffff12" d="M330 48H385L285 258H232Z"/>':""}
@@ -76,15 +69,15 @@ const Locker = (() => {
         <rect y="286" width="480" height="14" fill="url(#lrWood)"/>
         <text x="240" y="283" font-size="16" letter-spacing="3">${n>=250?"★ ★ ★   ":""}${n} PIN${n===1?"":"S"}${n>=250?"   ★ ★ ★":""}</text>
         ${n>=150?'<text x="423" y="280" font-size="38">🏆</text>':""}
-      </g></svg>`+shown.map((i,j)=>`<button class="slot" style="left:${49+j%3*15.8}%;top:${21+Math.floor(j/3)*28}%" aria-label="View pin ${i}" onclick="showPinStory(${i})">${badge(i)}</button>`).join("");
+      </g></svg>`+(!editing && n>=6?'<button class="jsZoom" aria-label="Open jersey" onclick="Locker.studio()"></button>':"")+shown.map((i,j)=>`<button class="slot" style="left:${49+j%3*15.8}%;top:${21+Math.floor(j/3)*28}%" aria-label="View pin ${i}" onclick="showPinStory(${i})">${badge(i)}</button>`).join("");
   }
   function palette(key,values,names){
     return '<div class="palette">'+values.map((c,i)=>`<button style="background:${c}" aria-label="${names[i]}" aria-pressed="${draft[key]===i}" onclick="Locker.color(this,'${key}',${i})"></button>`).join("")+'</div>';
   }
   function editor(){
     return `<div class="actions"><button onclick="Locker.cancel()">Cancel</button><button class="cta" onclick="Locker.save()">Save locker</button></div>
-      <b>Team colour</b>${palette("color",colors,["Teal","Red","Blue","Purple","Orange","Black"])}
-      ${n>=10?`<div class="line"><label>Jersey nickname<input maxlength="12" value="${draft.label}" placeholder="Nickname" oninput="Locker.text(this,'label')"></label><label>Number<input inputmode="numeric" maxlength="2" placeholder="00" value="${draft.number}" oninput="Locker.text(this,'number')"></label></div>`:""}
+      ${!draft.jersey?.skin?"<b>Team colour</b>"+palette("color",colors,["Teal","Red","Blue","Purple","Orange","Black"]):""}
+      ${n>=6?`<div class="line"><label>Jersey nickname<input maxlength="12" value="${draft.label}" placeholder="Nickname" oninput="Locker.text(this,'label')"></label><label>Number<input inputmode="numeric" maxlength="2" placeholder="00" value="${draft.number}" oninput="Locker.text(this,'number')"></label></div>`:""}
       ${n>=25?"<b>Lighting</b>"+palette("light",lights,["Warm","Ice","Pink","Green"]):""}
       <b>Choose up to ${limit} pins</b><div class="caption">Tap in display order. Rare pins fill empty slots.</div>
       <div class="pick">${ids.map(i=>`<button aria-pressed="${draft.featured.includes(i)}" onclick="Locker.pick(this,${i})">${badge(i,true)}${titleOf(i)}</button>`).join("")}</div>`;
@@ -97,6 +90,7 @@ const Locker = (() => {
       <div class="stage">${scene()}</div>
       ${editing?editor():`
         ${next?`<progress value="${n}" max="${next[0]}"></progress><div class="caption">${next[0]-n} more pin${next[0]-n===1?"":"s"} to unlock ${next[1]}</div>`:"Hall of Fame · All rewards unlocked"}
+        ${n>=6?`<button class="full jsLaunch" onclick="Locker.studio()">${room.own?"Jersey Studio":"View jersey"} →</button>`:""}
         <div class="actions">${room.own?'<button class="cta" onclick="Locker.edit()">Customize</button>':`<button class="cta" onclick="Locker.like()">${room.liked?"♥ Liked":"♡ Like locker"}</button><button onclick="Locker.open()">My Locker</button>`}</div>
         ${room.own?`<div class="caption">${room.private?"Private · Only you can visit":"Visible to your friends"}</div>
         ${friends.length?`<details><summary>Visit a friend</summary>${friends.map(p=>`<button class="full" onclick="Locker.open('${p.id}')">${esc(p.name)} →</button>`).join("")}</details>`:""}`:""}
@@ -119,6 +113,12 @@ const Locker = (() => {
   function preview(){modal.querySelector(".stage").innerHTML=scene();$("#feedback").textContent=""}
   return {
     open(peer){run(async()=>{const data=await api("locker",{peer});show(data)})},
+    studio(){
+      if(n<6)return;
+      Jersey.open(room,ids,colors,()=>show(room),payload=>run(async()=>{
+        show(await api("decorate",payload));
+      }));
+    },
     edit(){editing=true;draw()},
     cancel(){show(room)},
     color(el,key,i){
