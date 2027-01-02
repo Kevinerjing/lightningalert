@@ -20,6 +20,13 @@ const Journey=(()=>{
     @keyframes jrSpin{to{transform:rotate(1turn)}}
     .journeyRoom img[data-loading]{visibility:hidden}
     @media(prefers-reduced-motion:no-preference){.journeyRoom img{transition:opacity .15s}.journeyRoom img[data-loading]{opacity:0}}
+    .jrFlip{display:block;background:transparent;border:0;padding:0;width:100%;perspective:900px;cursor:pointer;margin:10px auto}
+    .jrTurn{display:block;position:relative;width:min(100%,34dvh,290px);aspect-ratio:1;margin:auto;transform-style:preserve-3d;transition:transform .45s ease}
+    .jrFlip[aria-pressed=true] .jrTurn{transform:rotateY(180deg)}
+    .journeyRoom .jrTurn img{position:absolute;inset:0;display:block;margin:0;width:100%;height:100%;max-height:none;object-fit:contain;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+    .journeyRoom .jrTurn img:last-child{border-radius:50%;object-fit:fill;transform:rotateY(180deg) rotate(10deg) scale(.96)}
+    .jrTurnLabel{display:inline-block;background:var(--panel);border-radius:24px;padding:8px 18px;margin-top:10px}
+    @media(prefers-reduced-motion:reduce){.jrTurn{transition:none}}
     .jrGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
     .jrGrid button{white-space:normal;overflow-wrap:anywhere}
     .journeyRoom .jrGrid img{height:94px;margin-bottom:6px}
@@ -69,15 +76,15 @@ const Journey=(()=>{
       view.querySelector(".jrBack").onclick=returnTo;
       return view;
     }
-    async function photo(img,a){
-      const key=JSON.stringify([account,room.id,a.id]);
+    async function photo(img,a,side="front"){
+      const key=JSON.stringify([account,room.id,a.id,side]);
       img.dataset.loading="1";
       img.decoding="async";
       let job;
       try{
         job=artCache.get(key);
         if(!job){
-          job=req("image",{id:a.id}).then(r=>r.art);
+          job=req("image",{id:a.id,side}).then(r=>r.art);
           artCache.set(key,job);
           if(artCache.size>10)artCache.delete(artCache.keys().next().value);
         }
@@ -212,12 +219,18 @@ const Journey=(()=>{
     function bindOriginalPreview(el,a){
       el.querySelector("details").ontoggle=async e=>{
         if(!e.target.open)return;
-        try{const r=await req("original",{id:a.id});if(alive(el))el.querySelector("details img").src=r.source}catch(err){report(el,err)}
+        try{const r=await req("original",{id:a.id});if(alive(el)){
+          el.querySelector("details img").src=r.source;
+          if(r.reverse&&!el.querySelector(".jrOriginalBack")){
+            const reverse=new Image();reverse.className="jrBig jrOriginalBack";reverse.alt="Private original back";reverse.src=r.reverse;el.querySelector("details").append(reverse);
+          }
+        }}catch(err){report(el,err)}
       };
     }
     function detail(a,returnTo=back){
       const el=page("Award details",`
-        <small>Photo submitted</small><img class="jrBig" alt="Award">
+        <small>Photo submitted</small>
+        ${a.twoSided?'<button class="jrFlip" aria-pressed="false"><span class="jrTurn"><img alt="Medal front"><img alt="Medal back"></span><span class="jrTurnLabel">↻ View back</span></button>':'<img class="jrBig" alt="Award">'}
         <h2>${safe(a.info.title)}</h2><p>${[a.info.event,a.info.team,a.info.season].filter(Boolean).map(safe).join(" · ")}</p>
         <p>${safe(a.info.story)}</p>
         ${own?`<p>${a.place?"Displayed · ♥ "+a.likes:"Private"}</p>
@@ -228,6 +241,17 @@ const Journey=(()=>{
         <button class="full jrDelete">Delete award</button>`:
         '<button class="full cta jrLike">'+(a.liked?'♥ Liked':'♡ Like award')+' · '+a.likes+'</button>'}`,returnTo);
       photo(el.querySelector("img"),a);
+      if(a.twoSided){
+        const flip=el.querySelector(".jrFlip"),reverse=flip.querySelector("img:last-child");
+        photo(reverse,a,"back");
+        flip.onclick=()=>{
+          if(!reverse.naturalWidth||reverse.dataset.loading)return report(el,Error("Loading the back…"));
+          const turned=flip.getAttribute("aria-pressed")!=="true";
+          el.querySelector("[role=status]").textContent="";
+          flip.setAttribute("aria-pressed",String(turned));
+          flip.querySelector(".jrTurnLabel").textContent=turned?"↻ View front":"↻ View back";
+        };
+      }
       if(!own){
         el.querySelector(".jrLike").onclick=()=>task(el,async()=>{
           await req("like",{id:a.id,like:!a.liked});await refresh();
@@ -242,7 +266,7 @@ const Journey=(()=>{
       if(hide)hide.onclick=()=>save(el,a,a.info,null,false);
       el.querySelector(".jrDelete").onclick=()=>{
         if(!confirm("Delete this award, both photos and its likes permanently?"))return;
-        task(el,async()=>{await req("delete",{id:a.id,rev:a.rev});artCache.delete(JSON.stringify([account,room.id,a.id]));await refresh();if(alive(el))library()});
+        task(el,async()=>{await req("delete",{id:a.id,rev:a.rev});for(const side of ["front","back"])artCache.delete(JSON.stringify([account,room.id,a.id,side]));await refresh();if(alive(el))library()});
       };
     }
     function save(el,a,info,place,share){
