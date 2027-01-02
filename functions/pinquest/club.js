@@ -23,7 +23,10 @@ function setVisibility(p,b){
     // Preserve choices submitted by older clients.
     p.listed=b.listed===true;
     p.discover=b.discover===true && b.action!=="signup";
-    if(p.listed || p.discover)delete p.privacy;
+    if(p.listed || p.discover || p.privacy!=="private"){
+      delete p.privacy;
+      p.privacy=privacyOf(p);
+    }
     return;
   }
   check(["public","friends","private"].includes(b.privacy),"Choose a privacy setting.");
@@ -212,6 +215,14 @@ async function act(s, b, auth, pilot, approved) {
   const a = b.action,
     P = s.players,
     t = now();
+  // Apply the directory default on reads too. The next successful write
+  // persists it with the same revision guard as other account changes.
+  for(const player of Object.values(P)){
+    if(player.simple && player.login && !hiddenPlayer(player) &&
+       player.joinedAt==null && player.privacy==null){
+      setVisibility(player,{privacy:"public"});
+    }
+  }
   for (const group of [s.codes, s.sessions])
     for (const [k, v] of Object.entries(group))
       if (!(group === s.codes && v.type === "invite" && v.until === null) && v.until <= t) delete group[k];

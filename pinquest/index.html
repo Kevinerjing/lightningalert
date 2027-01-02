@@ -619,6 +619,13 @@ body:has(#unlock[open]) {overflow:hidden}
     .collectorModes button{margin:0;padding:10px 3px;font-size:13px;letter-spacing:0;text-transform:none;line-height:1.25;min-height:44px}
     .collectorModes button:last-child{grid-column:1/-1}
     .collectorModes [aria-pressed=true]{background:#162e49;color:white;border-color:#162e49}
+    dialog button.closeIcon {
+      flex:0 0 44px;width:44px;height:44px;min-height:44px;
+      display:inline-grid;place-items:center;border-radius:50%;
+      padding:0;margin:0;font-size:26px;font-weight:500;line-height:1;
+    }
+    dialog .row:has(.closeIcon) {flex-wrap:nowrap;gap:8px}
+    dialog .row:has(.closeIcon) > :first-child {min-width:0;overflow-wrap:anywhere}
     #people summary{cursor:pointer}
     #people .box{padding:12px;text-align:left}
     #people select,#browseMode{width:100%;font-size:16px;min-width:0}
@@ -1030,7 +1037,7 @@ body:has(#unlock[open]) {overflow:hidden}
       const [name, city, country] = pinAt(i),
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pinAt(i)) : city || country)}</small><button onclick="modal.close()">Close</button></div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pinAt(i)) : city || country)}</small>${closeIcon}</div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
       const info=pinDetails[i];
       if(info){
@@ -1444,8 +1451,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     async function myReviews(){
       modal.replaceChildren();
-      const heading=document.createElement("h2");heading.textContent="My pending pin reviews";modal.append(heading);
-      const close=document.createElement("button");close.textContent="Close";close.onclick=()=>modal.close();modal.append(close);
+      modal.innerHTML=`<div class=row><h2>My pending pin reviews</h2>${closeIcon}</div>`;
       if(!modal.open)modal.showModal();
       try{
         const {results}=await reviewApi("mine");
@@ -2564,8 +2570,9 @@ body:has(#unlock[open]) {overflow:hidden}
       if (!d.ready || !d.cities) throw Error("Try again after refreshing.");
       return d;
     }
+    const closeIcon = '<button class="closeIcon" type="button" aria-label="Close" onclick="modal.close()">×</button>';
     function openPanel(title,html) {
-      modal.innerHTML=`<div class=row><h2>${title}</h2><button onclick="modal.close()">Close</button></div>${html}<p role=status id=feedback></p>`;
+      modal.innerHTML=`<div class=row><h2>${title}</h2>${closeIcon}</div>${html}<p role=status id=feedback></p>`;
       if(!modal.open) modal.showModal();
     }
     function visibilityField(id,value="public"){
@@ -2960,7 +2967,7 @@ body:has(#unlock[open]) {overflow:hidden}
         if (action === "report") notify("Blocked. Report saved.");
         if (action === "join") notify("Request sent. Refresh after your friend accepts.");
         if (data.code) {
-          modal.innerHTML = `<h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2><p>Single use · ${action === "invite" ? "No time limit. A new invite replaces this one" : "10 minutes"}. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="copyInvitation(this)">Copy code</button> <button onclick="modal.close()">Close</button>`;
+          modal.innerHTML = `<div class=row><h2>${action === "invite" ? "Friend invitation" : "Child device code"}</h2>${closeIcon}</div><p>Single use · ${action === "invite" ? "No time limit. A new invite replaces this one" : "10 minutes"}. Share privately with ${action === "invite" ? "a friend you know" : "your child"}.</p><input readonly value="${data.code}" onclick="this.select()"><button onclick="copyInvitation(this)">Copy code</button>`;
           modal.showModal();
         }
       });
@@ -2994,7 +3001,7 @@ body:has(#unlock[open]) {overflow:hidden}
       });
     }
     function familyPanel() {
-      modal.innerHTML = `<h2>${esc(user().name)}</h2>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button><button class=full onclick="modal.close()">Close</button>`;
+      modal.innerHTML = `<div class=row><h2>${esc(user().name)}</h2>${closeIcon}</div>${Passport.preview()}${club?.simple?'<button class="cta full" onclick="editProfile()">My profile</button>':""}<p>Original photos stay here. You can choose to share a pin photo; review thumbnails go to the admin.</p>${cleanupButton()} <button onclick="leave()">Log out</button>`;
       modal.showModal();
     }
     function missing(p) {
