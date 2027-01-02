@@ -3609,7 +3609,8 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
             <button onclick="send('cancel',{offer:'${o.id}'})">${k===0?"Cancel":"Decline"}</button></div>`:""}</article>`;
         }
         main.innerHTML+='<p class=swapHint>Accepting an offer updates both collections. Swap the real pins with a grown-up present.</p>';
-        selectTrades(tradeMode||groups[totals.findIndex(n=>n)]||groups[0]);
+        const keep=totals[groups.indexOf(tradeMode)]>0;
+        selectTrades(keep?tradeMode:(groups[totals.findIndex(n=>n)]||groups[0]));
         return;
       }
       const roster = `<section id="roster">
