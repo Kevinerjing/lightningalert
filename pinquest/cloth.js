@@ -200,12 +200,12 @@ window.JerseyCloth=(()=>{
    if(!alive)return;
    alive=false;clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();
    dialog.removeEventListener("close",dispose);
-   gpu.destroy();canvas.remove();spin.style.visibility="";
+   canvas.remove();gpu.destroy();spin.style.visibility="";
    stage.removeAttribute("data-cloth");
    gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
-  const observer=new MutationObserver(()=>{if(!stage.isConnected)dispose()});
-  observer.observe(dialog,{childList:true});
+  const observer=new MutationObserver(()=>{if(!stage.isConnected||!dialog.open)dispose()});
+  observer.observe(dialog,{childList:true,attributes:true,attributeFilter:["open"]});
   dialog.addEventListener("close",dispose,{once:true});
   canvas.addEventListener("webglcontextlost",dispose,{once:true});
   function tick(now){
@@ -250,7 +250,7 @@ window.JerseyCloth=(()=>{
    timer=setTimeout(async()=>{
     try{
      const pics=await Promise.all([...spin.children].map(raster));
-     if(!alive||ticket!==version)return;
+     if(!alive||ticket!==version||!dialog.open)return;
      const atlas=document.createElement("canvas");atlas.width=1600;atlas.height=720;
      const ctx=atlas.getContext("2d");ctx.fillStyle=base;ctx.fillRect(0,0,1600,720);
      pics.forEach((pic,i)=>ctx.drawImage(pic,i*800,0,800,720));
