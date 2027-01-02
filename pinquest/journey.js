@@ -62,6 +62,7 @@ const Journey=(()=>{
       return view;
     }
     function photo(img,a){
+      img.onerror=()=>{if(alive(img))report(view,Error("Award image unavailable. Reopen My Awards to retry."))};
       if(a.art){img.src=a.art;return}
       const load=a.loading??=req("image",{id:a.id}).then(r=>a.art=r.art).finally(()=>delete a.loading);
       load.then(src=>{if(alive(img))img.src=src}).catch(e=>report(view,e));
@@ -98,7 +99,7 @@ const Journey=(()=>{
       return pos;
     }
     function shelf(el,active,target){
-      items.filter(a=>a.place&&a!==active).forEach(a=>arrange(el,a,{...a.place},active));
+      items.filter(a=>a.place&&a.id!==active?.id).forEach(a=>arrange(el,a,{...a.place},active));
       if(active)return arrange(el,active,target,active);
     }
     async function refresh(){items=(await req("list")).items}
@@ -164,15 +165,11 @@ const Journey=(()=>{
         }finally{file.disabled=check.disabled=false;el.querySelector(".jrBusy").hidden=true}
       });
     }
-    function original(el,a){
+    function bindOriginalPreview(el,a){
       el.querySelector("details").ontoggle=async e=>{
         if(!e.target.open)return;
         try{const r=await req("original",{id:a.id});if(alive(el))el.querySelector("details img").src=r.source}catch(err){report(el,err)}
       };
-      el.querySelector(".jrPlace").onclick=()=>edit(a,true);
-      el.querySelector(".jrEdit").onclick=()=>edit(a,!!a.place);
-      const hide=el.querySelector(".jrHide");
-      if(hide)hide.onclick=()=>save(el,a,a.info,null,false);
     }
     function detail(a,returnTo=back){
       const el=page("Award details",`
@@ -194,7 +191,11 @@ const Journey=(()=>{
           if(alive(el))current?detail(current):back();
         });return;
       }
-      original(el,a);
+      bindOriginalPreview(el,a);
+      el.querySelector(".jrPlace").onclick=()=>edit(a,true);
+      el.querySelector(".jrEdit").onclick=()=>edit(a,!!a.place);
+      const hide=el.querySelector(".jrHide");
+      if(hide)hide.onclick=()=>save(el,a,a.info,null,false);
       el.querySelector(".jrDelete").onclick=()=>{
         if(!confirm("Delete this award, both photos and its likes permanently?"))return;
         task(el,async()=>{await req("delete",{id:a.id,rev:a.rev});await refresh();if(alive(el))library()});
@@ -217,7 +218,7 @@ const Journey=(()=>{
         ${placing?'<label><input type="checkbox"> The award and details are accurate and safe to share with locker visitors. No names or personal information.</label>':''}
         <button class="full cta jrSave">${placing?"Save display":"Save to My Awards"}</button>
         ${placing?'':'<button class="full jrNext">Continue to placement →</button>'}`,library);
-      original(el,a);
+      bindOriginalPreview(el,a);
       const info=()=>Object.fromEntries(Object.keys(fieldNames).map(k=>[k,el.querySelector('[name="'+k+'"]').value.trim()]));
       if(placing){
         const pos=shelf(el.querySelector(".jrShelf"),a,target);
