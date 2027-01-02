@@ -11,9 +11,15 @@ const Journey=(()=>{
       box-shadow:inset 0 0 0 5px #604435,inset 0 5px 24px #000}
     .jrShelf:before,.jrShelf:after{content:"";position:absolute;left:1%;width:98%;height:4%;top:46%;background:linear-gradient(#ffd698 0 12%,#97653f 15%,#553122 85%);box-shadow:0 -4px 18px #ffd59733,0 5px 9px #0009;z-index:-1}
     .jrShelf:after{top:94%}
-    .jrShelf .jrPiece{position:absolute;display:block;padding:0;border:none;background:transparent;aspect-ratio:1;min-height:0;min-width:0;filter:drop-shadow(0 4px 3px #0008);transform:none}
+    .jrShelf .jrPiece{position:absolute;display:block;padding:0;border:none;background:transparent;appearance:none;-webkit-appearance:none;box-sizing:border-box;overflow:visible;min-height:0;min-width:0;border-radius:0;line-height:0;transform:none}
     .jrShelf .jrPiece.moving{touch-action:none;cursor:grab;outline:2px dashed #ffde96;z-index:2}
     .journeyRoom .jrShelf img,.journeyRoom .jrGrid img{display:block;width:100%;height:100%;object-fit:contain;max-height:none;margin:0;pointer-events:none}
+    .journeyRoom .jrPiece img{position:absolute;inset:0;max-width:none;user-select:none;-webkit-user-drag:none}
+    .jrPiece:has(img[data-loading])::before,.jrGrid button:has(img[data-loading])::before{content:"";position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-10px;border:2px solid #9998;border-top-color:#ed9459;border-radius:50%;animation:jrSpin .85s linear infinite}
+    .jrGrid button{position:relative}
+    @keyframes jrSpin{to{transform:rotate(1turn)}}
+    .journeyRoom img[data-loading]{visibility:hidden}
+    @media(prefers-reduced-motion:no-preference){.journeyRoom img{transition:opacity .15s}.journeyRoom img[data-loading]{opacity:0}}
     .jrGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
     .jrGrid button{white-space:normal;overflow-wrap:anywhere}
     .journeyRoom .jrGrid img{height:94px;margin-bottom:6px}
@@ -35,6 +41,8 @@ const Journey=(()=>{
   document.head.append(css);
   const fieldNames={title:"Award title",event:"Tournament or event",team:"Team",season:"Season",story:"Story"};
   const safe=v=>esc(v??"").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+  // Never cache originals. Only use art after a fresh authorized list for this viewer and locker.
+  const artCache=new Map();
   function mount(root,room,back){
     const account=user().account,own=room.own;
     let items=[],view=root;
@@ -61,11 +69,35 @@ const Journey=(()=>{
       view.querySelector(".jrBack").onclick=returnTo;
       return view;
     }
-    function photo(img,a){
-      img.onerror=()=>{if(alive(img))report(view,Error("Award image unavailable. Reopen My Awards to retry."))};
-      if(a.art){img.src=a.art;return}
-      const load=a.loading??=req("image",{id:a.id}).then(r=>a.art=r.art).finally(()=>delete a.loading);
-      load.then(src=>{if(alive(img))img.src=src}).catch(e=>report(view,e));
+    async function photo(img,a){
+      const key=JSON.stringify([account,room.id,a.id]);
+      img.dataset.loading="1";
+      img.decoding="async";
+      let job;
+      try{
+        job=artCache.get(key);
+        if(!job){
+          job=req("image",{id:a.id}).then(r=>r.art);
+          artCache.set(key,job);
+          if(artCache.size>10)artCache.delete(artCache.keys().next().value);
+        }
+        const src=await job;
+        if(!alive(img))return;
+        const ready=new Promise((resolve,reject)=>{
+          img.onload=resolve;img.onerror=reject;
+          img.src=src;
+          if(img.complete&&img.naturalWidth)resolve();
+        });
+        await ready;
+        if(img.decode)await img.decode().catch(()=>{if(!img.naturalWidth)throw Error()});
+        if(alive(img))delete img.dataset.loading;
+      }catch{
+        if(artCache.get(key)===job)artCache.delete(key);
+        if(alive(img)){
+          delete img.dataset.loading;
+          report(view,Error("Award image unavailable. Reopen My Awards to retry."));
+        }
+      }
     }
     function arrange(el,a,target,editable){
       const piece=document.createElement("button");
@@ -74,24 +106,36 @@ const Journey=(()=>{
       const pos=()=>{
         target.x=Math.max(0,Math.min(100-target.size,target.x));
         target.y=Math.max(0,Math.min(100-target.size*1.5,target.y));
-        Object.assign(piece.style,{width:target.size+"%",left:target.x+"%",top:target.y+"%"});
+        Object.assign(piece.style,{width:target.size+"%",height:target.size*1.5+"%",left:target.x+"%",top:target.y+"%"});
       };
       pos();
       if(!editable){piece.onclick=()=>detail(a);return}
       if(editable!==a){piece.disabled=true;piece.style.opacity=".7";return}
       piece.classList.add("moving");
-      let start;
+      let start,frame=0;
       piece.onpointerdown=e=>{
         if(!e.isPrimary)return;
         piece.setPointerCapture(e.pointerId);
+        piece.style.willChange="transform";
         start={x:e.clientX,y:e.clientY,left:target.x,top:target.y,rect:el.getBoundingClientRect()};
       };
       piece.onpointermove=e=>{
         if(!start||!piece.hasPointerCapture(e.pointerId))return;
         target.x=start.left+100*(e.clientX-start.x)/start.rect.width;
-        target.y=start.top+100*(e.clientY-start.y)/start.rect.height;pos();
+        target.y=start.top+100*(e.clientY-start.y)/start.rect.height;
+        if(!frame)frame=requestAnimationFrame(()=>{
+          frame=0;if(!start)return;
+          const x=Math.max(0,Math.min(100-target.size,target.x));
+          const y=Math.max(0,Math.min(100-target.size*1.5,target.y));
+          piece.style.transform="translate3d("+((x-start.left)*start.rect.width/100)+"px,"+((y-start.top)*start.rect.height/100)+"px,0)";
+        });
       };
-      piece.onlostpointercapture=()=>start=null;
+      const finish=()=>{
+        if(!start)return;
+        cancelAnimationFrame(frame);frame=0;start=null;
+        piece.style.transform="";piece.style.willChange="";pos();
+      };
+      piece.onpointerup=piece.onpointercancel=piece.onlostpointercapture=finish;
       piece.onkeydown=e=>{
         const shift={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
         if(shift){e.preventDefault();target.x+=shift[0];target.y+=shift[1];pos()}
@@ -198,14 +242,15 @@ const Journey=(()=>{
       if(hide)hide.onclick=()=>save(el,a,a.info,null,false);
       el.querySelector(".jrDelete").onclick=()=>{
         if(!confirm("Delete this award, both photos and its likes permanently?"))return;
-        task(el,async()=>{await req("delete",{id:a.id,rev:a.rev});await refresh();if(alive(el))library()});
+        task(el,async()=>{await req("delete",{id:a.id,rev:a.rev});artCache.delete(JSON.stringify([account,room.id,a.id]));await refresh();if(alive(el))library()});
       };
     }
     function save(el,a,info,place,share){
       task(el,async()=>{
         await req("save",{id:a.id,rev:a.rev,info,place,share});
-        await refresh();if(!alive(el))return;
-        if(place)back();else library();
+        if(!alive(el))return;
+        if(place){back();return}
+        await refresh();if(alive(el))library();
       });
     }
     function edit(a,placing){
@@ -229,7 +274,7 @@ const Journey=(()=>{
       }
       el.querySelector(".jrSave").onclick=()=>{
         if(!info().title)return report(el,Error("Add an award title."));
-        if(placing&&!el.querySelector(".moving img")?.naturalWidth)return report(el,Error("Wait for the award preview to load."));
+        if(placing&&(!el.querySelector(".moving img")?.naturalWidth||el.querySelector(".moving img").dataset.loading))return report(el,Error("Wait for the award preview to load."));
         if(placing&&!el.querySelector('[type=checkbox]').checked)return report(el,Error("Review your award and confirm sharing first."));
         save(el,a,info(),placing?target:null,placing);
       };
