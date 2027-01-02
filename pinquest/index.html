@@ -3009,7 +3009,7 @@ body:has(#unlock[open]) {overflow:hidden}
     const mutual = (p) =>
       p.w.some((i) => count(i) > 0) && user().w.some((i) => p.bag[i] > 0);
     function network(trades = false) {
-      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div><p>Online album · ${club?.simple ? "Checks for updates when idle." : "Refresh to see changes."}</p>`;
+      main.innerHTML = `<div class=row><h1>${trades ? "Trading" : "Friends"}</h1><button onclick="sync()">Refresh</button></div>${club?.simple ? "" : "<p>Online album · Refresh to see changes.</p>"}`;
       if (!club) {
         main.innerHTML +=
           '<button onclick="sync()">Connect again</button> <button onclick="leave()">Log out</button>';
@@ -3056,7 +3056,7 @@ body:has(#unlock[open]) {overflow:hidden}
       <h2>My friends (${club.friends.length})</h2>
       ${club.friends.map((v,j)=>`<button class="full friendRow" aria-expanded="${v.id===selectedPeer}" onclick="toggleFriend(this,${j})">
       <span aria-hidden="true">${v.icon||"🏒"}</span><span style="flex:1;overflow-wrap:anywhere">${v.name}<small style="display:block;font-weight:400;text-transform:none;letter-spacing:normal">${friendPinCount(v)}${mutual(v)?" · Wishlist match":""}</small></span><span>${v.id===selectedPeer?"Hide ↑":"View ↓"}</span></button>`).join("")||"<p>No friends yet. Accepted friends will appear here.</p>"}</section>`;
-      if(club.simple) main.innerHTML+=` <button class="cta full" onclick="copyFriendLink(this)">Copy invite link</button><small>Share privately. Single use. No time limit. A new invite replaces the last one.</small>`;
+      if(club.simple) main.innerHTML+=` <button class="cta full" onclick="copyFriendLink(this)">Copy invite link</button>`;
       if(!pendingInvite && !club.simple) main.innerHTML+=roster;
       if (club.simple)
         main.innerHTML += `<div class=box><p>${club.icon} <b>${club.name}</b> · ${club.city||"City hidden"}</p>
