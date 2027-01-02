@@ -100,10 +100,11 @@ const Locker = (() => {
         ${friends.length?`<details><summary>Visit a friend</summary>${friends.map(p=>`<button class="full" onclick="Locker.open('${p.id}')">${esc(p.name)} →</button>`).join("")}</details>`:""}`:""}
         <details><summary>Trading Bag · ${extras.length}</summary>${extras.map(i=>`<div class="line"><button class="spare" onclick="showPinStory(${i})">${badge(i)}${titleOf(i)} · ${room.bag[i]-1} spare${room.bag[i]===2?"":"s"}</button>${!room.own&&club?.privacy!=="private"?`<button onclick="Locker.trade(${i})">Trade</button>`:""}</div>`).join("")||"<p>No duplicates yet.</p>"}</details>
         <details><summary>Collection milestones · ${milestones.filter(([m])=>n>=m).length}/8</summary>${milestones.map(([m,t])=>`<div class="line"><span>${m} · ${t}</span><b>${n>=m?"✓":"Locked"}</b></div>`).join("")}</details>
-        ${showcase(room.showcase)}
+        ${showcase(room.showcase,false,true)}
         ${Passport.preview(null,room.own?null:room)}
       `}</div>`);
     modal.scrollTop=0;
+    paintStars(modal);
     printScene(modal.querySelector(".locker .stage"));
     if(editing)schedulePinImages();
     else Journey.mount(modal.querySelector(".journeyRoom"),room,()=>show(room));
@@ -164,7 +165,7 @@ const Locker = (() => {
   }
   function preview(){const stage=modal.querySelector(".locker .stage");stage.classList.remove("printed");stage.innerHTML=scene();printScene(stage);$("#feedback").textContent=""}
   return {
-    open(peer){run(async()=>{const data=await api("locker",{peer});show(data)})},
+    open(peer){run(async()=>{if(!peer&&club?.id===user().account)warmStars(club?.showcase);const data=await api("locker",{peer});show(data)})},
     studio(){
       if(n<6)return;
       Jersey.open(room,ids,colors,()=>show(room),payload=>run(async()=>{
