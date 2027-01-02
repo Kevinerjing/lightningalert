@@ -170,7 +170,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (merged || !["view","find","thread","inbox"].includes(b.action)) {
+    if (merged || !["view","find","thread","inbox","locker"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Storage capacity reached. Please contact support." }, 409);
@@ -321,6 +321,43 @@ async function act(s, b, auth, pilot, approved) {
   const contacts = Object.values(P).filter(isFriend);
   check(!b.account || b.account === id, "Profile changed. Reload the page.");
   const visible = p => u.simple && p?.simple && !hiddenPlayer(p) && !hiddenPlayer(u) && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
+  if (["locker","decorate","lockerLike"].includes(a)) {
+    const owner = b.peer === undefined || b.peer === id ? u : v;
+    check(owner === u || (isFriend(owner) && owner.privacy !== "private"),
+      "This locker is private or unavailable.");
+    const designs = Object.keys(owner.bag).map(Number).filter(i =>
+      valid(i) && Number.isSafeInteger(owner.bag[i]) && owner.bag[i] > 0);
+    const n = designs.length;
+    if (a === "decorate") {
+      check(owner === u);
+      const {color, label, number, featured, light} = b;
+      check(Number.isInteger(color) && color >= 0 && color < 6);
+      check(Number.isInteger(light) && light >= 0 && light < 4 && (!light || n >= 25));
+      check(typeof label === "string" && /^[A-Z0-9_ -]{0,12}$/.test(label) &&
+        typeof number === "string" && /^\d{0,2}$/.test(number) &&
+        (n >= 10 || (!label && !number)), "Check your jersey name and number.");
+      check(list(featured, n >= 25 ? 6 : 3) && featured.every(i=>designs.includes(i)),
+        "Choose pins from your current collection.");
+      u.locker = {color, label, number, light, featured};
+    }
+    if (a === "lockerLike") {
+      check(owner !== u && typeof b.like === "boolean");
+      const likes = new Set(u.likedLockers);
+      if(b.like) likes.add(owner.id);
+      else likes.delete(owner.id);
+      u.likedLockers = [...likes];
+    }
+    const style = owner.locker || {};
+    return {
+      id:owner.id, name:owner.name, own:owner===u, private:owner.privacy==="private",
+      bag:Object.fromEntries(designs.map(i=>[i,owner.bag[i]])),
+      color:style.color || 0, label:n>=10 ? style.label || "" : "",
+      number:n>=10 ? style.number || "" : "", light:n>=25 ? style.light || 0 : 0,
+      featured:(style.featured || []).filter(i=>designs.includes(i)).slice(0,n>=25?6:3),
+      liked:!!u.likedLockers?.includes(owner.id),
+      likes:owner.friends.filter(k=>P[k]?.likedLockers?.includes(owner.id)).length
+    };
+  }
   if(a==="claim"){
     check(u.simple && !u.login);
     await setLogin(u,b);
@@ -394,6 +431,7 @@ async function act(s, b, auth, pilot, approved) {
     return {};
   }
   const remove = (x, y) => {
+    if(x.likedLockers) x.likedLockers=x.likedLockers.filter(k=>k!==y.id);
     if(x.interest) delete x.interest[y.id];
     for (const k of ["requests", "friends"])
       x[k] = x[k].filter((i) => i !== y.id);

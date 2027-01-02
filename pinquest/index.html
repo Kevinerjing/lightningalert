@@ -690,7 +690,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./catalog-20270101-1.js"></script>
   <script src="./catalog-20270101-2.js?v=2"></script>
   <link rel="stylesheet" href="./passport.css">
-  <script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js"></script>
+  <script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js"></script><script src="./locker.js?v=1"></script>
   <script src="./discover-story.js?v=profiles3"></script>
   <script>
     const $ = (s) => document.querySelector(s),
@@ -947,7 +947,7 @@ body:has(#unlock[open]) {overflow:hidden}
       };
       const areas = [...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,"en"));
       main.innerHTML =
-        `${Passport.tabs()}<div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
+        `${Passport.tabs()}<button class="full cta" onclick="Locker.open()" style="margin:10px 0">My Locker Room →</button><div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
         areas
           .map((a, j) => {
             const l = groups.get(a);
@@ -2706,6 +2706,7 @@ body:has(#unlock[open]) {overflow:hidden}
       $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${esc(x.icon)} <b style="overflow-wrap:anywhere">${esc(x.name)}</b>${x.city?" · "+esc(x.city):""}${byPin?" · "+(x.extras+1)+" owned":x.total==null?" · Private collection":" · "+x.total.toLocaleString()+(x.total===1?" pin":" pins")}${mode==="trade"?" · "+x.spares.length+" spare designs":""}${x.match?" · ♥ Match":""}${byPin?"":playerHighlights(x,mode)}</summary>
         ${byPin&&x.photoShared?`<div class=collectorPhotos data-photo-owner="${j}"></div>`:""}
         ${!byPin&&x.featured?.length&&!x.pending&&!x.incoming?`<label>${x.friend?"Pin to receive":"Include a pin in your friend request"}<select id="target${j}"><option value="">Any pin</option>${x.featured.map(i=>`<option value="${i}">${rarity(i)} · ${titleOf(i)}</option>`).join("")}</select></label>`:""}
+        ${x.friend&&x.pins?`<button onclick="Locker.open(directory[${j}].id)">Visit Locker</button>`:""}
         ${x.friend?`<button class=cta onclick="planSwap(${j},playerTarget(${j}))">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false,'request',playerTarget(${j}))">Add friend</button>
         ${byPin&&x.extras>=0?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
         ${x.pins?`<p>Designs · ${x.pins.length}</p><p>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
@@ -3115,7 +3116,7 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       if(p.id!==selectedPeer)return;
       const pins=remoteIds().filter(i=>p.bag[i]);
-      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>${p.private?"":Passport.preview(null,p)}
+      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>${p.private?"":'<button class="full cta" onclick="Locker.open(selectedPeer)">Visit Locker</button>'}${p.private?"":Passport.preview(null,p)}
       ${pins.length?`<details><summary>View collection (${pins.length})</summary>${grid(pins,true,p)}</details>`:p.private?"<p>Private collection</p>":"<p>No pins yet.</p>"}
  <p>${p.region || ""}</p>${p.freeChat?`<button class="cta full" onclick="openFriendChat()">Chat with ${esc(p.name)}</button>`:""}<div id=bundle></div>
  <details class="box chat" ${p.freeChat?"hidden":""}><summary>Messages</summary>${
