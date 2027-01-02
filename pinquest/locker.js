@@ -74,7 +74,7 @@ const Locker = (() => {
         <path d="M18 260H462L480 286H0Z" fill="${frame}"/>
         <path stroke="#0004" stroke-width="2" d="M13 268H467M7 277H473"/>
         <rect y="286" width="480" height="14" fill="url(#lrWood)"/>
-        <text x="240" y="283" font-size="16" letter-spacing="3">${n>=250?"★ ★ ★   ":""}${n} DESIGNS${n>=250?"   ★ ★ ★":""}</text>
+        <text x="240" y="283" font-size="16" letter-spacing="3">${n>=250?"★ ★ ★   ":""}${n} DESIGN${n===1?"":"S"}${n>=250?"   ★ ★ ★":""}</text>
         ${n>=150?'<text x="423" y="280" font-size="38">🏆</text>':""}
       </g></svg>`+shown.map((i,j)=>`<button class="slot" style="left:${49+j%3*15.8}%;top:${21+Math.floor(j/3)*28}%" aria-label="View pin ${i}" onclick="showPinStory(${i})">${badge(i)}</button>`).join("");
   }
@@ -93,14 +93,14 @@ const Locker = (() => {
     const next=milestones.find(([m])=>m>n), extras=ids.filter(i=>room.bag[i]>1);
     const friends=club?.friends?.filter(p=>!p.private)||[];
     openPanel(room.own?"My Locker Room":esc(room.name)+"’s Locker",`<div class="locker">
-      <div class="line"><b>${esc(room.name)} · ${n} designs</b><span>♥ ${room.likes}</span></div>
+      <div class="line"><b>${esc(room.name)} · ${n} design${n===1?"":"s"}</b><span>♥ ${room.likes}</span></div>
       <div class="stage">${scene()}</div>
       ${editing?editor():`
         ${next?`<progress value="${n}" max="${next[0]}"></progress><div class="caption">${next[0]-n} more to unlock ${next[1]}</div>`:"Hall of Fame · All rewards unlocked"}
         <div class="actions">${room.own?'<button class="cta" onclick="Locker.edit()">Customize</button>':`<button class="cta" onclick="Locker.like()">${room.liked?"♥ Liked":"♡ Like locker"}</button><button onclick="Locker.open()">My Locker</button>`}</div>
         ${room.own?`<div class="caption">${room.private?"Private · Only you can visit":"Visible to your friends"}</div>
         ${friends.length?`<details><summary>Visit a friend</summary>${friends.map(p=>`<button class="full" onclick="Locker.open('${p.id}')">${esc(p.name)} →</button>`).join("")}</details>`:""}`:""}
-        <details><summary>Trading Bag · ${extras.length}</summary>${extras.map(i=>`<div class="line"><button class="spare" onclick="showPinStory(${i})">${badge(i)}${titleOf(i)} · ${room.bag[i]-1} spare</button>${!room.own&&club?.privacy!=="private"?`<button onclick="Locker.trade(${i})">Trade</button>`:""}</div>`).join("")||"<p>No duplicates yet.</p>"}</details>
+        <details><summary>Trading Bag · ${extras.length}</summary>${extras.map(i=>`<div class="line"><button class="spare" onclick="showPinStory(${i})">${badge(i)}${titleOf(i)} · ${room.bag[i]-1} spare${room.bag[i]===2?"":"s"}</button>${!room.own&&club?.privacy!=="private"?`<button onclick="Locker.trade(${i})">Trade</button>`:""}</div>`).join("")||"<p>No duplicates yet.</p>"}</details>
         <details><summary>Trophy shelf · ${milestones.filter(([m])=>n>=m).length}/8</summary>${milestones.map(([m,t])=>`<div class="line"><span>${m} · ${t}</span><b>${n>=m?"🏆":"Locked"}</b></div>`).join("")}</details>
         ${Passport.preview(null,room.own?null:room)}
       `}</div>`);
@@ -143,6 +143,7 @@ const Locker = (() => {
     trade(i){
       run(async()=>{
         const next=await api("view");
+        if(next.privacy==="private")throw Error("Your collection must be visible to friends to trade.");
         if(!next.friends.some(p=>p.id===room.id&&p.bag[i]>1))throw Error("This spare is no longer available.");
         applyView(next);selectedPeer=room.id;modal.close();go(3);
         const input=main.querySelector('input[name=get][value="'+i+'"]');
