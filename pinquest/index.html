@@ -884,6 +884,21 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
 .collectorBody details{padding:6px 0}
 .collectorBody summary{min-height:40px;line-height:1.4;padding:10px 0}
 @media(max-height:460px){dialog[open]:has(#searchName){display:block;overflow:auto}dialog:has(#searchName) #people{overflow:visible}}
+.wallGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px;margin:12px 0}
+.wallGrid>p{grid-column:1/-1;text-align:center;color:var(--muted)}
+.wallGrid button.wallPin{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;padding:0;margin:0;border:none;background:transparent;color:inherit;min-width:0;line-height:1.25;font-size:12px}
+.wallPin .wallArt{display:block;width:100%;padding:10px 2px 5px}
+.wallPin .wallArt svg{display:block;margin:0 auto;width:100%;height:clamp(64px,19vw,110px);filter:drop-shadow(0 2px 2px #0002)}
+.wallFlags{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;pointer-events:none}
+.wallFlags b{border-radius:6px;padding:2px 4px;background:#b52c1c;color:white;font-size:10px;font-weight:700}
+.wallFlags b:last-child:not(:first-child),.wallFlags b.qtyFlag{background:#334155;margin-left:auto}
+.wallName{width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;height:2.5em;font-weight:600;text-align:center}
+.wallTier{font-size:11px;color:var(--muted);border-bottom:3px solid var(--tier);margin-top:3px}
+.wallContent .wallMore[hidden]{display:none}
+.wallContent .pqModes button{font-size:clamp(10px,3vw,13px)}
+dialog.wallDetail>svg{display:block;margin:8px auto;width:80%;height:min(31dvh,215px);filter:drop-shadow(0 4px 5px #0002)}
+dialog.wallDetail h2{font-size:21px}
+dialog.wallDetail p{line-height:1.45}
 </style>
 <main></main>
   <nav></nav>
@@ -2999,16 +3014,108 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
       if(!x.pins?.length)return "";
       const priority=i=>mode==="trade"?x.spares?.includes(i):mode==="match"||mode==="wish"?user().w.includes(i):rarity(i)===mode;
       const top=x.pins.filter(known).sort((a,b)=>Number(priority(b))-Number(priority(a))||tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
-      x.featured=top;
+
       return '<div class="highlights">'+top.slice(0,3).map(i=>
         '<div class="highlight" title="'+titleOf(i).replaceAll('"','&quot;')+'">'+badge(i)+'<b style="--accent:'+(colors[tiers.indexOf(rarity(i))]||"#ddd")+'">'+rarity(i)+'</b><span>'+titleOf(i)+'</span></div>'
       ).join("")+'</div>';
     }
-    function playerTarget(j){
-
-      const select=$("#target"+j);
-      return select&&select.value!==""?Number(select.value):searchPin;
+    function pinWall(p, j=-1, wishlist=false) {
+      const list=wishlist?p.wishes:j<0?Object.keys(p.bag).map(Number):p.pins;
+      const n=list.filter(known).length;
+      return `<details class="pinWall" data-index="${j}" data-wishes="${wishlist}" ontoggle="if(this.open&&!this.querySelector('.wallGrid'))renderWall(this)">
+        <summary>${wishlist?"Wishlist":j<0?"View collection":"Pins"} · ${n}</summary>
+        <div class="wallContent"></div></details>`;
     }
+    function renderWall(wall){
+      const j=Number(wall.dataset.index), wishes=wall.dataset.wishes==="true";
+      const p=j<0?club.friends.find(x=>x.id===selectedPeer):directory[j];
+      if(!p||p.private||j>=0&&!p.pins)return;
+      const stock=i=>j<0?p.bag[i]:(p.copies?.[i]??1);
+      const ids=byTeam((wishes?p.wishes:j<0?Object.keys(p.bag).map(Number).filter(stock):p.pins).filter(known));
+      const content=wall.querySelector(".wallContent");
+      const filters=["All","I Need","Duplicates"];
+      content.innerHTML=(!wishes&&ids.length?`<div class="pqModes" role=group aria-label="Filter pins">${filters.map(f=>`<button type=button>${f}</button>`).join("")}</div>`:"")+
+        '<div class="wallGrid"></div><button class="full wallMore" hidden>Show more</button>';
+      const grid=content.querySelector(".wallGrid"), more=content.querySelector(".wallMore");
+      const buttons=[...content.querySelectorAll(".pqModes button")];
+      let rows,shown;
+      function add(){
+        const batch=rows.slice(shown,shown+24);
+        grid.insertAdjacentHTML("beforeend",batch.map(i=>{
+          const tier=rarity(i), copies=stock(i);
+          return `<button type=button class="wallPin" data-pin="${i}">
+            <span class="wallArt">${badge(i,true)}</span>
+            <span class="wallFlags">${!wishes&&!count(i)?'<b>Need</b>':""}${!wishes&&copies>1?`<b class=qtyFlag>×${copies}</b>`:""}</span>
+            <span class="wallName">${titleOf(i)}</span>
+            <span class="wallTier" style="--tier:${colors[tiers.indexOf(tier)]||"var(--line)"}">${esc(tier)}</span></button>`;
+        }).join(""));
+        shown+=batch.length;
+        more.hidden=shown>=rows.length;
+        schedulePinImages();
+      }
+      function filter(mode){
+        buttons.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===mode)));
+        rows=ids.filter(i=>mode===1?!count(i):mode===2?stock(i)>1:true);
+        shown=0;
+        grid.innerHTML=rows.length?"":`<p role=status>${["No pins yet.","You have all these pins.","No duplicates."][mode]}</p>`;
+        add();
+      }
+      buttons.forEach((b,k)=>b.onclick=()=>filter(k));
+      grid.onclick=e=>{
+        const tile=e.target.closest(".wallPin");
+        if(tile)wallDetail(p,j,+tile.dataset.pin,wishes?0:stock(+tile.dataset.pin));
+      };
+      more.onclick=add;
+      filter(0);
+    }
+    function wallDetail(p,j,i,qty){
+      const dialog=document.createElement("dialog");
+      dialog.className="wallDetail";
+      dialog.setAttribute("aria-labelledby","wallTitle");
+      const [,city,country]=pinAt(i),info=pinDetails[i]||{};
+      const description=info.description||window.pinStoryLead?.(i,pinAt(i)[0])?.description;
+      const friend=j<0||p.friend;
+      const canTrade=friend&&club.privacy!=="private"&&(qty||count(i));
+      const action=canTrade?(qty?"Trade for this pin":"Offer this pin"):
+        friend||!qty||p.pending?"":p.incoming?"Review friend request":"Add friend & request pin";
+      dialog.innerHTML=`<div class=row><small>${esc(p.name)} · ${qty?counted(qty,"copy","copies"):"Wishlist"}</small><button type=button class=closeIcon aria-label="Close">×</button></div>
+        ${badge(i)}<h2 id=wallTitle>${titleOf(i)}</h2>
+        <p>${esc(rarity(i))} · ${count(i)?"You own "+count(i):"You need this pin"}</p>
+        ${action?`<button class="cta full">${action}</button>`:p.pending?"<p>Friend request sent</p>":friend&&club.privacy==="private"?"<p>Trading requires both collections to be visible to friends.</p>":""}
+        ${[[city,country].filter(Boolean).join(", "),[info.event,info.year].filter(Boolean).join(" · "),description].filter(Boolean).map(v=>"<p>"+esc(String(v))+"</p>").join("")}`;
+      dialog.querySelector(".closeIcon").onclick=()=>dialog.close();
+      if(action)dialog.querySelector(".cta").onclick=()=>{
+        dialog.close();
+        if(friend)return startWallTrade(p.id,i,qty?"get":"give");
+        if(directory[j]?.id!==p.id)return notify("Refresh the collector list.");
+        if(p.incoming){modal.close();go(3);return}
+        requestPlayer(j,true,"request",i);
+      };
+      dialog.onclose=()=>dialog.remove();
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+    function startWallTrade(peer,target,side="get"){
+      run(async()=>{
+        const data=await api("view");
+        const p=data.friends.find(x=>x.id===peer);
+        if(!p||p.private||data.privacy==="private")throw Error("Trading is unavailable. Refresh your friends.");
+        if(known(target)&&!(side==="get"?p.bag:data.bag)[target])throw Error("This pin is no longer available.");
+        applyView(data);
+        selectedPeer=peer;
+        modal.close();go(3);showBundle();
+        if(!known(target))return;
+        const input=main.querySelector(`#bundle input[name="${side}"][value="${target}"]`);
+        if(!input)return notify("This pin is no longer available.");
+        input.checked=true;
+        pickTradePin(input);
+        const picker=input.closest(".tradePicker");
+        if(!picker.classList.contains("open"))togglePicker(picker);
+        const tile=input.closest(".tradePin");
+        tile.parentElement.prepend(tile);
+      });
+    }
+
     async function loadPlayers(offset=0){
       const byPin=known(searchPin);
       const panel=$("#people");
@@ -3045,11 +3152,11 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
           ${x.city||x.match||mode==="trade"||x.friend?`<div class=collectorMeta>${[esc(x.city||""),mode==="trade"?counted(x.spares.length,"spare pin"):"",x.match?"♥ Match":"",x.friend?"Friend":""].filter(Boolean).join(" · ")}</div>`:""}
           ${playerHighlights(x,mode)}</summary>`}<div class=collectorBody>
         ${byPin&&x.photoShared?`<div class=collectorPhotos data-photo-owner="${j}"></div>`:""}
-        ${!byPin&&x.featured?.length&&!x.pending&&!x.incoming?`<label>${x.friend?"Pin to receive":"Include a pin in your friend request"}<select id="target${j}"><option value="">Any pin</option>${x.featured.map(i=>`<option value="${i}">${rarity(i)} · ${titleOf(i)}</option>`).join("")}</select></label>`:""}
+
         ${x.friend&&x.pins?`<button onclick="Locker.open(directory[${j}].id)">Visit Locker</button>`:""}
-        ${x.friend?`<button class=cta onclick="planSwap(${j},playerTarget(${j}))">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false,'request',playerTarget(${j}))">Add friend</button>
+        ${x.friend?`<button class=cta onclick="startWallTrade(directory[${j}].id,searchPin)">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false,'request',searchPin)">Add friend</button>
         ${byPin&&x.extras>=0?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
-        ${x.pins?`${showcase(x.showcase)}<details><summary>Pins · ${x.pins.length}</summary>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</details><details><summary>Wishlist · ${x.wishes.length}</summary>${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</details>`:"<p>Private collection</p>"}
+        ${x.pins?`${showcase(x.showcase)}${pinWall(x,j)}${pinWall(x,j,true)}`:"<p>Private collection</p>"}
         <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></div></details>`).join("") || (mode==="match"?"<p>No mutual matches yet. Add pins to your wishlist and check back.</p>":mode==="wish"?"<p>No shared collections match your wishlist yet.</p>":"<p>No matching shared profiles. Try a friend code instead.</p>");
       if(result.more){
         const more=document.createElement("button");
@@ -3070,17 +3177,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         notify(action==="block"?"Player blocked":"Request sent");
       });
     }
-    function planSwap(j,target=searchPin){
-      run(async()=>{
-        selectedPeer=directory[j].id;
-        applyView(await api("view"));modal.close();go(3);
-        if(selectedPeer===directory[j].id){
-          showBundle();if(!known(target))return;
-          const extra=main.querySelector('input[name=get][value="'+target+'"]');
-          if(extra) { extra.checked=true; extra.dispatchEvent(new Event("change")); }
-        }
-      });
-    }
+
     function family(register=true) {
       if (linked()) return sync(3);
       openPanel(register?"Sign up":"Log in",`
@@ -3674,7 +3771,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         return;
       }
       if(p.id!==selectedPeer)return;
-      const pins=remoteIds().filter(i=>p.bag[i]);
+
       $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>
       <div class=socialTools>
         ${p.freeChat?'<button class=cta onclick="openFriendChat()">Chat</button>':""}
@@ -3696,7 +3793,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
      : "Both parents must enable messages."
  }</details>
  ${showcase(p.showcase)}
- ${p.private?"<p>Private collection</p>":`<details><summary>View collection · ${pins.length}</summary>${pins.length?grid(pins,true,p):"<p>No pins yet.</p>"}</details>`}
+ ${p.private?"<p>Private collection</p>":pinWall(p)}
  ${p.private?"":Passport.preview(null,p)}
  ${p.region?"<p>"+esc(p.region)+"</p>":""}
  <details><summary>Manage friendship</summary>
@@ -3929,7 +4026,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
     // Never replace edits, a counteroffer or an open dialog during refresh.
     let polling = false;
     function canPoll() {
-      return club?.simple && !busy && !document.hidden && !modal.open &&
+      return club?.simple && !busy && !document.hidden && !modal.open && !document.querySelector(".wallDetail[open], #friendInfo .pinWall[open]") &&
         (page === 3 || page === 4) && !$("#join")?.value &&
         !main.querySelector("input:focus, select:focus, #bundle:not([hidden])[data-peer], .tradePicker.open .pinSearch:not([hidden]), #bundle input:checked, #bundle[data-counter]");
     }
@@ -4017,7 +4114,4 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
     startAlbum();
   </script>
 </html>
-
-
-
 

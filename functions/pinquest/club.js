@@ -480,6 +480,7 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
         pending:p.requests.includes(id),incoming:u.requests.includes(p.id),
         total:!pinSearch&&p.listed ? Object.entries(p.bag).reduce((sum,[i,n])=>valid(Number(i))&&Number.isSafeInteger(n)&&n>0?sum+n:sum,0) : undefined,
         pins:p.listed ? Object.keys(p.bag).filter(i=>p.bag[i]>0).map(Number) : null,
+        copies:p.listed ? Object.fromEntries(Object.entries(p.bag).filter(([i,n])=>valid(+i)&&Number.isSafeInteger(n)&&n>1)) : undefined,
         showcase:p.listed && isFriend(p) && p.privacy!=="private" ? showcaseOf(p) : [],
         wishes:p.listed ? p.w : null,
         spares:browse?Object.keys(p.bag).filter(i=>valid(+i)&&p.bag[i]>1).map(Number):undefined,
