@@ -1,2 +1,2 @@
 const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch({channel:'chrome'});try{const p=await b.newPage();await p.goto('https://www.myhockeyapps.com/pinquest/');await p.locator('nav button').first().waitFor();console.log('PinQuest ready')}finally{await b.close()}})()
+(async()=>{const b=await chromium.launch({channel:'chrome'});try{const p=await b.newPage();p.setDefaultTimeout(15000);await p.goto('https://www.myhockeyapps.com/pinquest/');await p.locator('nav button').first().waitFor();console.log('PinQuest ready')}finally{await b.close()}})()
