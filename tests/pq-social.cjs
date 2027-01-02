@@ -101,9 +101,13 @@ try{
  };
  const upload=async file=>{await p.setInputFiles('#library',file);await wait('#step')};
  await run('camera preview capture quality',async()=>{
-   await settings();await layout();await c('#openCamera');await wait('#live');await wait('#capturePin:enabled');await layout();await c('#capturePin');await wait('#preview img');
+   await settings();await layout();await c('#openCamera');await wait('#live');await wait('#capturePin:enabled');await layout();const track=await l('#live video').evaluateHandle(v=>v.srcObject.getVideoTracks()[0]);await c('#capturePin');assert.equal(await track.evaluate(t=>t.readyState),'ended');await wait('#preview img');
    if(await l('#preview button:has-text("Use Anyway")').count())await c('#preview button:has-text("Use Anyway")');
-   await wait('#step');await go(1);assert.equal(await l('video').count(),0);
+   await wait('#step');
+   let exits=0;const handle=async d=>{if(d.message().includes('Stop scanning')){exits++;if(exits===2)return d.accept()}return d.dismiss()};
+   p.on('dialog',handle);
+   await go(1);if(exits===1){assert(await l('#step').isVisible());await go(1)}
+   report('Exit confirmations '+exits);p.off('dialog',handle);await wait('.pqStats');assert.equal(await l('video').count(),0);
  });
  await run('AI catalog image',async()=>{
    if(!fixture)await loadFixture();await settings(true);
@@ -116,13 +120,30 @@ try{
  });
  await run('local scan, crop and private queue',async()=>{
    await settings();await upload(fixture);await l('#scanProgress').waitFor({state:'hidden',timeout:45000});report('Local matched target '+(await p.inputValue('#design')==='15')+' candidate buttons '+await l('#suggest button.card').count());
+   const hit=await p.inputValue('#design')==='15'||await l('#suggest button[onclick="choose(15)"]').count()>0;
+   report('Target present in local results '+hit);assert(hit);
    await c('#step button:has-text("Rotate")');await c('#step summary:has-text("Crop")');await l('#zoom').press('ArrowRight');await c('button:text-is("Reset crop")');
    await c('#step button:text-is("Save privately for later")');await wait('img[alt="Review photo 1"]');await c('button:has(img[alt="Review photo 1"])');await wait('#step');
+ });
+ await run('batch import, stale manual selection and personal pin',async()=>{
+  await settings();await c('#scanHelp summary');
+  const second={name:'extra.png',mimeType:'image/png',buffer:await l('#openCamera').screenshot()};
+  await p.setInputFiles('#batch',[fixture,second,second]);await wait('img[alt="Review photo 2"]');
+  assert.equal(await l('img[alt^="Review photo"]').count(),2);
+  await c('img[alt="Review photo 1"]');await wait('#step');await c('#manualScan summary');await p.selectOption('#design','15');await p.fill('#qty','4');
+  await c('img[alt="Review photo 2"]');await wait('#step');assert.equal(await p.inputValue('#design'),'');assert(await l('#add').isDisabled());
+  await c('#manualScan summary');await p.selectOption('#design','new');await p.fill('#pin','Test local entry');await p.fill('#country','Canada');await p.fill('#city','Ottawa');await c('#add');await wait('#unlock[open]');await c('#unlock .ok');await wait('#list button:has-text("Test local entry")');
+  await c('#toast button');assert.equal(await l('#list button:has-text("Test local entry")').count(),0);
  });
  await run('manual correction, save, duplicate and undo',async()=>{
    await settings();await upload(fixture);await c('#manualScan summary');await p.fill('#lookup','zzzzz');await wait('#results p');await p.fill('#lookup','Kanata');await wait('#results .card');await l('#results .card').first().click();await p.selectOption('#design','15');await p.fill('#qty','2');await c('#add');await wait('#unlock[open]');await c('#unlock .ok');
    assert.equal((await call(p,'view')).bag[15],2);
    await go(3);await p.setInputFiles('#library',fixture);await wait('#preview:has-text("already used")');await layout();
+ });
+ await run('extra copy and invalid quantity',async()=>{
+   await settings();const extra={name:'extra.png',mimeType:'image/png',buffer:await l('#photoOptions').screenshot()};
+   await upload(extra);await c('#manualScan summary');await p.selectOption('#design','15');assert.equal(await p.inputValue('#qty'),'3');await p.fill('#qty','2');await c('#add');assert.equal((await call(p,'view')).bag[15],2);
+   await p.fill('#qty','3');await c('#add');await wait('#unlock[open][data-repeat=true]');await c('#unlock .ok');assert.equal((await call(p,'view')).bag[15],3);await c('#toast button');assert.equal((await call(p,'view')).bag[15],2)
  });
  await run('invalid file and pending reviews',async()=>{
    await settings();await p.setInputFiles('#library',{name:'bad.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid')});await wait('#preview:has-text("JPEG")');await c('#scanHelp summary');await c('button:text-is("My pending reviews")');await wait('dialog[open]');await layout();await close();
