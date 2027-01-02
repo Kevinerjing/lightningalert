@@ -17,8 +17,8 @@
 <div id="reviewBox" hidden>
 <details id="ratings"><summary><strong>Pin rarity</strong></summary>
 <p>Canada defaults to Common, Thailand to Legendary and other countries to Rare. Pick a tier to override the default.</p>
-<input id="findPin" type="search" placeholder="Find a team, design or #ID" aria-label="Find a pin">
-<select id="ratingPin" aria-label="Pin design"></select>
+<input id="findPin" type="search" placeholder="Find a team, pin or #ID" aria-label="Find a pin">
+<select id="ratingPin" aria-label="Pin"></select>
 <div style="display:flex;gap:14px;align-items:center"><div id="art" style="width:32%"></div><div style="flex:1"><label>Rarity<select id="tier"></select></label><button class="primary" id="setTier" disabled>Save rarity</button></div></div>
 <p id="ratingStatus" role="status"></p></details>
 <details id="roles" hidden><summary><strong>Rarity admins</strong></summary>
@@ -81,7 +81,7 @@ function showRow(section,row,rows){
  function describe(){
   title.textContent=labelFor(row.draft)||"Unmatched pin";
   const similar=row.draft?.team&&([...Object.values(catalog).map(v=>v[0]),...rows.filter(r=>r!==row).map(r=>r.draft?.team||"")].some(n=>related(row.draft.team,n)>=.8));
-  status.textContent=(row.status==="pending"?"Analyzing…":row.draft?"AI draft · "+row.draft.confidence+" confidence":"Manual review")+(similar?" · Check similar designs":"");
+  status.textContent=(row.status==="pending"?"Analyzing…":row.draft?"AI draft · "+row.draft.confidence+" confidence":"Manual review")+(similar?" · Check similar pins":"");
  }
  const open=button("Review & edit",async()=>{
   open.disabled=true;
@@ -182,9 +182,9 @@ async function openReview(section,row,rows){
  function drawOutline(){ctx.drawImage(im,0,0);if(!pts.length)return;ctx.fillStyle="rgba(255,255,255,.15)";ctx.strokeStyle="#00dd8e";ctx.lineWidth=3;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle="#00dd8e";ctx.fill()}}
  const publish=button("Approve & publish",async()=>{
   if(!prepared||!privateCheck.checked||!team.value.trim()||!country.value.trim()){message.textContent="Trace and preview the pin, enter name/country and confirm privacy.";return;}
-  if(!confirm("Publish this isolated pin design to the shared catalog?"))return;
+  if(!confirm("Publish this isolated pin to the shared catalog?"))return;
   busy=true;publish.disabled=true;try{const r=await reviewApi("approve",{id:row.id,name:fullName(),city:place(),tier:rarity.value,country:country.value.trim(),photo:prepared.photo,points:prepared.points,confirmIsolated:true});
-   await reviewList();el("published").textContent="Published design #"+r.id+" to the catalog.";
+   await reviewList();el("published").textContent="Published pin #"+r.id+" to the catalog.";
   }catch(e){message.textContent=e.message;busy=false;check();}
  });
  publish.className="primary";publish.disabled=true;
@@ -204,7 +204,7 @@ async function openReview(section,row,rows){
  });
  function field(label,max,value=""){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.maxLength=max;i.value=value;l.append(i);form.append(l);return i}
  const d=row.draft||{};
- const team=field("Team or event",60,d.team),design=field("Design",60,d.design),year=field("Year / season",12,d.year);
+ const team=field("Team or event",60,d.team),design=field("Pin details",60,d.design),year=field("Year / season",12,d.year);
  const city=field("City",60,d.city),province=field("Province",40,d.province),country=field("Country or region",60,d.country);
  const rarity=document.createElement("select"),rl=document.createElement("label");
  rl.textContent="Rarity";rl.append(rarity);form.append(rl);
@@ -232,8 +232,8 @@ async function openReview(section,row,rows){
   const exact=Object.values(catalog).some(v=>v[0].toLowerCase()===name.toLowerCase());
   const pending=team.value.trim()&&rows.some(r=>r!==row&&related(name,labelFor(r.draft))>=.8);
   similar.replaceChildren();
-  caption.textContent=exact?"This name is already in the catalog. Check the edition.":pending?"Similar pending submission. Check both photos.":matches.some(x=>x.distance<19||x.relation>=.75)?"Possible duplicate · compare the designs":matches.length?"Closest designs · check for duplicates":"";
-  if(q)caption.textContent=matches.length?"Compare the design and season before matching.":"No matching pins.";
+  caption.textContent=exact?"This name is already in the catalog. Check the edition.":pending?"Similar pending submission. Check both photos.":matches.some(x=>x.distance<19||x.relation>=.75)?"Possible duplicate · compare the pins":matches.length?"Closest pins · check for duplicates":"";
+  if(q)caption.textContent=matches.length?"Compare the pin and season before matching.":"No matching pins.";
   for(const x of matches.slice(0,q?12:3)){
    const item=document.createElement("div"),img=new Image();img.src=photoURL(x.id,x.jpeg);img.alt=x.name;
    const match=button("Match Existing Pin",()=>matchExisting(x));match.disabled=busy||working;
@@ -244,7 +244,7 @@ async function openReview(section,row,rows){
  }
  similar.className="similar";form.oninput=check;
  const privacy=document.createElement("label"),privateCheck=document.createElement("input");privateCheck.type="checkbox";privateCheck.onchange=check;
- privacy.append(privateCheck," I checked the text, dates, edges and similar designs. Only the pin is visible, with no personal details. This is a distinct design.");
+ privacy.append(privateCheck," I checked the text, dates, edges and similar pins. Only the pin is visible, with no personal details. This is a distinct design.");
  const edits=document.createElement("details"),summary=document.createElement("summary");summary.textContent="Edit outline · tap around the edge";
  edits.append(summary,canvas,undo,reset,make);
  const original=button("Restore automatic outline",()=>{pts.splice(0,pts.length,...auto);invalidate();make.click()});
@@ -283,7 +283,7 @@ async function openReview(section,row,rows){
    candidates(photo,raw).then(list=>{if(ticket===cycle){scores=list;check()}}).catch(()=>{});
    preview.src=r.image;preview.hidden=false;edits.open=false;
    label.textContent="AI cutout";message.textContent="Compare every letter, year and edge with the original before publishing.";
-   info.textContent=(r.cached?"Saved cutout":"Generated")+" · "+(r.ms/1000).toFixed(1)+" s"+(r.usage?.total_tokens?" · "+r.usage.total_tokens+" tokens":"");
+   info.textContent=(r.cached?"Saved cutout":"Generated")+" · "+(r.ms/1000).toFixed(1)+" s"+(r.usage?.total_tokens?" · "+r.usage.total_tokens+(r.usage.total_tokens===1?" token":" tokens"):"");
   }catch(e){
    if(Number.isInteger(e.version))version=e.version;
    info.textContent=e.message+" Check the preview below before approving.";edits.open=!prepared;
@@ -295,7 +295,7 @@ async function openReview(section,row,rows){
  drawOutline();if(auto.length)original.click();
  edits.open=!prepared;check();
  candidates(photo,raw).then(list=>{originalScores=list;check()}).catch(()=>{});
- if(version===0&&!row.hasEdit){generate.textContent="Generate AI cutout";generate.onclick=()=>{if(confirm("Create a paid cutout for a new design?"))renderAI(false)}}
+ if(version===0&&!row.hasEdit){generate.textContent="Generate AI cutout";generate.onclick=()=>{if(confirm("Create a paid cutout for a new pin?"))renderAI(false)}}
  else if(Number.isInteger(version)&&row.hasEdit)renderAI(false);
  else if(Number.isInteger(version)){info.textContent="Previous edit unavailable. Regenerate or use the outline.";generate.disabled=false}
 

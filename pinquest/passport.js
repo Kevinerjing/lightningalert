@@ -48,19 +48,20 @@ const Passport=(()=>{
     ${rows.map(r=>{const key=r.x+','+r.y;if(pts.has(key))return '';pts.add(key);return `<circle cx="${r.x}" cy="${-r.y}" r="${target?.75:3}" fill="#09548c"/>`}).join('')}
     ${target?`<circle class=ppPulse cx="${x}" cy="${y}" r="1.5" fill="#ffc545" stroke="#674700" stroke-width=".25"/>`:''}</svg>`;
  }
+ const cityCount=rows=>distinct(rows,'key').length;
  function preview(i=null,p=null){
    let a=records().filter(r=>i!=null?r.i===i:p?p.bag[r.i]:count(r.i));
    if(i!=null&&!a.length)return '';
    const row=a[0],codes=distinct(a,'code');
    return `<button class=ppPreview onclick="Passport.open(${i},${!!p})">${mini(a,i!=null?row:null)}<span><b>${i!=null?esc([row.city,row.area,row.country].filter(Boolean).join(' · ')):'Hockey Passport'}</b>
-   ${i==null?`<br>${codes.map(flag).join(' ')} · ${distinct(a,'key').length} cities`:''}<br>View map →</span></button>`;
+   ${i==null?`<br>${codes.map(flag).join(' ')} · ${counted(cityCount(a),'city','cities')}`:''}<br>View map →</span></button>`;
  }
  function challenges(a){
    const regions=distinct(a,'region');
    const goals=[['True North · Canadian provinces',regions.filter(k=>/^CA-(ON|QC|BC|AB|MB|NB|NS|PE|NL|SK)$/.test(k)).length,10],
     ['Road Trip · US states',regions.filter(k=>k.startsWith('US-')&&k!=='US-DC'&&pqAtlas.centers[k]).length,50],
     ['International · countries / regions',distinct(a,'code').length,10],['Across the Ocean · Europe',+a.some(r=>r.continent==='Europe'),1],
-    ['Ottawa Explorer · designs',a.filter(r=>r.city==='Ottawa').length,10],['Global Legend · continents',distinct(a,'continent').length,6]];
+    ['Ottawa Explorer · pins',a.filter(r=>r.city==='Ottawa').length,10],['Global Legend · continents',distinct(a,'continent').length,6]];
    const rad=Math.PI/180,dist=r=>12742*Math.asin(Math.hypot(Math.sin((r.y-45.42)*rad/2),Math.cos(45.42*rad)**.5*Math.cos(r.y*rad)**.5*Math.sin((r.x+75.7)*rad/2)));
    const far=a.filter(r=>r.key).sort((l,r)=>dist(r)-dist(l))[0];
    return `<h2>Map challenges</h2>${goals.map(([t,n,m])=>`<div class=ppGoal>${t}<b>${n>=m?'✓ ':''}${Math.min(n,m)} / ${m}</b><progress value="${n}" max="${m}"></progress></div>`).join('')}
@@ -72,13 +73,13 @@ const Passport=(()=>{
    const rows=records(),owned=rows.filter(r=>r.own),list=all?rows:owned,codes=distinct(list,'code');
    main.innerHTML=tabs()+`<div id=pp><small>HOCKEY PASSPORT</small><h1>${peer?esc(peer.name)+'’s map':'World Map'}</h1>
    ${peer?'':`<div class=ppTabs><button aria-pressed="${!all}" id=mine>My Pins</button><button aria-pressed="${all}" id=explore>Explore All</button></div>`}
-   <div class=ppStats><span><b>${list.length}</b> designs</span><span><b>${codes.length}</b> countries / regions</span><span><b>${distinct(list,'key').length}</b> cities</span></div>
+   <div class=ppStats><span><b>${list.length}</b> ${list.length===1?'pin':'pins'}</span><span><b>${codes.length}</b> ${codes.length===1?'country / region':'countries / regions'}</span><span><b>${cityCount(list)}</b> ${cityCount(list)===1?'city':'cities'}</span></div>
    <div id=ppMap><svg id=ppWorld aria-label="Map of hockey pins"><g>${land(owned,true)}</g></svg><div id=ppMarks></div>
    <div id=ppTools><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="World view">◎</button><button aria-label="Full screen">⛶</button></div>
    <span class=ppCredit>Natural Earth</span></div>
    <p id=ppHint>${list.length?'Tap a marker or choose a country. Pinch to zoom.':'Scan a pin to light up the map, or explore the catalogue.'}</p>
    <div id=ppCountries></div><div id=ppList></div>
-   <p>Only known locations are shown. Dots use approximate city centres. Region and country totals include designs without a city.</p>
+   <p>Only known locations are shown. Dots use approximate city centres. Region and country totals include pins without a city.</p>
    ${all?'<p>Blue · collected　 Grey · missing　 Purple · wishlist　 Gold · rare finds</p>':''}
    ${challenges(owned)}</div>`;
    if(!peer)for(const [id,on] of [['mine',false],['explore',true]])$('#'+id).onclick=()=>{all=on;focus=view=null;render()};

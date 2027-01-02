@@ -54,7 +54,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 <label class="wide">Tournament / event<input id="event" maxlength="85"></label>
 <label class="wide">Public description / pin story<textarea id="description" rows="3" maxlength="420"></textarea></label>
 <label class="wide">Source link<input type="url" id="source" maxlength="600" placeholder="https://"></label></div>
-<p>Saved changes are public. The design ID, photo and collections stay the same.</p>
+<p>Saved changes are public. The pin ID, photo and collections stay the same.</p>
 <div class="actions"><span role="status" id="msg"></span><button type="button" id="reset">Discard</button><button class="primary" id="save">Save changes</button></div>
 </form></div></main>
   <script src="/pinquest/catalog.js?v=f0944e9af"></script>
@@ -104,7 +104,7 @@ function auditText(id){
 function displayAudit(id){
  const a=audit[id],panel=el('pinAuditPanel');panel.hidden=false;
  el('auditLine').textContent=auditText(id)+(a.reason?' — '+a.reason+' Production count unverified.':'');
- el('related').textContent=a.shared?'Shared text with '+a.others.map(i=>'#'+i).join(', ')+'. Add a design-specific story below.':a.none?'Add a verified story below. The year and event alone do not count.':'';
+ el('related').textContent=a.shared?'Shared text with '+a.others.map(i=>'#'+i).join(', ')+'. Add a story specific to this pin below.':a.none?'Add a verified story below. The year and event alone do not count.':'';
  el('original').hidden=!a.slides.length;
  el('existing').replaceChildren();
  for(const [heading,body] of a.slides){
@@ -140,7 +140,7 @@ function render(){
  }
  const matches=pool.filter(id=>audit[id][mode]
  ).sort((a,b)=>Number(b===q)-Number(a===q)||catalog[a][0].localeCompare(catalog[b][0]));
- el('count').textContent=auditFilters[mode]+' · '+matches.length+' of '+all.length+' designs';
+ el('count').textContent=auditFilters[mode]+' · '+matches.length+' of '+all.length+(all.length===1?' pin':' pins');
  const list=el('list');list.replaceChildren();
  for(const id of matches){
   const [n,c,t]=catalog[id],button=document.createElement('button'),img=document.createElement('img'),text=document.createElement('span'),small=document.createElement('small');
@@ -227,7 +227,7 @@ function startAdd(){
  if(saving||dirty()&&!confirm('Discard unsaved changes?'))return;
  el('pinAuditPanel').hidden=true;selected='new';loadToken++;original=null;outline=[];
  el('edit').hidden=false;el('upload').hidden=false;el('tools').hidden=true;el('hint').value='';el('file').value='';
- el('number').textContent='NEW DESIGN';el('title').textContent='Add a pin';
+ el('number').textContent='NEW PIN';el('title').textContent='Add a pin';
  el('place').textContent='One collectible per photo';
  el('save').textContent='Publish pin';el('reset').textContent='Cancel';el('research').open=false;el('cropNote').textContent='';
  el('geoRef').hidden=true;fields.forEach(k=>el(k).value='');el('tier').value='Default';baseline=snapshot();clearPreview();
@@ -330,7 +330,7 @@ function readyPhoto(){
 el('ask').onclick=async()=>{
  if(selected==='new'&&!readyPhoto())return;
  const request=++ticket,id=selected;
- el('ask').disabled=true;el('note').textContent='Checking the design and sources…';
+ el('ask').disabled=true;el('note').textContent='Checking the pin and sources…';
  el('draft').replaceChildren();el('apply').hidden=true;
  try{
   const {draft,note,links,supported}=await post(id==='new'?'pinSuggestNew':'pinSuggest',{...(id==='new'?{...prepared,confirmIsolated:true}:{pin:+id,revision:info[id]?.revision||''}),hint:el('hint').value});
@@ -363,7 +363,7 @@ el('edit').onsubmit=async e=>{
  if(id==='new'&&!readyPhoto())return;
  if(!values.name)return status('Enter a name.',true);
  if(values.source&&!values.source.startsWith('https://'))return status('Use an HTTPS source.',true);
- if(!confirm(id==='new'?'Publish '+values.name+' as a new design for everyone?':'Publish changes to pin #'+id+' · '+values.name+'?'))return;
+ if(!confirm(id==='new'?'Publish '+values.name+' as a new pin for everyone?':'Publish changes to pin #'+id+' · '+values.name+'?'))return;
  saving=true;ticket++;status('Saving…');
  for(const control of el('edit').elements)control.disabled=true;
  try{

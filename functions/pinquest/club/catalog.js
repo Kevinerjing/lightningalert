@@ -86,9 +86,9 @@ export async function onRequestGet({env,request}){
   const params=new URL(request.url).searchParams;
   if(params.has("image")){
    const id=Number(params.get("image"));
-   if(!Number.isSafeInteger(id)||id<FIRST_NEW)return reply({error:"Invalid design."},400);
+   if(!Number.isSafeInteger(id)||id<FIRST_NEW)return reply({error:"Invalid pin."},400);
    const row=await env.PINQUEST_DB.prepare("SELECT jpeg FROM pq_catalog_designs WHERE id=?").bind(id).first();
-   if(!row)return reply({error:"Design not found."},404);
+   if(!row)return reply({error:"Pin not found."},404);
    return new Response(Uint8Array.from(atob(row.jpeg),c=>c.charCodeAt(0)),{headers:{"Content-Type":"image/jpeg","Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
   }
   const activeLocations={...locations};delete activeLocations[117];
@@ -258,9 +258,9 @@ export async function onRequestPost(context){
    const photo=stripPhotoMetadata(b.photo),dim=dimensions(photo);
    if(!dim||!polygon(b.points,...dim))return reply({error:"Trace the isolated pin outline."},400);
    const [w,h]=dim,norm=normalized(name,city,country),statics=await staticCatalog(env,request.url);
-   if(Object.values(statics).some(v=>normalized(...v.slice(0,3))===norm))return reply({error:"This design already exists. Reject duplicate or use a distinct edition name."},409);
+   if(Object.values(statics).some(v=>normalized(...v.slice(0,3))===norm))return reply({error:"This pin already exists. Reject duplicate or use a distinct edition name."},409);
    if(!await sql("SELECT id FROM pq_catalog_reviews WHERE id=?",b.id).first())return reply({error:"Submission not found."},404);
-   if(await sql("SELECT id FROM pq_catalog_designs WHERE norm=?",norm).first())return reply({error:"Design already exists."},409);
+   if(await sql("SELECT id FROM pq_catalog_designs WHERE norm=?",norm).first())return reply({error:"Pin already exists."},409);
    if(b.tier&&!tiers.includes(b.tier))return reply({error:"Invalid rarity."},400);
    if(b.tier)await initRarity(db);
    // Atomic publication and removal of the private source. Never reuse an ID.
@@ -332,10 +332,10 @@ function field(k,s){
 }
 async function managePin(db,env,request,b){
  const id=b.pin;
- if(!Number.isSafeInteger(id)||(!basePin(id)&&(id<10000||id>99999)))return reply({error:"Unknown design."},404);
+ if(!Number.isSafeInteger(id)||(!basePin(id)&&(id<10000||id>99999)))return reply({error:"Unknown pin."},404);
  const all=await staticCatalog(env,request.url);
  const row=basePin(id)?all[id]:await db.prepare("SELECT name,city,country,jpeg FROM pq_catalog_designs WHERE id=?").bind(id).first();
- if(!row)return reply({error:"Unknown design."},404);
+ if(!row)return reply({error:"Unknown pin."},404);
  const current=Array.isArray(row)?row:[row.name,row.city,row.country,0,0,"",row.jpeg];
  const prev=(await pinInfo(db))[id];
  if((prev?.revision||"")!==b.revision)return reply({error:"Someone edited this pin. Reload before saving."},409);
@@ -348,7 +348,7 @@ async function managePin(db,env,request,b){
  if(Boolean(v.lat)!==Boolean(v.lng)||[v.lat,v.lng].some((x,j)=>x&&(!/^-?\d+(?:\.\d+)?$/.test(x)||Math.abs(Number(x))>(j?180:90)))||(v.lat&&(!v.city||!v.country)))return reply({error:"Use a city, country and valid pair of coordinates, or leave both coordinates blank."},400);
  if(!v.name||!(b.tier==="Default"||tiers.includes(b.tier)))return reply({error:"Name and rarity are required."},400);
  const norm=normalized(v.name,v.city,v.country);
- const duplicate=()=>reply({error:"Another design uses that name and location. Include the edition."},409);
+ const duplicate=()=>reply({error:"Another pin uses that name and location. Include the edition."},409);
  if(Object.entries(all).some(([i,r])=>+i!==id&&normalized(...r.slice(0,3))===norm)||
  await db.prepare("SELECT id FROM pq_catalog_designs WHERE norm=? AND id<>?").bind(norm,id).first())return duplicate();
  await initRarity(db);
@@ -412,7 +412,7 @@ async function addPin(db,env,request,b){
  if(!v.name||!(b.tier==="Default"||tiers.includes(b.tier)))return reply({error:"Name and rarity are required."},400);
  const norm=normalized(v.name,v.city,v.country),source="manual-"+await hash(photo);
  const statics=await staticCatalog(env,request.url);
- const duplicate=()=>reply({error:"Duplicate image or name and location. Check the existing design."},409);
+ const duplicate=()=>reply({error:"Duplicate image or name and location. Check the existing pin."},409);
  if(Object.values(statics).some(r=>r[6]===jpeg||normalized(...r.slice(0,3))===norm))return duplicate();
  const sql=(s,...a)=>db.prepare(s).bind(...a);
  if(await sql("SELECT id FROM pq_catalog_designs WHERE norm=? OR source=? OR jpeg=?",norm,source,jpeg).first())return duplicate();

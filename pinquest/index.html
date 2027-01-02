@@ -690,13 +690,16 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./catalog-20270101-1.js"></script>
   <script src="./catalog-20270101-2.js?v=2"></script>
   <link rel="stylesheet" href="./passport.css">
-  <script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js"></script><script src="./locker.js?v=3"></script>
+  <script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=counts1"></script><script src="./locker.js?v=3"></script>
   <script src="./discover-story.js?v=stories20270101a"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
       modal = $("dialog");
     $("#brand").textContent = document.title;
+    function counted(n,one,many=one+"s") {
+      return n+" "+(n===1 ? one : many);
+    }
     const esc = (v) =>
       String(v)
         .replaceAll("&", "&amp;")
@@ -885,7 +888,7 @@ body:has(#unlock[open]) {overflow:hidden}
         const rating=a.rateLabel;
         return ' title="'+a.storyLabel+' · Rarity: '+rating+'"';
       };
-      if (!list.length) return "<p>No missing designs here.</p>";
+      if (!list.length) return "<p>No missing pins here.</p>";
       return (
         "<div class=grid>" +
         list
@@ -899,7 +902,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     const done = (l) => l.filter((i) => user().bag[i]).length,
       bar = (l) =>
-        `<progress aria-label="Designs unlocked" value="${done(l)}" max="${l.length}"></progress>`;
+        `<progress aria-label="Pins unlocked" value="${done(l)}" max="${l.length}"></progress>`;
     // Keep catalog IDs and source locations intact, including for existing albums.
     const collectionPlaces = new Map();
     const placeKey = value => value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -1061,7 +1064,7 @@ body:has(#unlock[open]) {overflow:hidden}
       const [name, city, country] = pinAt(i),
         u = user(),
         item = u.bag[i];
-      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pinAt(i)) : city || country)}</small>${closeIcon}</div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
+      modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pinAt(i)) : city || country)}</small>${closeIcon}</div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${counted(Math.max(0,count(i)-1),"spare copy","spare copies")}</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change pin</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
       const saved=pinDetails[i], lead=catalog[i]&&window.pinStoryLead?.(i,name);
       const info=lead&&!saved?.description?{...saved,...lead}:saved;
@@ -1170,7 +1173,7 @@ body:has(#unlock[open]) {overflow:hidden}
     function correctPin(i,previous,to){
       if(!previous||previous!==count(i)||to===i)return detail(i);
       const name=pinAt(i)[0];
-      if(!confirm((to===null?'Reset '+name+' to zero? This removes all '+previous+' copies and the saved photo and private story for this design.':'Move one pin from '+name+' to '+pinAt(to)[0]+'?')+' Pending offers may expire.'))return;
+      if(!confirm((to===null?'Reset '+name+' to zero? This removes '+counted(previous,'copy','copies')+' and the saved photo and private story for this pin.':'Move one pin from '+name+' to '+pinAt(to)[0]+'?')+' Pending offers may expire.'))return;
       const bag=user().bag,photo=bag[i]?.photo, journal=bag[i]?.journal;
       function finish(online){
         if(to!==null){
@@ -1186,7 +1189,7 @@ body:has(#unlock[open]) {overflow:hidden}
         }
         undo=null;save();modal.close();refresh();
         if(to!==null)detail(to);
-        notify(to===null?"Pin reset":"Design changed");
+        notify(to===null?"Pin reset":"Pin changed");
       }
       if(linked()&&known(i))return run(async()=>{
         await api("correctPin",{pin:i,previous,to});
@@ -1228,7 +1231,7 @@ body:has(#unlock[open]) {overflow:hidden}
       save();
       refresh();
     }
-    // Edition facts visible on the designs. Record rarity only with a source.
+    // Edition facts visible on the pins. Record rarity only with a source.
     const editions = {
       26: ["Bell Capital Cup", ""],
       28: ["Bell Capital Cup", ""],
@@ -1317,7 +1320,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     function discover() {
       main.innerHTML =
-        '<h1>Discover</h1><input type=search id=q placeholder="Search by team, region, event or year" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All designs</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><select id=order aria-label="Sort designs" onchange="results()"><option value=album>Catalog order</option><option value=name>Team A–Z</option><option value=rare>Rarest first</option></select><div id=list></div>';
+        '<h1>Discover</h1><input type=search id=q placeholder="Search by team, region, event or year" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All pins</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><select id=order aria-label="Sort pins" onchange="results()"><option value=album>Catalog order</option><option value=name>Team A–Z</option><option value=rare>Rarest first</option></select><div id=list></div>';
       $("select").selectedIndex = filter;
       results();
     }
@@ -1337,7 +1340,7 @@ body:has(#unlock[open]) {overflow:hidden}
       if (sort === "rare") l.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
       $("#list").innerHTML = l.length
         ? grid(sort === "album" ? byTeam(l) : l, true)
-        : "<p>No matches. Use Scan to add a design.</p>";
+        : "<p>No matches. Use Scan to add a pin.</p>";
     }
     function refresh() {
       if (page === 1) results();
@@ -1423,8 +1426,7 @@ body:has(#unlock[open]) {overflow:hidden}
         go(2);
         const remaining = files.length - added - duplicates - unreadable;
         $("#scanHelp").open=true;
-        $("#batchStatus").textContent = added + " saved for review · " + duplicates +
-          " duplicates · " + unreadable + " unreadable" +
+        $("#batchStatus").textContent = added + " saved for review · " + counted(duplicates,"duplicate") + " · " + unreadable + " unreadable" +
           (remaining ? " · Queue full. " + remaining + " not imported." : "");
       });
     }
@@ -1501,10 +1503,10 @@ body:has(#unlock[open]) {overflow:hidden}
  <details id=scanHelp><summary>Scan settings &amp; privacy</summary>
  <label><input id=aiOpt type=checkbox ${scanPreference("ai")?"checked":""} onchange="setScanPreference('ai',this.checked)"> AI recognition</label>
  <label><input id=fast type=checkbox ${scanPreference("auto")?"checked":""} onchange="setScanPreference('auto',this.checked);cancelAuto()"> Auto-unlock new pins</label>
- <p>AI compares your pin photo with catalog designs using OpenAI. Keep faces and personal details out. Turn AI off for local recognition only.</p>
+ <p>AI compares your pin photo with catalog pins using OpenAI. Keep faces and personal details out. Turn AI off for local recognition only.</p>
  <p>Camera photos with a confident AI match auto-unlock new pins. Local-only scans, library photos, saved photos and extra copies require confirmation. You can cancel or undo an automatic unlock.</p>
  <label><input id=reviewOpt type=checkbox ${reviewPermission()==="on"?"checked":""} onchange="if(this.checked&&!confirm('Allow cropped unknown pin photos to be sent privately for review?'))this.checked=false;setReviewPermission(this.checked)"> Auto-submit unknown pins for review</label>
- <p>With AI on, OpenAI can edit the submitted pin photo and suggest pin details during review. With your permission, unmatched photos are sent privately for review. Keep people and personal details out. Pending photos expire after 30 days. Only an approved isolated pin design becomes public.</p>
+ <p>With AI on, OpenAI can edit the submitted pin photo and suggest pin details during review. With your permission, unmatched photos are sent privately for review. Keep people and personal details out. Pending photos expire after 30 days. Only an approved isolated pin becomes public.</p>
  <button class=full onclick="myReviews()">My pending reviews</button>
  <button class=full onclick="$('#batch').click()">Import photos for review</button>
  <input hidden id=batch type=file multiple accept="image/*" onchange="importPhotos(this)">
@@ -1516,13 +1518,13 @@ body:has(#unlock[open]) {overflow:hidden}
  <label>Left to right<input type=range id=cropX min=0 max=100 value=50 onchange="renderPhoto()"></label>
  <label>Top to bottom<input type=range id=cropY min=0 max=100 value=50 onchange="renderPhoto()"></label>
  <button onclick="resetCrop();renderPhoto()">Reset crop</button></details>
- <p role=status id=lighting></p><div id=suggest></div><div id=aiCheck role=status></div><details id=manualScan ontoggle="if(this.open){stopRecognition();cancelAuto()}"><summary>Search manually or add a new design</summary><label>Find another design<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the design<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New design on this device</option></select></label></details>
+ <p role=status id=lighting></p><div id=suggest></div><div id=aiCheck role=status></div><details id=manualScan ontoggle="if(this.open){stopRecognition();cancelAuto()}"><summary>Search manually or add a new pin</summary><label>Find another pin<input id=lookup type=search placeholder="Team, city or country" oninput="findDesign(this.value)"></label><div id=results></div><label>Confirm the pin<select id=design onchange="updateMatch()"><option value="">Select the matching pin…</option>${options(ids())}<option value=new>New pin on this device</option></select></label></details>
  <div id=match></div><div hidden id=fields><input placeholder="Pin name" id=pin maxlength=42><input placeholder="Country or region" id=country maxlength=28><input placeholder="City (Canada)" maxlength=28 id=city></div>
  <div hidden id=qtyBox><label>Total copies you own (including those already saved)<input type=number required step=1 inputmode=numeric id=qty onfocus="cancelAuto()" oninput="cancelAuto();previewQty()"></label><p role=status id=qtyHint></p></div>
  <button id=add class="cta full" onclick="add()">Save to collection</button><button class=full onclick="queuePhoto()">Save privately for later</button></div>
  ${
    user().pending?.length
-     ? `<h2>Review later · ${user().pending.length}</h2><p>Only on this device. These photos don’t count as collected.</p><div class=grid>${user()
+     ? `<h2>Review later · ${user().pending.length}</h2><p>Only on this device. Only saved pins count toward your collection.</p><div class=grid>${user()
          .pending.map(
            (x, j) =>
              `<div><button onclick="revisit(${j})"><img width="72" alt="Review photo ${j + 1}" src="${x.photo}"></button><button onclick="if(confirm('Remove this saved photo?')){clearPending(user().pending[${j}].file);save();go(2)}">Remove</button></div>`,
@@ -1547,7 +1549,7 @@ body:has(#unlock[open]) {overflow:hidden}
               )
               .join("") +
             "</div>"
-          : "<p>No matches. Choose New design below to save it locally.</p>";
+          : "<p>No matches. Choose New pin below to save it locally.</p>";
     }
     function previewQty(){
       const q=$("#qty"), old=Number(q.min)-1;
@@ -1740,7 +1742,7 @@ body:has(#unlock[open]) {overflow:hidden}
         overlay.querySelector("time").textContent=seconds+"s elapsed";
         if(seconds>=10&&title.textContent!=="Still searching…"){
           title.textContent="Still searching…";
-          hint.textContent="Checking more designs. Please wait.";
+          hint.textContent="Checking more pins. Please wait.";
         }
       }
       job.tick=setInterval(update,500);update();
@@ -1875,7 +1877,7 @@ body:has(#unlock[open]) {overflow:hidden}
     }
     async function secondLook(panel,canvas,ids,ticket){
       const note=document.createElement("div");
-      panel.append(note);note.textContent="Checking other designs on this device…";
+      panel.append(note);note.textContent="Checking other pins on this device…";
       const current=()=>ticket===ranking&&note.isConnected&&!$("#design").value&&!$("#lookup").value&&!$("#manualScan").open;
       let timer,active=true;
       try{
@@ -1967,7 +1969,7 @@ body:has(#unlock[open]) {overflow:hidden}
           if(!response.ok)throw Error(result.error||"AI unavailable.");
           if(result.match!==null&&!catalog[result.match]){
             await refreshCatalog(true);if(!current())return false;
-            if(catalog[result.match])design.innerHTML='<option value="">Select the matching pin…</option>'+options(ids())+'<option value=new>New design on this device</option>';
+            if(catalog[result.match])design.innerHTML='<option value="">Select the matching pin…</option>'+options(ids())+'<option value=new>New pin on this device</option>';
           }
           if(result.match!==null && (!Number.isInteger(result.match)||!catalog[result.match]))throw Error("Invalid AI response.");
           if(result.match===null){
@@ -1982,7 +1984,7 @@ body:has(#unlock[open]) {overflow:hidden}
             noMatch(panel,canvas,[id],true);
             if(canUnlock) scheduleAIUnlock(id,currentTicket,panel);
           }
-          note.textContent=(result.indexed>result.candidates?"Searched "+result.indexed+" designs. ":"")+"AI checked "+result.candidates+" designs in "+(result.elapsedMs/1000).toFixed(1)+" s.";
+          note.textContent=(result.indexed>result.candidates?"Searched "+counted(result.indexed,"pin")+". ":"")+"AI checked "+counted(result.candidates,"pin")+" in "+(result.elapsedMs/1000).toFixed(1)+" s.";
           button.hidden=true;
           return true;
         }catch(error){if(current()){button.hidden=false;note.textContent=(error.message||"AI unavailable.")+" Local matching is still available.";}return false}
@@ -2389,7 +2391,7 @@ body:has(#unlock[open]) {overflow:hidden}
       ++ranking; cancelAuto();
       if (!photo) return;
       let i = $("#design").value;
-      if (!i) return notify("Choose a design first");
+      if (!i) return notify("Choose a pin first");
       const q=$("#qty"), previous=count(i);
       if(!automatic && !q.reportValidity())return;
       if(previous!==Number(q.min)-1){updateMatch();return notify("Collection changed. Check the total again.");}
@@ -2400,7 +2402,7 @@ body:has(#unlock[open]) {overflow:hidden}
           c = $("#city").value.trim();
         if (!n || !a) return notify("Enter a name and region");
         if (pins().some((p) => p[0].toLowerCase() === n.toLowerCase()))
-          return notify("Choose the existing design or add an edition name.");
+          return notify("Choose the existing pin or add an edition name.");
         i = teams.length+(user().extra||[]).length;
         (user().extra ??= []).push([
           n,
@@ -2618,7 +2620,7 @@ body:has(#unlock[open]) {overflow:hidden}
     function editProfile(){
       run(async()=>{
         const d=await config();
-        openPanel("My profile",`<p>${club.icon} ${club.name} · ${Object.keys(club.bag).length} designs · ${club.w.length} wishes</p>
+        openPanel("My profile",`<p>${club.icon} ${club.name} · ${counted(Object.keys(club.bag).length,"pin")} · ${counted(club.w.length,"wish","wishes")}</p>
         ${Passport.preview()}<label>Avatar<select id=icon>${optionsFor(d.icons,club.icon)}</select></label>
         <label>City shown on your profile<select id=cityChoice>${optionsFor(d.cities,club.city,"Hidden")}</select></label>
         <p>Choose Hidden to keep your city private. No GPS or street addresses.</p>
@@ -2697,20 +2699,20 @@ body:has(#unlock[open]) {overflow:hidden}
       if(!byPin)$("#directoryHint").textContent=query?"Exact username results":({
         many:"Most pins first, including duplicates.",
         rare:"Rare or higher, sorted by each collector’s rarest pin.",
-        trade:"Collectors with duplicates. Spare designs appear first. Ask before trading.",
+        trade:"Collectors with duplicates. Spare pins appear first. Ask before trading.",
         new:"Most recently joined first.",
         match:"You each own something on the other’s wishlist.",
         wish:"Collectors with a pin on your wishlist."
       })[mode]||"Collectors with "+mode+" pins.";
       directory=offset?[...new Map([...directory,...result.results].map(x=>[x.id,x])).values()]:result.results;
       $("#feedback").textContent="";
-      $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${esc(x.icon)} <b style="overflow-wrap:anywhere">${esc(x.name)}</b>${x.city?" · "+esc(x.city):""}${byPin?" · "+(x.extras+1)+" owned":x.total==null?" · Private collection":" · "+x.total.toLocaleString()+(x.total===1?" pin":" pins")}${mode==="trade"?" · "+x.spares.length+" spare designs":""}${x.match?" · ♥ Match":""}${byPin?"":playerHighlights(x,mode)}</summary>
+      $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${esc(x.icon)} <b style="overflow-wrap:anywhere">${esc(x.name)}</b>${x.city?" · "+esc(x.city):""}${byPin?" · "+(x.extras+1)+" owned":x.total==null?" · Private collection":" · "+x.total.toLocaleString()+(x.total===1?" pin":" pins")}${mode==="trade"?" · "+counted(x.spares.length,"spare pin"):""}${x.match?" · ♥ Match":""}${byPin?"":playerHighlights(x,mode)}</summary>
         ${byPin&&x.photoShared?`<div class=collectorPhotos data-photo-owner="${j}"></div>`:""}
         ${!byPin&&x.featured?.length&&!x.pending&&!x.incoming?`<label>${x.friend?"Pin to receive":"Include a pin in your friend request"}<select id="target${j}"><option value="">Any pin</option>${x.featured.map(i=>`<option value="${i}">${rarity(i)} · ${titleOf(i)}</option>`).join("")}</select></label>`:""}
         ${x.friend&&x.pins?`<button onclick="Locker.open(directory[${j}].id)">Visit Locker</button>`:""}
         ${x.friend?`<button class=cta onclick="planSwap(${j},playerTarget(${j}))">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false,'request',playerTarget(${j}))">Add friend</button>
         ${byPin&&x.extras>=0?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
-        ${x.pins?`<p>Designs · ${x.pins.length}</p><p>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
+        ${x.pins?`<p>Pins · ${x.pins.length}</p><p>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
         <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></details>`).join("") || (mode==="match"?"<p>No mutual matches yet. Add pins to your wishlist and check back.</p>":mode==="wish"?"<p>No shared collections match your wishlist yet.</p>":"<p>No matching shared profiles. Try a friend code instead.</p>");
       if(result.more){
         const more=document.createElement("button");
@@ -3095,7 +3097,7 @@ body:has(#unlock[open]) {overflow:hidden}
 
 </div>`;
       if (club.adult)
-        main.innerHTML += `<details class=box><summary>Parent controls · ${club.requests.length} requests</summary>
+        main.innerHTML += `<details class=box><summary>Parent controls · ${counted(club.requests.length,"request")}</summary>
  <p>Paired devices · ${club.devices}</p><button onclick="send('device')">Pair a device</button> <button onclick="if(confirm('Disconnect all child devices?'))send('revoke')">Revoke devices</button>
  <p>Share an invitation with a parent you know. Check both animal names together before approving.</p>
  <button onclick="send('invite')">Invite friend</button>
@@ -3181,12 +3183,12 @@ body:has(#unlock[open]) {overflow:hidden}
     function updatePinTotal(box) {
       const checked=[...box.querySelectorAll("input:checked")];
       const total=checked.reduce((sum,el)=>sum+(el.closest(".tradePin").querySelector(".qty")?.valueAsNumber ?? 1),0);
-      box.querySelector("output").textContent=checked.length+"/6 designs"+(total>0?" · "+total+(total===1?" pin":" pins"):"");
+      box.querySelector("output").textContent=checked.length+"/6 different pins"+(total>0?" · "+counted(total,"copy","copies"):"");
     }
     function pickTradePin(input) {
       const box=input.closest(".tradePicker");
       let n=box.querySelectorAll("input:checked").length;
-      if(n>6) {input.checked=false; n--; notify("Choose up to 6 designs per side.");}
+      if(n>6) {input.checked=false; n--; notify("Choose up to 6 different pins per side.");}
       const qty=input.closest(".tradePin").querySelector(".qty");
       if(qty) qty.hidden=!input.checked;
       updatePinTotal(box);
@@ -3228,7 +3230,7 @@ body:has(#unlock[open]) {overflow:hidden}
           (el) => +el.value,
         );
       const give = values("give"), get = values("get");
-      if ([give,get].some(list=>!list.length || list.length>6)) return notify("Pick 1–6 designs on each side.");
+      if ([give,get].some(list=>!list.length || list.length>6)) return notify("Pick 1–6 different pins on each side.");
       if (give.some(pin=>get.includes(pin))) return notify("Choose different pins on each side.");
       const quantities = {};
       for (const [side,list] of [["give",give],["get",get]]) {

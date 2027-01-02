@@ -69,7 +69,7 @@ function show(){
  const visible=users.filter(u=>u.username.toLowerCase()!=="pinquestqa_47"||query==="pinquestqa_47");
  const filtered=visible.filter(u=>(!role||role===u.role)&&u.username.toLowerCase().includes(query));
  const rows=byId("rows");rows.replaceChildren();
- byId("count").textContent=filtered.length?filtered.length+" of "+visible.length+" registered users":"No matching users";
+ byId("count").textContent=filtered.length?filtered.length+" of "+visible.length+(visible.length===1?" registered user":" registered users"):"No matching users";
  for(const u of filtered){
   const row=document.createElement("li"),details=document.createElement("div"),name=document.createElement("b"),label=document.createElement("small");
   name.textContent=u.username;label.textContent=u.role;details.append(name,label);row.append(details);

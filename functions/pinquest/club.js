@@ -762,7 +762,7 @@ function trade(s,b,id,P,isFriend,t,a,list){
         b.give.length &&
         b.get.length &&
         !b.give.some(pin => b.get.includes(pin)),
-      "Select 1–6 different designs per side. A design cannot appear on both sides.",
+      "Select 1–6 different pins per side. A pin cannot appear on both sides.",
     );
     const quantities = {};
     for (const [side, owner] of [["give", u], ["get", v]]) {
