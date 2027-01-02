@@ -48,7 +48,7 @@ try{
    catch(e){bad++;report('FAIL '+name+' '+e.name+' '+(e.stack.match(/pq-social.cjs:\d+/g)||[]).slice(0,3).join(' '));await p.reload();await wait('.pqStats');await idle(p)}
  }
  async function layout(){
-  for(const width of [320,375,430]){
+  for(const width of [320,375,430,768]){
    await p.setViewportSize({width,height:700});
    const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,...[...document.querySelectorAll('dialog[open]')].map(d=>d.scrollWidth-d.clientWidth)]);
    if(dims[0]>width+1||dims.slice(1).some(x=>x>2)){report('OVERFLOW '+stage+' '+width+' / '+dims.join(','));bad++}
@@ -134,6 +134,16 @@ try{
   await c('img[alt="Review photo 2"]');await wait('#step');assert.equal(await p.inputValue('#design'),'');assert(await l('#add').isDisabled());
   await c('#manualScan summary');await p.selectOption('#design','new');await p.fill('#pin','Test local entry');await p.fill('#country','Canada');await p.fill('#city','Ottawa');await c('#add');await wait('#unlock[open]');await c('#unlock .ok');await wait('#list button:has-text("Test local entry")');
   await c('#toast button');assert.equal(await l('#list button:has-text("Test local entry")').count(),0);
+  await go(3);assert.equal(await l('img[alt^="Review photo"]').count(),2);await p.reload();await wait('.pqStats');await idle(p);await go(3);assert.equal(await l('img[alt^="Review photo"]').count(),2);
+  report('Both private photos restored after undo and reload');
+ });
+ await run('camera file AI auto unlock and undo',async()=>{
+   await settings(true);await c('#scanHelp summary');await l('#fast').check();await c('#scanHelp summary');
+   const response=p.waitForResponse(r=>r.url().endsWith('/club/vision'),{timeout:50000}).catch(()=>null);
+   await p.setInputFiles('#camera',fixture);await wait('#preview img');
+   if(await l('#preview button:has-text("Use Anyway")').isVisible())await c('#preview button:has-text("Use Anyway")');
+   const res=await response;assert(res?.ok());assert.equal((await res.json()).match,15);
+   await wait('#unlock[open]');assert.equal((await call(p,'view')).bag[15],1);await c('#unlock .ok');await c('#toast button');assert.equal((await call(p,'view')).bag[15],undefined);
  });
  await run('manual correction, save, duplicate and undo',async()=>{
    await settings();await upload(fixture);await c('#manualScan summary');await p.fill('#lookup','zzzzz');await wait('#results p');await p.fill('#lookup','Kanata');await wait('#results .card');await l('#results .card').first().click();await p.selectOption('#design','15');await p.fill('#qty','2');await c('#add');await wait('#unlock[open]');await c('#unlock .ok');
