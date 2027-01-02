@@ -69,12 +69,12 @@ const Locker = (() => {
         <text x="345" y="31" font-size="14" letter-spacing="2">${n>=50?"SHOWCASE":"PIN WALL"}</text>
         ${n>=50?'<path fill="#ffffff14" stroke="#baeaff" stroke-width="3" d="M232 48H458V258H232Z"/><path fill="#ffffff12" d="M330 48H385L285 258H232Z"/>':""}
         <path d="M230 148H460M230 238H460" stroke="${frame}" stroke-width="8"/>
-        ${n<25?'<text x="345" y="201" font-size="14" fill="#c2d0dc">6 slots at 25 designs</text>':""}
+        ${n<25?'<text x="345" y="201" font-size="14" fill="#c2d0dc">6 slots at 25 pins</text>':""}
         ${!n?'<text x="345" y="109" font-size="14">Scan your first pin</text>':""}
         <path d="M18 260H462L480 286H0Z" fill="${frame}"/>
         <path stroke="#0004" stroke-width="2" d="M13 268H467M7 277H473"/>
         <rect y="286" width="480" height="14" fill="url(#lrWood)"/>
-        <text x="240" y="283" font-size="16" letter-spacing="3">${n>=250?"★ ★ ★   ":""}${n} DESIGN${n===1?"":"S"}${n>=250?"   ★ ★ ★":""}</text>
+        <text x="240" y="283" font-size="16" letter-spacing="3">${n>=250?"★ ★ ★   ":""}${n} PIN${n===1?"":"S"}${n>=250?"   ★ ★ ★":""}</text>
         ${n>=150?'<text x="423" y="280" font-size="38">🏆</text>':""}
       </g></svg>`+shown.map((i,j)=>`<button class="slot" style="left:${49+j%3*15.8}%;top:${21+Math.floor(j/3)*28}%" aria-label="View pin ${i}" onclick="showPinStory(${i})">${badge(i)}</button>`).join("");
   }
@@ -93,10 +93,10 @@ const Locker = (() => {
     const next=milestones.find(([m])=>m>n), extras=ids.filter(i=>room.bag[i]>1);
     const friends=club?.friends?.filter(p=>!p.private)||[];
     openPanel(room.own?"My Locker Room":esc(room.name)+"’s Locker",`<div class="locker">
-      <div class="line"><b>${esc(room.name)} · ${n} design${n===1?"":"s"}</b><span>♥ ${room.likes}</span></div>
+      <div class="line"><b>${esc(room.name)} · ${n} pin${n===1?"":"s"}</b><span>♥ ${room.likes}</span></div>
       <div class="stage">${scene()}</div>
       ${editing?editor():`
-        ${next?`<progress value="${n}" max="${next[0]}"></progress><div class="caption">${next[0]-n} more to unlock ${next[1]}</div>`:"Hall of Fame · All rewards unlocked"}
+        ${next?`<progress value="${n}" max="${next[0]}"></progress><div class="caption">${next[0]-n} more pin${next[0]-n===1?"":"s"} to unlock ${next[1]}</div>`:"Hall of Fame · All rewards unlocked"}
         <div class="actions">${room.own?'<button class="cta" onclick="Locker.edit()">Customize</button>':`<button class="cta" onclick="Locker.like()">${room.liked?"♥ Liked":"♡ Like locker"}</button><button onclick="Locker.open()">My Locker</button>`}</div>
         ${room.own?`<div class="caption">${room.private?"Private · Only you can visit":"Visible to your friends"}</div>
         ${friends.length?`<details><summary>Visit a friend</summary>${friends.map(p=>`<button class="full" onclick="Locker.open('${p.id}')">${esc(p.name)} →</button>`).join("")}</details>`:""}`:""}
