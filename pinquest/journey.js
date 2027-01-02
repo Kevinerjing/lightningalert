@@ -134,11 +134,17 @@ const Journey=(()=>{
         const f=file.files[0];source=null;check.checked=false;check.onchange();img.style.display="none";status.textContent="";
         if(!f)return;
         try{
-          const pic=await createImageBitmap(f,{imageOrientation:"from-image"});
-          if(file.files[0]!==f){pic.close();return}
+          let pic;
+          try{pic=await createImageBitmap(f,{imageOrientation:"from-image"})}
+          catch{
+            const url=URL.createObjectURL(f);
+            try{pic=new Image();pic.src=url;await pic.decode()}
+            finally{URL.revokeObjectURL(url)}
+          }
+          if(file.files[0]!==f){pic.close?.();return}
           const c=document.createElement("canvas"),s=Math.min(1,768/Math.max(pic.width,pic.height));
           c.width=Math.round(pic.width*s);c.height=Math.round(pic.height*s);
-          const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(pic,0,0,c.width,c.height);pic.close();
+          const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(pic,0,0,c.width,c.height);pic.close?.();
           for(const quality of [.9,.8,.65,.5]){source=c.toDataURL("image/jpeg",quality);if(source.length<620000)break}
           if(source.length>=620000||Math.min(c.width,c.height)<32)throw Error();
           img.src=source;img.hidden=false;img.style.display="block";check.onchange();
@@ -157,6 +163,16 @@ const Journey=(()=>{
           if(r.existing)detail(a,library);else edit(a,false);
         }finally{file.disabled=check.disabled=false;el.querySelector(".jrBusy").hidden=true}
       });
+    }
+    function original(el,a){
+      el.querySelector("details").ontoggle=async e=>{
+        if(!e.target.open)return;
+        try{const r=await req("original",{id:a.id});if(alive(el))el.querySelector("details img").src=r.source}catch(err){report(el,err)}
+      };
+      el.querySelector(".jrPlace").onclick=()=>edit(a,true);
+      el.querySelector(".jrEdit").onclick=()=>edit(a,!!a.place);
+      const hide=el.querySelector(".jrHide");
+      if(hide)hide.onclick=()=>save(el,a,a.info,null,false);
     }
     function detail(a,returnTo=back){
       const el=page("Award details",`
@@ -178,14 +194,7 @@ const Journey=(()=>{
           if(alive(el))current?detail(current):back();
         });return;
       }
-      el.querySelector("details").ontoggle=async e=>{
-        if(!e.target.open)return;
-        try{const r=await req("original",{id:a.id});if(alive(el))el.querySelector("details img").src=r.source}catch(err){report(el,err)}
-      };
-      el.querySelector(".jrPlace").onclick=()=>edit(a,true);
-      el.querySelector(".jrEdit").onclick=()=>edit(a,!!a.place);
-      const hide=el.querySelector(".jrHide");
-      if(hide)hide.onclick=()=>save(el,a,a.info,null,false);
+      original(el,a);
       el.querySelector(".jrDelete").onclick=()=>{
         if(!confirm("Delete this award, both photos and its likes permanently?"))return;
         task(el,async()=>{await req("delete",{id:a.id,rev:a.rev});await refresh();if(alive(el))library()});
@@ -203,10 +212,12 @@ const Journey=(()=>{
       const target=a.place?{...a.place}:{size:24,x:5+33*(idx%3),y:10+48*(Math.floor(idx/3)%2)};
       const el=page(placing?"Place your award":"Review your award",`
         ${placing?'<div class="jrShelf"></div><label>Drag to move · Size<input type="range" min="10" max="36" value="'+target.size+'"></label>':'<img class="jrBig" alt="AI restoration"><p>Saved privately. Check the lettering and correct any details before displaying.</p>'}
+        <details><summary>Compare private original</summary><img class="jrBig" alt="Private original"></details>
         ${Object.entries(fieldNames).map(([k,label])=>'<label>'+label+(k==="story"?'<textarea maxlength="300" rows="2" name="story">'+safe(a.info.story)+'</textarea>':'<input name="'+k+'" maxlength="80" value="'+safe(a.info[k])+'">')+'</label>').join("")}
         ${placing?'<label><input type="checkbox"> The award and details are accurate and safe to share with locker visitors. No names or personal information.</label>':''}
         <button class="full cta jrSave">${placing?"Save display":"Save to My Awards"}</button>
         ${placing?'':'<button class="full jrNext">Continue to placement →</button>'}`,library);
+      original(el,a);
       const info=()=>Object.fromEntries(Object.keys(fieldNames).map(k=>[k,el.querySelector('[name="'+k+'"]').value.trim()]));
       if(placing){
         const pos=shelf(el.querySelector(".jrShelf"),a,target);
