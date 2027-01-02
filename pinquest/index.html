@@ -1201,7 +1201,7 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         regions.get(name).push(i);
       }
       const select=(key,label,items)=>`<select aria-label="${label}" onchange="changeAlbum('${key}',this.value)">${items.map(([v,t])=>`<option ${v===s[key]?'selected':''} value="${esc(v).replaceAll('"','&quot;')}">${esc(t)}</option>`).join("")}</select>`;
-      const modes=discovering?["All Pins","Missing","Wishlist","Duplicates"]:["Owned","All Pins","Missing"];
+      const modes=discovering?["All Pins","Missing","Wishlist","Duplicates"]:["Owned","Missing"];
       return `<div class=pqFilters>${discovering?'<input type=search autocomplete=off id=q aria-label="Search pins" placeholder="Team, region, event or year" oninput="browse.q=this.value;results()">':''}
         <div class=pqModes>${modes.map(m=>`<button aria-pressed="${s.mode===m}" onclick="changeAlbum('mode','${m}')">${m}</button>`).join("")}</div>
         <div class=pqSelect>${select("region","Region",[["","All regions"],...[...regions].sort(([a],[b])=>a.localeCompare(b)).map(([a,l])=>[a,a+" · "+done(l)+"/"+l.length])])}
@@ -1269,7 +1269,6 @@ dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-he
         (rows.length?grid(rows,true):first?'<center><h2>Start your collection</h2><button class=cta onclick="go(2)">Scan a Pin</button></center>':'<p>No matching pins.</p><button onclick="resetAlbum()">Clear filters</button>');
       for(const b of main.querySelectorAll("#list .card")){
         const i=+b.dataset.pin;
-        if(!count(i)&&!d&&s.mode==="All Pins")b.classList.add("locked");
         if(count(i)&&d)b.querySelector("em").prepend("✓ ");
       }
     }
