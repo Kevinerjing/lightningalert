@@ -2945,7 +2945,20 @@ body:has(#unlock[open]) {overflow:hidden}
       run(async()=>{
         const session=inboxSession;
         const {id:peer,kind,at}=event;
-        const result=await api("readLocker",{peer,kind,at});
+        let result;
+        for(let attempt=0;attempt<3;attempt++){
+          if(session!==inboxSession)return;
+          try{
+            result=await api("readLocker",{peer,kind,at});
+            break;
+          }catch(error){
+            // A server still on the previous release routes unknown actions to trades.
+            const stale=error.message==="This trade has changed.";
+            if(!stale && !error.message.startsWith("Another change arrived"))throw error;
+            if(attempt===2)throw Error("Couldn’t update this notification. Please try again.");
+            await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+          }
+        }
         if(session!==inboxSession)return;
         noticeVersion++;
         const current=notices?.locker?.find(e=>e.id===peer && e.kind===kind && e.at===at);
