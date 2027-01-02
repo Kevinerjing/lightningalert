@@ -66,7 +66,7 @@ const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
   <script src="/pinquest/series5.js?v=841afce3f"></script>
   <script src="/pinquest/catalog-20270101-1.js"></script>
   <script src="/pinquest/catalog-20270101-2.js?v=2"></script>
-<script src="/pinquest/locations.js"></script><script src="/pinquest/discover-story.js?v=profiles3"></script>
+<script src="/pinquest/locations.js"></script><script src="/pinquest/discover-story.js?v=stories20270101a"></script>
 <script>
 delete catalog[117];
 function photoURL(id,jpeg){return jpeg?'data:image/jpeg;base64,'+jpeg:'/pinquest/club/catalog?image='+Number(id)}

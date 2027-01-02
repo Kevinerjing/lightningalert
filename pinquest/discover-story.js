@@ -93,7 +93,7 @@ const {stories,sources,labels}={
   "559": "https://complexethibaultgm.com/nos-locataires/hockey-sherbrooke/",
   "562": "https://silverstick.org/Tournaments/2948/Pages/3628/Who_has_Qualified_and_Status/",
   "563": "https://kartanbay.ca/",
-  "601": "https://www.nhl.com/flyers/player/oliver-bonk-8484148/bio",
+  "601": "https://www.nhl.com/flyers/news/postgame-rav4-flyers-top-habs-in-finale",
   "602": "https://www.nhl.com/utah/news/utah-hockey-club-signs-forward-owen-allard-to-entry-level-contract-release-10-25-24",
   "610": "https://silverstick.org/Pages/1629/Hockey_Hall_of_Fame",
   "650": "https://sensplex.ca/wp-content/uploads/2026/09/Rules-GOB-Blues.pdf#page=1",
@@ -128,24 +128,37 @@ const {stories,sources,labels}={
   "ref12": "https://www.stittsvilleminorhockey.com/smharams/MissionStatement",
   "ref8": "https://eastendstorm.ca/about-the-emha/",
   "ref14": "https://atlantichockeyfederation.com/rockets-hockey-club/",
-  "ref1": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U10-AA9.pdf#page=1"
+  "ref1": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U10-AA9.pdf#page=1",
+  "njteam": "https://colonialshockey.org/teams/26-27-njc-12u-aaa-2014/",
+  "njdraft": "https://colonialshockey.org/newsposts/3-njc-alumni-selected-in-2019-nhl-entry-draft/",
+  "bonk": "https://www.nhl.com/flyers/news/postgame-rav4-flyers-top-habs-in-finale",
+  "lion": "https://www.bellcapitalcupstats.ca/en/stats/team_schedule.html?category=7272&season=3742&subSeason=4810&team=195880",
+  "dyn": "https://www.bellcapitalcupstats.ca/en/stats/team_schedule.html?category=7622&season=3742&subSeason=4810&team=195903",
+  "east": "https://www.bellcapitalcupstats.ca/en/stats/schedule.html?season=3742&subSeason=4810",
+  "exp": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U12-AAA9.pdf#page=2",
+  "west25": "https://www.bellcapitalcupstats.ca/en/stats/team_schedule.html?category=7268&season=3742&subSeason=4810&team=195809",
+  "storm": "https://www.bellcapitalcupstats.ca/en/stats/sommaire.html?category=7274&game=1854548&season=3742&subSeason=4810",
+  "gat": "https://www.bellcapitalcupstats.ca/en/stats/boxscore.html?category=6564&game=1854742&season=3742&subSeason=4810&team=196108",
+  "ny": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U13-AAA9.pdf#page=1",
+  "kaz": "https://www.bellcapitalcupstats.ca/en/stats/team_schedule.html?category=7274&season=3742&subSeason=4810&team=195920",
+  "car": "https://www.bellcapitalcupstats.ca/en/stats/standing.html?category=7274&season=3742&subSeason=5024",
+  "ad": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U13-AA8.pdf#page=2",
+  "wild": "https://www.bellcapitalcupstats.ca/en/stats/schedule.html?category=7271&season=3742&subSeason=4810",
+  "exp13": "https://www.bellcapitalcup.ca/wp-content/uploads/2026/12/U13-A9.pdf#page=1",
+  "bear": "https://www.bellcapitalcupstats.ca/en/stats/team_schedule.html?category=6560&season=3742&subSeason=4810&team=196027",
+  "neo": "https://www.bellcapitalcupstats.ca/en/stats/team_schedule.html?category=7274&season=3742&subSeason=4810&team=195901"
  },
  "stories": {
   "0": [
    [
-    "Two sticks, two programs",
-    "Follow the two sticks to the orange K. Kanata’s hockey story also starts with a pair. In 1979, Glen Cairn and March Township brought their players together under one association.",
+    "Two become one",
+    "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
     "km"
    ],
    [
     "The orange K",
     "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
     "cup draft site"
-   ],
-   [
-    "Two become one",
-    "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
-    "km"
    ],
    [
     "Mark Borowiecki",
@@ -180,19 +193,14 @@ const {stories,sources,labels}={
   ],
   "1": [
    [
-    "Ready for takeoff",
-    "The outstretched wings frame the Leitrim name. Fold them away in your mind and you’re left with the sharp beak that takes centre stage on the Hawks’ side-view pin.",
-    ""
+    "Hawks meet Riverhawks",
+    "Leitrim and Fulton met on New Year’s Eve 2026 at the Bell Capital Cup. The Hawks won their U11 House A game 4–2.",
+    "442"
    ],
    [
     "The Hawks",
     "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
     "1"
-   ],
-   [
-    "Hawks meet Riverhawks",
-    "Leitrim and Fulton met on New Year’s Eve 2026 at the Bell Capital Cup. The Hawks won their U11 House A game 4–2.",
-    "442"
    ]
   ],
   "2": [
@@ -209,16 +217,6 @@ const {stories,sources,labels}={
   ],
   "3": [
    [
-    "A city inside a leaf",
-    "Look behind the Raiders name. A skyline rises inside the red maple leaf while crossed sticks frame the city. At the bottom, the Bell Capital Cup gets a line of its own.",
-    ""
-   ],
-   [
-    "Six decades",
-    "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
-    "202.1"
-   ],
-   [
     "A one-goal game",
     "At the 2025 Bell Capital Cup, Nepean’s U13 AA Raiders kept the Carinthian Eagles off the scoresheet and won 1–0.",
     "211.1"
@@ -226,9 +224,9 @@ const {stories,sources,labels}={
   ],
   "4": [
    [
-    "Reading upside down",
-    "The ram’s horns curl back towards its ears while STITTSVILLE stretches along the bottom. Cover that last line and see if you can still tell this team from the other Rams in the album.",
-    ""
+    "A win at the Sportsplex",
+    "The Stittsville Rams beat the Orillia Terriers 5–1 in U11 A at the Bell Capital Cup. They played on Rink 2 at the Nepean Sportsplex.",
+    "357"
    ],
    [
     "The Rams",
@@ -237,11 +235,6 @@ const {stories,sources,labels}={
    ]
   ],
   "5": [
-   [
-    "A knight in a circle",
-    "A plume curves around a gold helmet on this Ottawa West crest. One Golden Knight who came through the Cup, Paul Byron, would later win a playoff game from his knees.",
-    "cup 5"
-   ],
    [
     "Paul Byron",
     "Before playing for the Montréal Canadiens, Paul Byron skated for the Ottawa West Golden Knights at the 2001 Bell Capital Cup.",
@@ -255,21 +248,16 @@ const {stories,sources,labels}={
   ],
   "9": [
    [
-    "Two flags, one crossing",
-    "Start at the point where the poles cross. Above it, stars fill one red field while a white flower fills the other. Look for tiny stars inside that flower, too.",
-    "9"
-   ],
-   [
-    "The bauhinia",
-    "Hong Kong’s regional emblem features a bauhinia flower. Each of its five stamens ends in a star.",
+    "Two flags in Hong Kong",
+    "Article 10 of Hong Kong’s Basic Law allows the region to fly its own flag alongside the national flag of China.",
     "9"
    ]
   ],
   "10": [
    [
-    "A lion after dark",
-    "On the dark Greater Bay pin the gold mane nearly disappears into the black centre. Read the outer ring from top to bottom to find both the Lions and their Hong Kong home.",
-    ""
+    "One goal in Kanata",
+    "Hong Kong’s Greater Bay Lions edged the Georgian Bay Islanders 3–2 in U12 AA at the 2025 Bell Capital Cup in Kanata.",
+    "lion 10"
    ],
    [
     "Hong Kong to Ottawa",
@@ -279,8 +267,8 @@ const {stories,sources,labels}={
   ],
   "11": [
    [
-    "A clear path to goal",
-    "A single skater bears down on an empty net on this GIHA Korea badge. GIHA’s AA Blue squad scored 28 goals in seven games at the 2025 Bell Capital Cup.",
+    "A comeback against Caps Academy",
+    "GIHA Korea trailed Caps Academy 3–2 after one period at the 2025 Bell Capital Cup. Korea scored the next four goals to win 6–3.",
     "208.1"
    ]
   ],
@@ -291,58 +279,22 @@ const {stories,sources,labels}={
     "13"
    ]
   ],
-  "14": [
-   [
-    "The little leaf",
-    "Look between BLUES and HOCKEY on the navy ring. A tiny maple leaf marks the gap. The pale blue shape in the middle is much harder to read than the name around it.",
-    ""
-   ]
-  ],
+  "14": [],
   "15": [
    [
-    "A hawk in profile",
-    "The Leitrim hawk faces right. Its beak meets a stick standing almost straight up, and the striped handle drops below the HAWKS lettering.",
-    ""
-   ],
-   [
-    "The Hawks",
-    "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
-    "1"
-   ],
-   [
-    "Hawks meet Riverhawks",
-    "Leitrim and Fulton met on New Year’s Eve 2026 at the Bell Capital Cup. The Hawks won their U11 House A game 4–2.",
+    "New Year’s Day overtime",
+    "On January 1, 2027, the Leitrim Hawks and Richmond Royals needed overtime at Canadian Tire Centre. Leitrim won the Bell Capital Cup U11 House A game 2–1.",
     "442"
    ]
   ],
   "16": [
    [
-    "The long underline",
-    "Follow the bottom stroke of Nepean’s opening N. It runs beneath almost the entire name, making a shelf just wide enough for RAIDERS.",
-    ""
-   ],
-   [
-    "Six decades",
-    "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
-    "202.1"
-   ],
-   [
-    "A one-goal game",
-    "At the 2025 Bell Capital Cup, Nepean’s U13 AA Raiders kept the Carinthian Eagles off the scoresheet and won 1–0.",
+    "A close call at Walter Baker",
+    "The Carinthian Eagles scored five goals against Kanata at the 2025 Bell Capital Cup. When they met Nepean, the Raiders shut them out 1–0 in U13 AA.",
     "211.1"
    ]
   ],
   "17": [
-   [
-    "A name on the ice",
-    "This slanted Myers script belongs to an Ottawa AAA program. Two players who reached it by different routes through Kanata were Oliver Bonk and Owen Allard.",
-    "can 601 602"
-   ],
-   [
-    "Eastern Ontario",
-    "Hockey Eastern Ontario lists Ottawa Myers Automotive among its AAA associations, alongside the Eastern Ontario Wild.",
-    "58"
-   ],
    [
     "A busy third period",
     "Boston and Myers were scoreless after one period at the 2025 Bell Capital Cup. Three goals came in the third as Myers won 3–1.",
@@ -361,16 +313,16 @@ const {stories,sources,labels}={
   ],
   "18": [
    [
-    "Inside the circle",
-    "The words Carleton Place wrap around the crown like a second rim. In the nearby Thunder Kings name, it’s the last word that came from this town.",
+    "Teammates from two associations",
+    "Carleton Place players can join their neighbours from Almonte Pakenham in a shared competitive program. They skate together as the Mississippi Thunder Kings.",
     "83"
    ]
   ],
   "19": [
    [
-    "A crown for the Cup",
-    "The Carleton Place crown sits above a second title on this edition. Read past KINGS to find Bell Capital Cup and the year 2026 on the shield.",
-    ""
+    "One goal at the Sportsplex",
+    "In U11 House A at the 2025 Bell Capital Cup, the Carleton Place Kings edged the Metcalfe Jets 3–2 at the Nepean Sportsplex.",
+    "bear"
    ],
    [
     "Two names in one",
@@ -387,9 +339,9 @@ const {stories,sources,labels}={
   ],
   "21": [
    [
-    "A letter on a sweater",
-    "A small star sits against a lowercase d on the black Dynamo sweater. The white jersey in this series puts that same letter inside a shield.",
-    ""
+    "A trip to Ottawa",
+    "The New York Dynamo Elite took on the St. Lawrence Steel at the Nepean Sportsplex in the Bell Capital Cup’s U13 AAA division.",
+    "dyn"
    ],
    [
     "Two New York rinks",
@@ -451,6 +403,11 @@ const {stories,sources,labels}={
   ],
   "28": [
    [
+    "A morning game in Ottawa",
+    "The 2026 Bell Capital Cup schedule paired the Sarnia-Lambton Jr. Sting with the Westchester Express at 9:35 a.m. on December 28 in U12 AAA.",
+    "exp"
+   ],
+   [
     "The AAA path",
     "The Sarnia-Lambton Jr. Sting play in ALLIANCE Hockey. Teams in eligible age groups can compete for an Ontario Hockey Federation title.",
     "28.1"
@@ -465,9 +422,9 @@ const {stories,sources,labels}={
   ],
   "30": [
    [
-    "The road sign to Ottawa",
-    "The big red E sits over a destination and a season. Put this Bell Cup design beside the Express to Ottawa bus and the dates carry the trip from 2023–24 to 2026–27.",
-    ""
+    "Four games in two days",
+    "Westchester’s U12 AAA schedule for the 2026 Bell Capital Cup started with Sarnia-Lambton and ended with Ottawa Myers. In between came the Peterborough Jr. Petes and NJ Devils Elite.",
+    "exp"
    ],
    [
     "Before Westchester",
@@ -477,36 +434,26 @@ const {stories,sources,labels}={
   ],
   "31": [
    [
-    "Home colours in miniature",
-    "Orange and blue stripes ring the sleeves of this tiny white Blazers jersey. Look at the chest and you can pick out the same K that fills the crossed-sticks pin.",
-    ""
+    "Ottawa picks a Blazer",
+    "Mark Borowiecki played for Kanata at the Bell Capital Cup. In 2008, his hometown team drafted him in Ottawa.",
+    "cup mark site"
    ],
    [
-    "The orange K",
-    "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
-    "cup draft site"
-   ],
-   [
-    "Two become one",
-    "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
-    "km"
+    "Hometown pick",
+    "With the 139th pick, the Senators chose Borowiecki. He went on to play 375 games for his hometown team.",
+    "draft mark"
    ]
   ],
   "32": [
    [
-    "From blade to boot",
-    "On the Kanata skate, the club name runs across the boot just above the blade. The orange K has to squeeze into the space between the heel and the laces.",
-    ""
+    "Ryan Spooner",
+    "In 2005, Ryan Spooner skated for the Blazers at the Bell Capital Cup. In 2016, he found himself facing Carey Price in overtime in Montréal.",
+    "cup ryan"
    ],
    [
-    "The orange K",
-    "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
-    "cup draft site"
-   ],
-   [
-    "Two become one",
-    "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
-    "km"
+    "Overtime winner",
+    "Price was deep in his net. Spooner faked a shot and beat him with 1:40 left in overtime. Boston won 2–1.",
+    "ryan"
    ]
   ],
   "33": [
@@ -518,16 +465,16 @@ const {stories,sources,labels}={
   ],
   "34": [
    [
-    "Who wears the crown?",
-    "A crown tops the Cumberland name above two crossed sticks. In this association, the players wearing the Dukes crest are the ones skating in house league.",
-    "34 36"
+    "A shootout for the title",
+    "The Cumberland Dukes’ U15 B5 team needed a shootout to settle the final at the St-Isidore house league tournament. They went home champions.",
+    "34"
    ]
   ],
   "35": [
    [
-    "Five communities, one M",
-    "A large M fills the round Metcalfe crest. The Jets also bring players together from Greely, Vernon, Kenmore and Edwards, all behind that one initial.",
-    "35 442"
+    "Five communities",
+    "Young players from Greely, Vernon, Kenmore and Edwards join their neighbours from Metcalfe on the Jets.",
+    "35"
    ],
    [
     "New Year’s Eve",
@@ -537,20 +484,15 @@ const {stories,sources,labels}={
   ],
   "36": [
    [
-    "The other Cumberland crest",
-    "Start with the crossed sticks. The Dukes use them too, but the blue centre gives this one away. Cumberland’s competitive teams wear the Jr. Grads name.",
-    "34 36"
+    "From fourth to first",
+    "Cumberland’s U16 AA Jr. Grads finished fourth in round-robin play at the Capital Winter Classic. They won their semifinal 3–2 and took gold in a 1–0 shootout against the Upper Ottawa Valley Aces.",
+    "36"
    ]
   ],
   "37": [
    [
-    "A second game in the lobby",
-    "A rink and a red maple leaf share the Bell Capital Cup badge. Away from the ice, players have another reason to meet their opponents. They can trade pins like this one.",
-    "234"
-   ],
-   [
-    "Off the ice",
-    "Pin trading is a Bell Capital Cup tradition. The tournament also gives a Player of the Game trophy to each team after every game.",
+    "Another game off the ice",
+    "The Bell Capital Cup draws hundreds of teams to Ottawa. Between games, players keep a tournament tradition alive by trading team pins.",
     "234"
    ],
    [
@@ -568,19 +510,9 @@ const {stories,sources,labels}={
   ],
   "39": [
    [
-    "A division in small print",
-    "Between the Cup logo and the red Ottawa banner are four small characters, U13 A. They narrow this 2022 souvenir down to one division of the tournament.",
-    ""
-   ],
-   [
-    "Off the ice",
-    "Pin trading is a Bell Capital Cup tradition. The tournament also gives a Player of the Game trophy to each team after every game.",
+    "Two players share the spotlight",
+    "At the Bell Capital Cup, both teams get to celebrate a player after the final buzzer. The tournament gives each side a Player of the Game trophy.",
     "234"
-   ],
-   [
-    "The class of 2006",
-    "Mitch Marner represented Whitby and Connor McDavid played for York Simcoe at the 2006 Bell Capital Cup.",
-    "cup"
    ]
   ],
   "40": [
@@ -592,9 +524,9 @@ const {stories,sources,labels}={
   ],
   "41": [
    [
-    "An anchor on the flag",
-    "The Lakers shield carries an anchor over the Stars and Stripes. The first step towards a home rink in Skaneateles came when William Allyn offered to cover half its cost in 1969.",
-    "41.7 443"
+    "Building a home rink",
+    "Skaneateles once depended on cold weather for skating. In 1969, former high school hockey captain William Allyn offered to pay half the cost of a rink. Allyn Arena was ready two years later.",
+    "41.7"
    ],
    [
     "At Walter Baker",
@@ -604,11 +536,6 @@ const {stories,sources,labels}={
   ],
   "42": [
    [
-    "A puck under the star",
-    "Two sticks meet behind a black puck on the Syracuse pin. The star cuts into the middle of the Nats lettering, a detail that survives on the net-shaped version, too.",
-    ""
-   ],
-   [
     "A one-goal finish",
     "At the 2024 Bell Capital Cup, Syracuse faced the Lehigh Valley Phantoms in U13 AAA. One goal separated them at the final buzzer, 3–2 for Lehigh Valley.",
     "342"
@@ -616,19 +543,14 @@ const {stories,sources,labels}={
   ],
   "43": [
    [
-    "Round the anchor",
-    "Trace the gold edge of this Lakers pin. The stripes bend into waves inside the circle, with the anchor holding the centre of the design still.",
-    ""
+    "Six at Walter Baker",
+    "The Skaneateles Lakers scored six goals and kept the Prince Edward County Kings off the scoreboard in a U13 A Bell Capital Cup game at Walter Baker.",
+    "443"
    ],
    [
     "Home ice",
     "In 1969, former high school captain William Allyn offered to pay half the cost of a rink in Skaneateles. Allyn Arena was completed in 1971.",
     "41.7"
-   ],
-   [
-    "At Walter Baker",
-    "Prince Edward County faced the Skaneateles Lakers at Walter Baker in the Bell Capital Cup’s U13 A division. The Lakers won with a shutout.",
-    "443"
    ]
   ],
   "44": [
@@ -659,13 +581,8 @@ const {stories,sources,labels}={
   ],
   "47": [
    [
-    "A silver border",
-    "The bright ring around the Greater Bay lion makes the words HONG KONG easy to spot. Compare it with the cutout head and see which parts of the mane become the edge.",
-    ""
-   ],
-   [
-    "Hong Kong to Ottawa",
-    "The Greater Bay Lions prepared two teams, the 2014 and 2015 age groups, to represent Hong Kong at the Bell Capital Cup.",
+    "From Hong Kong to Ottawa",
+    "The Greater Bay Lions prepared two groups to represent Hong Kong at the Bell Capital Cup. One squad was for players born in 2014 and the other for players born in 2015.",
     "10"
    ]
   ],
@@ -685,68 +602,48 @@ const {stories,sources,labels}={
   ],
   "50": [
    [
-    "A number on the schedule",
-    "Two digits fill this small shield. The Delhi Norwich 59ers appear on the 2026 Bell Capital Cup U12 A schedule opposite the GOB Blues at Nepean’s Yzerman Arena.",
+    "Delhi Norwich in Ottawa",
+    "The 2026 Bell Capital Cup U12 A schedule paired the Delhi Norwich 59ers with the GOB Blues on the Yzerman rink at the Nepean Sportsplex.",
     "ref0"
    ]
   ],
   "51": [
    [
-    "A storm gathers",
-    "Two blue curves spiral towards the middle. South Simcoe’s hockey program also brought two sides together when Bradford and Innisfil joined forces.",
+    "Two towns join forces",
+    "Bradford and Innisfil combined their minor hockey programs to form the South Simcoe Storm. The mayors of both towns helped unveil the team jerseys.",
     "51.4"
    ]
   ],
   "52": [
    [
-    "The storm gets a face",
-    "The South Simcoe swirl is small enough to fit on the mascot’s chest. Follow the stick from the furry player’s glove right down to the blade between the skates.",
-    ""
-   ],
-   [
-    "A new storm",
-    "Bradford and Innisfil joined their minor hockey programs. Their mayors helped show off the new South Simcoe Storm jerseys.",
-    "51.4"
+    "Ontario meets Korea",
+    "South Simcoe faced GIHA Korea at the 2025 Bell Capital Cup. Korea led 2–0 after two periods and added two more in the third to win the U13 AA game.",
+    "storm"
    ]
   ],
   "53": [
    [
-    "The flag below the script",
-    "The Myers signature cuts across a two-tone circle. The small Canadian flag below it makes this version easy to pick out beside the red wordmark.",
-    ""
-   ],
-   [
-    "Eastern Ontario",
-    "Hockey Eastern Ontario lists Ottawa Myers Automotive among its AAA associations, alongside the Eastern Ontario Wild.",
-    "58"
-   ],
-   [
-    "A busy third period",
-    "Boston and Myers were scoreless after one period at the 2025 Bell Capital Cup. Three goals came in the third as Myers won 3–1.",
-    "392"
+    "Oliver Bonk’s first NHL game",
+    "Oliver Bonk went from Kanata AA hockey to Ottawa Myers at U13 AAA. In his first game for the Philadelphia Flyers, he scored a goal and set up another.",
+    "can bonk"
    ]
   ],
   "54": [
    [
-    "Reading the fine print",
-    "MYERS takes up almost the entire red crest. Look above and below the script for the two words that complete the name, Ottawa Automotive.",
-    ""
-   ],
-   [
-    "Eastern Ontario",
-    "Hockey Eastern Ontario lists Ottawa Myers Automotive among its AAA associations, alongside the Eastern Ontario Wild.",
-    "58"
-   ],
-   [
-    "A busy third period",
-    "Boston and Myers were scoreless after one period at the 2025 Bell Capital Cup. Three goals came in the third as Myers won 3–1.",
+    "A game against Boston",
+    "Ottawa Myers led the Boston Americans by just one goal going into the third period at the 2025 Bell Capital Cup. Myers scored twice more to win 3–1.",
     "392"
+   ],
+   [
+    "Owen Allard",
+    "Allard played U11 and U13 hockey with Kanata and U15 AAA with Ottawa Myers. Utah later signed him to a three-year entry-level contract.",
+    "can 602"
    ]
   ],
   "55": [
    [
-    "Three communities",
-    "CLL stands for Charlemagne, Le Gardeur and L’Assomption. The local U15 B Ambassadeurs 1 won their division at the tournament’s 50th edition.",
+    "A local victory",
+    "The C.L.L. tournament brings together Charlemagne, Le Gardeur and L’Assomption. At its 50th edition, the local Ambassadeurs 1 won the U15 B title.",
     "553"
    ]
   ],
@@ -766,27 +663,22 @@ const {stories,sources,labels}={
   ],
   "58": [
    [
-    "An age group in the leaves",
-    "The Wild tucked U13 into the lower edge of a red and green crest. Behind that age group is a much larger territory spanning two eastern Ontario hockey districts.",
-    "224"
+    "A seven-goal morning",
+    "At 8:15 a.m., the Eastern Ontario Wild and Syracuse Nationals faced off in U12 AAA at the 2025 Bell Capital Cup. The Wild won 7–2.",
+    "wild"
    ]
   ],
   "59": [
    [
-    "A goalie’s view",
-    "The Wild logo sits in the mouth of the goal. A mask above the crossbar and a puck below the crest turn a team badge into a tiny goaltending scene.",
-    ""
-   ],
-   [
-    "Zone 5",
-    "Hockey Eastern Ontario’s zone map places the Eastern Ontario Wild in Zone 5, including the Lower St. Lawrence and Lower Ottawa Valley districts.",
+    "Where Wild players came from",
+    "Hockey Eastern Ontario’s 2017–18 rules placed Cumberland, Russell, the Lower St. Lawrence and the Lower Ottawa Valley in the Eastern Ontario Wild’s AAA territory.",
     "224"
    ]
   ],
   "60": [
    [
-    "A crown above the water",
-    "Blue water spreads below the Prince Edward County crown. At Walter Baker, the Kings ran into another team with water in its name, the Skaneateles Lakers.",
+    "Two tough opponents",
+    "Prince Edward County’s U13 A Kings scored three goals against Stittsville at the Bell Capital Cup. The Skaneateles Lakers from New York kept the Kings scoreless at Walter Baker.",
     "443"
    ]
   ],
@@ -799,8 +691,8 @@ const {stories,sources,labels}={
   ],
   "62": [
    [
-    "Two years in gold",
-    "A single stick crosses the gold disc. Look up Gloucester in two consecutive Bell Capital Cup years, 2004 and 2005, and you’ll find Erik Gudbranson in both.",
+    "Erik Gudbranson",
+    "Before his NHL career, Erik Gudbranson represented the Gloucester Rangers at the Bell Capital Cup in both 2004 and 2005.",
     "cup"
    ],
    [
@@ -811,8 +703,8 @@ const {stories,sources,labels}={
   ],
   "63": [
    [
-    "Three trips back",
-    "A gold star sits behind the green Rangers name. One Gloucester player made three straight Cup appearances for the club. Will Bitten returned each year from 2009 through 2011.",
+    "Three trips to the Cup",
+    "Will Bitten played for Gloucester at three straight Bell Capital Cups. His run with the Rangers began in 2009 and continued through 2011.",
     "cup"
    ],
    [
@@ -833,13 +725,7 @@ const {stories,sources,labels}={
     "can draft"
    ]
   ],
-  "65": [
-   [
-    "A year between two blades",
-    "The Avalanche name arches over a puck. Follow the crossed sticks down to the blades and you’ll find the year 2022 nestled between them.",
-    ""
-   ]
-  ],
+  "65": [],
   "66": [
    [
     "Canada 150",
@@ -856,22 +742,12 @@ const {stories,sources,labels}={
   ],
   "68": [
    [
-    "The Dukes in 2025",
-    "Split the two numbers at the top corners of the rink and you get 20 and 25. Put them back together and you have the year of this Cumberland Dukes design.",
-    ""
-   ],
-   [
-    "One association",
-    "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
-    "34 36"
+    "Unbeaten in Bradford",
+    "The Cumberland Dukes U13 A2 team went undefeated at its first tournament of the season in 2025, winning the U13 Selects title at Bradford’s Blue and Gold Tournament.",
+    "34"
    ]
   ],
   "69": [
-   [
-    "The Rush crest",
-    "The Orléans Rush crest brings hockey and Canada together with a stick, a puck and the outline of a maple leaf.",
-    "69"
-   ],
    [
     "A new name in the east",
     "For the 2025–26 season, Orléans and Gloucester-Centre merged. The Rush and Cougars families now share the Eastend Storm name.",
@@ -887,19 +763,14 @@ const {stories,sources,labels}={
   ],
   "71": [
    [
-    "A town inside a leaf",
-    "The maple leaf frames the Metcalfe M with room for a skyline underneath. Compare that lower edge with the plain black circle on the round Jets badge.",
-    ""
+    "Overtime on New Year’s Eve",
+    "On the last day of 2026, Metcalfe took Richmond to overtime in U11 House A at the Bell Capital Cup. The Royals scored the winner for a 3–2 finish.",
+    "442"
    ],
    [
     "Five communities",
     "The Jets’ association brings together players from Metcalfe, Greely, Vernon, Kenmore and Edwards.",
     "35"
-   ],
-   [
-    "New Year’s Eve",
-    "On December 31, 2026, Richmond and Metcalfe needed overtime at the Bell Capital Cup. The Royals edged the Jets 3–2.",
-    "442"
    ]
   ],
   "72": [
@@ -911,35 +782,15 @@ const {stories,sources,labels}={
   ],
   "73": [
    [
-    "Gold in flight",
-    "The wing on this Leitrim design cuts diagonally across a gold disc. Even with much of the bird hidden, the hooked beak still points the way.",
-    ""
-   ],
-   [
-    "The Hawks",
-    "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
+    "An Ottawa hockey family",
+    "Leitrim belongs to the Gloucester Hockey Association. That makes the Hawks part of District 9 in Hockey Eastern Ontario.",
     "1"
-   ],
-   [
-    "Hawks meet Riverhawks",
-    "Leitrim and Fulton met on New Year’s Eve 2026 at the Bell Capital Cup. The Hawks won their U11 House A game 4–2.",
-    "442"
    ]
   ],
   "74": [
    [
-    "A season in the leaf",
-    "Read across the two sides of the gold maple leaf. The year and the U11 mark tie this Hawks design to one age group in 2026.",
-    ""
-   ],
-   [
-    "The Hawks",
-    "Leitrim’s hockey community belongs to District 9, the Gloucester Hockey Association in Ottawa.",
-    "1"
-   ],
-   [
-    "Hawks meet Riverhawks",
-    "Leitrim and Fulton met on New Year’s Eve 2026 at the Bell Capital Cup. The Hawks won their U11 House A game 4–2.",
+    "Two wins across two years",
+    "Leitrim beat Fulton 4–2 on New Year’s Eve 2026. The next day, the Hawks beat Richmond 2–1 in overtime at Canadian Tire Centre. Both games were in U11 House A at the Bell Capital Cup.",
     "442"
    ]
   ],
@@ -952,18 +803,12 @@ const {stories,sources,labels}={
   ],
   "76": [
    [
-    "A second name",
-    "A tall plume gives this gold helmet its outline. Follow the curve down to the puck and you’ll find AAA beside a second name, the Cyclones.",
-    ""
+    "Paul Byron’s playoff winner",
+    "Paul Byron went from the Golden Knights at the 2001 Bell Capital Cup to the Montréal Canadiens. In 2021, he scored a playoff winner against Toronto from his knees.",
+    "cup 5"
    ]
   ],
-  "77": [
-   [
-    "A face in the shadows",
-    "Start with the gold shield on the Crusaders pin. Follow its edge upwards and a dark visor emerges. The knight’s helmet is almost lost against the navy background.",
-    ""
-   ]
-  ],
+  "77": [],
   "78": [
    [
     "A 1993 start",
@@ -973,9 +818,9 @@ const {stories,sources,labels}={
   ],
   "79": [
    [
-    "A season under the shield",
-    "The Romans laid out 2026–2027 in a strip beneath their soldier. That little strip is the quickest way to separate this season’s pin from the classic figure.",
-    ""
+    "A date with Delhi Norwich",
+    "The 2026 Bell Capital Cup scheduled the Osgoode Richmond Romans to meet the Delhi Norwich 59ers in U12 A at Frank Robinson Arena on December 28.",
+    "ref0"
    ],
    [
     "A clean sheet",
@@ -985,76 +830,51 @@ const {stories,sources,labels}={
   ],
   "80": [
    [
-    "A leaf on the helmet",
-    "The classic Romans soldier grips his stick with both hands. Look at the blade rising beside his helmet and then find the little red maple leaf above his eyes.",
-    ""
-   ],
-   [
-    "A clean sheet",
-    "The Osgoode Richmond Romans shut out the Peterborough Petes 4–0 in a U11 A game at the Bell Capital Cup.",
+    "A morning shutout",
+    "The Osgoode Richmond Romans won 4–0 over the Peterborough Petes at the Bell Capital Cup. The U11 A teams took the ice at 8:15 a.m. at the Nepean Sportsplex.",
     "357"
    ]
   ],
   "81": [
    [
-    "One letter for Nepean",
-    "A red N rests between two sticks on a white disc. The helmet and maple leaf have disappeared, but the little RAIDERS line still gives the team away.",
-    ""
-   ],
-   [
-    "Six decades",
-    "Nepean’s minor hockey association put a 60th anniversary logo on the agenda for the 2025–26 season.",
-    "202.1"
-   ],
-   [
-    "A one-goal game",
-    "At the 2025 Bell Capital Cup, Nepean’s U13 AA Raiders kept the Carinthian Eagles off the scoresheet and won 1–0.",
-    "211.1"
+    "One goal either way",
+    "At the 2025 Bell Capital Cup, Nepean’s U13 AA Raiders lost 1–0 to GIHA Korea and beat the Carinthian Eagles by the same score.",
+    "neo 211.1"
    ]
   ],
   "82": [
    [
-    "Counting to sixty",
-    "The red N sits across a ribbon, splitting the anniversary dates between its two ends. Trace the rim to find the milestone they mark, sixty years of Nepean hockey.",
-    ""
+    "Sixty years of minor hockey",
+    "In August 2025, Nepean’s minor hockey board discussed how to celebrate its 60th anniversary. A special logo was part of the plan for the season.",
+    "202.1"
    ]
   ],
   "83": [
    [
-    "A name in two halves",
-    "Split Thunder Kings down the middle. The first half points to Almonte Pakenham and the second to Carleton Place. Both fit on the blue Mississippi shield.",
+    "How the Thunder Kings got their name",
+    "Almonte Pakenham brought the Thunder. Carleton Place brought the Kings. Players from both communities skate together for the Mississippi Thunder Kings.",
     "83"
    ]
   ],
   "84": [
    [
-    "Before the Kings",
-    "The lightning bolt cuts across the circular Almonte Pakenham badge. When its name travelled into a shared rep program, Thunder went with it and Carleton Place supplied Kings.",
-    "83 433"
-   ],
-   [
-    "A close finish",
-    "Almonte Pakenham and Oswego met at Bob MacQuarrie Arena in U11 House C at the Bell Capital Cup. The Buccaneers won 3–2.",
-    "433"
+    "A close finish against Oswego",
+    "The Almonte Pakenham Thunder edged the Oswego Buccaneers 2–1 in U13 House A at the Bell Capital Cup.",
+    "east"
    ]
   ],
   "85": [
    [
-    "The P before the Islanders",
-    "The red P stands for Penetang. The Flames later joined Midland’s Centennials in a shared rep program with a new name, the Georgian Bay Islanders.",
-    "507"
-   ],
-   [
-    "Islanders origins",
-    "The Midland Centennials and Penetang Flames brought their rep programs together to form the Georgian Bay Islanders.",
-    "507"
+    "A trophy in Ottawa",
+    "The Penetang Flames got to celebrate on NHL ice. They lifted the Allen J. MacDonald Memorial Trophy at Canadian Tire Centre during the Bell Capital Cup.",
+    "234"
    ]
   ],
   "86": [
    [
-    "A sweater with two years",
-    "The black and red Rams sweater gives each stick blade a different year. Read from left to right across the Bell Capital Cup lettering to get the 2026–27 season.",
-    ""
+    "Trading at the Cup",
+    "Pin trading is a Bell Capital Cup tradition. Players from different teams can meet off the ice and swap souvenirs of the tournament.",
+    "234"
    ]
   ],
   "87": [
@@ -1088,14 +908,9 @@ const {stories,sources,labels}={
   ],
   "89": [
    [
-    "The slant of the Grads",
-    "Read the blue GRADS letters from left to right. The type leans forward, with Cumberland just above it and Hockey tucked beneath the final letters.",
-    ""
-   ],
-   [
-    "One association",
-    "In Cumberland, house league teams wear the Dukes name. Competitive teams from the same association skate as the Jr. Grads.",
-    "34 36"
+    "Two identical scores",
+    "Cumberland’s U12 Rep B Jr. Grads won gold at the 2026 Kennedy Tournament in North York. They won both the semifinal and the final by the same score, 5–1.",
+    "36"
    ]
   ],
   "90": [
@@ -1105,49 +920,27 @@ const {stories,sources,labels}={
     "90"
    ]
   ],
-  "91": [
-   [
-    "A storm in winter",
-    "Snow falls around two evergreens on this Hurricanes pin. In the middle, the storm spins around a puck, with the sponsor’s name across the front and 2026 below.",
-    ""
-   ]
-  ],
+  "91": [],
   "92": [
    [
-    "Two dates on a shield",
-    "The Boston Americans put 2014 at the top and 2025 at the bottom of a red and white striped shield. A pair of sticks frames the B between the two dates.",
-    ""
+    "A scoreless first period",
+    "Boston and Ottawa Myers went into the first intermission tied 0–0 at the 2025 Bell Capital Cup. The Americans scored in the third, but Myers took the game 3–1.",
+    "392"
    ]
   ],
   "93": [
    [
-    "Changing jerseys",
-    "Set the white Dynamo sweater beside the black one. Here the star and d sit on a dark shield, and narrow orange stripes run all the way around the sleeves.",
-    ""
-   ],
-   [
-    "Two New York rinks",
-    "In 2025–26, NY Dynamo joined the USPHL with an NCDC team in Clifton Park and a Premier team in Plattsburgh.",
-    "21"
+    "New York in the U13 A field",
+    "New York Dynamo joined a U13 A field that also included Westchester Express and Reston Raiders Silver on the 2026 Bell Capital Cup schedule.",
+    "exp13"
    ]
   ],
-  "94": [
-   [
-    "A goalie’s trip to Ottawa",
-    "The goalie stretches across the crease while the puck below carries the season, 26/27. Up near the crossbar, the Ottawa and 9U AA markings finish the story of this trip.",
-    ""
-   ],
-   [
-    "On the Ottawa schedule",
-    "The 2026 U10 AA schedule pairs Adirondack Thunder with South Simcoe Storm. The shorter Thunder name on this pin alone cannot confirm which club made it.",
-    "ref1"
-   ]
-  ],
+  "94": [],
   "95": [
    [
-    "A hometown on the boards",
-    "The rink is small enough to hold in your palm, but the designer still found room for a hometown. Look below the faceoff circles for Glens Falls, NY.",
-    ""
+    "Seven against Nepean",
+    "Adirondack’s U11 AA team scored seven times against the Nepean Raiders at the 2025 Bell Capital Cup. The Thunder won 7–3 at Frank Robinson Arena in Gatineau.",
+    "561.1"
    ],
    [
     "Five at the Sensplex",
@@ -1157,50 +950,30 @@ const {stories,sources,labels}={
   ],
   "96": [
    [
-    "A beard like a bolt",
-    "The Viking’s red beard points down towards THUNDER. Read the two sides of his helmet together to find the year 2026 and the Bell Cup name.",
-    ""
-   ],
-   [
-    "Five at the Sensplex",
-    "Adirondack beat the Ottawa Valley Silver Seven 5–1 in U11 AA at the 2025 Bell Capital Cup. The teams played on the Mattamy Homes rink.",
-    "561.1"
+    "A date with Gloucester",
+    "The 2026 Bell Capital Cup U13 AA schedule paired the Adirondack Thunder with the Gloucester Rangers at the Richcraft Sensplex on December 28.",
+    "ad"
    ]
   ],
   "97": [
    [
-    "Hanging in the rafters",
-    "A pair of crossed sticks holds up what looks like a Thunder sweater. The 12U AA mark narrows the design to one age and level of play.",
-    ""
-   ],
-   [
-    "Five at the Sensplex",
-    "Adirondack beat the Ottawa Valley Silver Seven 5–1 in U11 AA at the 2025 Bell Capital Cup. The teams played on the Mattamy Homes rink.",
+    "Twelve goals in two games",
+    "Adirondack’s U11 AA team beat Ottawa Valley Silver Seven 5–1 and the Nepean Raiders 7–3 at the 2025 Bell Capital Cup.",
     "561.1"
    ]
   ],
   "98": [
    [
-    "Through the mesh",
-    "Behind the Syracuse star is a little goal net. The 2016 AAA mark sits beside a Bell Capital Cup badge bearing the number 25.",
-    ""
-   ],
-   [
-    "A one-goal finish",
-    "At the 2024 Bell Capital Cup, Syracuse faced the Lehigh Valley Phantoms in U13 AAA. One goal separated them at the final buzzer, 3–2 for Lehigh Valley.",
-    "342"
+    "An early start in Kanata",
+    "At the 2025 Bell Capital Cup, Syracuse and the Kanata Blazers had an 8:15 a.m. faceoff in U10 AAA on the Canadian Tire rink at the Esso Sensplex.",
+    "east"
    ]
   ],
   "99": [
    [
-    "Two ends of a stick",
-    "Look at the blades below the Nats star. One carries American stripes and the other a Canadian maple leaf. The Bell Capital Cup name sits between them.",
-    ""
-   ],
-   [
-    "A one-goal finish",
-    "At the 2024 Bell Capital Cup, Syracuse faced the Lehigh Valley Phantoms in U13 AAA. One goal separated them at the final buzzer, 3–2 for Lehigh Valley.",
-    "342"
+    "A cross-border matchup",
+    "Syracuse met the Eastern Ontario Wild at the 2025 Bell Capital Cup. The Wild won their U12 AAA game 7–2 at the Richcraft Sensplex.",
+    "wild"
    ]
   ],
   "100": [
@@ -1226,11 +999,6 @@ const {stories,sources,labels}={
   ],
   "103": [
    [
-    "Skating out of the crest",
-    "The Korean skater leans forward so far that the helmet and gloves break the outline of the badge. GIHA stretches across the space left behind.",
-    ""
-   ],
-   [
     "Seven games",
     "GIHA Korea’s AA Blue team scored 28 goals in seven games at the 2025 Bell Capital Cup. That’s four goals per game.",
     "208.1"
@@ -1238,32 +1006,22 @@ const {stories,sources,labels}={
   ],
   "104": [
    [
-    "Centre ice in Korea",
-    "The faceoff circle on this miniature rink holds the red and blue centre of the Korean flag. Look at the corners for the bars that complete the design.",
-    ""
-   ],
-   [
-    "Seven games",
-    "GIHA Korea’s AA Blue team scored 28 goals in seven games at the 2025 Bell Capital Cup. That’s four goals per game.",
-    "208.1"
+    "A shutout against South Simcoe",
+    "GIHA Korea scored in all three periods against the South Simcoe Storm at the 2025 Bell Capital Cup. Two goals in the third completed a 4–0 shutout.",
+    "storm"
    ]
   ],
   "105": [
    [
-    "Beyond the circle",
-    "On the Greater Bay cutout, the mane itself forms the pin’s edge. A narrow strip of lettering along the neck takes the place of the wide circular border.",
-    ""
-   ],
-   [
-    "Hong Kong to Ottawa",
-    "The Greater Bay Lions prepared two teams, the 2014 and 2015 age groups, to represent Hong Kong at the Bell Capital Cup.",
-    "10"
+    "Two one-goal wins",
+    "At the 2025 Bell Capital Cup, the Greater Bay Lions edged the Georgian Bay Islanders 3–2 and the Gloucester Rangers 4–3 in U12 AA.",
+    "lion"
    ]
   ],
   "106": [
    [
-    "Count the stars",
-    "The white bauhinia curls around a red centre. Follow each of its five stamens to the tip and you’ll find a tiny star tucked into every petal.",
+    "Hong Kong’s flower",
+    "The bauhinia has a place in Hong Kong’s Basic Law. Article 10 names it as the flower on both the regional flag and the official emblem.",
     "9"
    ]
   ],
@@ -1290,9 +1048,9 @@ const {stories,sources,labels}={
   ],
   "110": [
    [
-    "An extra teammate",
-    "Three figures celebrate above the crossed sticks. A moose joins the party on the right, just above the banner marking the Express trip to Ottawa in 2025–26.",
-    ""
+    "Two 6–2 games",
+    "On December 28, 2025, Westchester Express Elite beat Gloucester 6–2 at the Bell Capital Cup. That afternoon, the NJ Hitmen beat Westchester by the very same score.",
+    "west25"
    ],
    [
     "Before Westchester",
@@ -1314,12 +1072,22 @@ const {stories,sources,labels}={
   ],
   "112": [
    [
+    "New Jersey meets New York",
+    "The 2026 Bell Capital Cup U12 AAA schedule gave NJ Devils Elite an 8:35 a.m. game against the Westchester Express at the Richcraft Sensplex.",
+    "exp"
+   ],
+   [
     "Home ice",
     "The New Jersey Devils Youth Hockey Club is based at Codey Arena at South Mountain in West Orange, New Jersey.",
     "558"
    ]
   ],
   "113": [
+   [
+    "Four wins in Ottawa",
+    "The Upper Ottawa Valley Aces won four of their six U13 AA games at the 2026 Bell Capital Cup, scoring 17 goals.",
+    "car"
+   ],
    [
     "Valley hockey",
     "The Upper Ottawa Valley Aces oversee competitive AA hockey in District 5.",
@@ -1328,9 +1096,9 @@ const {stories,sources,labels}={
   ],
   "114": [
    [
-    "A shield in three lines",
-    "Cumberland at the top, GRADS across the middle and a small point underneath. The Jr. Grads fit their identity into a shield barely wider than the name.",
-    ""
+    "An early start at Ray Friel",
+    "Cumberland’s Jr. Grads met the Skaneateles Lakers at 8 a.m. in the U12 A division of the 2024 Bell Capital Cup. The Lakers won 5–1.",
+    "450"
    ],
    [
     "One association",
@@ -1357,13 +1125,6 @@ const {stories,sources,labels}={
     "507"
    ]
   ],
-  "117": [
-   [
-    "A familiar blue disc",
-    "Compare the faded blue centre with Pin 14. The same two words circle it in white and the tiny leaf sits in the same place. These may be two records of the same design.",
-    ""
-   ]
-  ],
   "118": [
    [
     "Captain’s award",
@@ -1387,32 +1148,27 @@ const {stories,sources,labels}={
   ],
   "121": [
    [
-    "Beijing hockey",
-    "The Beijing Ice Hockey Association was established on May 28, 2012.",
+    "A first for Beijing",
+    "Beijing’s ice hockey association formed in 2012. In 2020, Beijing won its first men’s gold medal at China’s national ice hockey championships.",
     "121"
    ]
   ],
   "122": [
    [
+    "A one-goal game",
+    "Oswego’s Buccaneers held Almonte Pakenham to two goals at the Bell Capital Cup. The Thunder edged them 2–1 in U13 House A.",
+    "east"
+   ],
+   [
     "Skating since 1964",
     "Oswego’s minor hockey association has taught local children to skate and play hockey since 1964.",
     "122"
-   ],
-   [
-    "A close finish",
-    "Almonte Pakenham and Oswego met at Bob MacQuarrie Arena in U11 House C at the Bell Capital Cup. The Buccaneers won 3–2.",
-    "433"
    ]
   ],
   "123": [
    [
-    "The season on the rim",
-    "Tiny lettering under the d reads EST. 2024. Above it, the rim carries a longer date, 2024–2025, for the season on this New York Dynamo shield.",
-    ""
-   ],
-   [
-    "Two New York rinks",
-    "In 2025–26, NY Dynamo joined the USPHL with an NCDC team in Clifton Park and a Premier team in Plattsburgh.",
+    "From youth hockey to juniors",
+    "In 2025–26, New York Dynamo added two junior teams in the USPHL. The NCDC team played in Clifton Park and the Premier team in Plattsburgh.",
     "21"
    ]
   ],
@@ -1444,29 +1200,19 @@ const {stories,sources,labels}={
   ],
   "127": [
    [
-    "Three stars above the ice",
-    "Three stars sit above a familiar piece of hockey equipment. Follow the last letter in caps down to the line below it and the lettering turns into a stick.",
-    ""
+    "Three in the first",
+    "Caps Academy scored three times in the opening period against GIHA Korea at the 2025 Bell Capital Cup. Korea came back to win the U13 AA game 6–3.",
+    "208.1"
    ]
   ],
   "128": [
    [
-    "All aboard for Ottawa",
-    "A player stands between an American flag and the front of a train. Follow the curve along the bottom and the 2023–24 Express announces its destination, Ottawa.",
-    ""
-   ],
-   [
-    "Before Westchester",
-    "The team once went by the Snapple Express. When the program joined Brewster Ice Arena in New York, it became the Westchester Express.",
+    "How the Express got their name",
+    "Before the team moved under the wing of Brewster Ice Arena in New York, players skated as the Snapple Express. That move gave the club its Westchester name.",
     "30"
    ]
   ],
   "129": [
-   [
-    "Under the Dome",
-    "A small devil fills the middle of the round Ogdensburg pin. For local families, Sunday is usually the day to catch a home game at the Dome.",
-    "515"
-   ],
    [
     "Hockey Sundays",
     "In Ogdensburg, the minor hockey association usually schedules home games on Sundays at the Dome.",
@@ -1482,9 +1228,9 @@ const {stories,sources,labels}={
   ],
   "131": [
    [
-    "Whitby roots",
-    "Organized hockey in Whitby began in 1943. In 2006, future Toronto Maple Leafs forward Mitch Marner played for the Wildcats at the Bell Capital Cup.",
-    "215 cup 131"
+    "Mitch Marner",
+    "Before he played for the Toronto Maple Leafs, Mitch Marner represented the Whitby Wildcats at the 2006 Bell Capital Cup.",
+    "cup 131"
    ],
    [
     "Seven seasons",
@@ -1501,9 +1247,9 @@ const {stories,sources,labels}={
   ],
   "133": [
    [
-    "Across the river",
-    "The Remparts de Gatineau played the West-End Wolverines in Kanata in the U13 House A division of the Bell Capital Cup.",
-    "433"
+    "A night at Canadian Tire Centre",
+    "On December 30, 2025, the Gatineau Remparts beat the Osgoode Rideau Snipes 4–2 at Canadian Tire Centre. The Remparts won all six of their U13 House B games at the Bell Capital Cup.",
+    "gat"
    ]
   ],
   "134": [
@@ -1529,19 +1275,9 @@ const {stories,sources,labels}={
   ],
   "137": [
    [
-    "The anchor goes skating",
-    "The anchor drops to the bottom of this Lakers disc. A skater takes its place in front of the American flag, with the letters of Skaneateles curling over one shoulder.",
-    ""
-   ],
-   [
-    "Home ice",
-    "In 1969, former high school captain William Allyn offered to pay half the cost of a rink in Skaneateles. Allyn Arena was completed in 1971.",
-    "41.7"
-   ],
-   [
-    "At Walter Baker",
-    "Prince Edward County faced the Skaneateles Lakers at Walter Baker in the Bell Capital Cup’s U13 A division. The Lakers won with a shutout.",
-    "443"
+    "An early start at Ray Friel",
+    "At the 2024 Bell Capital Cup, the Skaneateles Lakers opened an 8 a.m. game against the Cumberland Jr. Grads. The Lakers won the U12 A matchup 5–1.",
+    "450"
    ]
   ],
   "138": [
@@ -1574,21 +1310,16 @@ const {stories,sources,labels}={
   ],
   "142": [
    [
-    "Hawks meet Riverhawks",
-    "Leitrim and Fulton met on New Year’s Eve 2026 at the Bell Capital Cup. The Hawks won their U11 House A game 4–2.",
+    "New Year’s Eve in Ottawa",
+    "Fulton’s Riverhawks played the Leitrim Hawks on December 31, 2026, at the Esso Sensplex. The two teams scored six goals between them in a 4–2 U11 House A win for Leitrim.",
     "442"
-   ],
-   [
-    "Behind the rink",
-    "Volunteers run Fulton Youth Hockey. From October through March they also operate the community centre, sharing ice with figure skaters.",
-    "142"
    ]
   ],
   "143": [
    [
-    "An early start in Ottawa",
-    "The Perth Lanark sticks cross behind a blue crest. At the Nepean Sportsplex the Wings had an early appointment with the Syracuse Valley Eagles, an 8:15 a.m. faceoff on Rink 2.",
-    "443 450"
+    "A morning against Syracuse",
+    "The Perth Lanark Wings faced the Syracuse Valley Eagles on Rink 2 at the Nepean Sportsplex. Their U12 A Bell Capital Cup game started at 8:15 a.m.",
+    "450"
    ],
    [
     "Japan meets Ontario",
@@ -1598,11 +1329,6 @@ const {stories,sources,labels}={
   ],
   "144": [
    [
-    "The shot that stayed in the net",
-    "The Rockets stretched a red goal frame around the 2025 Bell Cup name. The rocket climbs out of the top corner, leaving a trail that becomes the first letter of the club’s name.",
-    ""
-   ],
-   [
     "Home ice",
     "The Atlantic Hockey Federation lists the Rockets Hockey Club at Bridgewater in New Jersey.",
     "ref14"
@@ -1610,9 +1336,9 @@ const {stories,sources,labels}={
   ],
   "145": [
    [
-    "A map with a clue",
-    "The outline gives you New York. The flags give you the border. Zoom in on the round badge above 2026 and the tiny lettering around the fleur-de-lis reads Saints Hockey Club.",
-    ""
+    "New York on the Ottawa schedule",
+    "The 2026 Bell Capital Cup listed the Rochester Saints from New York in the U13 AAA division.",
+    "ny"
    ]
   ],
   "146": [
@@ -1629,9 +1355,9 @@ const {stories,sources,labels}={
   ],
   "147": [
    [
-    "Ottawa in miniature",
-    "A red skyline rises above the ram. Look at the bottom edge for U13 T1 and a team number, details that narrow the 2026 Cup souvenir to a particular Rams squad.",
-    ""
+    "Six against the Kings",
+    "The Stittsville Rams beat the Prince Edward County Kings 6–3 at Frank Robinson Arena in Gatineau. The two teams met in U13 A at the Bell Capital Cup.",
+    "443"
    ],
    [
     "The Rams",
@@ -1641,26 +1367,16 @@ const {stories,sources,labels}={
   ],
   "148": [
    [
-    "Four letters on a leaf",
-    "The blue leaf is filled with OMHA. The words wrapped around it locate these initials in Ogdensburg, across the border in New York.",
-    ""
-   ],
-   [
-    "Hockey Sundays",
-    "In Ogdensburg, the minor hockey association usually schedules home games on Sundays at the Dome.",
+    "Two rinks in Ogdensburg",
+    "Ogdensburg players split their ice time between the Golden Dome and Lockwood Arena. The youngest beginners practise twice a week.",
     "515"
    ]
   ],
   "149": [
    [
-    "A cover you can trade",
-    "South Simcoe put a skater on a miniature NHL 27 cover. Look at the top corner for the Storm swirl that connects the game-style artwork to the club.",
-    ""
-   ],
-   [
-    "A new storm",
-    "Bradford and Innisfil joined their minor hockey programs. Their mayors helped show off the new South Simcoe Storm jerseys.",
-    "51.4"
+    "A December faceoff",
+    "The 2026 Bell Capital Cup scheduled South Simcoe to meet the Middlesex Islanders in U10 AA on December 30 at the Esso Sensplex.",
+    "ref1"
    ]
   ],
   "150": [
@@ -1677,38 +1393,23 @@ const {stories,sources,labels}={
   ],
   "151": [
    [
-    "A roster around a helmet",
-    "Two rows of numbered pucks frame the Empire helmet. The 24–25 mark connects the design to a season when California’s Empire Hockey Club PWAA appeared in the Chicago World Invite field.",
+    "A trip to Chicago",
+    "California’s Empire Hockey Club played two games on November 1 at the 2024 Chicago World Invite. They tied Northern Express 4–4 and beat the Chicago Hawks 5–2.",
     "ref2"
    ]
   ],
   "10000": [
    [
-    "Between two trips",
-    "Put the Express designs in order. This 2024–25 edition sits between the train bound for Ottawa in 2023–24 and the celebration with a moose in 2025–26.",
-    ""
-   ],
-   [
-    "Before Westchester",
-    "The team once went by the Snapple Express. When the program joined Brewster Ice Arena in New York, it became the Westchester Express.",
-    "30"
+    "A meeting at the Sportsplex",
+    "The Westchester Express faced the Lehigh Valley Phantoms at the 2024 Bell Capital Cup. The Phantoms won the U13 AAA game 4–0 at the Nepean Sportsplex.",
+    "342"
    ]
   ],
   "10001": [
    [
-    "A bison at the rink",
-    "The gold rink carries a Bisons emblem alongside the tournament name. Read the two years together and you can place this souvenir at the turn from 2026 to 2027.",
-    ""
-   ],
-   [
-    "Off the ice",
-    "Pin trading is a Bell Capital Cup tradition. The tournament also gives a Player of the Game trophy to each team after every game.",
-    "234"
-   ],
-   [
-    "The class of 2006",
-    "Mitch Marner represented Whitby and Connor McDavid played for York Simcoe at the 2006 Bell Capital Cup.",
-    "cup"
+    "A meeting of future stars",
+    "Mitch Marner played for Whitby and Connor McDavid skated for York Simcoe at the 2006 Bell Capital Cup. Years later, both became NHL stars.",
+    "cup 234"
    ]
   ],
   "10002": [
@@ -1730,20 +1431,8 @@ const {stories,sources,labels}={
     "610"
    ]
   ],
-  "10004": [
-   [
-    "A date in the design",
-    "The date 2024 gives this hockey design a place on a collector’s timeline. Matching its equipment and crest to a second copy could help put a team name to the year.",
-    ""
-   ]
-  ],
-  "10005": [
-   [
-    "Three clues on a stick",
-    "Follow the shaft down the green S. First comes SHARK, then 77, then 1974. The two numbers share a design, but only the lower one is written as a four-digit year.",
-    ""
-   ]
-  ],
+  "10004": [],
+  "10005": [],
   "10006": [
    [
     "Northern Ontario",
@@ -1753,117 +1442,120 @@ const {stories,sources,labels}={
   ],
   "10007": [
    [
-    "A puck for the Blazers",
-    "Line up the Kanata pins and you can dress a player with the jersey and skate, then give them the crossed sticks. This round design supplies the last thing needed for a faceoff.",
-    ""
-   ],
-   [
-    "The orange K",
-    "Mark Borowiecki and Ryan Spooner represented the Kanata Blazers at the Bell Capital Cup. One would be drafted right here in Ottawa.",
-    "cup draft site"
-   ],
-   [
-    "Two become one",
-    "In 1979, Glen Cairn and March Township merged their hockey programs to form the Kanata Minor Hockey Association.",
+    "Kanata gets its own district",
+    "The Kanata Minor Hockey Association began in 1979. In 1995, Kanata earned its own district, with Melan Sapp as its first chair.",
     "km"
    ]
   ],
   "10008": [
    [
-    "Before the Colonials",
-    "Follow the New Jersey name around this circular pin and rewind to 1971. The club began with about ten teams under a different name, the Morris County All-Stars.",
-    "ref6"
+    "Three picks in Vancouver",
+    "John Farinacci and Marshall Warren were bantam teammates with the Colonials. Both were selected in the 2019 NHL Draft, along with fellow Colonials alumnus Jack Malone.",
+    "njdraft"
    ]
   ],
   "10009": [
    [
-    "A landmark on the sweater trail",
-    "The bridge gives this Petes design a local landmark. Peterborough also puts a landmark into its hockey calendar with the long-running Liftlock tournament for U11 players.",
-    "ref11"
+    "Peterborough in Ottawa",
+    "The Peterborough Petes faced the Osgoode Richmond Romans at the Bell Capital Cup. Their U11 A game began at 8:15 a.m. on Rink 2 at the Nepean Sportsplex.",
+    "357"
    ]
   ],
   "10010": [
    [
-    "One player, a whole region",
-    "The skater on this HEO pin represents a whole branch of hockey. Hockey Eastern Ontario is one of three Hockey Canada branches serving Ontario, alongside the OHF and Hockey Northwestern Ontario.",
+    "Hockey across Ontario",
+    "Hockey Eastern Ontario is one of three Hockey Canada branches in the province. The other two are Hockey Northwestern Ontario and the Ontario Hockey Federation.",
     "ref13"
    ]
   ],
   "10011": [
    [
-    "Five letters, seven associations",
-    "LCMHL stands for Lanark Carleton Minor Hockey League. District 4 runs it for seven associations, so the single skater on this design can stand for players from several communities.",
+    "Seven associations",
+    "The Lanark Carleton Minor Hockey League brings together players from seven District 4 associations, including Stittsville, Carleton Place and Almonte Pakenham.",
     "ref5"
    ]
   ],
   "10012": [
    [
     "Four chances to advance",
-    "The words around this round Blues pin lead to Ottawa’s Capital Blues Hockey Fest. The Richcraft Sensplex hosts the tournament, where teams get four round-robin games to earn a playoff place.",
+    "At Ottawa’s Capital Blues Hockey Fest, teams play four round-robin games at the Richcraft Sensplex. Those that qualify stay on for the playoffs.",
     "ref9"
    ]
   ],
   "10013": [
    [
-    "A February first",
-    "The maple leaf on this pin made its debut on Canada’s national flag on February 15, 1965. Three decades later, February 15 became an annual celebration of the flag.",
+    "A February tradition",
+    "Canada first flew its maple leaf flag on February 15, 1965. Since 1996, Canadians have celebrated National Flag of Canada Day on that date.",
     "ref10"
    ]
   ],
   "10014": [
    [
     "Where the B came from",
-    "Gloucester Centre and Orléans gave the GO Blues their first two letters. Blackburn joined in 2015 and added the B to the name on this maple leaf design.",
-    "14 650"
+    "Gloucester Centre and Orléans originally ran the GO Blues. When Blackburn joined in June 2015, the partners became the GOB Blues.",
+    "14"
    ]
   ],
   "10015": [
    [
-    "Two towns on one crest",
-    "Read the black and gold IceDogs name from one end to the other. Casselman and Embrun share this hockey identity, and the club points its families to the Ottawa B League.",
+    "Two communities on the ice",
+    "The Casselman-Embrun IceDogs bring two communities together in competitive hockey. The club directs families to the Ottawa B League for league information.",
     "ref4"
    ]
   ],
   "10016": [
    [
-    "A horseshoe for a hockey team",
-    "The horse and horseshoe offer a clue to the Colts name. Barrie’s AAA program covers a long stretch of a player’s development, from U10 through U18.",
+    "Growing up in Barrie",
+    "The Barrie Colts’ AAA program starts at U10 and runs through U18. The teams compete in the Eastern AAA Hockey League.",
     "ref3"
    ]
   ],
   "10017": [
    [
-    "The first shift in Reston",
-    "The crossed sticks behind the blue R can belong to beginners, too. Reston’s Raiders welcome children aged five to eleven into Learn to Play before the choice of house or travel hockey.",
+    "First shifts in Reston",
+    "In Reston, children aged five to eleven can join the Raiders’ Learn to Play program. The club also offers house hockey and travel teams.",
     "ref7"
    ]
   ],
   "10018": [
    [
-    "A place in the Rams lineup",
-    "A1 separates this Stittsville design from the other Rams pins. The Rams are the house division of Stittsville Minor Hockey, playing in the Lanark Carleton league.",
-    "ref12"
+    "Stittsville on the road",
+    "Stittsville’s house league players skate as the Rams in the Lanark Carleton Minor Hockey League. Their district also includes Carleton Place and Almonte Pakenham.",
+    "204 ref5"
    ]
   ],
   "10019": [
    [
-    "When two teams became a Storm",
-    "The maple leaf holds a new name for Ottawa’s east end. In 2025–26, families from the Gloucester-Centre Cougars and Orléans Rush came together as the Eastend Storm.",
+    "Two clubs become the Storm",
+    "For the 2025–26 season, the Gloucester-Centre Cougars and Orléans Rush joined forces. Their families now cheer for the Eastend Storm.",
     "ref8"
    ]
   ],
-  "10020": [
-   [
-    "A wolf without a name",
-    "Try identifying the wolf by colour alone. Blue, black and gold outline the head. A matching crest with lettering could be the clue that finally gives this wolf a home.",
-    ""
-   ]
-  ],
+  "10020": [],
   "10021": [
    [
-    "From the rink to a key ring",
-    "The Kazakhstan Select crest has travelled onto a rectangular keychain. The program brought two AA groups to the Bell Capital Cup, one for players born in 2013 and one for 2014.",
+    "Kazakhstan’s first trip",
+    "In 2025, Kazakhstan sent two Select teams to the Bell Capital Cup for the first time. One team was for players born in 2013, the other for players born in 2014.",
     "563"
+   ]
+  ],
+  "10022": [
+   [
+    "From Morris County to Ottawa",
+    "The New Jersey Colonials began as the Morris County All-Stars in 1971. Their 2014 AAA team had Ottawa’s Bell Capital Cup on its December 2026 schedule.",
+    "njteam ref6"
+   ],
+   [
+    "National champions",
+    "The Colonials won a USA Hockey national title in 2010–11 with their 12U Pee Wee Major team.",
+    "ref6"
+   ]
+  ],
+  "10023": [
+   [
+    "Six games, six wins",
+    "Austria’s Carinthia Hockey Stars won all six of their U13 AA games at the 2026 Bell Capital Cup. They scored 32 goals and allowed just six.",
+    "car"
    ]
   ]
  },
@@ -1981,7 +1673,6 @@ const {stories,sources,labels}={
   "114": "Cumberland Jr. Grads · Shield",
   "115": "Timmins North Stars",
   "116": "Georgian Bay Islanders",
-  "117": "Blues Hockey · Round",
   "118": "Perth Blue Wings",
   "119": "Hockey Sherbrooke · Phoenix M13B",
   "120": "Copper Cliff Reds",
@@ -2037,7 +1728,9 @@ const {stories,sources,labels}={
   "10018": "Stittsville Rams · A1",
   "10019": "Eastend Storm · Maple leaf",
   "10020": "Wolf head · Blue, black and gold",
-  "10021": "Kazakhstan Select · Rectangular keychain"
+  "10021": "Kazakhstan Select · Rectangular keychain",
+  "10022": "New Jersey Colonials · Red Jersey · 2014 AAA",
+  "10023": "Carinthia Hockey Stars"
  }
 };
 
@@ -2956,8 +2649,12 @@ const {facts,tiers:estimates,prior}={
   "10012": "Blues Capital Hockey Fest · Round pin"
  }
 };
+const imageNotes={
+ 10022:"Image restored with AI from a collector’s photo.",
+ 10023:"Image reconstructed with AI from two photos."
+};
 const matched=(id,name)=>labels[id]===name||!!prior[id]&&prior[id]===name;
-const flagged=new Set([14,117,65,77,94,10004,10005,10020]);
+const flagged=new Set([14,65,77,91,94,10004,10005,10020]);
 window.pinEstimate=(id,name)=>matched(id,name)?estimates[id]:undefined;
 // Apply versioned catalogue defaults without changing a saved revision or an admin rating.
 window.applyPinProfiles=(rows,info)=>{
@@ -2977,6 +2674,10 @@ function catalogStory(id,name){
  const ok=matched(id,name);
  return {questionable:ok&&flagged.has(+id),slides:ok?stories[id]||[]:[]};
 }
+window.pinStoryLead=(id,name)=>{
+ const first=catalogStory(id,name).slides[0];
+ return first?{description:first[1],source:sources[first[2].split(" ")[0]]}:null;
+};
 window.pinAudit=function(rows,metadata,ratings){
  const audit={},owners=new Map();
  for(const [id,[name,city,country]] of Object.entries(rows)){
@@ -3081,9 +2782,10 @@ window.showPinStory=function(i){
  const info=typeof pinDetails!=="undefined"&&pinDetails[i];
  const existing=catalog[i]&&catalogStory(i,catalogName).slides;
  const original=existing?.length?existing:null;
- const edition=info&&[info.event,info.year].filter(Boolean).join(" · ");
- const cards=info&&(info.description||(!original&&edition))?
-  [[(info.description&&edition)||"About this pin",info.description||edition,info.source?"pinSource":""],...(original||[])]:original;
+ const extra=info?.description?.trim();
+ const cards=extra&&!original?.some(s=>normalize(s[1])===normalize(extra))
+  ?[[[info.event,info.year].filter(Boolean).join(" · ")||"About this pin",extra,info.source?"pinSource":""],...(original||[])]
+  :original;
  const d=document.createElement('dialog');d.id='pqStory';d.setAttribute('aria-label',name);
  d.innerHTML=`<div class="wrap">
  <div class="bar"><button class="audioToggle" aria-label="Mute sound">Sound</button><div class="brand">PIN<b>QUEST</b><small>DISCOVER</small></div><button class="exit" aria-label="Close story" style="font-size:26px">×</button></div>
@@ -3120,6 +2822,11 @@ window.showPinStory=function(i){
   if(refs)for(const key of refs.split(' ')){
    const a=document.createElement('a');a.href=key==="pinSource"?info.source:sources[key];a.target='_blank';a.rel='noopener noreferrer';
    a.textContent=new URL(a.href).hostname.replace(/^www\./,'')+' ↗';linkbox.append(a)
+  }
+  if(imageNotes[i]&&matched(i,catalogName)){
+   const note=document.createElement("p");
+   note.textContent=imageNotes[i];linkbox.append(note);
+   q('.refs').hidden=false;
   }
   if(!motion.matches&&cards)q('.copy').animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:360});
   draw()

@@ -691,7 +691,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./catalog-20270101-2.js?v=2"></script>
   <link rel="stylesheet" href="./passport.css">
   <script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js"></script><script src="./locker.js?v=3"></script>
-  <script src="./discover-story.js?v=profiles3"></script>
+  <script src="./discover-story.js?v=stories20270101a"></script>
   <script>
     const $ = (s) => document.querySelector(s),
       main = $("main"),
@@ -1063,7 +1063,8 @@ body:has(#unlock[open]) {overflow:hidden}
         item = u.bag[i];
       modal.innerHTML = `<div class=row><small>${esc(page===0 ? collectionArea(pinAt(i)) : city || country)}</small>${closeIcon}</div>${item?.photo ? `<img src="${item.photo}" alt="Your pin">` : badge(i)}<h2>${esc(name)}</h2><p>${item ? "Unlocked" : "Not collected"} · Rarity · ${esc(rarity(i))}${!pinDetails[i]&&editions[i] ? "<br>" + editions[i].join(" ") : ""}<br>${Math.max(0, count(i) - 1)} spare copies</p><b>${count(i)} owned</b>${linked()&&count(i)?journalCard(i):""}${sharePhotoControls(i,item)}${page===1&&linked()&&club?.simple&&known(i)?'<section id=collectorGallery><h2>Collector photos</h2><p>Loading shared photos…</p></section>':""}${count(i)>0?`<div><button onclick="pickCorrection(${i})">Change design</button><button onclick="correctPin(${i},${count(i)},null)">Reset this pin</button></div><form onsubmit="event.preventDefault();editTotal(${i},${count(i)},this.elements.amount.valueAsNumber)"><label>Total owned<input required type=number inputmode=numeric min=1 max=${count(i)+1500} step=1 name=amount value=${count(i)}></label><button type=submit>Save total</button></form>`:""}${community(i)}<button class="full cta" onclick="modal.close();go(2,${i})">Scan another copy</button><button onclick="wish(${i})">${u.w.includes(i) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}</button>`;
       if (!modal.open) modal.showModal();
-      const info=pinDetails[i];
+      const saved=pinDetails[i], lead=catalog[i]&&window.pinStoryLead?.(i,name);
+      const info=lead&&!saved?.description?{...saved,...lead}:saved;
       if(info){
         const block=document.createElement("section");
         for(const line of [[city,country].filter(Boolean).join(", "),[info.event,info.year].filter(Boolean).join(" · "),info.description]){
