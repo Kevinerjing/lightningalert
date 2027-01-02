@@ -323,6 +323,13 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
   check(!b.account || b.account === id, "Profile changed. Reload the page.");
   const visible = p => u.simple && p?.simple && !hiddenPlayer(p) && !hiddenPlayer(u) && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
   const recentLocker = e => e.at > t - 7 * 86400000;
+  const showcaseOf = p => (p.showcase || []).filter(i=>valid(i) && p.bag[i]>0).slice(0,3);
+  if (a === "showcase") {
+    check(list(b.pins,3) && b.pins.every(i=>Number.isSafeInteger(i) && u.bag[i]>0),
+      "Choose up to three different pins you currently own.");
+    u.showcase = b.pins;
+    return {showcase:showcaseOf(u)};
+  }
   if (a === "readLocker") {
     const event = u.lockerEvents?.find(e=>e.from===v?.id && e.at===b.at && e.kind===b.kind);
     check(event && recentLocker(event) && isFriend(v), "This notification is no longer available.");
@@ -388,6 +395,7 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
         patches:style.jersey.patches.map(i=>designs.includes(i)?i:null)} : null,
       color:style.color || 0, label:n>=6 ? style.label || "" : "",
       number:n>=6 ? style.number || "" : "", light:n>=25 ? style.light || 0 : 0,
+      showcase:showcaseOf(owner),
       featured:(style.featured || []).filter(i=>designs.includes(i)).slice(0,n>=25?6:3),
       liked:!!u.likedLockers?.includes(owner.id),
       likes:owner.friends.filter(k=>P[k]?.likedLockers?.includes(owner.id)).length
@@ -425,6 +433,7 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
         pending:p.requests.includes(id),incoming:u.requests.includes(p.id),
         total:!pinSearch&&p.listed ? Object.entries(p.bag).reduce((sum,[i,n])=>valid(Number(i))&&Number.isSafeInteger(n)&&n>0?sum+n:sum,0) : undefined,
         pins:p.listed ? Object.keys(p.bag).filter(i=>p.bag[i]>0).map(Number) : null,
+        showcase:p.listed && isFriend(p) && p.privacy!=="private" ? showcaseOf(p) : [],
         wishes:p.listed ? p.w : null,
         spares:browse?Object.keys(p.bag).filter(i=>valid(+i)&&p.bag[i]>1).map(Number):undefined,
         extras:pinSearch ? p.bag[b.pin]-1 : undefined,
@@ -518,6 +527,12 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
     return {
       adult,
       alerts: notifications(),
+      showcase:showcaseOf(u),
+      shirt:u.locker?.jersey && Object.keys(u.bag).length>=6 ? {
+        jersey:{skin:u.locker.jersey.skin,patches:u.locker.jersey.patches.map(i=>u.bag[i]?i:null)},
+        number:u.locker.number,label:u.locker.label,
+        team:["#087e83","#bf223d","#2257bc","#7743bc","#cb510c","#263240"][u.locker.color]
+      }:null,
       simple: !!u.simple,
       hasLogin:!!u.login, city:u.city||"", icon:u.icon||icons[0],
       privacy:privacyOf(u), listed:!!u.listed, discover:!!u.discover, sharedPhotos:Object.keys(u.sharedPhotos||{}).map(Number),
@@ -538,7 +553,7 @@ async function act(s, b, auth, pilot, approved, changes = {}) {
       friends: contacts.map((p) => ({
         ...publicInfo(p),
         ...(p.privacy==="private" ? {private:true,bag:{},w:[],region:""} :
-          {bag:p.bag,w:p.w,region:p.city || p.region}),
+          {showcase:showcaseOf(p),bag:p.bag,w:p.w,region:p.city || p.region}),
         icon:p.icon||icons[0],
         chat: p.chat && u.chat,
         freeChat:!!(p.chat&&u.chat&&p.simple&&u.simple&&p.login&&u.login),

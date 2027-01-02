@@ -24,7 +24,7 @@ const Passport=(()=>{
         x:exact?+p.lng:center?.[1]??x,y:exact?+p.lat:center?.[2]??y,own:peer?!!peer.bag[i]:!!count(i)}];
    });
  }
- function tabs(){return `<div class=ppTabs><button aria-pressed="${!active}" onclick="go(0)">Pins</button><button aria-pressed="${active}" onclick="Passport.open()">World Map</button></div>`}
+ function tabs(){return shortcuts(active)}
  function open(i=null,friend=false){
    if(modal.open)modal.close();
    reset();account=user().account;active=true;focus=i;

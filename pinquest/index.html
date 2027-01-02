@@ -755,7 +755,55 @@ body:has(#unlock[open]) {overflow:hidden}
   </header>
   <script>setPinTheme(document.documentElement.classList.contains("night"));</script>
   <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="eventsNav" href="#tournaments" onclick="go(5,'admin');return false" hidden style="color:#a32a17;font-weight:750;margin-right:14px">Tournaments</a><a id="pinsNav" href="/pinquest/club/pins" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Pins</a><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
-  <main></main>
+  <style>
+:root{--pq:#bb301e;--surface:#fff;--wash:#f3f4f5;--line:#e6e7e9}
+html.night{--pq:#ff8977;--surface:#000;--wash:#232323;--line:#393939}
+body header{padding-block:8px 4px}
+header #account svg{display:inline-block;width:24px;height:24px;vertical-align:middle;margin:0}
+main:has(.pqHeading,.pqTabs){padding:4px 14px 150px}
+.pqTabs,.pqStats,.pqSelect,.pqModes,.pqStars{display:flex;align-items:center;gap:4px}
+:is(.pqTabs,.pqStats,.pqModes,.pqStars) button,.pqHeading button,.pqCount button,.pqCase button{
+ margin:0;flex:1;min-width:0;border:0;padding:5px 1px;color:inherit;background:transparent;font-size:12px;min-height:42px}
+.pqTabs{border-bottom:1px solid var(--line)}
+.pqTabs button{display:flex;align-items:center;justify-content:center;gap:5px;border-bottom:3px solid transparent;border-radius:0}
+.pqTabs button[aria-current]{border-color:currentColor;color:var(--pq)}
+.pqTabs svg{width:18px;height:18px;margin:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;filter:none}
+.pqHeading{margin:6px 0 3px;min-height:40px;gap:6px}
+.pqHeading h1{font-size:clamp(18px,5.6vw,25px);margin:0;letter-spacing:-.8px}
+.pqHeading span{font-size:12px;font-weight:700;color:var(--muted);margin-right:auto}
+.pqHeading button,.pqCase .row button,.pqCount button{flex:none;color:var(--pq);padding-inline:5px}
+.pqProgress{display:block;width:100%;height:4px;accent-color:var(--pq);margin:0;border:0;border-radius:8px;overflow:hidden}
+.pqProgress::-webkit-progress-bar{background:var(--line)}
+.pqProgress::-webkit-progress-value{background:var(--pq)}
+.pqStats{margin:6px 0 2px}
+.pqStats button{font-size:11px;color:var(--muted)}
+.pqStats b{display:block;color:#191b20;font-size:18px}
+.night .pqStats b{color:white}
+.pqFilters,.pqSave{position:sticky;top:0;z-index:1;background:var(--surface);padding:5px 0}
+.pqModes{background:var(--wash);padding:3px;border-radius:13px}
+.pqModes button{min-height:38px;border-radius:10px}
+.pqModes [aria-pressed=true]{color:var(--pq);background:var(--surface);box-shadow:0 1px 5px #0002}
+.pqSelect select{flex:1;width:0;min-width:0;padding:0 5px;font-size:12px;min-height:40px;margin:6px 0 0;text-overflow:ellipsis;border-radius:10px}
+.pqSelect select:first-child{flex:1.3}
+.pqFilters #q{margin:0 0 8px;width:100%;font-size:16px}
+.pqCount{font-size:12px;color:var(--muted);min-height:26px}
+.pqCase{border-block:1px solid var(--line);margin:4px 0 8px;padding:0 8px 6px}
+.pqCase strong{font:750 14px system-ui;letter-spacing:0}
+.pqStars button{max-width:33%;overflow:hidden}
+.pqStars svg{height:68px;width:100%;margin:auto;display:block;filter:drop-shadow(0 2px 2px #0002)}
+.pqStars span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pqPick button[aria-pressed=true]{outline:2px solid var(--pq)}
+.pqPick button:disabled{opacity:.42}
+.pqPick button em:not(:empty),nav .pqDot{background:#c53220;color:white;opacity:1;border-radius:20px;font:bold 11px system-ui;padding:2px 5px}
+nav button{position:relative}
+nav .pqDot{position:absolute;top:-4px;left:54%}
+#list .card,.pqPick .card{min-width:0;overflow-wrap:anywhere}
+#list .grid{margin-top:8px}
+#list .card span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:360px){.pqTabs button,.pqModes button,.pqHeading button{font-size:11px}.pqHeading{flex-wrap:wrap}.pqTabs svg{width:15px}}
+@media(prefers-reduced-motion:no-preference){.pqStars button:active svg{filter:brightness(1.2)}}
+</style>
+<main></main>
   <nav></nav>
   <dialog></dialog>
   <dialog id="unlock" aria-labelledby="unlockedName" closedby="none"></dialog>
@@ -772,7 +820,7 @@ body:has(#unlock[open]) {overflow:hidden}
   <script src="./catalog-20270101-2.js?v=2"></script>
   <link rel="stylesheet" href="./passport.css?v=svg1">
   <script src="./restored-32-v1.js"></script>
-  <script src="./tournaments.js?v=3"></script><script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=svg1"></script><script src="./cloth.js?v=3"></script><script src="./jersey.js?v=3"></script><script src="./journey.js?v=8"></script><script src="./locker.js?v=scroll2"></script>
+  <script src="./tournaments.js?v=3"></script><script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=album1"></script><script src="./cloth.js?v=3"></script><script src="./jersey.js?v=3"></script><script src="./journey.js?v=8"></script><script src="./locker.js?v=showcase1"></script>
   <script src="./discover-story.js?v=stories20270101b"></script>
   <script>
     const $ = (s) => document.querySelector(s),
@@ -842,7 +890,6 @@ body:has(#unlock[open]) {overflow:hidden}
           );
     let serial = 0;
     let page = 0,
-      filter = 0,
       photo = "",
       timer;
     let db, writes = Promise.resolve(), storageFailed = false;
@@ -1018,36 +1065,133 @@ body:has(#unlock[open]) {overflow:hidden}
       if (local === "Ottawa" && (!province || canonical === "Ontario")) return "Ottawa";
       return canonical || local || "Other Canadian pins";
     }
-    function collection() {
-      if(!linked()) return welcome("Pin Quest","Start a collection or log in to explore your pins and add private stories.");
-      if(Passport.active)return Passport.render();
-      const all = Object.keys(catalog).map(Number),
-        personal = ids().filter(i=>!catalog[i]),
-        entries = pins(), groups = new Map();
-      for (const id of all) {
-        const area = collectionArea(entries[id]);
-        if (!groups.has(area)) groups.set(area,[]);
-        groups.get(area).push(id);
+    function shortcuts(map=false){
+      const paths=["M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z","M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20","M4 2h16v20H4zM12 2v20M7 6h2m6 0h2M7 10h2m6 0h2","M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"];
+      return '<div class=pqTabs>'+["Pins","Map","Locker","Events"].map((t,j)=>`<button ${j===Number(map)?'aria-current="page"':''} onclick="${["go(0)","Passport.open()","Locker.open()","go(5)"][j]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[j]}"/></svg>${t}</button>`).join("")+'</div>';
+    }
+    function showcase(items=[],own=false){
+      const picks=items.filter(i=>known(i)&&(!own||count(i)));
+      if(!picks.length)return "";
+      return `<div class=pqCase><div class=row><strong>★ Showcase</strong>${own?'<button onclick="editShowcase()">Edit</button>':''}</div><div class=pqStars>${picks.map(i=>`<button onclick="${own?'collectionStory':'showPinStory'}(${i})">${badge(i)}<span>${titleOf(i)}</span></button>`).join("")}</div></div>`;
+    }
+    function editShowcase(){
+      const pool=byTeam(remoteIds().filter(i=>count(i)>0));
+      let picks=(club?.showcase||[]).filter(i=>pool.includes(i));
+      openPanel("Showcase",'<p>Choose up to 3 pins in display order. Friends can see them when your collection is visible.</p><div class=pqSave><button class=cta>Save</button></div><div class="grid pqPick">'+pool.map(i=>`<button class=card data-id="${i}">${badge(i,true)}<em></em><span>${titleOf(i)}</span></button>`).join("")+'</div>');
+      schedulePinImages();
+      const saveButton=$(".pqSave button");
+      function paint(){
+        saveButton.textContent="Save · "+picks.length+"/3";
+        for(const b of modal.querySelectorAll(".pqPick button")){
+          const pos=picks.indexOf(+b.dataset.id);
+          b.setAttribute("aria-pressed",pos>=0);
+          b.querySelector("em").textContent=pos>=0?pos+1:"";
+          b.disabled=pos<0&&picks.length===3;
+        }
       }
-      const rank = area => {
-        if (area === "Ottawa") return 0;
-        if (area === "Ontario") return 1;
-        if (area === "Other Canadian pins") return 3;
-        return placeKey(entries[groups.get(area)[0]][2]) === "canada" ? 2 : 4;
+      $(".pqPick").onclick=e=>{
+        const b=e.target.closest("button");if(!b||b.disabled)return;
+        const i=+b.dataset.id;
+        picks=picks.includes(i)?picks.filter(x=>x!==i):[...picks,i];
+        paint();
       };
-      const areas = [...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,"en"));
-      main.innerHTML =
-        `${Passport.tabs()}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="cta" onclick="Locker.open()">My Locker Room</button><button onclick="go(5)">🏆 Tournaments</button></div><div class=hero><div><small>Global catalog</small><h1>My collection</h1><p>${done(all)} of ${all.length} unlocked · ${all.reduce((n, i) => n + count(i), 0)} owned</p></div><div class=ring style="--fill:${(100 * done(all)) / all.length}%"><span>${Math.floor((100 * done(all)) / all.length)}%</span></div></div><div class=chips>${areas.map((a, j) => `<button onclick="$('#a${j}').scrollIntoView()">${esc(a)}</button>`).join("")}</div>${personal.length ? `<section><h2>Personal pins</h2>${grid(personal)}</section>` : ""}` +
-        areas
-          .map((a, j) => {
-            const l = groups.get(a);
-            return `<section id=a${j}><div class=row><h2>${esc(a)}</h2><b>${done(l)} / ${l.length}</b></div>${bar(l)}${grid(byTeam(l))}</section>`;
-          })
-          .join("") +
-        (linked() ? "" : "<p>Sign in to save your collection.</p>");
+      paint();
+      saveButton.onclick=()=>run(async()=>{
+        const data=await api("showcase",{pins:picks});
+        club.showcase=data.showcase;
+        modal.close();refresh();
+      });
+    }
+    let albumOwner,album,browse;
+    function setupAlbum(reset=false){
+      if(albumOwner!==user()||!browse){
+        albumOwner=user();browse={mode:"All Pins",q:"",region:"",tier:"",sort:"Team A–Z"};
+        reset=true;
+      }
+      if(reset)album={mode:"Owned",region:"",tier:"",sort:"Recent"};
+    }
+    function controls(s,discovering){
+      const regions=new Map();
+      for(const i of discovering?remoteIds():ids()){
+        const name=collectionArea(pinAt(i));
+        if(!regions.has(name))regions.set(name,[]);
+        regions.get(name).push(i);
+      }
+      const select=(key,label,items)=>`<select aria-label="${label}" onchange="changeAlbum('${key}',this.value)">${items.map(([v,t])=>`<option ${v===s[key]?'selected':''} value="${esc(v).replaceAll('"','&quot;')}">${esc(t)}</option>`).join("")}</select>`;
+      const modes=discovering?["All Pins","Missing","Wishlist","Duplicates"]:["Owned","All Pins","Missing"];
+      return `<div class=pqFilters>${discovering?'<input type=search autocomplete=off id=q aria-label="Search pins" placeholder="Team, region, event or year" oninput="browse.q=this.value;results()">':''}
+        <div class=pqModes>${modes.map(m=>`<button aria-pressed="${s.mode===m}" onclick="changeAlbum('mode','${m}')">${m}</button>`).join("")}</div>
+        <div class=pqSelect>${select("region","Region",[["","All regions"],...[...regions].sort(([a],[b])=>a.localeCompare(b)).map(([a,l])=>[a,a+" · "+done(l)+"/"+l.length])])}
+        ${select("tier","Rarity",[["","Rarity"],...["Rare+",...tiers,"Unknown"].map(t=>[t,t])])}
+        ${select("sort","Sort pins",(discovering?["Team A–Z","Rarest","Most copies","Catalog"]:["Recent","Team A–Z","Rarest","Most copies"]).map(t=>[t,t]))}</div></div><div id=list></div>`;
+    }
+    function changeAlbum(key,value){
+      const s=page===1?browse:album;
+      s[key]=value;
+      if(key==="mode"){
+        s.duplicates=false;
+        for(const b of main.querySelectorAll(".pqModes button"))b.setAttribute("aria-pressed",b.textContent===value);
+      }
+      results();
+      if($(".pqFilters").getBoundingClientRect().top<=0)$(".pqFilters").scrollIntoView();
+    }
+    function albumStat(j){
+      setupAlbum(true);
+      if(j===1)return Passport.open();
+      if(j===2)album.tier="Rare+";
+      if(j===3)album.duplicates=true;
+      collection();scrollTo(0,0);
+    }
+    function collection(){
+      if(!linked())return welcome("Pin Quest","Start a collection or log in to explore your pins and add private stories.");
+      if(Passport.active)return Passport.render();
+      setupAlbum();
+      const all=remoteIds(),owned=ids().filter(i=>count(i)>0),total=done(all);
+      const countries=new Set(owned.map(i=>collectionArea(pinAt(i))==="United States"?"United States":pinAt(i)[2]?.trim().toLowerCase()).filter(x=>x&&!/unknown|pending/i.test(x)));
+      const stats=[owned.length,countries.size,owned.filter(i=>tiers.indexOf(rarity(i))>=2).length,owned.reduce((n,i)=>n+count(i)-1,0)];
+      const picks=club?.id===user().account?(club.showcase||[]).filter(i=>known(i)&&count(i)):[];
+      main.innerHTML=shortcuts()+`<div class="row pqHeading"><h1>My Collection</h1><span aria-label="Catalog progress">${total} / ${all.length}</span>${total&&!picks.length?'<button onclick="editShowcase()">☆ Showcase</button>':''}</div>
+        <progress class=pqProgress aria-label="Catalog completion" value="${total}" max="${all.length||1}"></progress>
+        <div class=pqStats>${["Pins","Countries","Rare+","Duplicates"].map((t,j)=>`<button onclick="albumStat(${j})"><b>${stats[j]}</b>${t}</button>`).join("")}</div>`+
+        showcase(picks,true)+controls(album,false);
+      results();
+    }
+    function discover(){
+      setupAlbum();
+      main.innerHTML='<div class="row pqHeading"><h1>Discover</h1><button onclick="go(5)">Events →</button></div>'+controls(browse,true);
+      $("#q").value=browse.q;results();
+    }
+    function resetAlbum(){
+      if(page===1){browse=null;discover()}else{setupAlbum(true);collection()}
+      scrollTo(0,0);
+    }
+    function results(){
+      if(!main.querySelector("#list"))return;
+      const d=page===1,s=d?browse:album;
+      const normalize=v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+      const terms=normalize(s.q||"").trim().split(/\s+/).filter(Boolean);
+      let rows=(d?remoteIds():ids()).filter(i=>{
+        if(s.mode==="Owned"&&!count(i)||s.mode==="Missing"&&count(i)||s.mode==="Wishlist"&&!user().w.includes(i)||(s.duplicates||s.mode==="Duplicates")&&count(i)<2)return false;
+        if(s.region&&collectionArea(pinAt(i))!==s.region)return false;
+        if(s.tier&&(s.tier==="Rare+"?tiers.indexOf(rarity(i))<2:rarity(i)!==s.tier))return false;
+        return !terms.length||terms.every(t=>normalize(searchable(i)+" "+collectionArea(pinAt(i))).includes(t));
+      });
+      if(s.sort==="Team A–Z")rows=byTeam(rows);
+      if(s.sort==="Recent")rows.sort((a,b)=>(user().bag[b]?.scannedAt||0)-(user().bag[a]?.scannedAt||0));
+      if(s.sort==="Rarest")rows.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
+      if(s.sort==="Most copies")rows.sort((a,b)=>count(b)-count(a));
+      const filtered=s.region||s.tier||terms.length||s.duplicates;
+      const first=!d&&s.mode==="Owned"&&!filtered&&!rows.length;
+      $("#list").innerHTML=(d||filtered?`<div class="row pqCount"><span role=status>${counted(rows.length,"pin")}${s.duplicates?" with duplicates":""}</span>${filtered?'<button onclick="resetAlbum()">Reset</button>':''}</div>`:"")+
+        (rows.length?grid(rows,true):first?'<center><h2>Start your collection</h2><button class=cta onclick="go(2)">Scan a Pin</button></center>':'<p>No matching pins.</p><button onclick="resetAlbum()">Clear filters</button>');
+      for(const b of main.querySelectorAll("#list .card")){
+        const i=+b.dataset.pin;
+        if(!count(i)&&!d&&s.mode==="All Pins")b.classList.add("locked");
+        if(count(i)&&d)b.querySelector("em").prepend("✓ ");
+      }
     }
     function collectionStory(i){
-      if(!window.showPinStory)return detail(i);
+      if(!known(i)||!window.showPinStory)return detail(i);
       showPinStory(i);
       const story=$("#pqStory");
       if(!story)return;
@@ -1398,36 +1542,12 @@ body:has(#unlock[open]) {overflow:hidden}
         name,
         city,
         country,
-        country === "Canada" && known(i) ? (collectionArea(pinAt(i)) === "Québec" ? "Québec Quebec QC" : "Ontario ON") : "",
+        country === "Canada" && known(i) ? ({"Québec":"Québec Quebec QC",Ontario:"Ontario ON",Ottawa:"Ontario ON"}[collectionArea(pinAt(i))]||"") : "",
         ...(pinDetails[i] ? [pinDetails[i].event,pinDetails[i].year,pinDetails[i].description] : editions[i] || []),
         rarity(i),
       ]
         .join(" ")
         .toLowerCase();
-    }
-    function discover() {
-      main.innerHTML =
-        '<h1>Discover</h1><button class="full" onclick="go(5)">🏆 Tournaments →</button><input type=search id=q placeholder="Search by team, region, event or year" oninput="results()"><select aria-label="Filter" onchange="filter=this.selectedIndex;results()"><option>All pins</option><option>Wishlist</option><option>Duplicates</option><option>Still missing</option></select><select id=order aria-label="Sort pins" onchange="results()"><option value=album>Catalog order</option><option value=name>Team A–Z</option><option value=rare>Rarest first</option></select><div id=list></div>';
-      $("select").selectedIndex = filter;
-      results();
-    }
-    function results() {
-      let l = ids().filter(
-        (i) =>
-          $("#q")
-            .value.toLowerCase()
-            .trim()
-            .split(/\s+/)
-            .every((term) => searchable(i).includes(term)) &&
-          [true, user().w.includes(i), count(i) > 1, !user().bag[i]][filter],
-      );
-      const sort = $("#order").value;
-      if (sort === "name")
-        l.sort((a, b) => pinAt(a)[0].localeCompare(pinAt(b)[0]));
-      if (sort === "rare") l.sort((a,b)=>tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
-      $("#list").innerHTML = l.length
-        ? grid(sort === "album" ? byTeam(l) : l, true)
-        : "<p>No matches. Use Scan to add a pin.</p>";
     }
     function refresh() {
       if (page === 1) results();
@@ -2799,7 +2919,7 @@ body:has(#unlock[open]) {overflow:hidden}
         ${x.friend&&x.pins?`<button onclick="Locker.open(directory[${j}].id)">Visit Locker</button>`:""}
         ${x.friend?`<button class=cta onclick="planSwap(${j},playerTarget(${j}))">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false,'request',playerTarget(${j}))">Add friend</button>
         ${byPin&&x.extras>=0?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
-        ${x.pins?`<p>Pins · ${x.pins.length}</p><p>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
+        ${x.pins?`${showcase(x.showcase)}<p>Pins · ${x.pins.length}</p><p>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
         <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></details>`).join("") || (mode==="match"?"<p>No mutual matches yet. Add pins to your wishlist and check back.</p>":mode==="wish"?"<p>No shared collections match your wishlist yet.</p>":"<p>No matching shared profiles. Try a friend code instead.</p>");
       if(result.more){
         const more=document.createElement("button");
@@ -2960,6 +3080,13 @@ body:has(#unlock[open]) {overflow:hidden}
       badge.hidden=!count;
       badge.textContent=count>99?"99+":String(count);
       bell.setAttribute("aria-label","Notifications, "+count+" unread or pending");
+      if(linked()&&notices&&club?.id===user().account){
+        for(const [j,n] of [[3,notices.requests.length],[4,notices.trades.length]]){
+          const button=$("nav").children[j];
+          button?.querySelector(".pqDot")?.remove();
+          if(n)button?.insertAdjacentHTML("beforeend",'<span class=pqDot>'+n+'</span>');
+        }
+      }
       const list=$("#noticeList");
       if(!list || !modal.open || !notices)return;
       const focus=document.activeElement?.dataset.notice;
@@ -3353,7 +3480,7 @@ body:has(#unlock[open]) {overflow:hidden}
       }
       if(p.id!==selectedPeer)return;
       const pins=remoteIds().filter(i=>p.bag[i]);
-      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>${p.private?"":'<button class="full cta" onclick="Locker.open(selectedPeer)">Visit Locker</button>'}${p.private?"":Passport.preview(null,p)}
+      $(".friendRow[aria-expanded=true]").insertAdjacentHTML("afterend",`<section id=friendInfo>${showcase(p.showcase)}${p.private?"":'<button class="full cta" onclick="Locker.open(selectedPeer)">Visit Locker</button>'}${p.private?"":Passport.preview(null,p)}
       ${pins.length?`<details><summary>View collection (${pins.length})</summary>${grid(pins,true,p)}</details>`:p.private?"<p>Private collection</p>":"<p>No pins yet.</p>"}
  <p>${p.region || ""}</p>${p.freeChat?`<button class="cta full" onclick="openFriendChat()">Chat with ${esc(p.name)}</button>`:""}<div id=bundle></div>
  <details class="box chat" ${p.freeChat?"hidden":""}><summary>Messages</summary>${
@@ -3534,6 +3661,7 @@ body:has(#unlock[open]) {overflow:hidden}
     ];
     function go(n, i) {
       if(i!=="passport")Passport.reset();
+      if(n===0&&page===2)setupAlbum(true);
       stopRecognition();
       ++ranking; cancelAuto();
       if (n !== 0 && undo) {
@@ -3553,6 +3681,10 @@ body:has(#unlock[open]) {overflow:hidden}
       $("#account").disabled = false;
       page = n;
       $("#account").textContent = linked() ? user().avatar + " " + user().name + " ▾" : "Log in";
+      if(linked()&&club?.id===user().account&&club.shirt){
+        const shirt=club.shirt;
+        $("#account").innerHTML='<svg aria-hidden="true" viewBox="0 0 400 360">'+Jersey.art({name:user().name,...shirt},false,shirt.team)+'</svg> '+esc(user().name)+' ▾';
+      }
       $("nav").innerHTML = [
         "Collection",
         "Discover",
@@ -3568,14 +3700,9 @@ body:has(#unlock[open]) {overflow:hidden}
       if(n===5) Tournaments.open(i); else [collection, discover, scan, friends, trading][n](i);
       if (club && linked()) {
         const nav = document.querySelectorAll("nav button");
-        if (club.requests.length || club.friends.some(mutual))
-          nav[3].append(" •");
-        if (
-          club.practice?.some(o=>o.status==="Pending" && !o.yes.includes(club.id)) || club.offers.some(
-            (o) => o.status === "Pending" && !o.yes.includes(club.id),
-          )
-        )
-          nav[4].append(" •");
+        const dot=(j,n)=>{if(n)nav[j].insertAdjacentHTML("beforeend",'<span class=pqDot>'+n+'</span>')};
+        dot(3,club.requests.length);
+        dot(4,[...(club.practice||[]),...club.offers].filter(o=>o.status==="Pending"&&!o.yes.includes(club.id)).length);
       }
       scrollTo(0, 0);
     }
