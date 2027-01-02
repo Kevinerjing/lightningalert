@@ -1,6 +1,6 @@
 const Locker = (() => {
   const milestones = [[0,"Rookie Locker"],[6,"Jersey Studio"],[25,"LED lights & six slots"],
-    [50,"Glass showcase"],[100,"Pro Locker Room"],[150,"Gold cup"],
+    [50,"Glass showcase"],[100,"Pro Locker Room"],[150,"Gold trim"],
     [250,"All-Star Locker Room"],[500,"Hall of Fame"]];
   const colors = ["#087e83","#bf223d","#2257bc","#7743bc","#cb510c","#263240"];
   const lights = ["#ffe0a8","#46edff","#ff94cb","#aaff89"];
@@ -37,7 +37,7 @@ const Locker = (() => {
     const color=colors[draft.color], glow=lights[draft.light];
     const title=milestones.filter(([m])=>m<=n && [0,100,250,500].includes(m)).at(-1)[1];
 
-    const frame=n>=500?"#efbf61":n>=250?"#9ecaff":n>=60?"#688696":"#985938";
+    const frame=n>=500?"#efbf61":n>=150?"#d8ac5f":n>=60?"#688696":"#985938";
     const shown=[...draft.featured,...ids.filter(i=>!draft.featured.includes(i))].slice(0,limit);
     return `<svg viewBox="0 0 480 322" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -68,7 +68,6 @@ const Locker = (() => {
         <path stroke="#0004" stroke-width="2" d="M13 268H467M7 277H473"/>
         <rect y="286" width="480" height="14" fill="url(#lrWood)"/>
         <text x="240" y="283" font-size="16" letter-spacing="3">${n>=250?"★ ★ ★   ":""}${n} PIN${n===1?"":"S"}${n>=250?"   ★ ★ ★":""}</text>
-        ${n>=150?'<text x="423" y="280" font-size="38">🏆</text>':""}
       </g></svg>`+(!editing && n>=6?'<button class="jsZoom" aria-label="Open jersey" onclick="Locker.studio()"></button>':"")+shown.map((i,j)=>`<button class="slot" style="left:${49+j%3*15.8}%;top:${21+Math.floor(j/3)*28}%" aria-label="View pin ${i}" onclick="showPinStory(${i})">${badge(i)}</button>`).join("");
   }
   function palette(key,values,names){
@@ -92,14 +91,16 @@ const Locker = (() => {
         ${next?`<progress value="${n}" max="${next[0]}"></progress><div class="caption">${next[0]-n} more pin${next[0]-n===1?"":"s"} to unlock ${next[1]}</div>`:"Hall of Fame · All rewards unlocked"}
         ${n>=6?`<button class="full jsLaunch" onclick="Locker.studio()">${room.own?"Jersey Studio":"View jersey"} →</button>`:""}
         <div class="actions">${room.own?'<button class="cta" onclick="Locker.edit()">Customize</button>':`<button class="cta" onclick="Locker.like()">${room.liked?"♥ Liked":"♡ Like locker"}</button><button onclick="Locker.open()">My Locker</button>`}</div>
+        <div class="journeyRoom"></div>
         ${room.own?`<div class="caption">${room.private?"Private · Only you can visit":"Visible to your friends"}</div>
         ${friends.length?`<details><summary>Visit a friend</summary>${friends.map(p=>`<button class="full" onclick="Locker.open('${p.id}')">${esc(p.name)} →</button>`).join("")}</details>`:""}`:""}
         <details><summary>Trading Bag · ${extras.length}</summary>${extras.map(i=>`<div class="line"><button class="spare" onclick="showPinStory(${i})">${badge(i)}${titleOf(i)} · ${room.bag[i]-1} spare${room.bag[i]===2?"":"s"}</button>${!room.own&&club?.privacy!=="private"?`<button onclick="Locker.trade(${i})">Trade</button>`:""}</div>`).join("")||"<p>No duplicates yet.</p>"}</details>
-        <details><summary>Trophy shelf · ${milestones.filter(([m])=>n>=m).length}/8</summary>${milestones.map(([m,t])=>`<div class="line"><span>${m} · ${t}</span><b>${n>=m?"🏆":"Locked"}</b></div>`).join("")}</details>
+        <details><summary>Collection milestones · ${milestones.filter(([m])=>n>=m).length}/8</summary>${milestones.map(([m,t])=>`<div class="line"><span>${m} · ${t}</span><b>${n>=m?"✓":"Locked"}</b></div>`).join("")}</details>
         ${Passport.preview(null,room.own?null:room)}
       `}</div>`);
     modal.scrollTop=0;
     if(editing)schedulePinImages();
+    else Journey.mount(modal.querySelector(".journeyRoom"),room,()=>show(room));
     const map=modal.querySelector(".ppPreview");
     if(map)map.onclick=()=>{if(!room.own)selectedPeer=room.id;Passport.open(null,!room.own)};
   }
