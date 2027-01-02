@@ -84,7 +84,12 @@ const Journey=(()=>{
       try{
         job=artCache.get(key);
         if(!job){
-          job=req("image",{id:a.id,side}).then(r=>r.art);
+          job=req("image",{id:a.id,side}).then(({art})=>{
+            // Older servers may return a serialized pair during a rolling deployment.
+            const src=typeof art==="string"&&art.startsWith("{")?JSON.parse(art)[side]:art;
+            if(typeof src!=="string"||!/^data:image\/(webp|jpeg|png);base64,/.test(src))throw Error("Invalid award image");
+            return src;
+          });
           artCache.set(key,job);
           if(artCache.size>10)artCache.delete(artCache.keys().next().value);
         }
