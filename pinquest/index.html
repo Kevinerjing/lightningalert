@@ -842,6 +842,48 @@ main:has(#roster,.swapTabs){padding-top:4px}
 #adminNav div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #adminNav a{display:grid;place-items:center;min-height:46px;color:var(--pq);background:var(--wash);border-radius:12px;font-size:14px;font-weight:700;text-decoration:none}
 #adminNav a:only-child{grid-column:1/-1}
+dialog[open]:has(#searchName){width:min(96vw,490px);max-width:96vw;height:min(92dvh,810px);max-height:92dvh;padding:8px 12px 0;display:flex;flex-direction:column;overflow:hidden;border-radius:20px}
+dialog:has(#searchName)>.row h2{font-size:19px;letter-spacing:-.6px;margin:0}
+dialog:has(#searchName)>.row{margin:0 0 6px}
+dialog:has(#searchName) .closeIcon{background:transparent;border:0}
+dialog:has(#searchName) #feedback:empty{display:none}
+.findBar{display:flex;gap:6px;align-items:center;margin:0}
+.findBar #searchName{flex:1;min-width:0;width:0;font-size:16px;padding:0 10px}
+.findBar button,.findBar input,.findBar .pinFilter{height:44px;min-height:44px;margin:0;border-radius:12px}
+.findBar button,.findBar .pinFilter{display:grid;place-items:center;width:44px;padding:0}
+.findBar svg,.collectorModes svg{display:block;width:21px;height:21px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;filter:none;margin:0}
+.pinFilter{position:relative;background:var(--wash);color:inherit}
+.pinFilter #browseMode{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.pinFilter:focus-within{outline:2px solid var(--pq)}
+.pinFilter:has(option:checked:not([value=""])){color:white;background:#be301d}
+.collectorModes{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:7px 0 0;border-bottom:1px solid var(--line)}
+.collectorModes button:last-child{grid-column:auto}
+.collectorModes button,.night .collectorModes button{border:none;background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--muted);font-weight:650;font-size:12px;min-width:0;padding:6px 0}
+.collectorModes svg{margin:0 auto 4px}
+.collectorModes button[aria-pressed=true],.night .collectorModes button[aria-pressed=true]{background:none;color:var(--pq);border-color:currentColor}
+#dirStatus{display:flex;align-items:center;gap:6px;min-height:32px;justify-content:space-between}
+#directoryHint{color:var(--muted);text-align:left;font-size:12px;line-height:1.25;margin:5px 0}
+#dirStatus button{flex:none;min-height:36px;font-size:13px;background:none;border:none;padding:0 4px;color:var(--pq)}
+dialog:has(#searchName) #people{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding-bottom:16px;scroll-padding-top:5px}
+#people .collectorCard{padding:0;margin:0 0 8px;background:transparent;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#people .collectorCard[open]{border-color:var(--pq)}
+#people .collectorCard>summary{display:block;padding:10px;list-style:none}
+#people .collectorCard>summary::-webkit-details-marker{display:none}
+.collectorName{display:flex;gap:6px;align-items:center;font-size:14px}
+.collectorName strong{min-width:0;overflow-wrap:anywhere;letter-spacing:0;font:700 15px system-ui;color:inherit}
+.collectorName b{margin-left:auto;flex:none;font-size:13px;white-space:nowrap}
+.collectorName:after{content:"";width:7px;height:7px;flex:none;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 3px 3px}
+[open]>.collectorSummary .collectorName:after{transform:rotate(225deg);margin-top:6px}
+.collectorMeta{font-size:12px;color:var(--muted);margin-top:4px;font-weight:500}
+#people .collectorCard .highlights{margin:7px 0 0;justify-content:space-around}
+#people .collectorCard .highlight{min-width:0;font-size:11px}
+#people .collectorCard .highlight svg{height:48px;display:block;margin:0 auto 2px}
+#people .collectorCard .highlight b{font-size:11px;padding:0 2px;border-bottom-width:2px;color:inherit}
+#people .collectorCard .highlight span{margin-top:2px}
+.collectorBody{padding:0 10px 10px;text-align:left;font-size:14px}
+.collectorBody details{padding:6px 0}
+.collectorBody summary{min-height:40px;line-height:1.4;padding:10px 0}
+@media(max-height:460px){dialog[open]:has(#searchName){display:block;overflow:auto}dialog:has(#searchName) #people{overflow:visible}}
 </style>
 <main></main>
   <nav></nav>
@@ -2901,11 +2943,31 @@ main:has(#roster,.swapTabs){padding-top:4px}
           `<label>Filter by city<select id=place>${optionsFor(d.cities,"","All cities")}</select></label>
           <label><input type=checkbox id=spares> Only show players with duplicates</label>
           <button class=full onclick="searchPlayers()">Update results</button><div id=people></div>`:
-          `<div class=collectorModes role=group aria-label="Collector categories">${[["many","🏆 Top Collectors"],["rare","💎 Rare Hunters"],["trade","🔄 Ready to Trade"],["new","🆕 New Collectors"],["match","🎯 Perfect Match"]].map(([k,title])=>`<button type=button data-mode="${k}" aria-pressed="${k==="many"}" onclick="chooseCollectors(this.dataset.mode)">${title}</button>`).join("")}</div><p id=directoryHint aria-live=polite></p><select aria-label="More pin filters" id=browseMode onchange="chooseCollectors(this.value||'many')"><option value="">More pin filters</option><option value="wish">Pins on my wishlist</option>${[...tiers].reverse().map(t=>`<option value="${t}">${t} pins</option>`).join("")}</select><form onsubmit="event.preventDefault();searchPlayers()"><label>Exact username<input type=search id=searchName placeholder="Search by exact username" autocapitalize=none autocomplete=off maxlength=20></label><div class=row><button type=button onclick="chooseCollectors('many')">Show all</button><button class=cta>Search</button></div></form><div id=people></div>`);
-        await loadPlayers();
+          `<form class=findBar onsubmit="event.preventDefault();searchPlayers()">
+            <input type=search id=searchName placeholder="Exact username" aria-label="Exact username" autocapitalize=none autocorrect=off spellcheck=false autocomplete=off maxlength=20 enterkeyhint=search oninput="if(!this.value)chooseCollectors('many')">
+            <button class=cta aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden=true><circle cx=10 cy=10 r=7 /><path d="M15 15L21 21"/></svg></button>
+            <label class=pinFilter><svg viewBox="0 0 24 24" aria-hidden=true><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+            <select aria-label="Pin filters" id=browseMode onchange="chooseCollectors(this.value||'many')"><option value="">All collectors</option><option value="wish">My wishlist</option>${[...tiers].reverse().map(t=>`<option value="${t}">${t} pins</option>`).join("")}</select></label>
+          </form>
+          <div class=collectorModes role=group aria-label="Collector categories">${[
+            ["many","Top","Top Collectors","M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"],
+            ["rare","Rare","Rare Hunters","M2 9l5-6h10l5 6-10 12zM2 9h20M8 9l4-6 4 6-4 12z"],
+            ["trade","Trade","Ready to Trade","M3 7h17l-4-4M21 17H4l4 4"],
+            ["new","New","New Collectors","M16 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 8h6m-3-3v6"],
+            ["match","Match","Perfect Match","M12 21 3 12C-2 5 7-1 12 6c5-7 14-1 9 6z"]
+          ].map(([k,t,label,path])=>`<button type=button data-mode="${k}" title="${label}" aria-label="${label}" aria-pressed="${k==="many"}" onclick="chooseCollectors(this.dataset.mode)"><svg viewBox="0 0 24 24" aria-hidden=true><path d="${path}"/></svg>${t}</button>`).join("")}</div>
+          <div id=dirStatus><p id=directoryHint aria-live=polite></p><button hidden type=button onclick="chooseCollectors('many')">Reset</button></div><div id=people></div>`);
+        modal.scrollTop=0;
+        try{await loadPlayers()}
+        catch(e){if($("#directoryHint"))$("#directoryHint").textContent="";throw e}
       });
     }
-    function searchPlayers(){run(loadPlayers)}
+    function searchPlayers(){
+      run(async()=>{
+        try { await loadPlayers() }
+        catch(e){if($("#directoryHint"))$("#directoryHint").textContent="";throw e}
+      });
+    }
     function chooseCollectors(mode){
       $("#searchName").value="";
       $("#browseMode").value=mode;
@@ -2919,7 +2981,7 @@ main:has(#roster,.swapTabs){padding-top:4px}
       const top=x.pins.filter(known).sort((a,b)=>Number(priority(b))-Number(priority(a))||tiers.indexOf(rarity(b))-tiers.indexOf(rarity(a)));
       x.featured=top;
       return '<div class="highlights">'+top.slice(0,3).map(i=>
-        '<div class="highlight" title="'+titleOf(i)+'">'+badge(i)+'<b style="--accent:'+(colors[tiers.indexOf(rarity(i))]||"#ddd")+'">'+rarity(i)+'</b><span>'+titleOf(i)+'</span></div>'
+        '<div class="highlight" title="'+titleOf(i).replaceAll('"','&quot;')+'">'+badge(i)+'<b style="--accent:'+(colors[tiers.indexOf(rarity(i))]||"#ddd")+'">'+rarity(i)+'</b><span>'+titleOf(i)+'</span></div>'
       ).join("")+'</div>';
     }
     function playerTarget(j){
@@ -2933,40 +2995,49 @@ main:has(#roster,.swapTabs){padding-top:4px}
       const query=byPin||offset?"":$("#searchName").value.trim();
       const mode=byPin||query?"many":panel.dataset.mode||"many";
       if(!byPin){
-        if(query)$("#browseMode").value="";
+        if(query){$("#browseMode").value="";panel.dataset.mode="many";}
         document.querySelectorAll(".collectorModes button").forEach(el=>el.setAttribute("aria-pressed",String(!query&&el.dataset.mode===mode)));
-        if(!offset)panel.replaceChildren();
+        if(!offset){panel.replaceChildren();panel.scrollTop=0;}
+        $("#dirStatus button").hidden=!query&&mode==="many";
+        $("#directoryHint").textContent="Loading…";
+        $("#searchName").blur();
       }
       const ids=remoteIds();
       const groups=["many","trade","new","match"].includes(mode)?[]:mode==="wish"?[ids.filter(i=>user().w.includes(i))]:
         (mode==="rare"?tiers.slice(tiers.indexOf("Rare")):[mode]).map(t=>ids.filter(i=>rarity(i)===t));
-      $("#feedback").textContent="Loading players…";
+      $("#feedback").textContent=byPin||offset?"Loading players…":"";
       const result=await api("find",byPin?{pin:searchPin,city:$("#place").value,spare:$("#spares").checked}:{query,offset,groups,mode});
       if(!modal.open||panel!==$("#people"))return;
       if(!byPin)$("#directoryHint").textContent=query?"Exact username results":({
-        many:"Most pins first, including duplicates.",
-        rare:"Rare or higher, sorted by each collector’s rarest pin.",
-        trade:"Collectors with duplicates. Spare pins appear first. Ask before trading.",
+        many:"Most pins · Includes duplicates",
+        rare:"Rare and above · Rarest first",
+        trade:"Collectors with extras · Spares first",
         new:"Most recently joined first.",
-        match:"You each own something on the other’s wishlist.",
+        match:"You both have pins the other wants.",
         wish:"Collectors with a pin on your wishlist."
       })[mode]||"Collectors with "+mode+" pins.";
       directory=offset?[...new Map([...directory,...result.results].map(x=>[x.id,x])).values()]:result.results;
       $("#feedback").textContent="";
-      $("#people").innerHTML=directory.map((x,j)=>`<details class=box><summary>${esc(x.icon)} <b style="overflow-wrap:anywhere">${esc(x.name)}</b>${x.city?" · "+esc(x.city):""}${byPin?" · "+(x.extras+1)+" owned":x.total==null?" · Private collection":" · "+x.total.toLocaleString()+(x.total===1?" pin":" pins")}${mode==="trade"?" · "+counted(x.spares.length,"spare pin"):""}${x.match?" · ♥ Match":""}${byPin?"":playerHighlights(x,mode)}</summary>
+      const before=panel.scrollTop;
+      const expanded=new Set([...panel.querySelectorAll("details[data-person][open]")].map(el=>el.dataset.person));
+      panel.innerHTML=directory.map((x,j)=>`<details class="box ${byPin?"":"collectorCard"}" data-person="${j}" ${offset&&expanded.has(String(j))?"open":""}>${byPin?`<summary>${esc(x.icon)} <b style="overflow-wrap:anywhere">${esc(x.name)}</b>${x.city?" · "+esc(x.city):""}${byPin?" · "+(x.extras+1)+" owned":x.total==null?" · Private collection":" · "+x.total.toLocaleString()+(x.total===1?" pin":" pins")}${mode==="trade"?" · "+counted(x.spares.length,"spare pin"):""}${x.match?" · ♥ Match":""}</summary>`:`<summary class=collectorSummary>
+          <div class=collectorName><span>${esc(x.icon)}</span><strong>${esc(x.name)}</strong><b>${x.total==null?"Private":counted(x.total,"pin")}</b></div>
+          ${x.city||x.match||mode==="trade"||x.friend?`<div class=collectorMeta>${[esc(x.city||""),mode==="trade"?counted(x.spares.length,"spare pin"):"",x.match?"♥ Match":"",x.friend?"Friend":""].filter(Boolean).join(" · ")}</div>`:""}
+          ${playerHighlights(x,mode)}</summary>`}<div class=collectorBody>
         ${byPin&&x.photoShared?`<div class=collectorPhotos data-photo-owner="${j}"></div>`:""}
         ${!byPin&&x.featured?.length&&!x.pending&&!x.incoming?`<label>${x.friend?"Pin to receive":"Include a pin in your friend request"}<select id="target${j}"><option value="">Any pin</option>${x.featured.map(i=>`<option value="${i}">${rarity(i)} · ${titleOf(i)}</option>`).join("")}</select></label>`:""}
         ${x.friend&&x.pins?`<button onclick="Locker.open(directory[${j}].id)">Visit Locker</button>`:""}
         ${x.friend?`<button class=cta onclick="planSwap(${j},playerTarget(${j}))">View friend & trade</button>`:x.pending?"Request sent":x.incoming?`<button onclick="modal.close();go(3)">Review request</button>`:`<button class=cta onclick="requestPlayer(${j},false,'request',playerTarget(${j}))">Add friend</button>
         ${byPin&&x.extras>=0?`<button onclick="requestPlayer(${j},true)">Ask to trade this pin</button><p>This sends a friend request with the pin attached.</p>`:""}`}
-        ${x.pins?`${showcase(x.showcase)}<p>Pins · ${x.pins.length}</p><p>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</p><p>Wishlist · ${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</p>`:"<p>Private collection</p>"}
-        <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></details>`).join("") || (mode==="match"?"<p>No mutual matches yet. Add pins to your wishlist and check back.</p>":mode==="wish"?"<p>No shared collections match your wishlist yet.</p>":"<p>No matching shared profiles. Try a friend code instead.</p>");
+        ${x.pins?`${showcase(x.showcase)}<details><summary>Pins · ${x.pins.length}</summary>${x.pins.filter(known).map(titleOf).join(", ")||"Empty"}</details><details><summary>Wishlist · ${x.wishes.length}</summary>${x.wishes.filter(known).map(titleOf).join(", ")||"Empty"}</details>`:"<p>Private collection</p>"}
+        <button onclick="if(confirm('Block this player?'))requestPlayer(${j},false,'block')">Block</button></div></details>`).join("") || (mode==="match"?"<p>No mutual matches yet. Add pins to your wishlist and check back.</p>":mode==="wish"?"<p>No shared collections match your wishlist yet.</p>":"<p>No matching shared profiles. Try a friend code instead.</p>");
       if(result.more){
         const more=document.createElement("button");
         more.className="full";more.textContent="Show more players";
         more.onclick=()=>run(()=>loadPlayers(offset+result.results.length));
         panel.append(more);
       }
+      if(!byPin)panel.scrollTop=offset?before:0;
       if(byPin)for(const holder of $("#people").querySelectorAll("[data-photo-owner]")){
         const owner=directory[Number(holder.dataset.photoOwner)],pin=searchPin,details=holder.closest("details");
         details.addEventListener("toggle",()=>{if(details.open&&!holder.childNodes.length)holder.append(photoFigure(owner,pin))});
