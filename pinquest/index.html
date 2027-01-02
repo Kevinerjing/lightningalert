@@ -6,6 +6,26 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <meta name="theme-color" content="#ffffff" />
+  <script>
+    function setPinTheme(dark) {
+      document.documentElement.classList.toggle("night",dark);
+      document.querySelector('meta[name="theme-color"]').content=dark?"#000000":"#ffffff";
+      const toggle=document.getElementById("themeToggle");
+      if(toggle) {
+        toggle.title=dark?"Switch to day mode":"Switch to night mode";
+        toggle.setAttribute("aria-label",toggle.title);
+      }
+    }
+    function togglePinTheme() {
+      const dark=!document.documentElement.classList.contains("night");
+      setPinTheme(dark);
+      try { localStorage.setItem("pinquest.theme",dark?"night":"day"); } catch {}
+    }
+    try { setPinTheme(localStorage.getItem("pinquest.theme")==="night"); } catch {}
+    window.addEventListener("storage",event=>{
+      if(event.key==="pinquest.theme") setPinTheme(event.newValue==="night");
+    });
+  </script>
   <title>PinQuest</title>
   <link rel="icon" type="image/png" sizes="64x64" href="/pinquest/favicon-pq.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/pinquest/apple-touch-icon-pq.png" />
@@ -684,12 +704,55 @@ body:has(#unlock[open]) {overflow:hidden}
     header #account{min-width:0}
     @media(max-width:380px){header{padding-inline:10px;gap:5px}header .brandLockup img{width:32px}header .brandLockup{font-size:20px}}
   </style>
+  <style>
+    #themeToggle{margin-left:auto;flex:0 0 44px;height:44px;padding:10px;background:#f0f3f5;color:#171819}
+    #themeToggle svg,#noticeBell svg{width:24px;height:24px;filter:none}
+    #bellWrap{margin-left:0}
+    html:not(.night) #themeToggle .sun,.night #themeToggle .moon{display:none}
+    @media(max-width:420px){header{gap:5px;padding-inline:10px}header #account{padding-inline:8px}header .brandLockup{font-size:20px;gap:4px}header .brandLockup img{width:32px}}
+    @media(max-width:360px){header .brandLockup img{display:none}}
+    html.night,.night body{background:#000;color:#f5f5f5;color-scheme:dark}
+    .night body{--panel:#232323;--muted:#bcbcbc;--mint:#ff8271}
+    .night :is(button,select,input,textarea,nav,dialog){border-color:#404040}
+    .night nav,.night dialog:not(#unlock):not(#pqStory){background:#151515;color:#f5f5f5}
+    .night #themeToggle,.night #noticeBell,.night header #account{background:#252525;color:#fafafa}
+    .night #themeToggle .sun{color:#ffda80}
+    .night #noticeBadge{box-shadow:0 0 0 2px #000}
+    .night :is(.noticeRow,.box,.friendRow,.journalCard,.locker details,.locker .pick button,#thread div){background:#242424;color:#f3f3f3;border-color:#404040}
+    .night .noticeRow span,.night .card:disabled,.night #pp p,.night .ppStats{color:var(--muted)}
+    .night #thread,.night .ppTabs{background:#111;color:#eee}
+    .night #thread .sent,.night #bundle .tradePin:has(:checked),.night .card em{background:#49231e;color:#ffcec5}
+    .night .card,.night #pp,.night .ppStats b{color:#eee}
+    .night nav .active,.night #pp small{color:var(--mint)}
+    .night #adminNav a,.night [style*="color:#565656"]{color:#ffab9c!important}
+    .night .ring{background:conic-gradient(#ed5540 var(--fill),#333 0)}
+    .night .ring span{background:#000}
+    .night progress{background:#333}
+    .night progress::-webkit-progress-bar{background:#333}
+    .night .chips button:first-child,.night .ppTabs button[aria-pressed=true],.night .collectorModes [aria-pressed=true],.night .locker .pick button[aria-pressed=true]{background:#414141;color:white;border-color:#aaa}
+    .night .ppTabs button{color:#bbb}
+    .night #ppCountries button,.night .ppFar,.night button.ppPreview,.night #ppTools button{background:#242424;color:#eee}
+    .night #ppMap,.night .ppMini{background:#191919;border-color:#444}
+    .night #ppWorld path{stroke:#333}
+    .night #ppMarks .ppLeaders{stroke:#bcbcbc}
+    .night .ppCredit{color:#bbb}
+    .night .friendRow>span:last-child{color:var(--mint)}
+    .night .friendRow[aria-expanded=true]{background:#352320;border-color:var(--mint)}
+    .night #toast{background:#303030}
+    .night :focus-visible{outline:2px solid #ffab9c;outline-offset:2px}
+  </style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
-    ><span id="bellWrap" hidden><button id="noticeBell" onclick="showNotices()" aria-label="Notifications">
+    ><button type="button" id="themeToggle" aria-label="Switch to night mode" onclick="togglePinTheme()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9.1 9.1 0 1 0 10.3 10.3Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.45 1.45m11.1 11.1L19 19M5 19l1.45-1.45m11.1-11.1L19 5"/></g>
+      </svg>
+    </button><span id="bellWrap" hidden><button id="noticeBell" onclick="showNotices()" aria-label="Notifications">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/></svg>
       </button><span id="noticeBadge" aria-hidden="true" hidden></span></span><button id="account" onclick="profiles()" disabled></button>
   </header>
+  <script>setPinTheme(document.documentElement.classList.contains("night"));</script>
   <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="pinsNav" href="/pinquest/club/pins" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Pins</a><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
   <main></main>
   <nav></nav>
