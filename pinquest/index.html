@@ -670,10 +670,12 @@ body:has(#unlock[open]) {overflow:hidden}
     #live .scanHint{margin:0;text-align:center}
 </style>
   <style>
-    #noticeBell{position:relative;margin-left:auto;flex:none;width:44px;height:44px;padding:10px;background:#f0f3f5;color:#171819}
+    #bellWrap{position:relative;margin-left:auto;flex:none;width:44px;height:44px;overflow:visible}
+    #bellWrap[hidden]{display:none}
+    #noticeBell{display:block;max-width:none;width:44px;height:44px;padding:10px;background:#f0f3f5;color:#171819}
     #noticeBell svg{display:block;width:24px;height:24px}
     #noticeBadge,.noticeRow small{position:absolute;background:#c53023;color:white;border-radius:18px;min-width:20px;padding:0 5px;font:bold 12px/20px system-ui;text-align:center}
-    #noticeBadge{top:-4px;right:-4px;box-shadow:0 0 0 2px white}
+    #noticeBadge{top:-8px;right:-3px;white-space:nowrap;pointer-events:none;z-index:1;box-shadow:0 0 0 2px white}
     #noticeList{display:grid;gap:8px;padding:8px 0}
     .noticeRow{position:relative;text-align:left;min-width:0;background:#f3f6f8;color:#171819;padding:13px 48px 13px 14px;border:0;border-radius:14px;text-transform:none;letter-spacing:normal}
     .noticeRow span,.noticeRow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -684,9 +686,9 @@ body:has(#unlock[open]) {overflow:hidden}
   </style>
   <header>
     <strong class="brandLockup"><img src="/pinquest/logo-pq.png" alt="" width="48" height="34" /> <span id="brand"></span></strong
-    ><button hidden id="noticeBell" onclick="showNotices()" aria-label="Notifications">
+    ><span id="bellWrap" hidden><button id="noticeBell" onclick="showNotices()" aria-label="Notifications">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/></svg>
-      <span id="noticeBadge" hidden></span></button><button id="account" onclick="profiles()" disabled></button>
+      </button><span id="noticeBadge" aria-hidden="true" hidden></span></span><button id="account" onclick="profiles()" disabled></button>
   </header>
   <div id="adminNav" hidden style="text-align:right;margin:6px 0"><a id="pinsNav" href="/pinquest/club/pins" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Pins</a><a id="usersNav" href="/pinquest/club/users" hidden style="color:#a32a17;font-weight:750;text-decoration:none;margin-right:14px">Users</a><a href="/pinquest/training/" style="display:inline-block;padding:10px 16px;background:#fff0eb;color:#a32a17;border-radius:22px;font-weight:750;text-decoration:none">Pin Lab →</a></div>
   <main></main>
@@ -2881,7 +2883,7 @@ body:has(#unlock[open]) {overflow:hidden}
     const readThrough=new Map(), savingReads=new Set();
     function refreshBell(){
       const bell=$("#noticeBell"),badge=$("#noticeBadge");
-      bell.hidden=!linked() || club?.id!==user().account;
+      $("#bellWrap").hidden=!linked() || club?.id!==user().account;
       const count=notices ? notices.requests.length+notices.trades.length+
         notices.chats.reduce((sum,c)=>sum+c.unread,0) : 0;
       badge.hidden=!count;
@@ -2982,7 +2984,7 @@ body:has(#unlock[open]) {overflow:hidden}
     function resetInbox() {
       inboxSession++;
       notices=null;readThrough.clear();savingReads.clear();
-      $("#noticeBell").hidden=true;
+      $("#bellWrap").hidden=true;
       chatRead.clear();
       hideChatAlert();
     }
