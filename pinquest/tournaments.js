@@ -11,6 +11,7 @@ const Tournaments=(()=>{
   const k=clean(s.split(" · ")[0].replace(/\s+(?:U1[0-3] )?(?:AAA|AA|A[12]|B[1-5]|C[12]|T[12]|White|Black|Silver|Blue|Team A)$/i,""));
   return aliases[k]||k;
  }
+ const qty=(n,noun)=>n+" "+noun+(n===1?"":"s");
  const unique=rows=>[...new Set(rows.flatMap(t=>t.pins))];
  const have=i=>linked()&&count(i)>0;
  function match(e){
@@ -84,7 +85,7 @@ const Tournaments=(()=>{
   const all=unique(rows),n=all.filter(have).length;
   const box=document.createElement(clickable?"button":"div");
   box.className="cover"+(e.id==="bell-2026"?" bell":"");
-  box.innerHTML=`<span class=stamp>${esc(e.edition)}</span><small>${esc(state)} · ${rows.length} teams</small><strong>${esc(e.name)}</strong><small>${esc(e.city)} · ${day(e.start)} – ${day(e.end)}</small><progress value="${n}" max="${all.length||1}"></progress><b>${linked()?n+" / "+all.length+" pins collected":all.length+" matching pins"} ${clickable?"→":""}</b>`;
+  box.innerHTML=`<span class=stamp>${esc(e.edition)}</span><small>${esc(state)} · ${qty(rows.length,"team")}</small><strong>${esc(e.name)}</strong><small>${esc(e.city)} · ${day(e.start)} – ${day(e.end)}</small><progress value="${n}" max="${all.length||1}"></progress><b>${linked()?n+" / "+qty(all.length,"pin")+" collected":qty(all.length,"matching pin")} ${clickable?"→":""}</b>`;
   if(e.logo){
    const image=new Image();image.className="crest";image.alt=e.name+" · "+e.edition+" edition";image.referrerPolicy="no-referrer";
    image.onload=()=>box.querySelector(".stamp")?.replaceWith(image);image.src=e.logo;
@@ -108,12 +109,12 @@ const Tournaments=(()=>{
   if(e.id==="quebec-2027"&&!e.logo){const a=document.createElement("a");a.href="https://www.tournoipee-wee.qc.ca/fr/page/nos_logos/nos_logos.html";a.target="_blank";a.rel="noopener noreferrer";a.textContent="Official logo ↗";nav.append(a)}
   if(linked())nav.append(btn("Trading",()=>go(4)));
   const body=document.createElement("div");root.append(body);
-  body.innerHTML=`<h2>Team passport</h2><div class=summary>${rows.filter(r=>r.pins.length).length} of ${rows.length} team entries have matching club pins. Each pin counts once across divisions.${linked()?"<br>Milestones · "+[1,5,10,25,50].filter(k=>k<=all.length).map(k=>(got>=k?"🏅":"○ ")+k).join("　"):""}</div><div class=filters><input type=search aria-label="Find a team" placeholder="Find a team"><select aria-label="Division"><option value="">All divisions</option>${[...new Set(rows.map(r=>r.division))].map(d=>"<option>"+esc(d)+"</option>").join("")}</select><select aria-label="Collection status"><option>All teams</option><option>Matched</option><option>Unmatched</option>${linked()?"<option>Collected</option><option>Missing pins</option><option>Spare pins</option>":""}</select></div><small role=status></small><div id=teamsList></div>`;
+  body.innerHTML=`<h2>Team passport</h2><div class=summary>${rows.filter(r=>r.pins.length).length} of ${rows.length} ${rows.length===1?"team entry has":"team entries have"} matching club pins. Each pin counts once across divisions.${linked()?"<br>Milestones · "+[1,5,10,25,50].filter(k=>k<=all.length).map(k=>(got>=k?"🏅":"○ ")+k).join("　"):""}</div><div class=filters><input type=search aria-label="Find a team" placeholder="Find a team"><select aria-label="Division"><option value="">All divisions</option>${[...new Set(rows.map(r=>r.division))].map(d=>"<option>"+esc(d)+"</option>").join("")}</select><select aria-label="Collection status"><option>All teams</option><option>Matched</option><option>Unmatched</option>${linked()?"<option>Collected</option><option>Missing pins</option><option>Spare pins</option>":""}</select></div><small role=status></small><div id=teamsList></div>`;
   const [search,division,status]=body.querySelectorAll("input,select");
   function render(){
    const q=clean(search.value);
    const show=rows.filter(t=>(!division.value||division.value===t.division)&&clean(t.name).includes(q)&&[true,t.pins.length,!t.pins.length,t.pins.some(have),t.pins.some(i=>!have(i)),t.pins.some(i=>count(i)>1)][status.selectedIndex]);
-   el("[role=status]").textContent=show.length+" team"+(show.length===1?"":"s")+" · "+unique(show).length+" distinct pins";
+   el("[role=status]").textContent=qty(show.length,"team")+" · "+qty(unique(show).length,"distinct pin");
    el("#teamsList").innerHTML=show.map(t=>`<div class=entry><div><b>${esc(t.name)}</b><small>${esc(t.division)}${t.pins.length?"":" · No match yet"}</small></div><div class=art>${t.pins.map(i=>`<button data-pin="${i}" aria-label="Pin ${i}"><span class="${have(i)||!linked()?"":"missing"}">${badge(i,true)}</span><small>${have(i)?"✓ "+count(i):"#"+i}</small></button>`).join("")}</div></div>`).join("")||"<p>No teams match these filters.</p>";
    schedulePinImages();
   }
@@ -151,7 +152,7 @@ const Tournaments=(()=>{
   function preview(){
    try{
     const rows=match({teams:parse()});
-    el("#preview").innerText=unique(rows).length+" distinct pins · "+rows.filter(t=>!t.pins.length).length+" unmatched\n"+rows.filter(t=>clean(t.name).includes(clean(filter.value))).map(t=>t.division+" · "+t.name+" → "+(t.pins.join(", ")||"—")).join("\n");
+    el("#preview").innerText=qty(unique(rows).length,"distinct pin")+" · "+rows.filter(t=>!t.pins.length).length+" unmatched\n"+rows.filter(t=>clean(t.name).includes(clean(filter.value))).map(t=>t.division+" · "+t.name+" → "+(t.pins.join(", ")||"—")).join("\n");
    }catch(err){el("#preview").textContent=err.message}
   }
   area.oninput=filter.oninput=preview;preview();
