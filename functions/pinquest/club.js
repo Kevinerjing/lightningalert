@@ -159,8 +159,9 @@ export async function onRequestPost({ env, request }) {
       });
     }
     let response;
+    const changes = {};
     try {
-      response = await act(s, b, auth, env.PINQUEST_PILOT, ["inbox","readChat"].includes(b.action) ? new Set() : await approvedIds(db));
+      response = await act(s, b, auth, env.PINQUEST_PILOT, ["inbox","readChat","readLocker"].includes(b.action) ? new Set() : await approvedIds(db), changes);
     } catch (e) {
       return reply(
         {
@@ -170,7 +171,7 @@ export async function onRequestPost({ env, request }) {
         400,
       );
     }
-    if (merged || !["view","find","thread","inbox","locker"].includes(b.action)) {
+    if (merged || changes.visit || !["view","find","thread","inbox","locker"].includes(b.action)) {
       const next = JSON.stringify(s);
       if (next.length > 800000)
         return reply({ error: "Storage capacity reached. Please contact support." }, 409);
@@ -210,7 +211,7 @@ export async function onRequestPost({ env, request }) {
     return reply({ error: "Connection failed. Refresh your album." }, 500);
   }
 }
-async function act(s, b, auth, pilot, approved) {
+async function act(s, b, auth, pilot, approved, changes = {}) {
   const valid=i=>basePin(i)||approved.has(i);
   const list=(a,n=MAX_CATALOG)=>Array.isArray(a)&&a.length<=n&&new Set(a).size===a.length&&a.every(valid);
   const a = b.action,
@@ -321,6 +322,13 @@ async function act(s, b, auth, pilot, approved) {
   const contacts = Object.values(P).filter(isFriend);
   check(!b.account || b.account === id, "Profile changed. Reload the page.");
   const visible = p => u.simple && p?.simple && !hiddenPlayer(p) && !hiddenPlayer(u) && p !== u && !p.blocked.includes(id) && !u.blocked.includes(p.id);
+  const recentLocker = e => e.at > t - 7 * 86400000;
+  if (a === "readLocker") {
+    const event = u.lockerEvents?.find(e=>e.from===v?.id && e.at===b.at && e.kind===b.kind);
+    check(event && recentLocker(event) && isFriend(v), "This notification is no longer available.");
+    event.read = true;
+    return {name:v.name, canVisit:v.privacy!=="private"};
+  }
   if (["locker","decorate","lockerLike"].includes(a)) {
     const owner = b.peer === undefined || b.peer === id ? u : v;
     check(owner === u || (isFriend(owner) && owner.privacy !== "private"),
@@ -352,9 +360,22 @@ async function act(s, b, auth, pilot, approved) {
       }
       u.locker = {color, label, number, light, featured, jersey};
     }
+    // Keep one recent item per friend and action. Only new visits require a write.
+    function recordLocker(kind, active=true) {
+      const other = (owner.lockerEvents || []).filter(e=>recentLocker(e) &&
+        !(e.from===id && e.kind===kind));
+      if (active) other.unshift({from:id,kind,at:t});
+      owner.lockerEvents=other.slice(0,24);
+    }
+    if (a==="locker" && owner!==u && !owner.lockerEvents?.some(e=>
+        e.kind==="visit" && e.from===id && e.at>t-30*60000)) {
+      recordLocker("visit");
+      changes.visit=true;
+    }
     if (a === "lockerLike") {
       check(owner !== u && typeof b.like === "boolean");
       const likes = new Set(u.likedLockers);
+      if(likes.has(owner.id)!==b.like) recordLocker("like",b.like);
       if(b.like) likes.add(owner.id);
       else likes.delete(owner.id);
       u.likedLockers = [...likes];
@@ -445,6 +466,7 @@ async function act(s, b, auth, pilot, approved) {
     return {};
   }
   const remove = (x, y) => {
+    if(x.lockerEvents) x.lockerEvents=x.lockerEvents.filter(e=>e.from!==y.id);
     if(x.likedLockers) x.likedLockers=x.likedLockers.filter(k=>k!==y.id);
     if(x.readChat) delete x.readChat[y.id];
     if(x.interest) delete x.interest[y.id];
@@ -477,7 +499,9 @@ async function act(s, b, auth, pilot, approved) {
       const peer = P[o.pair.find(k => k !== id)];
       if (isFriend(peer)) trades.push({id:o.id,name:peer.name,at:o.at});
     }
-    return {chats:[...chats.values()].sort((a,b)=>b.last.at-a.last.at),requests,trades};
+    const locker=(u.lockerEvents||[]).filter(e=>recentLocker(e) && isFriend(P[e.from]))
+      .map(e=>({...publicInfo(P[e.from]),at:e.at,kind:e.kind,unread:!e.read}));
+    return {locker,chats:[...chats.values()].sort((a,b)=>b.last.at-a.last.at),requests,trades};
   }
   if (a === "inbox") {
     const alerts = notifications();

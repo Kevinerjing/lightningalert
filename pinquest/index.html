@@ -2885,6 +2885,7 @@ body:has(#unlock[open]) {overflow:hidden}
       const bell=$("#noticeBell"),badge=$("#noticeBadge");
       $("#bellWrap").hidden=!linked() || club?.id!==user().account;
       const count=notices ? notices.requests.length+notices.trades.length+
+        (notices.locker||[]).filter(e=>e.unread).length+
         notices.chats.reduce((sum,c)=>sum+c.unread,0) : 0;
       badge.hidden=!count;
       badge.textContent=count>99?"99+":String(count);
@@ -2907,15 +2908,24 @@ body:has(#unlock[open]) {overflow:hidden}
           dot.textContent=n;
           button.append(dot);
         }
-        button.onclick=()=>openNotice(kind,item.id);
+        button.onclick=()=>kind==="visit" || kind==="like"
+          ? openLockerNotice(item) : openNotice(kind,item.id);
         rows.push(button);
       }
+      const lockerRows=unread=>{
+        for(const event of notices.locker||[]){
+          if(event.unread!==unread)continue;
+          row(event.kind,event,lockerText(event),unread?1:0);
+        }
+      };
+      lockerRows(true);
       for(const c of notices.chats){
         const m=c.last;
         row("chat",c,typeof m.text==="string"?m.text:phrases[m.text],c.unread);
       }
       for(const p of notices.requests)row("request",p,"Friend request",1);
       for(const o of notices.trades)row("trade",o,"Trade offer · Review",1);
+      lockerRows(false);
       if(!rows.length)list.textContent="No messages or reminders yet.";
       else {
         list.replaceChildren(...rows);
@@ -2927,6 +2937,27 @@ body:has(#unlock[open]) {overflow:hidden}
       openPanel("Notifications","<div id=noticeList></div>");
       refreshBell();
       pollInbox();
+    }
+    function lockerText(event){
+      return event.kind==="like" ? "♥ Liked your locker" : "Visited your locker";
+    }
+    function openLockerNotice(event){
+      run(async()=>{
+        const session=inboxSession;
+        const {id:peer,kind,at}=event;
+        const result=await api("readLocker",{peer,kind,at});
+        if(session!==inboxSession)return;
+        noticeVersion++;
+        const current=notices?.locker?.find(e=>e.id===peer && e.kind===kind && e.at===at);
+        if(current)current.unread=false;
+        refreshBell();
+        openPanel("Locker activity",`
+          <h3>${esc(result.name)}</h3><p>${lockerText(event)}</p>
+          <p>${esc(new Date(at).toLocaleString())}</p>
+          ${result.canVisit?'<button class="full cta" id="returnVisit">Visit their locker</button>':""}
+          <button class="full" onclick="showNotices()">Back to notifications</button>`);
+        if(result.canVisit)$("#returnVisit").onclick=()=>Locker.open(peer);
+      });
     }
     function openNotice(kind,id){
       run(async()=>{
