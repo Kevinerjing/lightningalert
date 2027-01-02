@@ -104,7 +104,6 @@ const Locker = (() => {
         ${Passport.preview(null,room.own?null:room)}
       `}</div>`);
     modal.scrollTop=0;
-    paintStars(modal);
     printScene(modal.querySelector(".locker .stage"));
     if(editing)schedulePinImages();
     else Journey.mount(modal.querySelector(".journeyRoom"),room,()=>show(room));
@@ -165,7 +164,7 @@ const Locker = (() => {
   }
   function preview(){const stage=modal.querySelector(".locker .stage");stage.classList.remove("printed");stage.innerHTML=scene();printScene(stage);$("#feedback").textContent=""}
   return {
-    open(peer){run(async()=>{if(!peer&&club?.id===user().account)warmStars(club?.showcase);const data=await api("locker",{peer});show(data)})},
+    open(peer){run(async()=>{const data=await api("locker",{peer});show(data)})},
     studio(){
       if(n<6)return;
       Jersey.open(room,ids,colors,()=>show(room),payload=>run(async()=>{

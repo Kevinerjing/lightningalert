@@ -791,8 +791,9 @@ main:has(.pqHeading,.pqTabs){padding:4px 14px 150px}
 .pqCase{border-block:1px solid var(--line);margin:4px 0 8px;padding:0 8px 6px}
 .pqCase strong{font:750 14px system-ui;letter-spacing:0}
 .pqStars button{max-width:33%;overflow:hidden}
-.pqStars svg,.pqStars canvas{height:68px;width:100%;margin:auto;display:block;filter:drop-shadow(0 2px 2px #0002)}
-.pqStars canvas{object-fit:contain}
+.pqStars svg{height:68px;width:100%;margin:auto;display:block;filter:drop-shadow(0 2px 2px #0002)}
+.lockerStar{display:flex;align-items:center;justify-content:center;height:68px}
+.locker .lockerStar img{display:block;width:auto;height:auto;max-height:68px;max-width:100%;margin:0;border-radius:0;filter:none}
 .pqStars span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pqPick button[aria-pressed=true]{outline:2px solid var(--pq)}
 .pqPick button:disabled{opacity:.42}
@@ -920,7 +921,7 @@ dialog.wallDetail p{line-height:1.45}
   <script src="./catalog-20270101-2.js?v=2"></script>
   <link rel="stylesheet" href="./passport.css?v=svg1">
   <script src="./restored-32-v1.js"></script>
-  <script src="./tournaments.js?v=3"></script><script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=album1"></script><script src="./cloth.js?v=3"></script><script src="./jersey.js?v=3"></script><script src="./journey.js?v=8"></script><script src="./locker.js?v=stars3"></script>
+  <script src="./tournaments.js?v=3"></script><script src="./locations.js"></script><script src="./atlas.js" defer></script><script src="./passport.js?v=album1"></script><script src="./cloth.js?v=3"></script><script src="./jersey.js?v=3"></script><script src="./journey.js?v=8"></script><script src="./locker.js?v=native4"></script>
   <script src="./discover-story.js?v=stories20270101b"></script>
   <script>
     const $ = (s) => document.querySelector(s),
@@ -1169,58 +1170,25 @@ dialog.wallDetail p{line-height:1.45}
       const paths=["M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z","M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20","M4 2h16v20H4zM12 2v20M7 6h2m6 0h2M7 10h2m6 0h2","M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"];
       return '<div class=pqTabs>'+["Pins","Map","Locker","Events"].map((t,j)=>`<button ${j===Number(map)?'aria-current="page"':''} onclick="${["go(0)","Passport.open()","Locker.open()","go(5)"][j]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[j]}"/></svg>${t}</button>`).join("")+'</div>';
     }
-    // Keep only small, decoded catalog cutouts. Never cache account photos.
-    const starTiles=new Map();
-    function starTile(i){
-      const row=catalog[i], art=window.pinRestorations?.[i];
-      const restored=art&&row[6]?.length===art[3];
-      const src=restored?"data:image/webp;base64,"+art[2]:photoURL(i,row[6]);
-      const cached=starTiles.get(i);
-      if(cached?.src===src&&cached.row===row&&cached.until>Date.now())return cached.ready;
-      const img=new Image();
-      img.fetchPriority="high";
-      img.src=src;
-      const ready=img.decode().then(()=>{
-        const tile=document.createElement("canvas");
-        tile.width=tile.height=216;
-        const ctx=tile.getContext("2d");
-        const [w,h]=restored?art:row.slice(3,5);
-        const scale=216/Math.max(w,h);
-        ctx.translate((216-w*scale)/2,(216-h*scale)/2);
-        ctx.scale(scale,scale);
-        if(!restored){
-          if(row[5])for(const pair of row[5].trim().split(/\s+/))ctx.lineTo(...pair.split(",").map(Number));
-          else ctx.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);
-          ctx.clip();
-        }
-        ctx.drawImage(img,0,0,w,h);
-        return tile;
-      }).catch(()=>{
-        if(starTiles.get(i)?.ready===ready)starTiles.delete(i);
-        return null;
-      });
-      if(starTiles.size>=12)starTiles.delete(starTiles.keys().next().value);
-      starTiles.set(i,{row,src,ready,until:row[6]?Infinity:Date.now()+300000});
-      return ready;
-    }
-    function warmStars(items=[]){
-      for(const i of items.slice(0,3))if(known(i))starTile(i);
-    }
-    function paintStars(root){
-      for(const canvas of root.querySelectorAll("canvas[data-star]")){
-        const i=Number(canvas.dataset.star);
-        starTile(i).then(tile=>{
-          if(!canvas.isConnected)return;
-          if(tile)canvas.getContext("2d").drawImage(tile,0,0);
-          else canvas.outerHTML=badge(i);
-        });
+    // Native images survive dialog redraws and do not depend on a canvas backing store.
+    function lockerStar(i){
+      const [, , , w, h, points, jpeg]=catalog[i];
+      const art=window.pinRestorations?.[i];
+      const restored=art&&jpeg?.length===art[3];
+      const src=restored?"data:image/webp;base64,"+art[2]:photoURL(i,jpeg);
+      let clip="none";
+      if(!restored){
+        clip=points?"polygon("+points.trim().split(/\s+/).map(pair=>{
+          const [x,y]=pair.split(",").map(Number);
+          return (100*x/w)+"% "+(100*y/h)+"%";
+        }).join(",")+")":"ellipse(50% 50%)";
       }
+      return `<div class="lockerStar"><img alt="" loading="eager" fetchpriority="high" decoding="sync" src="${src}" style="clip-path:${clip}" onerror="this.parentElement.outerHTML=badge(${Number(i)})"></div>`;
     }
     function showcase(items=[],own=false,tiles=false){
       const picks=items.filter(i=>known(i)&&(!own||count(i)));
       if(!picks.length)return "";
-      if(own)warmStars(picks);
-      return `<div class=pqCase><div class=row><strong>★ Showcase</strong>${own?'<button onclick="editShowcase()">Edit</button>':''}</div><div class=pqStars>${picks.map(i=>`<button onclick="${own?'collectionStory':'showPinStory'}(${i})">${tiles?`<canvas aria-hidden="true" data-star="${i}" width="216" height="216"></canvas>`:badge(i)}<span>${titleOf(i)}</span></button>`).join("")}</div></div>`;
+      return `<div class=pqCase><div class=row><strong>★ Showcase</strong>${own?'<button onclick="editShowcase()">Edit</button>':''}</div><div class=pqStars>${picks.map(i=>`<button onclick="${own?'collectionStory':'showPinStory'}(${i})">${tiles?lockerStar(i):badge(i)}<span>${titleOf(i)}</span></button>`).join("")}</div></div>`;
     }
     function editShowcase(){
       const pool=byTeam(remoteIds().filter(i=>count(i)>0));
