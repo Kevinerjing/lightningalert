@@ -906,7 +906,7 @@ dialog.wallDetail p{line-height:1.45}
   <dialog id="unlock" aria-labelledby="unlockedName" closedby="none"></dialog>
   <div id="chatAlert" popover="manual" role="status" hidden></div>
   <div id="toast" hidden role="status"></div>
-  <script src="./qr.js?v=1"></script>
+  <script src="./qr.js?v=photos2"></script>
   <script src="./catalog.js?v=f0944e9af"></script>
   <script src="./series2.js?v=e3cd9c588"></script>
   <script src="./series3.js?v=13fe508f6"></script>
@@ -1216,9 +1216,9 @@ dialog.wallDetail p{line-height:1.45}
         regions.get(name).push(i);
       }
       const select=(key,label,items)=>`<select aria-label="${label}" onchange="changeAlbum('${key}',this.value)">${items.map(([v,t])=>`<option ${v===s[key]?'selected':''} value="${esc(v).replaceAll('"','&quot;')}">${esc(t)}</option>`).join("")}</select>`;
-      const modes=discovering?["All Pins","Missing","Wishlist","Duplicates"]:["Owned","Missing"];
+      const modes=["Owned","Missing"];
       return `<div class=pqFilters>${discovering?'<input type=search autocomplete=off id=q aria-label="Search pins" placeholder="Team, region, event or year" oninput="browse.q=this.value;results()">':''}
-        <div class=pqModes>${modes.map(m=>`<button aria-pressed="${s.mode===m}" onclick="changeAlbum('mode','${m}')">${m}</button>`).join("")}</div>
+        ${discovering?"":`<div class=pqModes>${modes.map(m=>`<button aria-pressed="${s.mode===m}" onclick="changeAlbum('mode','${m}')">${m}</button>`).join("")}</div>`}
         <div class=pqSelect>${select("region","Region",[["","All regions"],...[...regions].sort(([a],[b])=>a.localeCompare(b)).map(([a,l])=>[a,a+" · "+done(l)+"/"+l.length])])}
         ${select("tier","Rarity",[["","Rarity"],...["Rare+",...tiers,"Unknown"].map(t=>[t,t])])}
         ${select("sort","Sort pins",(discovering?["Team A–Z","Rarest","Most copies","Catalog"]:["Recent","Team A–Z","Rarest","Most copies"]).map(t=>[t,t]))}</div></div><div id=list></div>`;

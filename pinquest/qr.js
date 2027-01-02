@@ -1,6 +1,8 @@
 // Keep the token in the URL fragment, outside HTTP access logs and referrers.
 const FriendQR=(()=>{
   let invite=null, cardFile, shareURL, codec;
+  const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const pattern=/^#(qr|friend)=([a-f0-9]{32})$/;
   function load(){
     if(window.PQDecode)return Promise.resolve();
@@ -99,7 +101,22 @@ const FriendQR=(()=>{
 
     }));
     const blob=await new Promise(resolve=>canvas.toBlob(resolve));
-    if(blob)cardFile=new File([blob],'PinQuest-'+d.name+'.png',{type:'image/png'});
+    if(!canvas.isConnected)return;
+    if(!blob)throw Error('Could not create the card. Try again.');
+    cardFile=new File([blob],'PinQuest-'+d.name+'.png',{type:'image/png'});
+    if(appleMobile){
+      const image=new Image();
+      image.id=canvas.id;
+      image.alt=canvas.getAttribute('aria-label');
+      image.style.cssText=canvas.style.cssText+';-webkit-touch-callout:default;user-select:auto;';
+      image.src=canvas.toDataURL('image/png');
+      canvas.replaceWith(image);
+      $('#photoHint').textContent=canSavePhoto()?'Choose “Save Image” in the share sheet.':'Press and hold the card to save it to Photos.';
+    }
+    $('#saveCard').disabled=false;
+  }
+  function canSavePhoto(){
+    return navigator.share&&navigator.canShare?.({files:[cardFile]});
   }
   function mine(mode,stars){
     if(['disable','rotate'].includes(mode)&&!confirm('All previous cards and links will stop working. Continue?'))return;
@@ -109,14 +126,24 @@ const FriendQR=(()=>{
       if(!d.qr)return openPanel('My QR Code','<p>Anyone with this code can see your username and, for a public collection, pin totals. You approve each request.</p><button class="full cta" onclick="FriendQR.mine(\'enable\')">Create my QR code</button>');
       shareURL=location.origin+location.pathname+'#friend='+d.qr;
       openPanel('My QR Code','<canvas id=qrCard width=900 height='+(d.stars.length?1340:1110)+' style="display:block;width:100%;max-width:370px;margin:auto;border-radius:16px" aria-label="Collector card with friend QR code"></canvas>'+
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:12px 0"><button class=cta onclick="FriendQR.share()">Share</button><button onclick="FriendQR.save()">Save Image</button><button onclick="FriendQR.copy()">Copy Link</button></div>'+
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:12px 0"><button class=cta onclick="FriendQR.share()">Share</button><button id=saveCard disabled onclick="FriendQR.save()">'+(appleMobile?'Save to Photos':'Save Image')+'</button><button onclick="FriendQR.copy()">Copy Link</button></div>'+
+        (appleMobile?'<div id=photoHint role=status style="text-align:center;margin-bottom:12px;font-size:14px"></div>':'')+
         (d.shared?'<label><input type=checkbox '+(d.showStars?'checked':'')+' onchange="FriendQR.mine(\'stars\',this.checked)"> Share my Showcase with anyone who has the code</label>':'')+
         '<details><summary>Manage QR code</summary><p>Saved images remain visible after you disable a link.</p><button onclick="FriendQR.mine(\'rotate\')">Reset code</button> <button onclick="FriendQR.mine(\'disable\')">Disable</button></details>');
       await load();await draw(d);
     });
   }
-  function save(){
+  async function save(){
     if(!cardFile)return notify('Reopen the card to try again.');
+    if(appleMobile){
+      try{
+        if(canSavePhoto())return await navigator.share({files:[cardFile]});
+      }catch(e){if(e.name==='AbortError')return;}
+      const hint=$('#photoHint');
+      if(hint)hint.textContent='Press and hold the card, then choose Save Image or Save to Photos.';
+      $('#qrCard')?.scrollIntoView({block:'center'});
+      return;
+    }
     const a=document.createElement('a');a.href=URL.createObjectURL(cardFile);a.download=cardFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
   async function copy(){
